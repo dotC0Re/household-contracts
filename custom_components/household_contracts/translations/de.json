@@ -1,0 +1,10 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Haushalt",
+        "description": "Household Contracts verwaltet die Liefer- und Dienstleistungsverträge des Haushalts mit ihren Preisen und Fristen. Alle Beträge gelten in der Währung der Home-Assistant-Konfiguration: {currency}.\n\nDie Daten bleiben im Konfigurationsverzeichnis und sind Teil jeder Home-Assistant-Sicherung.\n\nAbsenden, um den Haushalt anzulegen."
+      }
+    }
+  }
+}

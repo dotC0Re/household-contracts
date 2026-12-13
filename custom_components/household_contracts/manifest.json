@@ -1,0 +1,15 @@
+{
+  "domain": "household_contracts",
+  "name": "Household Contracts",
+  "categories": ["energy.energy_prices", "finance"],
+  "codeowners": ["@dotC0Re"],
+  "config_flow": true,
+  "dependencies": ["recorder"],
+  "documentation": "https://github.com/dotC0Re/household-contracts",
+  "integration_type": "hub",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/dotC0Re/household-contracts/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.0.0"
+}

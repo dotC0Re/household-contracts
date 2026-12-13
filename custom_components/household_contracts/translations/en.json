@@ -1,0 +1,10 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Household",
+        "description": "Household Contracts keeps the household's supply and service contracts with their prices and deadlines. All amounts are in the currency of the Home Assistant configuration: {currency}.\n\nThe data stays in the configuration directory and is part of every Home Assistant backup.\n\nSubmit to create the household."
+      }
+    }
+  }
+}
