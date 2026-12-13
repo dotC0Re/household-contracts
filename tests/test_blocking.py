@@ -65,7 +65,7 @@ async def test_no_blocking_call_in_the_event_loop(
     caplog.set_level(logging.DEBUG)
     # The detection is active: a blocking call in the loop is caught.
     with pytest.raises(RuntimeError, match="blocking call"):
-        time.sleep(0)
+        time.sleep(0)  # noqa: ASYNC251 - the blocking call under test
 
     rec = record(
         contract(
