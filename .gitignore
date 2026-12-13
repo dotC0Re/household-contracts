@@ -14,3 +14,9 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local settings and secrets
+.claude/settings.local.json
+.claude/worktrees/
+.env
+secrets.yaml

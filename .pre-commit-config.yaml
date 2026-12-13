@@ -1,0 +1,15 @@
+# Install with `pre-commit install`. CI runs the same checks, except that the
+# local denylist `.private-denylist` exists only on the owner's machine (F-17).
+repos:
+  - repo: local
+    hooks:
+      - id: check-private-data
+        name: Reject private data (SEC-05)
+        entry: python scripts/check_private_data.py
+        language: system
+        types: [text]
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+      - id: ruff-format
