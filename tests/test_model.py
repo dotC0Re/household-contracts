@@ -796,7 +796,11 @@ def test_unit_price_on_category_without_unit_prices_rejected() -> None:
             c.ERR_NOT_POSITIVE,
             "special_window.number",
         ),
-        ({"lead_days": {"cancel_by": 366}}, c.ERR_INVALID_VALUE, "lead_days.cancel_by"),
+        (
+            {"lead_days": {"cancel_by": c.LEAD_DAYS_MAX + 1}},
+            c.ERR_INVALID_VALUE,
+            "lead_days.cancel_by",
+        ),
         ({"lead_days": {"unknown": 1}}, c.ERR_INVALID_VALUE, "lead_days.unknown"),
         ({"outcome": "kept"}, c.ERR_INVALID_VALUE, "outcome"),
         ({"supplier": ""}, c.ERR_REQUIRED, "supplier"),

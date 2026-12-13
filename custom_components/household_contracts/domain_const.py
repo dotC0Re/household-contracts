@@ -175,8 +175,9 @@ DEFAULT_LEAD_DAYS: Final = {
     DEADLINE_PRICE_GUARANTEE_END: LEAD_PRICE_GUARANTEE_END,
     DEADLINE_TERM_END: LEAD_TERM_END,
 }
-# Upper bound of a lead-days value (not a PAR; implementation choice).
-LEAD_DAYS_MAX: Final = 365
+# Upper bound of a lead-days override, equal to the hub option bound
+# `const.MAX_LEAD_DAYS` (not a PAR; implementation choice).
+LEAD_DAYS_MAX: Final = 3650
 # PAR-07: import limits per service (IFC-06).
 IMPORT_MAX_CONTRACTS: Final = 100
 IMPORT_MAX_PRICE_PERIODS: Final = 500
