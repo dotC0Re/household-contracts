@@ -250,6 +250,7 @@ FULL: dict[str, Any] = {
                     "valid_from": "2027-01-15",
                     "amount": "85.00",
                     "interval_months": 1,
+                    "in_arrears": True,
                     "source_ref": "A-1",
                     "v": "kept",
                 }

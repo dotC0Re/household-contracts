@@ -38,10 +38,16 @@ START, END, TODAY = d("2027-01-01"), d("2027-12-31"), d("2027-06-15")
 
 @dataclass(frozen=True)
 class Instalment:
-    """An instalment as DAT-15 gives it."""
+    """An instalment as DAT-15 gives it; not in arrears, so attributed to its
+    due date."""
 
     due: date
     amount: Decimal
+
+    @property
+    def covers(self) -> date:
+        """The attributed day: the due date."""
+        return self.due
 
 
 @dataclass(frozen=True)
@@ -165,7 +171,7 @@ def test_only_instalments_of_the_period_count() -> None:
     """Instalments outside the period are ignored."""
     instalments = monthly("22.00", first="2026-07-01", count=24)
     result = expected_balance(power(), START, END, instalments, 1, METER, TODAY)
-    assert [due for due, _ in result.instalments] == [
+    assert [i.due for i in result.instalments] == [
         date(2027, m, 1) for m in range(1, 13)
     ]
 
@@ -183,7 +189,11 @@ def test_months_split_actual_and_projected() -> None:
         "projected": 0.0,
         "total": float(31 * DAY),
     }
-    assert response["instalments"][0] == {"due": "2027-01-01", "amount": 22.0}
+    assert response["instalments"][0] == {
+        "due": "2027-01-01",
+        "covers": "2027-01-01",
+        "amount": 22.0,
+    }
     assert response["balance"] == 3.39
 
 
@@ -288,7 +298,7 @@ def test_switch_with_a_shorter_first_period_and_quarterly_advances() -> None:
         END,
         3,
     )
-    assert [due for due, _ in result.instalments] == [
+    assert [i.due for i in result.instalments] == [
         d("2027-04-01"),
         d("2027-07-01"),
         d("2027-10-01"),

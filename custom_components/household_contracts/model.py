@@ -575,21 +575,32 @@ class Advance:
     A planned schedule, not a record of payments: an instalment of `amount`
     (gross, as paid; received for feed-in) is due on `valid_from` and every
     `interval_months` months after it, until the next entry's `valid_from`
-    or the contract end (`billing.instalments`).
+    or the contract end (`billing.instalments`). With `in_arrears` each
+    instalment pays for the interval before its due date and is attributed
+    to the start of that interval [F-36].
     """
 
-    KEYS = ("advance_id", "valid_from", "amount", "interval_months", "source_ref")
+    KEYS = (
+        "advance_id",
+        "valid_from",
+        "amount",
+        "interval_months",
+        "in_arrears",
+        "source_ref",
+    )
 
     advance_id: str
     valid_from: date
     amount: Decimal
     interval_months: int = DEFAULT_ADVANCE_INTERVAL
     source_ref: str | None = None
+    in_arrears: bool = False
     extra: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
     def from_dict(cls, value: Any, path: str = "") -> Advance:
-        """Read the stored mapping; `interval_months` defaults to 1."""
+        """Read the stored mapping; `interval_months` defaults to 1 and
+        `in_arrears` to false (a 1.3 store has no `in_arrears`)."""
         data = _mapping(value, path)
         interval = _int(data, "interval_months", path)
         return cls(
@@ -597,6 +608,7 @@ class Advance:
             valid_from=_req_date(data, "valid_from", path),
             amount=_decimal(data, "amount", path),
             interval_months=DEFAULT_ADVANCE_INTERVAL if interval is None else interval,
+            in_arrears=bool(_bool(data, "in_arrears", path)),
             source_ref=_str(data, "source_ref", path),
             extra=_extra(data, cls.KEYS),
         )
@@ -609,6 +621,7 @@ class Advance:
             "valid_from": self.valid_from.isoformat(),
             "amount": _dec(self.amount),
             "interval_months": self.interval_months,
+            "in_arrears": self.in_arrears,
             "source_ref": self.source_ref,
         }
 
@@ -1229,9 +1242,10 @@ def _check_advance(
 ) -> None:
     """Fields of an advance payment entry (DAT-15).
 
-    `valid_from` on or after the contract start. An entry after the contract
-    end is accepted and inactive: it has no instalments, so setting an end
-    never fails on it (as D-19 for price periods).
+    `valid_from` on or after the contract start; `in_arrears` a boolean. An
+    entry after the contract end is accepted and inactive: it has no
+    instalments, so setting an end never fails on it (as D-19 for price
+    periods).
     """
     check.date(advance.valid_from, f"{path}.valid_from")
     if advance.valid_from < contract.start:
@@ -1241,6 +1255,8 @@ def _check_advance(
     check.decimals(advance.amount, DECIMALS_MAX, f"{path}.amount")
     if advance.interval_months not in ADVANCE_INTERVALS:
         check.add(ERR_INVALID_VALUE, f"{path}.interval_months")
+    if not isinstance(advance.in_arrears, bool):
+        check.add(ERR_INVALID_VALUE, f"{path}.in_arrears")
     check.text(advance.source_ref, SOURCE_REF_MAX, f"{path}.source_ref")
 
 

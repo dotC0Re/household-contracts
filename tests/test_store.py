@@ -113,7 +113,7 @@ async def test_first_setup_creates_empty_store(
     assert STORAGE_KEY == DOMAIN
     stored = hass_storage[STORAGE_KEY]
     assert stored["version"] == STORAGE_VERSION == 1
-    assert stored["minor_version"] == STORAGE_MINOR_VERSION == 3
+    assert stored["minor_version"] == STORAGE_MINOR_VERSION == 4
     assert stored["data"] == {"services": {}}
     assert entry.runtime_data.data == {"services": {}}
 

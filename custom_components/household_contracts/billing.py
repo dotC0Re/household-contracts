@@ -33,22 +33,34 @@ class Instalment:
     """One instalment of an advance payment schedule (DAT-15).
 
     `amount` is gross as paid (received for feed-in); `advance_id` and
-    `interval_months` are those of the schedule entry it comes from.
+    `interval_months` are those of the schedule entry it comes from. `covers`
+    is the attributed day that assigns it to a billing period: `due` itself,
+    or for an entry paid in arrears `due` − `interval_months` months (CAL-06),
+    the start of the interval it pays for [F-36].
     """
 
     due: date
     amount: Decimal
     advance_id: str
     interval_months: int
+    covers: date
+
+
+def attributed_day(advance: Advance, due: date) -> date:
+    """The day an instalment due on `due` is attributed to (DAT-15) [F-36]."""
+    if advance.in_arrears:
+        return add_months(due, -advance.interval_months)
+    return due
 
 
 def is_advance_active(contract: Contract, advance: Advance) -> bool:
-    """Whether an entry starts on or before the contract end (DAT-15).
+    """Whether an entry's first instalment lies on or before the contract end
+    (DAT-15), by its attributed day.
 
     An entry after the end is kept but inactive: it has no instalments.
     """
     last = contract_last_day(contract)
-    return last is None or advance.valid_from <= last
+    return last is None or attributed_day(advance, advance.valid_from) <= last
 
 
 def sorted_advances(contract: Contract) -> list[Advance]:
@@ -80,26 +92,51 @@ def instalments(contract: Contract, first: date, last: date) -> list[Instalment]
     months after it, each computed from `valid_from` (CAL-06, so 31 January
     monthly gives 28 or 29 February and 31 March), until the day before the
     next entry's `valid_from` or the contract end, whichever comes first.
-    Ordered by `due`.
+    The contract end limits an entry paid in arrears by the attributed day
+    (`covers`), the next entry by the due date [F-36]. Ordered by `due`.
     """
+    return _select(contract, first, last, by_covers=False)
+
+
+def period_instalments(contract: Contract, start: date, end: date) -> list[Instalment]:
+    """The instalments of the billing period from `start` to `end`: those
+    whose attributed day (`covers`) lies in it (CAL-12) [F-36].
+
+    For an entry not paid in arrears this is its due date, so these are the
+    instalments due in the period. Ordered by `due`.
+    """
+    return _select(contract, start, end, by_covers=True)
+
+
+def _select(
+    contract: Contract, first: date, last: date, *, by_covers: bool
+) -> list[Instalment]:
+    """The instalments whose due date (or attributed day) lies in the range."""
     contract_last = contract_last_day(contract)
     entries = sorted_advances(contract)
     result: list[Instalment] = []
     for index, advance in enumerate(entries):
-        stop = last
-        if contract_last is not None:
-            stop = min(stop, contract_last)
-        if index + 1 < len(entries):
-            stop = min(stop, entries[index + 1].valid_from - ONE_DAY)
+        following = entries[index + 1].valid_from if index + 1 < len(entries) else None
         for due in _every(advance.valid_from, advance.interval_months):
-            if due > stop:
+            covers = attributed_day(advance, due)
+            if following is not None and due >= following:
                 break
-            if due >= first:
+            if contract_last is not None and covers > contract_last:
+                break
+            key = covers if by_covers else due
+            if key > last:
+                break
+            if key >= first:
                 result.append(
                     Instalment(
-                        due, advance.amount, advance.advance_id, advance.interval_months
+                        due,
+                        advance.amount,
+                        advance.advance_id,
+                        advance.interval_months,
+                        covers,
                     )
                 )
+    result.sort(key=lambda instalment: instalment.due)
     return result
 
 

@@ -279,7 +279,8 @@
         "net": "netto",
         "gross": "brutto",
         "inactive": "inaktiv",
-        "received": "zugegangen"
+        "received": "zugegangen",
+        "in_arrears": "nachträglich"
       }
     },
     "decision": {
@@ -689,12 +690,14 @@
             "valid_from": "Erste Rate",
             "amount": "Betrag",
             "interval_months": "Rhythmus",
+            "in_arrears": "Nachträglich abgebucht",
             "source_ref": "Quellenverweis"
           },
           "data_description": {
             "valid_from": "Fälligkeit der ersten Rate dieses Betrags; weitere Raten fallen auf denselben Tag des Monats. Nicht vor dem Vertragsbeginn; nach dem Vertragsende ist der Eintrag inaktiv.",
             "amount": "Der Bruttobetrag je Rate, wie gezahlt, in der Haushaltswährung.",
             "interval_months": "Monate zwischen zwei Raten.",
+            "in_arrears": "Ein, wenn jede Rate den Zeitraum vor ihrer Fälligkeit bezahlt, sodass die Rate kurz nach einem Abrechnungszeitraum noch zu ihm zählt. Aus, wenn sie den Zeitraum ab ihrer Fälligkeit bezahlt.",
             "source_ref": "Optionaler Verweis auf die Quelle in den eigenen Unterlagen, etwa ein Ordner- oder Dateiname. Keine Kunden-, Vertrags- oder Zählernummer."
           }
         },

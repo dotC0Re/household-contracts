@@ -66,13 +66,16 @@ export.
 In the service's settings, "Advance payments of a contract" holds the
 contract's advance payment schedule: the planned instalments, not the
 payments made. Each entry has the due date of its first instalment, the
-gross amount as paid (received for feed-in) and the interval (monthly,
-every 2 months, quarterly, half-yearly or yearly); it applies until the next
-entry or the contract end. The contract step holds the billing periods: the
-end of the first billing period (such as 31 December for calendar-year
-billing) and their length in months (12 by default). Without the first end,
-a period ends every length months after the contract start, minus one day;
-the last period ends at the contract end.
+gross amount as paid (received for feed-in) and the interval (monthly, every
+2 months, quarterly, half-yearly or yearly); it applies until the next entry
+or the contract end. "Paid in arrears" marks a supplier that collects each
+instalment for the interval before its due date: such an instalment counts
+for the billing period of the day one interval before it, so the instalment
+due just after a period still counts for that period. The contract step
+holds the billing periods: the end of the first billing period (such as 31
+December for calendar-year billing) and their length in months (12 by
+default). Without the first end, a period ends every length months after the
+contract start, minus one day; the last period ends at the contract end.
 
 ## Deadlines and the event
 

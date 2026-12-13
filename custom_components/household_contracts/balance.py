@@ -19,7 +19,12 @@ from datetime import date
 from fractions import Fraction
 from typing import TYPE_CHECKING, Any, Final, Protocol
 
-from .billing import advance_on, billing_period_on, instalments, sorted_advances
+from .billing import (
+    advance_on,
+    billing_period_on,
+    period_instalments,
+    sorted_advances,
+)
 from .calculator import ONE_DAY, contract_last_day, contract_on, fixed_cost_on
 from .domain_const import CATEGORY_ELECTRICITY_FEED_IN, DEFAULT_ADVANCE_INTERVAL
 from .forecast import Projection, project, twelve_months_after
@@ -32,10 +37,14 @@ YEAR_MONTHS: Final = 12
 
 
 class InstalmentLike(Protocol):
-    """An instalment of an advance schedule: due date and gross amount."""
+    """An instalment of an advance schedule: due date, attributed day and
+    gross amount (DAT-15)."""
 
     @property
     def due(self) -> date: ...
+
+    @property
+    def covers(self) -> date: ...
 
     @property
     def amount(self) -> Any: ...
@@ -61,6 +70,16 @@ class Month:
 
 
 @dataclass(frozen=True, slots=True)
+class PeriodInstalment:
+    """An instalment of the billing period: real due date, the attributed day
+    that assigns it to the period (DAT-15) [F-36] and the gross amount."""
+
+    due: date
+    covers: date
+    amount: Fraction
+
+
+@dataclass(frozen=True, slots=True)
 class Balance:
     """The expected balance of the billing period containing `as_of`.
 
@@ -73,7 +92,7 @@ class Balance:
     period_start: date
     period_end: date
     feed_in: bool
-    instalments: tuple[tuple[date, Fraction], ...]
+    instalments: tuple[PeriodInstalment, ...]
     so_far: Fraction
     projection: Projection
     months: tuple[Month, ...]
@@ -88,14 +107,14 @@ class Balance:
 
     @property
     def advances(self) -> Fraction:
-        """The instalments due in the period, including those to come."""
-        return sum((amount for _, amount in self.instalments), Fraction(0))
+        """The instalments of the period, including those to come."""
+        return sum((i.amount for i in self.instalments), Fraction(0))
 
     @property
     def advances_due_so_far(self) -> Fraction:
-        """The instalments due from the period start through `as_of`."""
+        """The instalments of the period due on or before `as_of`."""
         return sum(
-            (amount for due, amount in self.instalments if due <= self.as_of),
+            (i.amount for i in self.instalments if i.due <= self.as_of),
             Fraction(0),
         )
 
@@ -136,8 +155,12 @@ class Balance:
             "balance": float(self.balance),
             **self.attributes(),
             "instalments": [
-                {"due": due.isoformat(), "amount": float(amount)}
-                for due, amount in self.instalments
+                {
+                    "due": i.due.isoformat(),
+                    "covers": i.covers.isoformat(),
+                    "amount": float(i.amount),
+                }
+                for i in self.instalments
             ],
             "months": [
                 {
@@ -153,7 +176,8 @@ class Balance:
 
 @dataclass(frozen=True, slots=True)
 class BillingInputs:
-    """The billing period containing a day, its instalments and interval."""
+    """The billing period containing a day, its instalments (assigned by
+    their attributed day, DAT-15) and interval."""
 
     start: date
     end: date
@@ -179,7 +203,7 @@ def billing_inputs(service: Service, day: date) -> BillingInputs | None:
     return BillingInputs(
         start=period.start,
         end=period.end,
-        instalments=tuple(instalments(contract, period.start, period.end)),
+        instalments=tuple(period_instalments(contract, period.start, period.end)),
         interval_months=DEFAULT_ADVANCE_INTERVAL
         if entry is None
         else entry.interval_months,
@@ -246,7 +270,7 @@ def _recommended(
 
 
 def _balance_neutral(
-    instalments: Sequence[tuple[date, Fraction]],
+    instalments: Sequence[PeriodInstalment],
     balance: Fraction,
     as_of: date,
     feed_in: bool,
@@ -257,7 +281,7 @@ def _balance_neutral(
     balance), spread over them; never below zero. None without such an
     instalment.
     """
-    remaining = [amount for due, amount in instalments if due > as_of]
+    remaining = [i.amount for i in instalments if i.due > as_of]
     if not remaining:
         return None
     change = balance if feed_in else -balance
@@ -278,7 +302,8 @@ def expected_balance(
 
     `as_of` lies in the period: the days before it are actual (CAL-11 without
     bonuses), the rest projected (CAL-13) with meter data from before it.
-    `instalments` are those due in the period; `interval_months` is the
+    `instalments` are those whose attributed day lies in the period (others
+    are ignored; their due date may lie after it) [F-36]; `interval_months` is the
     current interval (CAL-14). `meter_days` holds the days the projection and
     the actual costs need while a meter is bound, else None. Raises
     `CalculationError` where fixed costs cannot be computed.
@@ -288,9 +313,12 @@ def expected_balance(
     feed_in = is_feed_in(service)
     due = tuple(
         sorted(
-            (i.due, Fraction(i.amount))
-            for i in instalments
-            if period_start <= i.due <= period_end
+            (
+                PeriodInstalment(i.due, i.covers, Fraction(i.amount))
+                for i in instalments
+                if period_start <= i.covers <= period_end
+            ),
+            key=lambda i: (i.due, i.covers),
         )
     )
     actual: list[tuple[date, Fraction]] = []
@@ -306,7 +334,7 @@ def expected_balance(
     projection = project(service, as_of, period_end, consumption, as_of)
     so_far = sum((cost for _, cost in actual), Fraction(0))
     total = so_far + projection.costs
-    advances = sum((amount for _, amount in due), Fraction(0))
+    advances = sum((i.amount for i in due), Fraction(0))
     balance = total - advances if feed_in else advances - total
     recommended = neutral = None
     if projection.available:

@@ -1,4 +1,4 @@
-"""The store `.storage/household_contracts` (STO-01, STO-02, STO-04, STO-05).
+"""The store `.storage/household_contracts` (STO-01, STO-02, STO-04 to STO-07).
 
 The content is a plain mapping with the field names of chapter 3; the service
 records are keyed by `service_id`. It is changed in place and never rebuilt,
@@ -42,10 +42,11 @@ class HouseholdStore(Store[StoreData]):
         major version never gets here: loading it fails. Version 1.1 is the
         first one; steps of later minor versions go here and must be
         idempotent, because a newer file saved by an older release is migrated
-        again. 1.1 to 1.2 (STO-05) and 1.2 to 1.3 (STO-06) have no step: a
-        missing `bonuses` or `advances` is empty, a missing `billing_first_end`
-        is none and a missing `billing_months` is 12, so only the minor version
-        is raised when the file is saved.
+        again. 1.1 to 1.2 (STO-05), 1.2 to 1.3 (STO-06) and 1.3 to 1.4
+        (STO-07) have no step: a missing `bonuses` or `advances` is empty, a
+        missing `billing_first_end` is none, a missing `billing_months` is 12
+        and a missing `in_arrears` is false, so only the minor version is
+        raised when the file is saved.
         """
         if (
             old_major_version != STORAGE_VERSION

@@ -298,6 +298,7 @@ def test_round_trip_and_defaults() -> None:
         "valid_from": "2027-01-15",
         "amount": "80",
         "interval_months": 3,
+        "in_arrears": False,
         "source_ref": "Plan 2",
         "future_advance_key": {"a": 1},
     }
@@ -364,7 +365,13 @@ def test_next_entry_and_contract_end_stop_the_instalments() -> None:
     ]
     first = instalments(item, d("2027-01-01"), d("2027-01-31"))
     assert first == [
-        Instalment(d("2027-01-15"), Decimal(80), item.advances[0].advance_id, 1)
+        Instalment(
+            d("2027-01-15"),
+            Decimal(80),
+            item.advances[0].advance_id,
+            1,
+            d("2027-01-15"),
+        )
     ]
 
 
@@ -546,7 +553,7 @@ def advance_data() -> dict[str, Any]:
 async def test_version_1_2_file_is_migrated(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """A 1.2 file is read unchanged and saved as 1.3; missing fields default."""
+    """A 1.2 file is read unchanged and saved as 1.4; missing fields default."""
     content = {
         "services": {
             h.service_id(1): h.record(h.contract(1, "electricity_1", "2027-01-01"))
@@ -564,8 +571,8 @@ async def test_version_1_2_file_is_migrated(
 
     await entry.runtime_data.async_save_and_recompute()
     saved = hass_storage[STORAGE_KEY]
-    assert (saved["version"], saved["minor_version"]) == (STORAGE_VERSION, 3)
-    assert STORAGE_MINOR_VERSION == 3
+    assert (saved["version"], saved["minor_version"]) == (STORAGE_VERSION, 4)
+    assert STORAGE_MINOR_VERSION == 4
     assert saved["data"] == content
 
 

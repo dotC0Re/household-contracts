@@ -51,7 +51,8 @@ STORAGE_VERSION: Final = 1
 # 1.2 (release 0.2): contracts gain `bonuses` (STO-05).
 # 1.3 (release 0.3): contracts gain `advances`, `billing_first_end` and
 # `billing_months` (STO-06).
-STORAGE_MINOR_VERSION: Final = 3
+# 1.4 (release 0.3.1): advance payment entries gain `in_arrears` (STO-07).
+STORAGE_MINOR_VERSION: Final = 4
 
 # Interface version of deadline records, event data and action fields (IFC-05).
 INTERFACE_VERSION: Final = 1

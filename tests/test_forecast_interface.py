@@ -228,7 +228,11 @@ async def test_forecast_with_a_past_date(
     assert result["costs_projected"] == float(306 * DAY)
     assert result["basis_days"] == {"previous_year": 306, "average": 0}
     assert len(result["instalments"]) == 12
-    assert result["instalments"][2] == {"due": "2027-03-01", "amount": 22.0}
+    assert result["instalments"][2] == {
+        "due": "2027-03-01",
+        "covers": "2027-03-01",
+        "amount": 22.0,
+    }
     assert [m["month"] for m in result["months"]][:3] == [
         "2027-01",
         "2027-02",

@@ -279,7 +279,8 @@
         "net": "net",
         "gross": "gross",
         "inactive": "inactive",
-        "received": "received"
+        "received": "received",
+        "in_arrears": "in arrears"
       }
     },
     "decision": {
@@ -689,12 +690,14 @@
             "valid_from": "First instalment",
             "amount": "Amount",
             "interval_months": "Interval",
+            "in_arrears": "Paid in arrears",
             "source_ref": "Source reference"
           },
           "data_description": {
             "valid_from": "Due date of the first instalment of this amount; further instalments fall on the same day of the month. Not before the contract start; after the contract end the entry is inactive.",
             "amount": "The gross amount per instalment as paid, in the household currency.",
             "interval_months": "Months between two instalments.",
+            "in_arrears": "On if each instalment pays for the interval before its due date, so the instalment due just after a billing period still counts for it. Off if it pays for the interval starting on its due date.",
             "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number."
           }
         },

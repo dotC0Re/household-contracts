@@ -899,7 +899,7 @@ async def test_advances_and_billing_fields(hass: HomeAssistant) -> None:
         for key in flow.result["data_schema"].schema
         if key.description
     }
-    assert suggested == valid
+    assert suggested == valid | {"in_arrears": False}
     await flow.send(suggested | {"interval_months": "3"})
     await flow.send()
     (edited,) = record_of(entry, subentry_id)["contracts"][0]["advances"]
@@ -934,6 +934,60 @@ async def test_advances_and_billing_fields(hass: HomeAssistant) -> None:
     await flow.send()
     (left,) = record_of(entry, subentry_id)["contracts"][0]["advances"]
     assert left["advance_id"] == advance["advance_id"]
+
+
+async def test_advance_in_arrears_round_trip(hass: HomeAssistant) -> None:
+    """The flag "Paid in arrears" is stored, suggested when editing, shown in
+    the item list and cleared again (CFG-07, DAT-15) [F-36]."""
+    entry = await setup_hub(hass)
+    subentry_id = await create_service(hass, entry)
+    flow = await Flow.start(hass, entry, subentry_id)
+    await flow.menu("contracts")
+    await flow.menu("contract_add")
+    await flow.send(CONTRACT | {"start": "2027-01-01"})
+    await flow.send({})
+    await flow.send()
+    assert flow.step == "reconfigure"
+
+    await flow.menu("advances")
+    await flow.menu("advance_add")
+    assert "in_arrears" in form_fields(flow.result)
+    valid = {
+        "valid_from": "2027-02-01",
+        "amount": 80,
+        "interval_months": "1",
+        "in_arrears": True,
+    }
+    result = await flow.send(valid)
+    assert result["step_id"] == "confirm", flow.errors
+    await flow.send()
+    (advance,) = record_of(entry, subentry_id)["contracts"][0]["advances"]
+    assert advance["in_arrears"] is True
+
+    await flow.menu("advances")
+    await flow.menu("advance_edit")
+    assert list(select_options(flow.result, "item").values()) == [
+        "2027-02-01: 80 (Monthly, in arrears)"
+    ]
+    await flow.pick("in arrears")
+    suggested = {
+        key.schema: key.description["suggested_value"]
+        for key in flow.result["data_schema"].schema
+        if key.description
+    }
+    assert suggested == valid
+    await flow.send(suggested | {"in_arrears": False})
+    await flow.send()
+    (edited,) = record_of(entry, subentry_id)["contracts"][0]["advances"]
+    assert edited == advance | {"in_arrears": False}
+
+    # Left out, the flag is false.
+    await flow.menu("advances")
+    await flow.menu("advance_add")
+    await flow.send({"valid_from": "2027-07-01", "amount": 90, "interval_months": "1"})
+    await flow.send()
+    later = record_of(entry, subentry_id)["contracts"][0]["advances"][1]
+    assert later["in_arrears"] is False
 
 
 async def test_store_change_does_not_reload(hass: HomeAssistant) -> None:

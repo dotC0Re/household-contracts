@@ -160,7 +160,7 @@ NOTICE_FIELDS = (
     "source_ref",
 )
 BONUS_FIELDS = ("label", "amount", "expected", "received", "source_ref")
-ADVANCE_FIELDS = ("valid_from", "amount", "interval_months", "source_ref")
+ADVANCE_FIELDS = ("valid_from", "amount", "interval_months", "in_arrears", "source_ref")
 SPECIAL_DEFAULT = "default"
 SPECIAL_YES = "yes"
 SPECIAL_NO = "no"
@@ -1553,7 +1553,8 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
     async def async_step_advance(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """First instalment, gross amount and interval of an advance payment."""
+        """First instalment, gross amount and interval of an advance payment,
+        and whether it is collected in arrears [F-36]."""
         contract = self._chosen_contract()
         if contract is None:
             return self.async_abort(reason="item_gone")
@@ -1569,6 +1570,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
                     "interval_months": int(
                         user_input.get("interval_months") or DEFAULT_ADVANCE_INTERVAL
                     ),
+                    "in_arrears": bool(user_input.get("in_arrears", False)),
                     "source_ref": opt_text(user_input, "source_ref"),
                 }
             except EntryError as err:
@@ -1585,6 +1587,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
                     "valid_from": iso(old.valid_from),
                     "amount": float(old.amount),
                     "interval_months": str(old.interval_months),
+                    "in_arrears": old.in_arrears,
                     "source_ref": old.source_ref,
                 }
             )
@@ -1595,6 +1598,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
                 probatio.Required(
                     "interval_months", default=str(DEFAULT_ADVANCE_INTERVAL)
                 ): choice((str(n) for n in ADVANCE_INTERVALS), "advance_interval"),
+                probatio.Optional("in_arrears", default=False): boolean(),
                 probatio.Optional("source_ref"): text(),
             }
         )
@@ -1796,8 +1800,11 @@ def _contract_label(contract: Contract) -> str:
 
 
 def _advance_label(advance: Advance, labels: Labels) -> str:
-    """ "<valid_from>: <amount> (<interval>)" of an advance payment entry."""
+    """ "<valid_from>: <amount> (<interval>)" of an advance payment entry,
+    "(<interval>, in arrears)" for an entry collected in arrears [F-36]."""
     interval = labels.get("advance_interval", str(advance.interval_months))
+    if advance.in_arrears:
+        interval = f"{interval}, {labels.get('flow_label', 'in_arrears')}"
     return (
         f"{advance.valid_from.isoformat()}: {show_decimal(advance.amount)} ({interval})"
     )
