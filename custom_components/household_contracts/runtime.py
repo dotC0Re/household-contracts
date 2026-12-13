@@ -29,6 +29,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
+from . import statistics
 from .calculator import CalculationError, UnitPrice, unit_price_on
 from .const import (
     CHANGE_ADDED,
@@ -489,23 +490,17 @@ class HouseholdRuntime:
     async def _async_update_statistics(self) -> None:
         """Write or rewrite the fixed-cost statistics (ENE-04, ENE-05)."""
         try:
-            from .statistics import async_update_statistics
-        except ImportError:  # until statistics.py is on main
-            return
-        try:
-            await async_update_statistics(self)
+            await statistics.async_update_statistics(self)
         except Exception as err:
             # A statistics fault must not stop deadlines and entities; the
             # error class only (SEC-03).
-            _LOGGER.error("Updating the fixed-cost statistics failed: %s", type(err))
+            _LOGGER.error(
+                "Updating the fixed-cost statistics failed: %s", type(err).__name__
+            )
 
     async def _async_clear_statistic(self, service_id: str) -> None:
         """Clear the fixed-cost statistic of a removed service (ENE-06)."""
-        try:
-            from .statistics import async_clear_statistic
-        except ImportError:  # until statistics.py is on main
-            return
-        await async_clear_statistic(self.hass, service_id)
+        await statistics.async_clear_statistic(self.hass, service_id)
 
     # --- Start, tick and configuration changes ----------------------------------------
 
@@ -615,10 +610,4 @@ async def async_clear_all_statistics(hass: HomeAssistant) -> None:
 
     Runs after the unload when the hub is removed, so it needs no runtime.
     """
-    try:
-        from .statistics import (
-            async_clear_all_statistics as clear_all,
-        )
-    except ImportError:  # until statistics.py is on main
-        return
-    await clear_all(hass)
+    await statistics.async_clear_all_statistics(hass)
