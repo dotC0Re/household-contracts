@@ -337,7 +337,7 @@ class ConsumptionCosts:
             series.segments = segments
             return
         if since is None and not hourly:
-            # A new day: rows come with the hourly job.
+            # A new day: continue from the last day written.
             since = max(first, series.through)
         await self._async_rewrite(info, meter, stat_id, name, first, segments, since)
 
