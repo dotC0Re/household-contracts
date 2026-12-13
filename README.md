@@ -41,6 +41,26 @@ The fixed costs of each service (base fee, metering and other fixed
 components) are a long-term statistic, `household_contracts:fixed_costs_<id>`,
 for the statistics card.
 
+## Meter and consumption costs
+
+An electricity, feed-in, gas or water service can have a meter: in the
+service's settings, "Meter" takes a long-term statistic with a sum, such as
+the energy or volume total the Energy dashboard uses, and shows the first
+date with meter data. Its unit must fit the service: energy for electricity,
+feed-in and gas in kWh, volume for gas in m³ and water.
+
+With a meter, the consumption of every hour with a meter row is priced with
+the gross unit price of its local date and written as a second statistic,
+`household_contracts:consumption_costs_<id>` (feed-in:
+`household_contracts:feed_in_revenue_<id>`), from the first contract start
+on. A corrected price rewrites it from the affected day; an hourly job at
+minute 15 picks up meter rows that arrive late. In the Energy dashboard it
+can be chosen as the statistic tracking the total costs of grid import, gas
+or water, or as the compensation of grid export; choose the same meter there
+as in the service. A repair issue reports a meter that is gone or no longer
+fits; the statistic then stays as it is. The meter is not part of the history
+export.
+
 ## Deadlines and the event
 
 A deadline is a last day to act: `cancel_by`, `special_cancel_by` (after a
@@ -126,7 +146,8 @@ names are those of the specification, chapter 3.
 ## Removal
 
 Removing the "Household" entry deletes all of its stored data
-(`.storage/household_contracts`) and clears its fixed-cost statistics.
+(`.storage/household_contracts`) and clears its fixed-cost and consumption
+cost statistics.
 
 ## Development
 
