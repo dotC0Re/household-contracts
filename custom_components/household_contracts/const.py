@@ -88,3 +88,5 @@ HISTORY_FORMAT_VERSION: Final = 1
 # Repair issues (IFC-07): translation keys; issue IDs add the service ID.
 ISSUE_CURRENCY_CHANGED: Final = "currency_changed"
 ISSUE_NO_PRICE: Final = "no_price"
+# Bound meter statistic gone or of another unit class (IFC-11).
+ISSUE_METER_MISSING: Final = "meter_missing"

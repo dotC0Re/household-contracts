@@ -288,6 +288,7 @@
             "price_periods": "Preiszeiträume eines Vertrags",
             "notices": "Preisänderungsmitteilungen eines Vertrags",
             "bonuses": "Boni eines Vertrags",
+            "meter": "Zähler",
             "finish": "Fertig"
           }
         },
@@ -613,6 +614,22 @@
         "confirm": {
           "title": "Änderung bestätigen",
           "description": "{details}\n\n**Neue Fristen**\n{added}\n\n**Geänderte Fristen** (bisheriges Datum in Klammern)\n{changed}\n\n**Entfallende Fristen**\n{removed}\n\nAbsenden, um zu speichern."
+        },
+        "meter": {
+          "title": "Zähler von {service}",
+          "description": "Die Langzeitstatistik des Zählers auswählen, der diese Versorgung in {unit} zählt, wie im Energie-Dashboard. Household Contracts schreibt dann die Verbrauchskosten je Stunde als eigene Statistik, die das Energie-Dashboard als Statistik der Gesamtkosten verwenden kann. Dort denselben Zähler wählen, sonst passen Kosten und Verbrauch nicht zusammen.",
+          "data": {
+            "meter": "Zählerstatistik",
+            "no_meter": "Kein Zähler"
+          },
+          "data_description": {
+            "meter": "Eine Statistik mit Summe, etwa der Energie- oder Volumen-Zählerstand eines Zählers.",
+            "no_meter": "Entfernt den Zähler und die Statistik der Verbrauchskosten."
+          }
+        },
+        "meter_confirm": {
+          "title": "Zähler bestätigen",
+          "description": "Der Zähler hat Daten ab {first}. Verbrauchskosten werden für die Stunden mit Zählerdaten ab dem ersten Vertragsbeginn berechnet. Die Statistik der Verbrauchskosten wird vollständig neu geschrieben."
         }
       },
       "error": {
@@ -644,7 +661,10 @@
         "gas_unit_not_allowed": "Nur Gas hat eine Einheit des Gaszählers.",
         "bonus_before_contract": "Ein Bonus kann nicht vor dem Vertragsbeginn erwartet werden.",
         "received_too_early": "Das Eingangsdatum liegt mehr als ein Jahr vor dem erwarteten Datum.",
-        "item_gone": "Der Eintrag wurde inzwischen geändert oder gelöscht."
+        "item_gone": "Der Eintrag wurde inzwischen geändert oder gelöscht.",
+        "meter_unknown": "Es gibt keine Statistik mit dieser Kennung.",
+        "meter_no_sum": "Diese Statistik hat keine Summe. Einen Zählerstand auswählen.",
+        "meter_unit_class": "Die Einheit dieser Statistik passt nicht zur Versorgung: Energie für Strom, Einspeisung und Gas in kWh, Volumen für Gas in m³ und Wasser."
       },
       "abort": {
         "hub_not_loaded": "Der Haushalt ist nicht geladen. Zuerst aktivieren oder reparieren.",
@@ -669,6 +689,12 @@
       },
       "fixed_costs": {
         "name": "Fixkosten"
+      },
+      "consumption_costs": {
+        "name": "Verbrauchskosten"
+      },
+      "feed_in_revenue": {
+        "name": "Einspeisevergütung"
       }
     }
   },
@@ -746,6 +772,10 @@
     "contract_gap": {
       "title": "{service}: Tage ohne Vertrag",
       "description": "{service} hat Tage zwischen zwei Verträgen: {gaps}. An diesen Tagen ist die Preis-Entität unbekannt. Passe die Vertragsdaten an, falls die Versorgung weiterlief."
+    },
+    "meter_missing": {
+      "title": "{service}: Zähler nicht verfügbar",
+      "description": "Die Zählerstatistik von {service} existiert nicht mehr, oder ihre Einheit passt nicht mehr zur Versorgung. Die Statistik der Verbrauchskosten wird solange nicht aktualisiert. Den Zähler wiederherstellen oder in den Einstellungen der Versorgung einen anderen oder keinen Zähler wählen."
     }
   }
 }

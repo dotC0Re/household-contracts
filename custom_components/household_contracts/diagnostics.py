@@ -2,7 +2,9 @@
 
 Diagnostics are attached to public issues, so they hold only IDs (UUIDs,
 `contract_key`s, deadline keys), counts, categories, kinds and states: no
-amounts, names, labels, references or dates of the user's contracts.
+amounts, names, labels, references or dates of the user's contracts. For a
+meter they show whether one is bound, its unit class, the row count and the
+time of the last write, never the meter's statistic ID (SEC-06).
 """
 
 from __future__ import annotations
@@ -14,7 +16,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN, INTERFACE_VERSION, STORAGE_MINOR_VERSION, STORAGE_VERSION
 from .model import Contract, Service
-from .runtime import HouseholdConfigEntry
+from .runtime import HouseholdConfigEntry, HouseholdRuntime
 
 
 def _state(state: Any) -> dict[str, Any]:
@@ -76,6 +78,12 @@ def _service(service: Service) -> dict[str, Any]:
     }
 
 
+def _meter(runtime: HouseholdRuntime, service_id: str) -> dict[str, Any]:
+    """The meter part of a service of a meter category (SEC-06)."""
+    status = runtime.consumption_costs.status(service_id)
+    return {} if status is None else {"meter": status}
+
+
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: HouseholdConfigEntry
 ) -> dict[str, Any]:
@@ -97,6 +105,7 @@ async def async_get_config_entry_diagnostics(
                 if service_id in runtime.models
                 else {}
             )
+            | _meter(runtime, service_id)
             for service_id in sorted(runtime.services)
         ],
         "open_deadlines": [

@@ -288,6 +288,7 @@
             "price_periods": "Price periods of a contract",
             "notices": "Price notices of a contract",
             "bonuses": "Bonuses of a contract",
+            "meter": "Meter",
             "finish": "Done"
           }
         },
@@ -613,6 +614,22 @@
         "confirm": {
           "title": "Confirm change",
           "description": "{details}\n\n**Deadlines added**\n{added}\n\n**Deadlines changed** (previous date in brackets)\n{changed}\n\n**Deadlines removed**\n{removed}\n\nSubmit to save."
+        },
+        "meter": {
+          "title": "Meter of {service}",
+          "description": "Choose the long-term statistic of the meter that counts this service in {unit}, as in the Energy dashboard. Household Contracts then writes the consumption costs per hour as a statistic of its own, which the Energy dashboard can use as the statistic tracking the total costs. Choose the same meter there, or costs and consumption do not match.",
+          "data": {
+            "meter": "Meter statistic",
+            "no_meter": "No meter"
+          },
+          "data_description": {
+            "meter": "A statistic with a sum, such as a meter's energy or volume total.",
+            "no_meter": "Clears the meter and the consumption cost statistic."
+          }
+        },
+        "meter_confirm": {
+          "title": "Confirm meter",
+          "description": "The meter has data from {first} on. Consumption costs are computed for the hours with meter data from the first contract start on. The consumption cost statistic is written again in full."
         }
       },
       "error": {
@@ -644,7 +661,10 @@
         "gas_unit_not_allowed": "Only gas has a gas meter unit.",
         "bonus_before_contract": "A bonus cannot be expected before the contract starts.",
         "received_too_early": "The date received lies more than a year before the expected date.",
-        "item_gone": "The entry was changed or deleted in the meantime."
+        "item_gone": "The entry was changed or deleted in the meantime.",
+        "meter_unknown": "No statistic with this ID exists.",
+        "meter_no_sum": "This statistic has no sum. Choose a meter total.",
+        "meter_unit_class": "The unit of this statistic does not fit the service: energy for electricity, feed-in and gas in kWh, volume for gas in m³ and water."
       },
       "abort": {
         "hub_not_loaded": "The household is not loaded. Enable or repair it first.",
@@ -669,6 +689,12 @@
       },
       "fixed_costs": {
         "name": "fixed costs"
+      },
+      "consumption_costs": {
+        "name": "consumption costs"
+      },
+      "feed_in_revenue": {
+        "name": "feed-in revenue"
       }
     }
   },
@@ -746,6 +772,10 @@
     "contract_gap": {
       "title": "{service}: days without a contract",
       "description": "{service} has days between two contracts: {gaps}. The price entity is unknown on these days. Adjust the contract dates if the supply continued."
+    },
+    "meter_missing": {
+      "title": "{service}: meter not available",
+      "description": "The meter statistic of {service} no longer exists or its unit no longer fits the service. The consumption cost statistic is not updated meanwhile. Restore the meter, or choose another meter or no meter in the service's settings."
     }
   }
 }

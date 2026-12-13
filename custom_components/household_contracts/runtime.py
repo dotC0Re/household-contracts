@@ -6,8 +6,10 @@ with, runs the daily tick (ARC-06) and offers one recomputation entry point
 subentries reloads the hub entry.
 
 The recomputation evaluates the deadlines (DLN-06), fires their events
-(IFC-02), updates the fixed-cost statistics (ENE-04, ENE-05) and the repair
-issues (IFC-07), then calls the entities. Events wait until Home Assistant has
+(IFC-02), updates the fixed-cost statistics (ENE-04, ENE-05), the consumption
+cost statistics (ENE-08) and the repair issues (IFC-07, IFC-11), then calls
+the entities. An hourly job at minute 15 updates the consumption cost
+statistics with late meter rows (ENE-08). Events wait until Home Assistant has
 started (`async_at_started`), so automations have armed their triggers.
 """
 
@@ -29,7 +31,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
-from . import statistics
+from . import cost_statistics, statistics
 from .calculator import CalculationError, UnitPrice, unit_price_on
 from .const import (
     CHANGE_ADDED,
@@ -158,6 +160,9 @@ class HouseholdRuntime:
         ).setdefault(entry.entry_id, {})
         # `removed` events of deleted services waiting for the start.
         self._pending_events: list[dict[str, Any]] = []
+        # Consumption cost statistics (ENE-07, ENE-08).
+        self.consumption_costs = cost_statistics.ConsumptionCosts(self)
+        self._unsub_hourly: CALLBACK_TYPE | None = None
 
     @property
     def lead_days(self) -> dict[str, int]:
@@ -254,6 +259,7 @@ class HouseholdRuntime:
                     self.write_back(self.models[service_id])
                 await self.store.async_save(self.data)
             await self._async_update_statistics()
+            await self._async_update_consumption_costs()
             self._update_issues(today)
             for update in list(self._listeners):
                 update()
@@ -444,6 +450,7 @@ class HouseholdRuntime:
                     translation_key=ISSUE_CURRENCY_CHANGED,
                     translation_placeholders={"stored": stored, "current": current},
                 )
+            self.consumption_costs.async_raise_issues()
             for service_id, service in self.models.items():
                 subentry_id = self.services[service_id].subentry_id
                 if service.has_price_entity and _unit_price(service, today) is None:
@@ -499,15 +506,44 @@ class HouseholdRuntime:
             )
 
     async def _async_clear_statistic(self, service_id: str) -> None:
-        """Clear the fixed-cost statistic of a removed service (ENE-06)."""
+        """Clear the statistics of a removed service (ENE-06, ENE-10)."""
         await statistics.async_clear_statistic(self.hass, service_id)
+        self.consumption_costs.forget(service_id)
+        await cost_statistics.async_clear_statistic(self.hass, service_id)
+
+    async def _async_update_consumption_costs(self) -> None:
+        """Write or rewrite the consumption cost statistics (ENE-08)."""
+        try:
+            await self.consumption_costs.async_update()
+        except Exception as err:
+            # As for the fixed-cost statistics: the error class only (SEC-06).
+            _LOGGER.error(
+                "Updating the consumption cost statistics failed: %s",
+                type(err).__name__,
+            )
+
+    async def _async_hourly(self, now: datetime) -> None:
+        """Pick up late meter rows (ENE-08)."""
+        try:
+            await self.consumption_costs.async_hourly()
+        except Exception as err:
+            _LOGGER.error(
+                "Updating the consumption cost statistics failed: %s",
+                type(err).__name__,
+            )
 
     # --- Start, tick and configuration changes ----------------------------------------
 
     @callback
     def async_start(self) -> None:
-        """Start the daily tick and the events; `async_stop` ends them."""
+        """Start the daily tick, the hourly job and the events.
+
+        `async_stop` ends them.
+        """
         self._async_track_tick()
+        self._unsub_hourly = async_track_time_change(
+            self.hass, self._async_hourly, minute=15, second=0
+        )
         self._unsub_config = self.hass.bus.async_listen(
             EVENT_CORE_CONFIG_UPDATE, self._async_core_config_updated
         )
@@ -515,7 +551,11 @@ class HouseholdRuntime:
 
     @callback
     def async_stop(self) -> None:
-        """Stop the daily tick."""
+        """Stop the daily tick and the hourly job."""
+        self.consumption_costs.stop()
+        if self._unsub_hourly:
+            self._unsub_hourly()
+            self._unsub_hourly = None
         if self._unsub_tick:
             self._unsub_tick()
             self._unsub_tick = None
@@ -558,8 +598,10 @@ class HouseholdRuntime:
             # The pending tick was scheduled for midnight of the old time zone.
             self._unsub_tick()
             self._async_track_tick()
-            # Rows start at local midnight: rewrite them all (ENE-05).
+            # Rows start at local midnight: rewrite them all (ENE-05). Hours
+            # are priced by their local date: rewrite them all too (ENE-08).
             await async_clear_all_statistics(self.hass)
+            self.consumption_costs.forget()
         await self.async_recompute()
 
 
