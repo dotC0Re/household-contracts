@@ -158,12 +158,15 @@ DEADLINE_PRICE_GUARANTEE_END: Final = "price_guarantee_end"
 DEADLINE_TERM_END: Final = "term_end"
 # Bonus check (DLN-07, release 0.2).
 DEADLINE_BONUS_CHECK: Final = "bonus_check"
+# Bill check (DLN-09, release 0.3).
+DEADLINE_BILL_CHECK: Final = "bill_check"
 DEADLINE_KINDS: Final = (
     DEADLINE_CANCEL_BY,
     DEADLINE_SPECIAL_CANCEL_BY,
     DEADLINE_PRICE_GUARANTEE_END,
     DEADLINE_TERM_END,
     DEADLINE_BONUS_CHECK,
+    DEADLINE_BILL_CHECK,
 )
 
 # Parameters (chapter 11).
@@ -174,13 +177,25 @@ LEAD_PRICE_GUARANTEE_END: Final = 56
 LEAD_TERM_END: Final = 56
 # PAR-11: default lead days of `bonus_check` (DLN-07).
 LEAD_BONUS_CHECK: Final = 0
+# PAR-13: default lead days of `bill_check` (DLN-09).
+LEAD_BILL_CHECK: Final = 0
 DEFAULT_LEAD_DAYS: Final = {
     DEADLINE_CANCEL_BY: LEAD_CANCEL_BY,
     DEADLINE_SPECIAL_CANCEL_BY: LEAD_SPECIAL_CANCEL_BY,
     DEADLINE_PRICE_GUARANTEE_END: LEAD_PRICE_GUARANTEE_END,
     DEADLINE_TERM_END: LEAD_TERM_END,
     DEADLINE_BONUS_CHECK: LEAD_BONUS_CHECK,
+    DEADLINE_BILL_CHECK: LEAD_BILL_CHECK,
 }
+# The bill is due 6 weeks after the end of the billing period, 3 weeks with
+# monthly billing (§ 40c Abs. 2 EnWG; DLN-09).
+BILL_CHECK_WEEKS: Final = 6
+BILL_CHECK_WEEKS_MONTHLY: Final = 3
+# PAR-14: days after the period end of a bill check for categories without
+# unit prices (DLN-09). The key is the hub option's, so the mapping of
+# default lead days can carry it to the deadline functions.
+BILL_CHECK_DAYS_OTHER_KEY: Final = "bill_check_days_other"
+BILL_CHECK_DAYS_OTHER: Final = 42
 # Upper bound of a lead-days override, equal to the hub option bound
 # `const.MAX_LEAD_DAYS` (not a PAR; implementation choice).
 LEAD_DAYS_MAX: Final = 3650

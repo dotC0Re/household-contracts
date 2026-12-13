@@ -11,13 +11,18 @@
     "step": {
       "init": {
         "title": "Vorlaufzeiten",
-        "description": "Wie viele Tage vor dem letzten Handlungstag eine Frist erinnern soll. Ein Vertrag kann eigene Werte setzen.",
+        "description": "Wie viele Tage vor dem letzten Handlungstag eine Frist erinnern soll. Ein Vertrag kann eigene Werte setzen. Die Rechnungsprüfung eines Vertrags ohne Arbeitspreis ist die angegebene Zahl an Tagen nach dem Ende des Abrechnungszeitraums fällig.",
         "data": {
           "lead_cancel_by": "Kündigung",
           "lead_special_cancel_by": "Sonderkündigung nach einer Preis- oder Bedingungsänderung",
           "lead_price_guarantee_end": "Ende einer Preisgarantie",
           "lead_term_end": "Vertragsende",
-          "lead_bonus_check": "Prüfen, ob ein Bonus eingegangen ist"
+          "lead_bonus_check": "Prüfen, ob ein Bonus eingegangen ist",
+          "lead_bill_check": "Rechnung prüfen",
+          "bill_check_days_other": "Tage bis zur Rechnungsprüfung ohne Arbeitspreis"
+        },
+        "data_description": {
+          "bill_check_days_other": "Tage nach dem Ende eines Abrechnungszeitraums bis zur Rechnungsprüfung eines Vertrags ohne Arbeitspreis, etwa Internet oder Versicherung."
         }
       }
     }
@@ -54,7 +59,7 @@
       "message": "Die Frist „{key}“ ist nicht erledigt und kann daher nicht wieder geöffnet werden."
     },
     "decision_not_allowed": {
-      "message": "Eine Bonusprüfung kann nur mit „behalten“ erledigt werden, das heißt, der Bonus ist eingegangen: „{key}“."
+      "message": "Eine Bonusprüfung oder Rechnungsprüfung kann nur mit „behalten“ erledigt werden, das heißt, der Bonus ist eingegangen oder die Rechnung ist geprüft: „{key}“."
     },
     "unsupported_format_version": {
       "message": "Die Daten haben keine unterstützte format_version (Feld {field})."
@@ -181,7 +186,17 @@
         "special_cancel_by": "Letzter Tag zur Sonderkündigung",
         "price_guarantee_end": "Ende der Preisgarantie",
         "term_end": "Vertragsende",
-        "bonus_check": "Prüfen, ob ein Bonus eingegangen ist"
+        "bonus_check": "Prüfen, ob ein Bonus eingegangen ist",
+        "bill_check": "Rechnung prüfen"
+      }
+    },
+    "advance_interval": {
+      "options": {
+        "1": "Monatlich",
+        "2": "Alle 2 Monate",
+        "3": "Vierteljährlich",
+        "6": "Halbjährlich",
+        "12": "Jährlich"
       }
     },
     "category": {
@@ -309,6 +324,7 @@
             "price_periods": "Preiszeiträume eines Vertrags",
             "notices": "Preisänderungsmitteilungen eines Vertrags",
             "bonuses": "Boni eines Vertrags",
+            "advances": "Abschläge eines Vertrags",
             "meter": "Zähler",
             "finish": "Fertig"
           }
@@ -427,6 +443,8 @@
             "renewal_months": "Verlängerung um",
             "renewal_notice": "Kündigungsfrist nach der Laufzeit",
             "renewal_notice_unit": "Einheit der Kündigungsfrist nach der Laufzeit",
+            "billing_first_end": "Ende des ersten Abrechnungszeitraums",
+            "billing_months": "Abrechnungszeitraum",
             "source_ref": "Quellenverweis"
           },
           "data_description": {
@@ -437,6 +455,8 @@
             "notice_period": "Zeit vor einem Laufzeitende, bis zu der eine Kündigung zugehen muss.",
             "renewal_months": "Bei Verlängerung um feste Zeiträume: Monate je Verlängerung.",
             "renewal_notice": "Bei unbefristeter Fortsetzung; leer bedeutet 1 Monat.",
+            "billing_first_end": "Letzter Tag des ersten Abrechnungszeitraums, etwa der 31. Dezember bei Abrechnung nach Kalenderjahr. Leer: Zeiträume der angegebenen Länge ab Vertragsbeginn. Zusammen mit Abschlägen ergibt es die Frist zur Rechnungsprüfung.",
+            "billing_months": "Länge eines Abrechnungszeitraums in Monaten, 12 bei jährlicher Abrechnung.",
             "source_ref": "Optionaler Verweis auf die Quelle in den eigenen Unterlagen, etwa ein Ordner- oder Dateiname. Keine Kunden-, Vertrags- oder Zählernummer."
           }
         },
@@ -453,7 +473,8 @@
             "lead_special_cancel_by": "Vorlaufzeit: Sonderkündigung",
             "lead_price_guarantee_end": "Vorlaufzeit: Ende der Preisgarantie",
             "lead_term_end": "Vorlaufzeit: Vertragsende",
-            "lead_bonus_check": "Vorlaufzeit: Bonusprüfung"
+            "lead_bonus_check": "Vorlaufzeit: Bonusprüfung",
+            "lead_bill_check": "Vorlaufzeit: Rechnungsprüfung"
           },
           "data_description": {
             "guarantee_until": "Letzter Tag der Preisgarantie.",
@@ -632,6 +653,51 @@
             "source_ref": "Optionaler Verweis auf die Quelle in den eigenen Unterlagen, etwa ein Ordner- oder Dateiname. Keine Kunden-, Vertrags- oder Zählernummer."
           }
         },
+        "advances": {
+          "title": "Vertrag auswählen",
+          "data": {
+            "contract": "Vertrag"
+          }
+        },
+        "advance_menu": {
+          "title": "Abschläge",
+          "description": "Vertrag {contract}.",
+          "menu_options": {
+            "advance_add": "Abschlag hinzufügen",
+            "advance_edit": "Abschlag bearbeiten",
+            "advance_delete": "Abschlag löschen",
+            "reconfigure": "Zurück"
+          }
+        },
+        "advance_edit": {
+          "title": "Abschlag bearbeiten",
+          "data": {
+            "item": "Abschlag"
+          }
+        },
+        "advance_delete": {
+          "title": "Abschlag löschen",
+          "description": "Der Eintrag wird aus dem Abschlagsplan gelöscht; der vorige Betrag gilt dann bis zum nächsten Eintrag oder bis zum Vertragsende weiter.",
+          "data": {
+            "item": "Abschlag"
+          }
+        },
+        "advance": {
+          "title": "Abschlag",
+          "description": "Ein Betrag des Abschlagsplans des Vertrags {contract}: die geplanten Raten, nicht die geleisteten Zahlungen. Jede Änderung von Betrag oder Rhythmus als neuen Eintrag ab ihrer ersten Rate erfassen. Bei Einspeisung werden die Beträge empfangen.",
+          "data": {
+            "valid_from": "Erste Rate",
+            "amount": "Betrag",
+            "interval_months": "Rhythmus",
+            "source_ref": "Quellenverweis"
+          },
+          "data_description": {
+            "valid_from": "Fälligkeit der ersten Rate dieses Betrags; weitere Raten fallen auf denselben Tag des Monats. Innerhalb des Vertrags.",
+            "amount": "Der Bruttobetrag je Rate, wie gezahlt, in der Haushaltswährung.",
+            "interval_months": "Monate zwischen zwei Raten.",
+            "source_ref": "Optionaler Verweis auf die Quelle in den eigenen Unterlagen, etwa ein Ordner- oder Dateiname. Keine Kunden-, Vertrags- oder Zählernummer."
+          }
+        },
         "confirm": {
           "title": "Änderung bestätigen",
           "description": "{details}\n\n**Neue Fristen**\n{added}\n\n**Geänderte Fristen** (bisheriges Datum in Klammern)\n{changed}\n\n**Entfallende Fristen**\n{removed}\n\nAbsenden, um zu speichern."
@@ -726,7 +792,7 @@
   "services": {
     "complete_deadline": {
       "name": "Frist erledigen",
-      "description": "Markiert eine offene Frist mit der getroffenen Entscheidung als erledigt. Bei Wechsel oder Kündigung setzt sie den letzten Vertragstag; bei einer Bonusprüfung bedeutet „behalten“, dass der Bonus heute eingegangen ist.",
+      "description": "Markiert eine offene Frist mit der getroffenen Entscheidung als erledigt. Bei Wechsel oder Kündigung setzt sie den letzten Vertragstag; bei einer Bonusprüfung bedeutet „behalten“, dass der Bonus heute eingegangen ist, bei einer Rechnungsprüfung, dass die Rechnung geprüft ist.",
       "fields": {
         "key": {
           "name": "Schlüssel",

@@ -13,13 +13,16 @@ from custom_components.household_contracts.const import CONF_CURRENCY, DOMAIN, T
 
 from .conftest import CURRENCY, setup_hub
 
-# PAR-01 to PAR-04, written out so that a changed default is noticed.
+# PAR-01 to PAR-04, PAR-11, PAR-13 and PAR-14, written out so that a changed
+# default is noticed.
 DEFAULTS = {
     "lead_cancel_by": 42,
     "lead_special_cancel_by": 14,
     "lead_price_guarantee_end": 56,
     "lead_term_end": 56,
     "lead_bonus_check": 0,
+    "lead_bill_check": 0,
+    "bill_check_days_other": 42,
 }
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
@@ -98,6 +101,7 @@ async def test_hub_options(hass: HomeAssistant) -> None:
     assert all(type(value) is int for value in entry.options.values())
     assert entry.runtime_data is runtime
     assert runtime.lead_days["cancel_by"] == 30
+    assert runtime.deadline_defaults["bill_check_days_other"] == 42
 
     # The stored values are suggested the next time.
     result = await hass.config_entries.options.async_init(entry.entry_id)

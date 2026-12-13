@@ -1,8 +1,8 @@
 """Advance payments and billing periods: model, validation and helpers.
 
 T-DAT-04 (DAT-15, DAT-16, DAT-12), the instalment helper (DAT-15, CAL-06),
-the billing-period helper (DAT-16), T-STO-04 (STO-06, IFC-06) and the
-diagnostics part of SEC-07. All data is synthetic.
+the billing-period helper (DAT-16), T-DLN-07 (DLN-09, IFC-04, IFC-08),
+T-STO-04 (STO-06, IFC-06) and the diagnostics part of SEC-07. All data is synthetic.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.household_contracts import diagnostics
 from custom_components.household_contracts import domain_const as c
@@ -32,6 +33,15 @@ from custom_components.household_contracts.const import (
     STORAGE_MINOR_VERSION,
     STORAGE_VERSION,
 )
+from custom_components.household_contracts.deadlines import (
+    DeadlineError,
+    complete_deadline,
+    deadline_record,
+    evaluate_service,
+    parse_key,
+    reopen_deadline,
+    resolve_deadline,
+)
 from custom_components.household_contracts.model import (
     Advance,
     Contract,
@@ -43,7 +53,7 @@ from custom_components.household_contracts.model import (
 from custom_components.household_contracts.store import HouseholdStore
 
 from . import household as h
-from .test_bonuses import berlin, call
+from .test_bonuses import berlin, call, open_keys
 from .test_model import codes, contract, d, service
 from .test_model import uid as model_uid
 from .test_store import setup_hub_with, stored_file
@@ -650,3 +660,292 @@ def test_diagnostics_count_advances_only() -> None:
     text = repr(part)
     for secret in ("73.41", "2027-01-15", "2027-12-31", "Plan 7"):
         assert secret not in text
+
+
+# --- T-DLN-07: bill check (DLN-09, IFC-04, IFC-08), domain part -----------------------
+
+TODAY = d("2027-06-01")
+
+
+def bill_key(end: str, contract_key: str = "electricity_1") -> str:
+    """The bill check key of the period ending on `end`."""
+    return f"{contract_key}.bill_check.{end.replace('-', '')}"
+
+
+def calendar_billing(
+    category: str = c.CATEGORY_ELECTRICITY, **kwargs: Any
+) -> tuple[Service, Contract]:
+    """A contract from 2025-03-01, billed by calendar year, with an advance."""
+    item = contract(
+        "electricity_1" if category == c.CATEGORY_ELECTRICITY else f"{category}_1",
+        "2025-03-01",
+        advances=[advance("2025-03-15")],
+        billing_first_end=d("2025-12-31"),
+        periods=[],
+        **kwargs,
+    )
+    return service(category, item), item
+
+
+def test_bill_check_per_started_period() -> None:
+    """One check per period started by today; past ones are skipped."""
+    svc, item = calendar_billing(source_ref="Contract file")
+    evaluation = evaluate_service(svc, TODAY)
+    assert [x.key for x in evaluation.skip] == [
+        bill_key("2025-12-31"),
+        bill_key("2026-12-31"),
+    ]
+    (deadline,) = evaluation.listed
+    assert deadline.key == bill_key("2027-12-31")
+    assert deadline.kind == c.DEADLINE_BILL_CHECK
+    # Period end + 6 weeks (§ 40c Abs. 2 S. 1 EnWG); effective = period end.
+    assert (deadline.date, deadline.effective) == (d("2028-02-11"), d("2027-12-31"))
+    assert deadline.remind_on == deadline.date  # PAR-13 is 0 days.
+    assert deadline.source_ref == "Contract file"
+    assert [x.key for x in evaluate_service(svc, d("2028-01-01")).listed] == [
+        bill_key("2027-12-31"),
+        bill_key("2028-12-31"),
+    ]
+
+    hub = {**c.DEFAULT_LEAD_DAYS, c.DEADLINE_BILL_CHECK: 10}
+    (deadline,) = evaluate_service(svc, TODAY, hub).listed
+    assert deadline.remind_on == d("2028-02-01")
+    item.lead_days = {c.DEADLINE_BILL_CHECK: 30}
+    (deadline,) = evaluate_service(svc, TODAY, hub).listed
+    assert deadline.remind_on == d("2028-01-12")
+
+
+def test_bill_check_dates_by_billing_and_category() -> None:
+    """3 weeks for monthly billing; PAR-14 for categories without unit prices."""
+    svc, item = calendar_billing(billing_months=1)
+    item.billing_first_end = d("2027-05-31")
+    item.start = d("2027-05-01")
+    item.advances = [advance("2027-05-15")]
+    keys = {x.key: x.date for x in evaluate_service(svc, TODAY).listed}
+    # 31 May + 21 days; the June period started today.
+    assert keys == {
+        bill_key("2027-05-31"): d("2027-06-21"),
+        bill_key("2027-06-30"): d("2027-07-21"),
+    }
+
+    svc, item = calendar_billing(c.CATEGORY_INTERNET, billing_months=1)
+    keys = {x.key: x.date for x in evaluate_service(svc, TODAY).listed}
+    # PAR-14 is 42 days, so the April period's check is not past yet.
+    assert keys == {
+        bill_key("2027-04-30", "internet_1"): d("2027-06-11"),
+        bill_key("2027-05-31", "internet_1"): d("2027-07-12"),
+        bill_key("2027-06-30", "internet_1"): d("2027-08-11"),
+    }
+    hub = {c.BILL_CHECK_DAYS_OTHER_KEY: 10}
+    keys = {x.key: x.date for x in evaluate_service(svc, TODAY, hub).listed}
+    assert keys == {
+        bill_key("2027-05-31", "internet_1"): d("2027-06-10"),
+        bill_key("2027-06-30", "internet_1"): d("2027-07-10"),
+    }
+
+
+def test_bill_checks_only_with_billing_data() -> None:
+    """Without an advance and `billing_first_end` there is no bill check."""
+    svc, item = calendar_billing()
+    item.advances = []
+    item.billing_first_end = None
+    assert evaluate_service(svc, TODAY).listed == []
+    assert resolve_deadline(svc, bill_key("2028-02-28")) is None
+    # An advance alone: periods of 12 months from the contract start.
+    item.advances = [advance("2025-03-15")]
+    (deadline,) = evaluate_service(svc, TODAY).listed
+    assert deadline.key == bill_key("2028-02-29")
+    # A contract that has not started has no started period.
+    svc, item = calendar_billing()
+    item.start = d("2027-07-01")
+    item.advances = []
+    assert evaluate_service(svc, TODAY).listed == []
+
+
+def test_edited_period_end_and_contract_end() -> None:
+    """A moved end replaces the key; the last period ends at the contract end."""
+    svc, item = calendar_billing()
+    (listed,) = evaluate_service(svc, TODAY).listed
+    item.ensure_state(listed.key).first_listed = TODAY
+    item.billing_first_end = d("2026-02-28")
+    keys = [x.key for x in evaluate_service(svc, TODAY).listed]
+    # The old key is gone (the caller fires `removed`), the new one listed.
+    assert keys == [bill_key("2028-02-29")]
+
+    item.end = d("2027-09-30")
+    (deadline,) = [
+        x
+        for x in evaluate_service(svc, TODAY).listed
+        if x.kind == c.DEADLINE_BILL_CHECK
+    ]
+    assert deadline.key == bill_key("2027-09-30")
+    # The final bill: 6 weeks after the end of supply.
+    assert deadline.date == d("2027-11-11")
+
+
+def test_bill_check_lifecycle_and_completion() -> None:
+    """Overdue until completed with `keep`; reopened it is listed again."""
+    svc, item = calendar_billing()
+    key = bill_key("2027-12-31")
+    item.ensure_state(key).first_listed = TODAY
+    late = d("2029-06-01")
+    listed = [x.key for x in evaluate_service(svc, late).listed]
+    assert key in listed
+    (still,) = [x for x in evaluate_service(svc, late).listed if x.key == key]
+    assert still.is_overdue(late) and not still.is_gone(late)
+    record = deadline_record(svc, still, "Check the bill", late)
+    assert record["title"] == "Service A: Check the bill (Supplier A)"
+    assert record["effective"] == "2027-12-31"
+    assert "bonus_id" not in record
+
+    for decision in (c.DECISION_SWITCHED, c.DECISION_CANCELLED):
+        with pytest.raises(DeadlineError) as err:
+            complete_deadline(svc, key, decision, today=TODAY)
+        assert err.value.code == c.ERR_DECISION_NOT_ALLOWED
+    with pytest.raises(DeadlineError) as err:
+        complete_deadline(svc, key, c.DECISION_KEEP, today=TODAY, end=d("2027-12-31"))
+    assert err.value.code == c.ERR_END_NOT_ALLOWED
+    assert (item.end, item.outcome) == (None, None)
+
+    done = complete_deadline(svc, key, c.DECISION_KEEP, today=TODAY)
+    assert (done.deadline.key, done.changed_contract, done.end) == (key, False, None)
+    state = item.state(key)
+    assert state is not None and state.is_completed and not state.set_received
+    assert evaluate_service(svc, TODAY).listed == []
+    again = complete_deadline(svc, key, c.DECISION_KEEP, today=d("2027-06-02"))
+    assert again.repeated
+
+    reopened = reopen_deadline(svc, key)
+    assert not reopened.restored_contract
+    assert [x.key for x in evaluate_service(svc, TODAY).listed] == [key]
+
+
+def test_bill_check_keys() -> None:
+    """The suffix is the period end as `YYYYMMDD`; resolve finds the period."""
+    svc, _ = calendar_billing()
+    parsed = parse_key(bill_key("2026-12-31"))
+    assert (parsed.kind, parsed.suffix) == (c.DEADLINE_BILL_CHECK, "20261231")
+    for bad in (
+        "electricity_1.bill_check",
+        "electricity_1.bill_check.2026123",
+        "electricity_1.bill_check.20261332",
+        "electricity_1.bill_check.2026-12-31",
+    ):
+        with pytest.raises(DeadlineError):
+            parse_key(bad)
+    resolved = resolve_deadline(svc, bill_key("2026-12-31"))
+    assert resolved is not None
+    assert (resolved.date, resolved.effective) == (d("2027-02-11"), d("2026-12-31"))
+    assert resolve_deadline(svc, bill_key("2026-12-30")) is None
+    assert resolve_deadline(svc, "electricity_9.bill_check.20261231") is None
+
+
+# --- T-DLN-07 with the integration: actions, events and import ------------------------
+
+BILL_KEY = "electricity_1.bill_check.20270630"
+
+
+@pytest.mark.usefixtures("berlin")
+async def test_bill_check_through_actions_and_events(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Listed with an event, `switched` rejected, `keep` completes, reopened."""
+    events = h.capture(hass)
+    entry = await h.setup_household(
+        hass,
+        hass_storage,
+        (
+            h.subentry(1),
+            h.record(
+                h.contract(
+                    1,
+                    "electricity_1",
+                    "2026-07-01",
+                    advances=[
+                        {
+                            "advance_id": ADVANCE_ID,
+                            "valid_from": "2026-07-15",
+                            "amount": "77.70",
+                        }
+                    ],
+                )
+            ),
+        ),
+    )
+    await hass.async_block_till_done()
+    assert open_keys(hass) == [BILL_KEY]
+    assert h.changes(events) == [("added", BILL_KEY)]
+    record = events[0].data["deadline"]
+    assert record["kind"] == "bill_check"
+    assert (record["date"], record["effective"]) == ("2027-08-11", "2027-06-30")
+    assert record["title"] == "Synthetic power: Check the bill (Supplier A)"
+    # Events carry no advance amount.
+    assert "77.7" not in str(events[0].data)
+
+    with pytest.raises(ServiceValidationError) as err:
+        await call(hass, "complete_deadline", key=BILL_KEY, decision="switched")
+    assert err.value.translation_key == "decision_not_allowed"
+
+    response = await call(hass, "complete_deadline", key=BILL_KEY, decision="keep")
+    assert response["deadline"]["key"] == BILL_KEY
+    assert (response["end"], response["outcome"]) == (None, None)
+    assert open_keys(hass) == []
+    assert h.changes(events)[-1] == ("completed", BILL_KEY)
+
+    await call(hass, "reopen_deadline", key=BILL_KEY)
+    assert open_keys(hass) == [BILL_KEY]
+    assert h.changes(events)[-1] == ("added", BILL_KEY)
+
+    # Moving the period end removes the listed check and adds the new one.
+    runtime = entry.runtime_data
+    runtime.data["services"][h.service_id(1)]["contracts"][0]["billing_first_end"] = (
+        "2027-07-31"
+    )
+    await runtime.async_save_and_recompute()
+    assert open_keys(hass) == ["electricity_1.bill_check.20270731"]
+    assert h.changes(events)[-2:] == [
+        ("removed", BILL_KEY),
+        ("added", "electricity_1.bill_check.20270731"),
+    ]
+
+
+@pytest.mark.usefixtures("berlin")
+async def test_imported_history_with_past_billing_periods(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Advances without IDs get new ones; past periods' checks are skipped."""
+    await h.setup_household(hass, hass_storage, (h.subentry(1), h.record()))
+    events = h.capture(hass)
+    data = {
+        "format_version": 1,
+        "tax_periods": [{"valid_from": "2000-01-01", "rate": "19"}],
+        "contracts": [
+            {
+                "supplier": "Supplier B",
+                "start": "2025-01-01",
+                "renewal": "indefinite",
+                "price_periods": [h.period(1, "2025-01-01")],
+                "advances": [
+                    {"valid_from": "2025-01-10", "amount": "60"},
+                    {"valid_from": "2026-01-10", "amount": "66", "interval_months": 2},
+                ],
+                "billing_first_end": "2025-12-31",
+            }
+        ],
+    }
+    dry = await call(
+        hass, "import_history", service=h.service_id(1), data=data, dry_run=True
+    )
+    assert dry["valid"] is True
+    assert sum(item["type"] == "advance" for item in dry["changes"]) == 2
+    assert dry["deadlines"]["listed"] == ["electricity_1.bill_check.20271231"]
+    assert dry["deadlines"]["skipped"] == [
+        "electricity_1.bill_check.20251231",
+        "electricity_1.bill_check.20261231",
+    ]
+
+    await call(hass, "import_history", service=h.service_id(1), data=data)
+    saved = h.stored(hass_storage)["services"][h.service_id(1)]["contracts"][0]
+    assert all(len(a["advance_id"]) == 36 for a in saved["advances"])
+    assert saved["deadline_states"]["electricity_1.bill_check.20261231"]["skipped"]
+    assert h.changes(events) == [("added", "electricity_1.bill_check.20271231")]

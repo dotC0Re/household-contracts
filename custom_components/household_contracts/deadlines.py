@@ -1,4 +1,5 @@
-"""Deadlines (DLN-01 to DLN-05, DLN-07) and the effects of IFC-04 and IFC-08.
+"""Deadlines (DLN-01 to DLN-05, DLN-07, DLN-09) and the effects of IFC-04 and
+IFC-08.
 
 Pure Python without Home Assistant imports and without events: the
 evaluation returns the deadlines listed today; the caller compares it with
@@ -13,6 +14,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any
 
+from .billing import BillingPeriod, iter_billing_periods
 from .calculator import (
     add_duration,
     add_months,
@@ -22,6 +24,11 @@ from .calculator import (
     term_end,
 )
 from .domain_const import (
+    BILL_CHECK_DAYS_OTHER,
+    BILL_CHECK_DAYS_OTHER_KEY,
+    BILL_CHECK_WEEKS,
+    BILL_CHECK_WEEKS_MONTHLY,
+    DEADLINE_BILL_CHECK,
     DEADLINE_BONUS_CHECK,
     DEADLINE_CANCEL_BY,
     DEADLINE_KINDS,
@@ -58,8 +65,17 @@ MAX_CYCLES = 1200
 # Kinds removed once their chance is gone (DLN-04); the others stay listed
 # until completed.
 _EXPIRING_KINDS = (DEADLINE_CANCEL_BY, DEADLINE_SPECIAL_CANCEL_BY)
-# Kinds whose key ends with a suffix (DLN-03, DLN-07).
-_SUFFIX_KINDS = (DEADLINE_CANCEL_BY, DEADLINE_SPECIAL_CANCEL_BY, DEADLINE_BONUS_CHECK)
+# Kinds whose key ends with a suffix (DLN-03, DLN-07, DLN-09).
+_SUFFIX_KINDS = (
+    DEADLINE_CANCEL_BY,
+    DEADLINE_SPECIAL_CANCEL_BY,
+    DEADLINE_BONUS_CHECK,
+    DEADLINE_BILL_CHECK,
+)
+# Kinds completed only with `keep`; `switched` and `cancelled` are rejected.
+_KEEP_ONLY_KINDS = (DEADLINE_BONUS_CHECK, DEADLINE_BILL_CHECK)
+# Format of the period end in a bill check key (DLN-09).
+_PERIOD_END_FORMAT = "%Y%m%d"
 
 
 class DeadlineError(ValueError):
@@ -102,7 +118,19 @@ def parse_key(key: str) -> ParsedKey:
         raise DeadlineError(ERR_UNKNOWN_KEY, key)
     if kind == DEADLINE_CANCEL_BY and not (suffix or "").isdigit():
         raise DeadlineError(ERR_UNKNOWN_KEY, key)
+    if kind == DEADLINE_BILL_CHECK and _period_end(suffix or "") is None:
+        raise DeadlineError(ERR_UNKNOWN_KEY, key)
     return ParsedKey(parts[0], kind, suffix)
+
+
+def _period_end(suffix: str) -> date | None:
+    """The period end of a bill check key suffix `YYYYMMDD`, or None."""
+    if len(suffix) != 8 or not suffix.isdigit():
+        return None
+    try:
+        return date(int(suffix[:4]), int(suffix[4:6]), int(suffix[6:]))
+    except ValueError:
+        return None
 
 
 # --- Deadlines (DLN-01, DLN-05) -------------------------------------------------------
@@ -114,8 +142,9 @@ class Deadline:
 
     `cycle` is k for `cancel_by`; `notice_id` is set for `special_cancel_by`,
     `guarantee_type` for `price_guarantee_end`, `bonus_id` for
-    `bonus_check`. `source_ref` is the notice's for `special_cancel_by` and
-    the bonus's for `bonus_check` if set, else the contract's.
+    `bonus_check`; a `bill_check`'s `effective` is the period end.
+    `source_ref` is the notice's for `special_cancel_by` and the bonus's for
+    `bonus_check` if set, else the contract's.
     """
 
     key: str
@@ -155,7 +184,11 @@ class Deadline:
 def lead_days(
     contract: Contract, kind: str, defaults: Mapping[str, int] | None = None
 ) -> int:
-    """Lead days: the contract override, else the hub default (DLN-05)."""
+    """Lead days: the contract override, else the hub default (DLN-05).
+
+    `defaults` maps deadline kinds to the hub's lead days; throughout this
+    module it may also hold `bill_check_days_other` (PAR-14).
+    """
     if kind in contract.lead_days:
         return contract.lead_days[kind]
     if defaults is not None and kind in defaults:
@@ -264,6 +297,41 @@ class _Builder:
             return None
         return self._make(DEADLINE_TERM_END, None, last, last)
 
+    def bill_check(self, period: BillingPeriod) -> Deadline:
+        """The bill check of a billing period (DLN-09).
+
+        `date` = period end + 6 weeks, + 3 weeks with monthly billing
+        (§ 40c Abs. 2 EnWG), + PAR-14 days for a category without unit
+        prices; `effective` = period end.
+        """
+        end = period.end
+        if not self.service.has_unit_prices:
+            days = BILL_CHECK_DAYS_OTHER
+            if self.defaults is not None:
+                days = self.defaults.get(BILL_CHECK_DAYS_OTHER_KEY, days)
+            day = end + timedelta(days=days)
+        elif self.contract.billing_months == 1:
+            day = end + timedelta(weeks=BILL_CHECK_WEEKS_MONTHLY)
+        else:
+            day = end + timedelta(weeks=BILL_CHECK_WEEKS)
+        return self._make(
+            DEADLINE_BILL_CHECK, end.strftime(_PERIOD_END_FORMAT), day, end
+        )
+
+    def bill_checks(self, today: date) -> list[Deadline]:
+        """The bill checks of the billing periods started by `today`.
+
+        Only a contract with an advance or a `billing_first_end` has them.
+        """
+        if not self.contract.has_billing_data:
+            return []
+        result: list[Deadline] = []
+        for period in iter_billing_periods(self.contract):
+            if period.start > today:
+                break
+            result.append(self.bill_check(period))
+        return result
+
     def bonus(self, bonus: Bonus) -> Deadline:
         short = self.contract.bonus_short_ids()[bonus.bonus_id]
         return self._make(
@@ -346,6 +414,14 @@ def resolve_deadline(
             if shorts[bonus.bonus_id] == parsed.suffix:
                 return build.bonus(bonus)
         return None
+    if parsed.kind == DEADLINE_BILL_CHECK:
+        end = _period_end(parsed.suffix or "")
+        if not contract.has_billing_data or end is None:
+            return None
+        for period in iter_billing_periods(contract):
+            if period.end >= end:
+                return build.bill_check(period) if period.end == end else None
+        return None
     if parsed.kind == DEADLINE_PRICE_GUARANTEE_END:
         return build.guarantee()
     return build.term_end()
@@ -382,10 +458,15 @@ def evaluate_contract(
 
     A key without state is new: listed if its `date` is not past, else
     skipped. A key with a listed state stays listed, also overdue, until
-    it is gone. Completed and skipped keys are not listed.
+    it is gone. Completed and skipped keys are not listed. Bill checks
+    exist for the billing periods started by today (DLN-09).
     """
     result = Evaluation()
-    for deadline in existing_deadlines(service, contract, lead_defaults):
+    build = _Builder(service, contract, lead_defaults)
+    for deadline in (
+        *existing_deadlines(service, contract, lead_defaults),
+        *build.bill_checks(today),
+    ):
         state = contract.state(deadline.key)
         if state is None:
             if deadline.date < today:
@@ -615,8 +696,9 @@ def _decided_end(
 ) -> date | None:
     """The contract `end` after the decision, by the IFC-04 table."""
     key = deadline.key
-    if deadline.kind == DEADLINE_BONUS_CHECK:
-        # `keep` means "received"; there is nothing to switch or cancel.
+    if deadline.kind in _KEEP_ONLY_KINDS:
+        # `keep` means "received" or "bill checked"; there is nothing to
+        # switch or cancel.
         if decision != DECISION_KEEP:
             raise DeadlineError(ERR_DECISION_NOT_ALLOWED, key)
         if end is not None:

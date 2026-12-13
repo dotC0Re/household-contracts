@@ -245,7 +245,7 @@ async def _async_complete_deadline(call: ServiceCall) -> ServiceResponse:
             call.data[ATTR_DECISION],
             today=today,
             end=call.data.get(ATTR_END),
-            lead_defaults=runtime.lead_days,
+            lead_defaults=runtime.deadline_defaults,
         )
     except DeadlineError as err:
         raise _error(err.code, key) from err
@@ -336,7 +336,7 @@ async def _async_import_history(call: ServiceCall) -> ServiceResponse:
                 "findings": [],
                 "gaps": gap_findings(new),
                 "changes": changes(current, new),
-                "deadlines": preview(new, runtime.today(), runtime.lead_days),
+                "deadlines": preview(new, runtime.today(), runtime.deadline_defaults),
             },
         )
     # An unchanged import changes nothing, not even the key counter.

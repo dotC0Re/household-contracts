@@ -42,8 +42,10 @@ from .const import (
     CHANGE_DUE,
     CHANGE_REMOVED,
     CHANGE_UPDATED,
+    CONF_BILL_CHECK_DAYS_OTHER,
     CONF_CURRENCY,
     CONF_SERVICE_ID,
+    DEFAULT_BILL_CHECK_DAYS_OTHER,
     DEFAULT_LEAD_DAYS,
     DOMAIN,
     EVENT_DEADLINE,
@@ -74,7 +76,11 @@ from .deadlines import (
     parse_key,
     resolve_deadline,
 )
-from .domain_const import CATEGORY_OTHER, DEADLINE_SPECIAL_CANCEL_BY
+from .domain_const import (
+    BILL_CHECK_DAYS_OTHER_KEY,
+    CATEGORY_OTHER,
+    DEADLINE_SPECIAL_CANCEL_BY,
+)
 from .forecast import basis_window
 from .model import DataError, Service, find_gaps
 from .store import (
@@ -195,6 +201,17 @@ class HouseholdRuntime:
         }
 
     @property
+    def deadline_defaults(self) -> dict[str, int]:
+        """The default lead days and PAR-14, as the deadline functions take
+        them (DLN-05, DLN-09)."""
+        return {
+            **self.lead_days,
+            BILL_CHECK_DAYS_OTHER_KEY: self.entry.options.get(
+                CONF_BILL_CHECK_DAYS_OTHER, DEFAULT_BILL_CHECK_DAYS_OTHER
+            ),
+        }
+
+    @property
     def currency(self) -> str:
         """The household currency stored at setup (DAT-01)."""
         return self.entry.data.get(CONF_CURRENCY) or self.hass.config.currency
@@ -260,7 +277,7 @@ class HouseholdRuntime:
             changed: set[str] = set()
             listed: dict[str, tuple[Service, Deadline]] = {}
             for service_id, service in self.models.items():
-                evaluation = evaluate_service(service, today, self.lead_days)
+                evaluation = evaluate_service(service, today, self.deadline_defaults)
                 if apply_skips(service, evaluation):
                     changed.add(service_id)
                 for deadline in evaluation.listed:
@@ -475,7 +492,7 @@ class HouseholdRuntime:
                     if state.first_listed is None or key in listed:
                         continue
                     record = self._fired_records.get(key) or _gone_record(
-                        service, key, labels, today, self.lead_days
+                        service, key, labels, today, self.deadline_defaults
                     )
                     if state.is_completed:
                         self._fire(CHANGE_COMPLETED, record, state.decision)
@@ -564,7 +581,7 @@ class HouseholdRuntime:
                 for key, state in contract.deadline_states.items():
                     if state.first_listed is not None and key not in records:
                         records[key] = _gone_record(
-                            model, key, labels, today, self.lead_days
+                            model, key, labels, today, self.deadline_defaults
                         )
         for key in sorted(records):
             self._fired_records.pop(key, None)

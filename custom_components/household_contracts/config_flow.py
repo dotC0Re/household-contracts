@@ -27,7 +27,9 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    CONF_BILL_CHECK_DAYS_OTHER,
     CONF_CURRENCY,
+    DEFAULT_BILL_CHECK_DAYS_OTHER,
     DEFAULT_LEAD_DAYS,
     DOMAIN,
     MAX_LEAD_DAYS,
@@ -53,6 +55,11 @@ OPTIONS_SCHEMA = probatio.Schema(
     {
         probatio.Required(option, default=default): _LEAD_DAYS
         for option, default in DEFAULT_LEAD_DAYS.items()
+    }
+    | {
+        probatio.Required(
+            CONF_BILL_CHECK_DAYS_OTHER, default=DEFAULT_BILL_CHECK_DAYS_OTHER
+        ): _LEAD_DAYS
     }
 )
 
@@ -93,7 +100,8 @@ class HouseholdContractsConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class HouseholdContractsOptionsFlow(OptionsFlow):
-    """Default lead days per deadline kind (PAR-01 to PAR-04)."""
+    """Default lead days per deadline kind (PAR-01 to PAR-04, PAR-11, PAR-13)
+    and the days of a bill check without unit prices (PAR-14)."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None

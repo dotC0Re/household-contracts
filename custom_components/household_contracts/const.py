@@ -19,13 +19,14 @@ SUBENTRY_TYPE_SERVICE: Final = "service"
 CONF_SERVICE_ID: Final = "service_id"
 
 # Hub options: default lead days per deadline kind (DAT-01, PAR-01 to PAR-04,
-# PAR-11).
+# PAR-11, PAR-13).
 # The option key is "lead_" and the deadline kind of DLN-01.
 CONF_LEAD_CANCEL_BY: Final = "lead_cancel_by"
 CONF_LEAD_SPECIAL_CANCEL_BY: Final = "lead_special_cancel_by"
 CONF_LEAD_PRICE_GUARANTEE_END: Final = "lead_price_guarantee_end"
 CONF_LEAD_TERM_END: Final = "lead_term_end"
 CONF_LEAD_BONUS_CHECK: Final = "lead_bonus_check"
+CONF_LEAD_BILL_CHECK: Final = "lead_bill_check"
 LEAD_PREFIX: Final = "lead_"
 DEFAULT_LEAD_DAYS: Final[Mapping[str, int]] = MappingProxyType(
     {
@@ -34,8 +35,13 @@ DEFAULT_LEAD_DAYS: Final[Mapping[str, int]] = MappingProxyType(
         CONF_LEAD_PRICE_GUARANTEE_END: 56,
         CONF_LEAD_TERM_END: 56,
         CONF_LEAD_BONUS_CHECK: 0,
+        CONF_LEAD_BILL_CHECK: 0,
     }
 )
+# Hub option PAR-14: days after the period end of a bill check for
+# categories without unit prices (DLN-09).
+CONF_BILL_CHECK_DAYS_OTHER: Final = "bill_check_days_other"
+DEFAULT_BILL_CHECK_DAYS_OTHER: Final = 42
 # Upper bound of the input, so that date arithmetic cannot overflow.
 MAX_LEAD_DAYS: Final = 3650
 

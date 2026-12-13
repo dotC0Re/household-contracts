@@ -3,7 +3,8 @@
 Create asks for the master data only (F-18): name, category and, for gas,
 `gas_unit`. Reconfigure is a menu: rename the service, and add, edit or
 delete tax periods, conversion periods (gas in m³), contracts, price periods,
-price notices and bonuses of a contract, and bind or clear a meter (CFG-06).
+price notices, bonuses and advance payments of a contract (CFG-06, CFG-07),
+and bind or clear a meter (CFG-06).
 Every change is validated on the whole service (DAT-12) and shown
 in a confirmation step with the deadlines it adds, changes and removes, then
 written to the store through `async_save_and_recompute` (ARC-02). A rename or
@@ -40,6 +41,7 @@ from .consumption import (
 from .contract_keys import next_contract_key
 from .deadlines import evaluate_service
 from .domain_const import (
+    ADVANCE_INTERVALS,
     BASIS_PER_MONTH,
     BASIS_PER_UNIT,
     CATEGORIES,
@@ -47,6 +49,8 @@ from .domain_const import (
     CATEGORY_WATER,
     COMPONENT_KINDS,
     DEADLINE_KINDS,
+    DEFAULT_ADVANCE_INTERVAL,
+    DEFAULT_BILLING_MONTHS,
     DEFAULT_PRESET,
     ERR_NO_TAX_PERIOD,
     ERR_REQUIRED,
@@ -96,6 +100,7 @@ from .flow_forms import (
     whole,
 )
 from .model import (
+    Advance,
     Bonus,
     Component,
     Contract,
@@ -131,6 +136,8 @@ CONTRACT_FIELDS = (
     "renewal_months",
     "renewal_notice",
     "renewal_notice_unit",
+    "billing_first_end",
+    "billing_months",
     "source_ref",
 )
 CONTRACT_MORE_FIELDS = (
@@ -152,6 +159,7 @@ NOTICE_FIELDS = (
     "source_ref",
 )
 BONUS_FIELDS = ("label", "amount", "expected", "received", "source_ref")
+ADVANCE_FIELDS = ("valid_from", "amount", "interval_months", "source_ref")
 SPECIAL_DEFAULT = "default"
 SPECIAL_YES = "yes"
 SPECIAL_NO = "no"
@@ -260,7 +268,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
             options.append("conversion_periods")
         options.append("contracts")
         if service.contracts:
-            options += ["price_periods", "notices", "bonuses"]
+            options += ["price_periods", "notices", "bonuses", "advances"]
         if service.category in METER_CATEGORIES:
             options.append("meter")
         options.append("finish")
@@ -772,6 +780,9 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
             "guarantee_until": opt_date(values, "guarantee_until"),
             "special_preset": values.get("special_preset") or None,
             "special_window": duration_from(values, "special_window"),
+            "billing_first_end": opt_date(values, "billing_first_end"),
+            "billing_months": opt_int(values, "billing_months")
+            or DEFAULT_BILLING_MONTHS,
             "lead_days": {
                 kind: int(values[f"lead_{kind}"])
                 for kind in DEADLINE_KINDS
@@ -846,6 +857,14 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         """Choose the contract whose bonuses to change."""
         return await self._choose_contract(
             "bonuses", user_input, self.async_step_bonus_menu
+        )
+
+    async def async_step_advances(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Choose the contract whose advance payments to change."""
+        return await self._choose_contract(
+            "advances", user_input, self.async_step_advance_menu
         )
 
     async def _choose_contract(
@@ -1453,6 +1472,154 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
 
         return apply
 
+    # --- Advance payments (DAT-15, CFG-07) --------------------------------------------
+
+    async def async_step_advance_menu(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Add, edit or delete an advance payment of the chosen contract."""
+        contract = self._chosen_contract()
+        if contract is None:
+            return self.async_abort(reason="item_gone")
+        return self._collection_menu(
+            "advance_menu",
+            "advance",
+            bool(contract.advances),
+            {"contract": _contract_label(contract)},
+        )
+
+    async def async_step_advance_add(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """A new advance payment entry."""
+        self._target = None
+        self._new_id = new_id()
+        return await self.async_step_advance()
+
+    async def async_step_advance_edit(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Choose the advance payment entry to edit."""
+        contract = self._chosen_contract()
+        if contract is None:
+            return self.async_abort(reason="item_gone")
+        if user_input is not None:
+            self._target = user_input["item"]
+            return await self.async_step_advance()
+        return self._select("advance_edit", await self._advance_options(contract))
+
+    async def async_step_advance_delete(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Choose the advance payment entry to delete."""
+        contract = self._chosen_contract()
+        if contract is None:
+            return self.async_abort(reason="item_gone")
+        if user_input is not None:
+            target = user_input["item"]
+            contract_id = contract.contract_id
+
+            def apply(service: Service, data: dict[str, Any]) -> str | None:
+                chosen = service.contract(contract_id)
+                if chosen is not None:
+                    chosen.advances = [
+                        a for a in chosen.advances if a.advance_id != target
+                    ]
+                return None
+
+            return await self._propose(Pending(apply))
+        return self._select("advance_delete", await self._advance_options(contract))
+
+    async def _advance_options(self, contract: Contract) -> list[tuple[str, str]]:
+        """ "<valid_from>: <amount> every <n> months", ordered by date."""
+        labels = await self._get_labels()
+        options = []
+        for advance in sorted(contract.advances, key=lambda a: a.valid_from):
+            interval = labels.get("advance_interval", str(advance.interval_months))
+            line = f"{advance.valid_from.isoformat()}: "
+            line += f"{show_decimal(advance.amount)} ({interval})"
+            options.append((advance.advance_id, line))
+        return options
+
+    async def async_step_advance(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """First instalment, gross amount and interval of an advance payment."""
+        contract = self._chosen_contract()
+        if contract is None:
+            return self.async_abort(reason="item_gone")
+        target = self._target
+        old = None if target is None else contract.advance(target)
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                # Gross as paid: no tax conversion (DAT-15).
+                values = {
+                    "valid_from": req_date(user_input, "valid_from"),
+                    "amount": entered_decimal(user_input["amount"], "amount"),
+                    "interval_months": int(
+                        user_input.get("interval_months") or DEFAULT_ADVANCE_INTERVAL
+                    ),
+                    "source_ref": opt_text(user_input, "source_ref"),
+                }
+            except EntryError as err:
+                errors = {err.field: err.code}
+            else:
+                apply = self._advance_apply(values)
+                errors = self._check(apply, ADVANCE_FIELDS)
+                if not errors:
+                    return await self._propose(Pending(apply))
+        suggested: dict[str, Any] = {}
+        if old is not None:
+            suggested = drop_none(
+                {
+                    "valid_from": iso(old.valid_from),
+                    "amount": float(old.amount),
+                    "interval_months": str(old.interval_months),
+                    "source_ref": old.source_ref,
+                }
+            )
+        schema = probatio.Schema(
+            {
+                probatio.Required("valid_from"): day(),
+                probatio.Required("amount"): amount(),
+                probatio.Required(
+                    "interval_months", default=str(DEFAULT_ADVANCE_INTERVAL)
+                ): choice((str(n) for n in ADVANCE_INTERVALS), "advance_interval"),
+                probatio.Optional("source_ref"): text(),
+            }
+        )
+        return self.async_show_form(
+            step_id="advance",
+            data_schema=self.add_suggested_values_to_schema(
+                schema, user_input or suggested
+            ),
+            errors=errors,
+            description_placeholders={"contract": _contract_label(contract)},
+        )
+
+    def _advance_apply(self, values: Mapping[str, Any]) -> Apply:
+        contract_id = self._contract_id
+        target = self._target
+        advance_id = self._new_id
+
+        def apply(service: Service, data: dict[str, Any]) -> str | None:
+            contract = service.contract(contract_id or "")
+            if contract is None:
+                raise _Gone
+            ci = service.contracts.index(contract)
+            for index, advance in enumerate(contract.advances):
+                if advance.advance_id == target:
+                    for name, value in values.items():
+                        setattr(advance, name, value)
+                    return f"contracts[{ci}].advances[{index}]"
+            if target is not None:
+                raise _Gone
+            contract.advances.append(Advance(advance_id=advance_id, **values))
+            return f"contracts[{ci}].advances[{len(contract.advances) - 1}]"
+
+        return apply
+
     # --- Confirmation and writing -----------------------------------------------------
 
     async def _propose(self, pending: Pending) -> SubentryFlowResult:
@@ -1483,7 +1650,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
             self._pending = None
             return await self.async_step_reconfigure()
         today = runtime.today()
-        lead = runtime.lead_days
+        lead = runtime.deadline_defaults
         changes = deadline_changes(
             await self._get_labels(),
             evaluate_service(before, today, lead).listed,
@@ -1643,6 +1810,10 @@ def _contract_schema() -> probatio.Schema:
             probatio.Optional(
                 "renewal_notice_unit", default=UNIT_MONTHS
             ): unit_choice(),
+            probatio.Optional("billing_first_end"): day(),
+            probatio.Optional("billing_months", default=DEFAULT_BILLING_MONTHS): whole(
+                1, 12
+            ),
             probatio.Optional("source_ref"): text(),
         }
     )
@@ -1659,6 +1830,8 @@ def _contract_values(contract: Contract) -> dict[str, Any]:
         "minimum_term": contract.minimum_term,
         "first_term_end": iso(contract.first_term_end),
         "renewal_months": contract.renewal_months,
+        "billing_first_end": iso(contract.billing_first_end),
+        "billing_months": contract.billing_months,
         "source_ref": contract.source_ref,
         "guarantee_type": contract.guarantee_type,
         "guarantee_until": iso(contract.guarantee_until),

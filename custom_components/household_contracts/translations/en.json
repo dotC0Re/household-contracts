@@ -11,13 +11,18 @@
     "step": {
       "init": {
         "title": "Lead days",
-        "description": "How many days before the last day to act a deadline shall remind. A contract can set its own values.",
+        "description": "How many days before the last day to act a deadline shall remind. A contract can set its own values. Bill checks of contracts without unit prices are due the given number of days after the end of the billing period.",
         "data": {
           "lead_cancel_by": "Cancellation",
           "lead_special_cancel_by": "Special cancellation after a price or terms change",
           "lead_price_guarantee_end": "End of a price guarantee",
           "lead_term_end": "End of a contract",
-          "lead_bonus_check": "Check that a bonus was received"
+          "lead_bonus_check": "Check that a bonus was received",
+          "lead_bill_check": "Check a bill",
+          "bill_check_days_other": "Days to a bill check without unit prices"
+        },
+        "data_description": {
+          "bill_check_days_other": "Days after the end of a billing period until the bill check of a contract without unit prices, such as internet or insurance."
         }
       }
     }
@@ -54,7 +59,7 @@
       "message": "The deadline \"{key}\" is not completed, so it cannot be reopened."
     },
     "decision_not_allowed": {
-      "message": "A bonus check can only be completed with \"keep\", meaning the bonus was received: \"{key}\"."
+      "message": "A bonus check or bill check can only be completed with \"keep\", meaning the bonus was received or the bill was checked: \"{key}\"."
     },
     "unsupported_format_version": {
       "message": "The data has no supported format_version (field {field})."
@@ -181,7 +186,17 @@
         "special_cancel_by": "Last day for a special cancellation",
         "price_guarantee_end": "End of the price guarantee",
         "term_end": "End of the contract",
-        "bonus_check": "Check that a bonus was received"
+        "bonus_check": "Check that a bonus was received",
+        "bill_check": "Check the bill"
+      }
+    },
+    "advance_interval": {
+      "options": {
+        "1": "Monthly",
+        "2": "Every 2 months",
+        "3": "Quarterly",
+        "6": "Half-yearly",
+        "12": "Yearly"
       }
     },
     "category": {
@@ -309,6 +324,7 @@
             "price_periods": "Price periods of a contract",
             "notices": "Price notices of a contract",
             "bonuses": "Bonuses of a contract",
+            "advances": "Advance payments of a contract",
             "meter": "Meter",
             "finish": "Done"
           }
@@ -427,6 +443,8 @@
             "renewal_months": "Extension",
             "renewal_notice": "Notice period after the term",
             "renewal_notice_unit": "Unit of the notice period after the term",
+            "billing_first_end": "End of the first billing period",
+            "billing_months": "Billing period",
             "source_ref": "Source reference"
           },
           "data_description": {
@@ -437,6 +455,8 @@
             "notice_period": "Time before a term end by which a cancellation must arrive.",
             "renewal_months": "For renewal by fixed periods: months per extension.",
             "renewal_notice": "For open-ended contracts; 1 month if empty.",
+            "billing_first_end": "Last day of the first billing period, such as 31 December for calendar-year billing. Empty: periods of the given length from the contract start. Together with advance payments it enables the bill check deadline.",
+            "billing_months": "Length of a billing period in months, 12 for annual billing.",
             "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number."
           }
         },
@@ -453,7 +473,8 @@
             "lead_special_cancel_by": "Lead days: special cancellation",
             "lead_price_guarantee_end": "Lead days: end of the price guarantee",
             "lead_term_end": "Lead days: end of the contract",
-            "lead_bonus_check": "Lead days: bonus check"
+            "lead_bonus_check": "Lead days: bonus check",
+            "lead_bill_check": "Lead days: bill check"
           },
           "data_description": {
             "guarantee_until": "Last day of the price guarantee.",
@@ -632,6 +653,51 @@
             "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number."
           }
         },
+        "advances": {
+          "title": "Choose contract",
+          "data": {
+            "contract": "Contract"
+          }
+        },
+        "advance_menu": {
+          "title": "Advance payments",
+          "description": "Contract {contract}.",
+          "menu_options": {
+            "advance_add": "Add advance payment",
+            "advance_edit": "Edit advance payment",
+            "advance_delete": "Delete advance payment",
+            "reconfigure": "Back"
+          }
+        },
+        "advance_edit": {
+          "title": "Edit advance payment",
+          "data": {
+            "item": "Advance payment"
+          }
+        },
+        "advance_delete": {
+          "title": "Delete advance payment",
+          "description": "The entry is deleted from the schedule; the previous amount then continues until the next entry or the contract end.",
+          "data": {
+            "item": "Advance payment"
+          }
+        },
+        "advance": {
+          "title": "Advance payment",
+          "description": "An amount of the advance payment schedule of contract {contract}: the planned instalments, not the payments made. Enter each change of the amount or interval as a new entry from its first instalment. For feed-in, the amounts are received.",
+          "data": {
+            "valid_from": "First instalment",
+            "amount": "Amount",
+            "interval_months": "Interval",
+            "source_ref": "Source reference"
+          },
+          "data_description": {
+            "valid_from": "Due date of the first instalment of this amount; further instalments fall on the same day of the month. Within the contract.",
+            "amount": "The gross amount per instalment as paid, in the household currency.",
+            "interval_months": "Months between two instalments.",
+            "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number."
+          }
+        },
         "confirm": {
           "title": "Confirm change",
           "description": "{details}\n\n**Deadlines added**\n{added}\n\n**Deadlines changed** (previous date in brackets)\n{changed}\n\n**Deadlines removed**\n{removed}\n\nSubmit to save."
@@ -726,7 +792,7 @@
   "services": {
     "complete_deadline": {
       "name": "Complete deadline",
-      "description": "Marks an open deadline as done with the decision taken. For a switch or cancellation it sets the contract's last day; for a bonus check, \"keep\" means the bonus was received today.",
+      "description": "Marks an open deadline as done with the decision taken. For a switch or cancellation it sets the contract's last day; for a bonus check, \"keep\" means the bonus was received today, for a bill check that the bill was checked.",
       "fields": {
         "key": {
           "name": "Key",

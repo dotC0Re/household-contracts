@@ -832,6 +832,95 @@ async def test_bonuses_add_edit_delete(hass: HomeAssistant) -> None:
     assert record_of(entry, subentry_id)["contracts"][0]["bonuses"] == []
 
 
+async def test_advances_and_billing_fields(hass: HomeAssistant) -> None:
+    """Billing fields in the contract step; advance payments gross as paid,
+    with field errors (CFG-07) and the bill check preview (DLN-09)."""
+    entry = await setup_hub(hass)
+    subentry_id = await create_service(hass, entry)
+    flow = await Flow.start(hass, entry, subentry_id)
+    await flow.menu("contracts")
+    await flow.menu("contract_add")
+    assert {"billing_first_end", "billing_months"} <= form_fields(flow.result)
+    values = CONTRACT | {"start": "2027-01-01", "billing_first_end": "2027-01-31"}
+    await flow.send(values | {"billing_first_end": "2026-12-31"})
+    assert (flow.step, flow.errors) == (
+        "contract",
+        {"billing_first_end": "end_before_start"},
+    )
+    await flow.send(values | {"billing_months": 1})
+    assert flow.step == "contract_more", flow.errors
+    result = await flow.send({"lead_bill_check": 7})
+    assert result["step_id"] == "confirm"
+    # Monthly billing: the bill is due 3 weeks after the period end.
+    added = result["description_placeholders"]["added"]
+    assert "2027-02-21 Check the bill (electricity_1), reminder 2027-02-14" in added
+    await flow.send()
+    stored = record_of(entry, subentry_id)["contracts"][0]
+    assert (stored["billing_first_end"], stored["billing_months"]) == (
+        "2027-01-31",
+        1,
+    )
+    assert stored["lead_days"] == {"bill_check": 7}
+
+    await flow.menu("advances")
+    # The only contract is chosen automatically.
+    assert flow.result["menu_options"] == ["advance_add", "reconfigure"]
+    await flow.menu("advance_add")
+    assert form_fields(flow.result) == set(flow_service.ADVANCE_FIELDS)
+    valid = {"valid_from": "2027-01-15", "amount": 85.5, "interval_months": "1"}
+    for change, errors in (
+        ({"amount": 1.0000001}, {"amount": "too_many_decimals"}),
+        (
+            {"amount": 0, "valid_from": "2026-12-31"},
+            {"amount": "not_positive", "valid_from": "advance_outside_contract"},
+        ),
+        ({"source_ref": "R" * 201}, {"source_ref": "text_too_long"}),
+    ):
+        await flow.send(valid | change)
+        assert (flow.step, flow.errors) == ("advance", errors)
+    assert record_of(entry, subentry_id)["contracts"][0]["advances"] == []
+    result = await flow.send(valid)
+    assert result["step_id"] == "confirm"
+    await flow.send()
+    (advance,) = record_of(entry, subentry_id)["contracts"][0]["advances"]
+    # Gross as paid: no tax conversion.
+    assert (advance["valid_from"], advance["amount"], advance["interval_months"]) == (
+        "2027-01-15",
+        "85.5",
+        1,
+    )
+    assert len(advance["advance_id"]) == 36
+
+    await flow.menu("advances")
+    await flow.menu("advance_edit")
+    await flow.pick("2027-01-15: 85.5 (Monthly)")
+    suggested = {
+        key.schema: key.description["suggested_value"]
+        for key in flow.result["data_schema"].schema
+        if key.description
+    }
+    assert suggested == valid
+    await flow.send(suggested | {"interval_months": "3"})
+    await flow.send()
+    (edited,) = record_of(entry, subentry_id)["contracts"][0]["advances"]
+    assert edited == advance | {"interval_months": 3}
+
+    await flow.menu("advances")
+    await flow.menu("advance_add")
+    await flow.send(valid)
+    assert flow.errors == {"valid_from": "duplicate_date"}
+    await flow.send(valid | {"valid_from": "2027-07-15", "amount": 90})
+    await flow.send()
+    assert len(record_of(entry, subentry_id)["contracts"][0]["advances"]) == 2
+
+    await flow.menu("advances")
+    await flow.menu("advance_delete")
+    await flow.pick("2027-07-15: 90 (Monthly)")
+    await flow.send()
+    (left,) = record_of(entry, subentry_id)["contracts"][0]["advances"]
+    assert left["advance_id"] == advance["advance_id"]
+
+
 async def test_store_change_does_not_reload(hass: HomeAssistant) -> None:
     """A confirmed change recomputes without reloading the hub (ARC-02)."""
     entry = await setup_hub(hass)
@@ -869,6 +958,7 @@ def test_every_step_error_and_menu_option_has_texts() -> None:
             "price_period",
             "notice",
             "bonus",
+            "advance",
             "component",
         )
         for action in ("add", "edit", "delete")

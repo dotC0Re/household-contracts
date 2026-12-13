@@ -61,16 +61,33 @@ as in the service. A repair issue reports a meter that is gone or no longer
 fits; the statistic then stays as it is. The meter is not part of the history
 export.
 
+## Advance payments and billing periods
+
+In the service's settings, "Advance payments of a contract" holds the
+contract's advance payment schedule: the planned instalments, not the
+payments made. Each entry has the due date of its first instalment, the
+gross amount as paid (received for feed-in) and the interval (monthly,
+every 2 months, quarterly, half-yearly or yearly); it applies until the next
+entry or the contract end. The contract step holds the billing periods: the
+end of the first billing period (such as 31 December for calendar-year
+billing) and their length in months (12 by default). Without the first end,
+a period ends every length months after the contract start, minus one day;
+the last period ends at the contract end.
+
 ## Deadlines and the event
 
 A deadline is a last day to act: `cancel_by`, `special_cancel_by` (after a
-price or terms notice), `price_guarantee_end`, `term_end` or `bonus_check`
-(check on the expected day that a bonus of the contract was received). Each
-has a stable key that never changes when its dates change, such as
-`electricity_1.cancel_by.1`, `electricity_1.special_cancel_by.1a2b3c4d`,
-`gas_2.price_guarantee_end`, `gas_2.term_end` or
-`electricity_1.bonus_check.5e6f7a8b`. Consumers must accept kinds they do
-not know yet.
+price or terms notice), `price_guarantee_end`, `term_end`, `bonus_check`
+(check on the expected day that a bonus of the contract was received) or
+`bill_check` (check the bill of a billing period: 6 weeks after the period
+end, 3 weeks with monthly billing, and a set number of days, 42 by default,
+for services without unit prices; only for contracts with an advance payment
+or a first billing period end). Each has a stable key that never changes
+when its dates change, such as `electricity_1.cancel_by.1`,
+`electricity_1.special_cancel_by.1a2b3c4d`, `gas_2.price_guarantee_end`,
+`gas_2.term_end`, `electricity_1.bonus_check.5e6f7a8b` or
+`electricity_1.bill_check.20271231` (the period end). Consumers must accept
+kinds they do not know yet.
 
 Every change fires the event `household_contracts_deadline` with
 `{"change": …, "deadline": <record>, "interface_version": 1}` (and
@@ -110,7 +127,8 @@ and `remind_on`, and call `complete_deadline` when the task is ticked.
 or the day before a price change takes effect) and outcome; a later price
 period becomes inactive, not deleted. Completing the same key again with the
 same decision returns the stored result. A `bonus_check` is completed with
-`keep` only, which records the bonus as received today. `reopen_deadline`
+`keep` only, which records the bonus as received today; a `bill_check` with
+`keep` only, meaning the bill was checked. `reopen_deadline`
 undoes a completion, including the end or the receipt it set. `service` is the service's device (or
 its `service_id`).
 
@@ -126,8 +144,8 @@ no event is fired.
 ## History import and export
 
 `export_history` returns one service's tax periods, conversion periods and
-contracts with their price periods, components, notices, bonuses, `outcome`
-and deadline states:
+contracts with their price periods, components, notices, bonuses, advance
+payments, billing period fields, `outcome` and deadline states:
 
 ```yaml
 format_version: 1
