@@ -303,7 +303,6 @@ async def test_no_amounts_in_events_diagnostics_or_logs(
         "264.0",
         "22.0",
         "22.00",
-        attributes["period_end"],
     ]
     data = json.dumps(diagnostics)
     fired = json.dumps([e.data for e in events])
@@ -316,3 +315,8 @@ async def test_no_amounts_in_events_diagnostics_or_logs(
         assert secret not in data
         assert secret not in fired
         assert secret not in ours
+    # The period end is a date of the user's contract: not in diagnostics or
+    # logs. Events may hold it: a bill check's `effective` is the period end
+    # (DLN-09), and deadline records carry their dates (DLN-02).
+    assert attributes["period_end"] not in data
+    assert attributes["period_end"] not in ours
