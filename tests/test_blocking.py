@@ -2,8 +2,9 @@
 
 Home Assistant's blocking-call detection (`block_async_io`, enabled by the
 bootstrap in a real instance, not by the test harness) is enabled here for
-setup, an edit through `async_save_and_recompute`, an action and the daily
-tick. The calls the detection skips in tests (`open`, `os.listdir`,
+setup, an edit through `async_save_and_recompute`, an action, the daily
+tick and the hourly job of the consumption cost statistic with a bound
+meter. The calls the detection skips in tests (`open`, `os.listdir`,
 `os.scandir`, `importlib.import_module`) are included as well. All data is
 synthetic.
 """
@@ -30,9 +31,9 @@ from .household import (
     record,
     service_id,
     setup_household,
-    subentry,
     unit,
 )
+from .meters import POWER_METER, add_meter, hourly, meter_subentry, utc
 from .test_runtime import advance_to
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
@@ -61,7 +62,10 @@ async def test_no_blocking_call_in_the_event_loop(
     freezer: FrozenDateTimeFactory,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Setup, edit, action and daily tick make no blocking call (T-ARC-03)."""
+    """Setup, edit, action, daily tick and hourly job make no blocking call.
+
+    T-ARC-03; the service has a meter, so setup and the hourly job read it.
+    """
     caplog.set_level(logging.DEBUG)
     # The detection is active: a blocking call in the loop is caught.
     with pytest.raises(RuntimeError, match="blocking call"):
@@ -81,7 +85,8 @@ async def test_no_blocking_call_in_the_event_loop(
             guarantee_until="2027-09-30",
         )
     )
-    entry = await setup_household(hass, hass_storage, (subentry(1), rec))
+    await add_meter(hass, POWER_METER, hourly(utc("2027-06-14T00:00"), [1.0] * 48))
+    entry = await setup_household(hass, hass_storage, (meter_subentry(1), rec))
     runtime = entry.runtime_data
 
     contract_data = runtime.data["services"][service_id(1)]["contracts"][0]
@@ -95,6 +100,9 @@ async def test_no_blocking_call_in_the_event_loop(
     )
     await advance_to(hass, freezer, "2027-06-16 00:00:01+02:00")
     await hass.async_block_till_done()
+    await advance_to(hass, freezer, "2027-06-16 00:15:00+02:00")
+    await hass.async_block_till_done()
+    assert entry.runtime_data.consumption_costs.status(service_id(1))["rows"] > 0
 
     assert "Detected blocking call" not in caplog.text
     assert "Caught blocking call" not in caplog.text
