@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| **Version** | 0.1 draft (document version) |
+| **Version** | 0.2 (document version) |
 | **Date** | 2026-12-13 |
-| **Status** | Draft. Extends `docs/specification.md` version 0.3, whose conventions, identifiers and rules apply unchanged unless this document says otherwise. Owner decisions F-26 to F-30 are proposed and open (chapter 10); nothing of this release is built before they are taken. When release 0.2 is built, this document is merged into `docs/specification.md` (version 0.4) and removed. |
+| **Status** | Specified; owner decisions F-26 to F-30 taken on 2026-12-13 (chapter 10). Binding for building release 0.2. Extends `docs/specification.md` version 0.3, whose conventions, identifiers and rules apply unchanged unless this document says otherwise. When release 0.2 is built, this document is merged into `docs/specification.md` (version 0.4) and removed. |
 | **Target platform** | Home Assistant Core 2026.12.x, minimum 2026.12.0 (unchanged) |
 
-**Contents:** 1 Scope · 2 Data model · 3 Calculation · 4 Statistics and Energy dashboard · 5 Deadlines · 6 Interface · 7 Configuration UI · 8 Storage, privacy, parameters · 9 Tests · 10 Decisions · 11 Facts and risks
+**Contents:** 1 Scope · 2 Data model · 3 Calculation · 4 Statistics and Energy dashboard · 5 Deadlines · 6 Interface · 7 Configuration UI · 8 Storage, privacy, parameters · 9 Tests · 10 Decisions · 11 Facts and risks · 12 Change history
 
 ---
 
@@ -168,17 +168,17 @@ All in place P with synthetic data unless a REF part is named; REF parts after a
 
 ## 10 Decisions
 
-### 10.1 Owner decisions (proposed, open)
+### 10.1 Owner decisions
 
-Each is presented on its own with a recommendation and recorded here with date, reason and consequence once taken.
+F-26 to F-30 were decided by the owner on 2026-12-13, each presented on its own with a recommendation; every recommendation was accepted.
 
-| ID | Question | Recommendation | Reason | Consequence |
+| ID | Question | Decision | Reason | Consequence |
 |---|---|---|---|---|
-| F-26 | Rows of the consumption cost statistic: hourly or daily? | Hourly, aligned with the meter's rows | Only hourly rows look right as the Energy dashboard's cost statistic in its day view; the meter defines which hours exist | ENE-07, ENE-08, ENE-09 |
+| F-26 | Rows of the consumption cost statistic: hourly or daily? | Hourly, aligned with the meter's rows | Only hourly rows look right as the Energy dashboard's cost statistic in its day view; the meter defines which hours exist | ENE-07, ENE-08, ENE-09, R-13 |
 | F-27 | How is a bonus check completed? | `keep` means "received" and sets `received` to today; no new decision values | Every existing consumer that ticks with `keep`, including the owner's to-do list, works unchanged | DLN-07, IFC-04 |
-| F-28 | Do bonuses enter the statistics? | No; they appear in `compute_costs` only | A lump credit on one day distorts the cost series; bills show the bonus as a separate credit too | CAL-11, ENE-02, ENE-07 unchanged |
-| F-29 | Where does the annual cost change of a price notice appear? | In the `special_cancel_by` record of the open-deadlines attribute and in responses, never in events | It is needed when deciding on the special cancellation, which is where the task shows the record | DLN-08 |
-| F-30 | Cut heat price entity and § 14a modules 2 and 3 from 0.2? | Yes | No Core support for heat in 2026.12 and no real case on REF | Chapter 1 |
+| F-28 | Do bonuses enter the statistics? | No; they appear in `compute_costs` only | A lump credit on one day distorts the cost series; bills show the bonus as a separate credit too | CAL-11; ENE-02 and ENE-07 unchanged |
+| F-29 | Where does the annual cost change of a price notice appear? | In the `special_cancel_by` record of the open-deadlines attribute and in action responses, never in events | It is needed when deciding on the special cancellation, which is where the task shows the record | DLN-08 |
+| F-30 | Cut the heat price entity and § 14a modules 2 and 3 from 0.2? | Yes | No Core support for heat in 2026.12 and no real case on REF | Chapter 1; heat revisited under R-11 |
 
 ### 10.2 Developer decisions
 
@@ -212,3 +212,10 @@ Frontend (branch `dev`, read on 2026-12-13, informative): the gas editor offers 
 | R-11 | A later Core adds fixed costs or heat to the Energy dashboard and overlaps with ENE-02 or makes a heat price entity worthwhile | Check the Energy integration on every pin update (QAS-03); decide then whether to offer an entity for it | Ongoing |
 | R-12 | The household's meter differs from the billing meter (REF: about 1.5 % for electricity) | `compute_costs` accepts the billed consumption and scales the profile (CAL-11); the deviation is documented | Accepted |
 | R-13 | A long hourly history makes the first write large (about 9,000 rows per year and service) | Chunked imports (ENE-08); the full rewrite only at setup, on a meter change or a time zone change | Accepted |
+
+## 12 Change history
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1 | 2026-12-13 | Draft, checked against REF; owner decisions F-26 to F-30 proposed |
+| 0.2 | 2026-12-13 | Owner decisions F-26 to F-30 taken as recommended |
