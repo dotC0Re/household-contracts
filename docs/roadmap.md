@@ -1,16 +1,16 @@
 # Roadmap
 
-`docs/specification.md` (version 0.2) is authoritative. This file only tracks
+`docs/specification.md` (version 0.3) is authoritative. This file only tracks
 where the project stands and what comes next; it repeats no requirements.
 
 ## Phases
 
 | Phase | Scope | Status |
 |---|---|---|
-| Specification | Version 0.1 (2026-12-12), independent review, version 0.2 (2026-12-13) | Done |
+| Specification | Version 0.1 (2026-12-12), independent review, version 0.2 (2026-12-13), version 0.3 with the implementation decisions of 0.1 (2026-12-13) | Done |
 | 0 Repository setup | Tooling, CI, private-data checks, integration skeleton with the hub flow and an empty store | Done on 2026-12-13 |
-| 0.1 Contracts, prices and deadlines | Specification Part A; all tests of chapter 16.1 in places P and CI | **Next** |
-| First installation on REF | Only with the owner's approval (QAS-05); the owner enters or imports the real data | Planned |
+| 0.1 Contracts, prices and deadlines | Specification Part A; all tests of chapter 16.1 in places P and CI | Built on 2026-12-13 |
+| First installation on REF | Only with the owner's approval (QAS-05); the owner enters or imports the real data | **Next** |
 | Own operation | At least two months, including a month change and a real deadline event (T-QAS-02) | Planned |
 | 0.2 Costs from meters | See below; implementation specification first | Later |
 | 0.3 Advance payments and forecast | See below, optional; implementation specification first | Later |
@@ -28,6 +28,17 @@ deletes the store (STO-04).
 
 Carried into 0.1: the hub options with the default lead days (CFG-01) and
 the STO-02 tests for a newer minor and a higher major store version.
+
+## Release 0.1 result (2026-12-13)
+
+Built to specification 0.3: all place P and CI tests of chapter 16.1 are in
+place and CI is green. Decisions taken during the build are D-26 to D-30
+and the clarifications listed in the specification's change history.
+
+Open before the first installation on REF, which needs the owner's approval
+(QAS-05): the release tag `v0.1.0` and the manifest version (still `0.0.0`)
+are not set yet. Remaining test parts: the REF parts of T-ENE-01, T-ENE-02
+and T-SEC-01 after that installation, then T-QAS-02 and T-QAS-03.
 
 ## Later releases (outline)
 

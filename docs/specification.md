@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Version** | 0.2 (document version, independent of the software version) |
+| **Version** | 0.3 (document version, independent of the software version) |
 | **Date** | 2026-12-13 |
-| **Status** | Binding specification for phase 0 and release 0.1. No code exists yet. Consolidated after the independent review of version 0.1 (`docs/reviews/specification-0.1-review.md`, disposition at its end). All decisions needed for 0.1 are made (chapter 17). Home Assistant facts are checked against Core 2026.12.2 (18.1). |
+| **Status** | Binding specification for release 0.1, which is built (18.2). Version 0.3 adds the decisions taken while implementing 0.1 (D-26 to D-30) and the clarifications found there. Home Assistant facts are checked against Core 2026.12.2 (18.1). |
 | **Integration domain** | `household_contracts` |
 | **Target platform** | Home Assistant Core 2026.12.x, minimum 2026.12.0 [F-11] |
 | **Scope of use** | Private households; one household per Home Assistant installation |
@@ -104,7 +104,7 @@ flowchart LR
 - Texts in `translations/en.json` and `translations/de.json` with equal key sets; no `strings.json` (18.1).
 - `hacs.json` with `name` and `homeassistant: "2026.12.0"` [F-11]. The repository has a description, topics, issues enabled and the licence, as the Marketplace validation requires. Installation as a custom repository in the Marketplace.
 
-**ARC-05 Stable identifiers [D-16]:** Services, contracts, price periods and notices get a UUID once. Entity unique IDs are `<service_uuid>_<entity_key>` (hub entities: `<entry_id>_<entity_key>`). Each contract gets a `contract_key` `<category>_<n>` with a running number per installation, assigned at creation and never changed. A notice's short ID is the first 8 hex digits of its UUID, extended by further digits on a collision within the contract. Keys and short IDs are identifiers, not labels (SEC-03).
+**ARC-05 Stable identifiers [D-16]:** Services, contracts, price periods and notices get a UUID once. Entity unique IDs are `<service_uuid>_<entity_key>` (hub entities: `<entry_id>_<entity_key>`). Each contract gets a `contract_key` `<category>_<n>` with a running number per category and installation, assigned at creation, never changed and never reused, also after a deletion (STO-01). A notice's short ID is the first 8 hex digits of its UUID, extended by further digits on a collision within the contract. Keys and short IDs are identifiers, not labels (SEC-03).
 
 **ARC-06 Dates and time:** Contract data uses calendar dates in the Home Assistant time zone. "Today" is the local date. A dated change takes effect at local midnight at the start of its date. The daily tick runs at 00:00:00 local time.
 
@@ -142,9 +142,9 @@ The subentry holds only the service master data (DAT-02); everything else is in 
 
 Water cannot be switched; a fee change by statute is a new price period without a notice. The tax pre-fill applies only when the Home Assistant country is `DE` and is always editable.
 
-**DAT-04 Tax period (per service):** `valid_from`, `rate` (percent, Decimal, 0 to 100), `source_ref`. The rate on a day is the one with the latest `valid_from` on or before it. A tax change is not a price change: no price period, no notice, no special cancellation (§ 41 Abs. 6 EnWG) [D-03].
+**DAT-04 Tax period (per service):** `valid_from` (unique per service, identifies the period), `rate` (percent, Decimal, 0 to 100), `source_ref`. The rate on a day is the one with the latest `valid_from` on or before it. A tax change is not a price change: no price period, no notice, no special cancellation (§ 41 Abs. 6 EnWG) [D-03].
 
-**DAT-05 Conversion period (gas in m³):** `valid_from`, `calorific_value` (kWh/m³), `z_number`, `source_ref`. Factor = calorific value × z-number, not rounded [D-04].
+**DAT-05 Conversion period (gas in m³):** `valid_from` (as in DAT-04), `calorific_value` (kWh/m³), `z_number`, `source_ref`. Factor = calorific value × z-number, not rounded [D-04].
 
 **DAT-06 Contract**
 
@@ -157,10 +157,10 @@ Water cannot be switched; a fee change by statute is a new price period without 
 | `minimum_term` *or* `first_term_end` | Initial term in months, or the date of the first term end (E₁); at most one; required for renewal `fixed` and `none` unless `end` is set [D-25] |
 | `notice_period` | Number + unit (`days`, `weeks`, `months`) before a term end |
 | `renewal` | `indefinite` (open-ended after E₁, or from `start` without a term), `fixed` (extended by `renewal_months`), `none` (ends at E₁) |
-| `renewal_notice` | For `indefinite`; default 1 month (§ 309 Nr. 9 BGB, § 56 Abs. 3 TKG) |
+| `renewal_notice` | For `indefinite`; unset means 1 month (§ 309 Nr. 9 BGB, § 56 Abs. 3 TKG) |
 | `renewal_months` | For `fixed` |
 | `guarantee_type`, `guarantee_until` | Price guarantee (glossary) and its last day, optional |
-| `special_preset`, `special_window` | DAT-07; default from the category; `special_window` (number + unit) for `window` |
+| `special_preset`, `special_window` | DAT-07; unset means the category default; `special_window` (number + unit) for `window` |
 | `lead_days` | Optional overrides per kind (DLN-05) |
 | `outcome` | `keep`, `switched`, `cancelled` or unset; set by IFC-04 |
 | `source_ref` | ≤ PAR-08, optional (GRD-02) |
@@ -178,15 +178,15 @@ Contracts of one service must not overlap; gaps are allowed (DAT-12).
 
 **DAT-08 Price period (per contract):** `period_id`, `valid_from` (on or after the contract start), `valid_to` (inclusive, optional; open means until the day before the next period or the contract end), `components` (at least one), `source_ref`. Periods of a contract must not overlap. A period starting after the contract end is kept but inactive; it counts for nothing and is marked as inactive in the flow [D-19].
 
-**DAT-09 Component:** `kind` (`unit_price`, `base_fee`, `metering`, `grid_reduction`, `other_fixed`), `net` (Decimal, ≤ PAR-10 decimal places; `grid_reduction` negative), `basis` (`per_unit` for `unit_price` only; `per_day`, `per_month`, `per_year` for the others), `taxed` (default true), `label` (for `other_fixed`). `unit_price` is allowed only for categories with unit prices (DAT-03); several are summed (energy plus grid share, fresh water plus wastewater) [D-17]. `grid_reduction` is a flat reduction such as module 1 under § 14a EnWG.
+**DAT-09 Component:** `kind` (`unit_price`, `base_fee`, `metering`, `grid_reduction`, `other_fixed`), `net` (Decimal, entered with ≤ PAR-10 decimal places, stored and imported with ≤ 10 (CFG-04); `grid_reduction` negative), `basis` (`per_unit` for `unit_price` only; `per_day`, `per_month`, `per_year` for the others), `taxed` (default true), `label` (for `other_fixed`). `unit_price` is allowed only for categories with unit prices (DAT-03) and is per kWh (gas included, CAL-05) or per m³ (water); several are summed (energy plus grid share, fresh water plus wastewater) [D-17]. `grid_reduction` is a flat reduction such as module 1 under § 14a EnWG.
 
-**DAT-10 Price notice (per contract):** `notice_id`, `received`, `effective` (date the change takes effect), `kind` (`increase`, `decrease`, `terms`), `special_cancellation`, `period_id` (optional), `source_ref`. Default of `special_cancellation`: true for `increase` and `terms` unless the preset is `none`; false for `decrease` (a practical default; the user may set it) [D-20]; false for an `increase` effective on or before `guarantee_until` of a `fixed_price` contract (§ 41a Abs. 4 S. 4 EnWG).
+**DAT-10 Price notice (per contract):** `notice_id`, `received`, `effective` (date the change takes effect), `kind` (`increase`, `decrease`, `terms`), `special_cancellation`, `period_id` (optional), `source_ref`. Unset `special_cancellation` means the default: true for `increase` and `terms` unless the preset is `none`; false for `decrease` (a practical default; the user may set it) [D-20]; false for an `increase` effective on or before `guarantee_until` of a `fixed_price` contract (§ 41a Abs. 4 S. 4 EnWG).
 
 **DAT-11 Deadline state (per contract):** Per deadline key: `first_listed`, `due_fired`, `completed` (date), `decision`, `skipped` (DLN-04), and for a completion that changed the contract the previous `end` and `outcome` (IFC-08).
 
 **DAT-12 Validation:** Every write through a flow or action validates the affected service as a whole.
 
-- *Rejected* with a translated message naming the field: overlapping contracts or periods; a period starting before its contract; a taxed component on an active day without a tax period; a gas service in m³ with an active priced day without a conversion period; `unit_price` on a category without unit prices; renewal rules of DAT-06 violated; dates outside 2000-01-01 to 2099-12-31; text limits.
+- *Rejected* with a translated message naming the field: overlapping contracts or periods; an ID, `contract_key` or tax or conversion `valid_from` used twice (IDs and keys across all services); a period starting before its contract; a taxed component on an active day without a tax period; a gas service in m³ with an active priced day without a conversion period; `unit_price` on a category without unit prices; renewal rules of DAT-06 violated; dates outside 2000-01-01 to 2099-12-31; text limits.
 - *Accepted with a repair issue* (IFC-07): days without an active price period inside a contract (before the first, between or after the last period), and gaps between contracts of a service with a price entity.
 
 ## 4 Calculation
@@ -204,7 +204,7 @@ Contracts of one service must not overlap; gaps are allowed (DAT-12).
 **CAL-06 Date arithmetic [D-05]**
 
 - *d + n months* keeps the day of month, or takes the last day of a shorter target month (§ 188 Abs. 3 BGB). Periods "within N months of receipt" end on receipt + N months (§§ 187, 188 BGB).
-- *Term ends:* with `minimum_term`, E₁ = start + term − 1 day and Eₖ₊₁ = start + (term + k × `renewal_months`) months − 1 day; with `first_term_end`, Eₖ₊₁ = E₁ + k × `renewal_months` months, and a month-end E₁ gives month ends. Each Eₖ is computed from its base, so clamping never drifts.
+- *Term ends:* with `minimum_term`, E₁ = start + term − 1 day and Eₖ₊₁ = start + (term + k × `renewal_months`) months − 1 day; with `first_term_end`, Eₖ₊₁ = E₁ + k × `renewal_months` months, and a month-end E₁ gives month ends. Each Eₖ is computed from its base, so clamping never drifts. The rule applies literally: start 2027-01-31 with 1 month gives E₁ = 2027-02-27.
 - *Last day to give notice* for an end E and a period N: the latest R with R + N ≤ E (2027-02-28 with 1 month gives 2027-01-31).
 - *Earliest end by notice given on day t:* t + N.
 - No shift for weekends or holidays; the lead time covers the margin.
@@ -246,9 +246,9 @@ In addition: `special_cancel_by` per notice with `special_cancellation` whose `e
 - A deadline is removed without completion when its basis disappears (contract or notice deleted, `guarantee_until` cleared, `end` set before it, a following contract entered for `term_end`).
 - A completed key is listed again only through IFC-08.
 
-**DLN-05 Lead time [F-15]:** `remind_on` = `date` − lead days (contract override, else hub default PAR-01 to PAR-04). For `special_cancel_by`, `remind_on` is at the latest the day the notice is recorded. A deadline first listed with `remind_on` already reached gets `added` and then `due` in the same evaluation. Changing the lead time after `due` fired fires no second `due`.
+**DLN-05 Lead time [F-15]:** `remind_on` = `date` − lead days (contract override, else hub default PAR-01 to PAR-04; each 0 to 3650 days). For `special_cancel_by`, `remind_on` is at the latest the day the notice is recorded. A deadline first listed with `remind_on` already reached gets `added` and then `due` in the same evaluation. Changing the lead time after `due` fired fires no second `due`.
 
-**DLN-06 Evaluation [D-22]:** Deadlines are recomputed after every store change, at setup and at the daily tick. Differences to the previous result produce events (IFC-02). Events from the evaluation at setup are fired through `async_at_started`, after automations have armed their triggers (18.1). `first_listed` and `due_fired` are stored when the event is fired, so a `due` reached while Home Assistant was down is fired once after the start.
+**DLN-06 Evaluation [D-22]:** Deadlines are recomputed after every store change, at setup and at the daily tick. Differences to the previous result produce events (IFC-02). Events from the evaluation at setup are fired through `async_at_started`, after automations have armed their triggers (18.1). `first_listed` and `due_fired` are stored when the event is fired, so a `due` reached while Home Assistant was down is fired once after the start; likewise a key that stopped being listed meanwhile fires `completed` or `removed`.
 
 ## 6 Interface
 
@@ -261,11 +261,11 @@ In addition: `special_cancel_by` per notice with `special_cancellation` whose `e
 | Contract | Service | `supplier` + `tariff` of the contract in force; `unknown` without one | Attributes `contract_key`, `start`, `end`, `next_possible_end`, `notice_period`, `guarantee_type`, `guarantee_until`, `outcome`, `source_ref` |
 | Next deadline | Service | `date` of the service's earliest listed deadline | Device class `date`; attributes `key`, `kind` |
 
-`next_possible_end` is the earliest last day a cancellation given today can reach: `end` if set; otherwise the next Eₖ whose `cancel_by` date is not past; otherwise, for `indefinite`, the later of E₁ and today + `renewal_notice` (CAL-06). Entity names come from translation keys; the service device carries the service name.
+`next_possible_end` is the earliest last day a cancellation given today can reach: `end` if set; otherwise the next Eₖ whose `cancel_by` date is not past; otherwise, for `indefinite`, the later of E₁ and today + `renewal_notice` (CAL-06). Entity names come from translation keys; the service device carries the service name. The Price entity has no device class (`monetary` allows only `total`, 18.1), the open-deadlines entity no state class; numeric attributes are floats, `notice_period` is `{number, unit}`; Price and Contract attributes are empty while the state is `unknown`.
 
-**IFC-02 Event `household_contracts_deadline` [D-08]:** data `{"change": …, "deadline": <DLN-02 record>, "interface_version": 1}`, with `decision` for `completed`. `change` is `added` (listed for the first time, or again after IFC-08), `due` (`remind_on` reached, once per key), `updated` (`date`, `remind_on`, `effective` or `title` changed), `completed` or `removed` (DLN-04). Events carry no amounts.
+**IFC-02 Event `household_contracts_deadline` [D-08]:** data `{"change": …, "deadline": <DLN-02 record>, "interface_version": 1}`, with `decision` for `completed`. `change` is `added` (listed for the first time, or again after IFC-08 or after a removal), `due` (`remind_on` reached, once per key), `updated` (`date`, `remind_on`, `effective` or `title` changed, compared with the records last fired [D-28]), `completed` or `removed` (DLN-04). `first_listed` (DAT-11) is set when `added` fires and cleared when `completed` or `removed` fires; `due_fired` is kept. Events carry no amounts.
 
-**IFC-03 Actions:** registered in `async_setup`; invalid input or an unloaded hub gives a translated `ServiceValidationError`; inputs are bounded by PAR-07 to PAR-10.
+**IFC-03 Actions:** registered in `async_setup`; invalid input or an unloaded hub gives a translated `ServiceValidationError`; inputs are bounded by PAR-07 to PAR-10, `key` and `service` to 1 to 200 characters; `service` is the service UUID or its device ID. Responses carry `interface_version`.
 
 | Action | Admin only | Response | Purpose |
 |---|---|---|---|
@@ -283,15 +283,15 @@ In addition: `special_cancel_by` per notice with `special_cancellation` whose `e
 | `price_guarantee_end` | Contract continues | `end` required (a guarantee end gives no termination right) |
 | `term_end` | Rejected | `end` unchanged (set to E₁ if unset); a given `end` is rejected |
 
-`switched` and `cancelled` set `outcome`; a given `end` must not lie before the contract start. After the change, deadlines are recomputed: those that no longer exist are removed, and a `term_end` appears if no following contract exists [F-20]. A repeated call with the same decision returns the stored result; another decision for a completed key is rejected. The response contains the completed deadline and the contract's `end` and `outcome`.
+`switched` and `cancelled` set `outcome`, `keep` leaves it unchanged; a given `end` must not lie before the contract start. After the change, deadlines are recomputed: those that no longer exist are removed, and a `term_end` appears if no following contract exists [F-20]. A repeated call with the same decision returns the stored result; another decision for a completed key is rejected. The response contains the completed deadline and the contract's `end` and `outcome`.
 
 **IFC-05 Interface version:** Deadline record, event data and action fields form interface version 1. Adding fields is compatible; any other change raises `interface_version`.
 
-**IFC-06 Import and export [D-10]:** `export_history` returns a service's tax periods, conversion periods and contracts with periods, components, notices, `outcome` and deadline states, in a mapping with `format_version` and the field names of chapter 3. `import_history` (with `dry_run`) replaces that data of a service as a whole after full validation (DAT-12); entries with IDs keep them and their deadline states, entries without get new ones; past deadlines are skipped (DLN-04). An export imported unchanged leaves the store unchanged. The response lists the changes, and for `dry_run` all findings. Limits PAR-07.
+**IFC-06 Import and export [D-10]:** `export_history` returns a service's tax periods, conversion periods and contracts with periods, components, notices, `outcome` and deadline states, in a mapping with `format_version` (1), `service_id`, `category` and the field names of chapter 3, unknown keys included. `import_history` (with `dry_run`) replaces that data of a service as a whole after full validation (DAT-12); `format_version` must be 1, a given `category` must match, `service_id`, `name` and `gas_unit` are ignored; entries with IDs keep them and their deadline states (taken from the store if left out), a known contract keeps its `contract_key`, entries without get new ones; past deadlines are skipped (DLN-04). An export imported unchanged leaves the store unchanged. The response has `dry_run` and `changes`; a dry run adds `valid`, all `findings` [D-26], `gaps` and the `deadlines` listed and skipped. Limits PAR-07.
 
-**IFC-07 Repair issues** (not fixable, linked to the subentry, removed when the cause is gone): currency changed in Home Assistant after setup; a service with a price entity has no price today; a gap of DAT-12.
+**IFC-07 Repair issues** (not fixable, linked to the subentry, removed when the cause is gone): currency changed in Home Assistant after setup (`currency_changed`); a service with a price entity has no price today (`no_price_<service_id>`); a gap of DAT-12 (`period_gap_<service_id>`, `contract_gap_<service_id>`; one issue per service and gap kind lists all its gaps).
 
-**IFC-08 `reopen_deadline` [F-19]:** field `key`. Clears the completion of a completed key, restores the contract's `end` and `outcome` stored at completion (DAT-11) if the completion changed them, validates the service and recomputes; the key is listed again with event `added` unless DLN-04 removes it. Skipped keys and listed keys are rejected.
+**IFC-08 `reopen_deadline` [F-19]:** field `key`. Clears the completion of a completed key, restores the contract's `end` and `outcome` stored at completion (DAT-11) if the completion changed them, validates the service and recomputes; the key is listed again with event `added` unless DLN-04 removes it. Skipped keys and listed keys are rejected. The response contains `key`, `restored_contract`, `end` and `outcome`.
 
 *Consumer example (informative):* a template macro reads `state_attr('sensor.household_contracts_open_deadlines', 'deadlines')` and creates one task per record with `key` as task key, `title` and `remind_on` as task date; ticking the task calls `complete_deadline`. Neither side imports the other's code.
 
@@ -311,9 +311,9 @@ In addition: `special_cancel_by` per notice with `special_cancellation` whose `e
 
 One row per day from the first contract start to today: `start` = local midnight of the day in UTC, rounded up to the full hour; `sum` = `state` = cumulative gross fixed costs from the first contract start through that day, converted from the exact value (CAL-01). Days without a contract add nothing. No future rows.
 
-**ENE-04 Rewrite on change:** A change affecting day d rewrites the rows from d through today in one import (rows with an existing `start` are updated, 18.1); at most about 10,000 rows. If the first contract start moves later, earlier rows are cleared with a ranged `async_clear_statistics`; if no contract or no fixed component is left, the statistic is cleared.
+**ENE-04 Rewrite on change:** A change affecting day d rewrites the rows from d through today in one import (rows with an existing `start` are updated, 18.1); at most about 10,000 rows. If the first contract start moves later, earlier rows are cleared with a ranged `async_clear_statistics`; if no contract or no fixed component is left, or the first contract starts after today, the statistic is cleared or not created.
 
-**ENE-05 Daily append and catch-up:** The daily tick writes the new day's row. At setup the last stored row is read (`get_last_statistics`); if it is missing or differs from the computed value, the service is rewritten in full. A change of the Home Assistant time zone (`EVENT_CORE_CONFIG_UPDATE`) clears and rewrites all statistics.
+**ENE-05 Daily append and catch-up:** The daily tick writes the new day's row. At setup the last stored row is read (`get_last_statistics` [D-30]); if it is missing or differs from the computed value, the service is rewritten in full. A change of the Home Assistant time zone (`EVENT_CORE_CONFIG_UPDATE`) clears and rewrites all statistics; one made while Home Assistant was stopped is detected through the last row's `start`.
 
 **ENE-06 Removal [F-21]:** Removing a service clears its statistic together with its store data (STO-04).
 
@@ -323,15 +323,15 @@ One row per day from the first contract start to today: `start` = local midnight
 
 **CFG-02 Service create flow [F-18]:** Name, category and, for gas, `gas_unit`. It creates only the subentry with this master data; everything else is added through "Reconfigure".
 
-**CFG-03 Service reconfigure menu:** A menu with: rename service; add, edit, delete tax periods (the first pre-filled per DAT-03); conversion periods (gas in m³); contracts; price periods of a contract; price notices of a contract. Contracts and periods are chosen by key and dates. Each step validates the whole service (DAT-12) and shows the deadlines that will be added, changed or removed. Setting a contract `end` marks later periods as inactive (DAT-08).
+**CFG-03 Service reconfigure menu:** A menu with: rename service; add, edit, delete tax periods (the first pre-filled per DAT-03); conversion periods (gas in m³); contracts; price periods of a contract; price notices of a contract. Contracts and periods are chosen by key and dates. Each step validates the whole service (DAT-12) and shows the deadlines that will be added, changed or removed (past ones, which would be skipped, are not shown). Setting a contract `end` marks later periods as inactive (DAT-08). Reconfigure needs the loaded hub; flow shape [D-27].
 
-**CFG-04 Amount entry [D-21]:** Number selectors (box mode, step `any`), converted with `Decimal(repr(value))`, at most PAR-10 decimal places. With "amounts include tax" (default on) a gross entry is converted to net with the tax rate on `valid_from`, rounded half-even to 10 decimal places, so the gross shown afterwards equals the entry at display precision. The confirmation step shows net and gross.
+**CFG-04 Amount entry [D-21]:** Number selectors (box mode, step `any`), converted with `Decimal(repr(value))`, at most PAR-10 decimal places. With "amounts include tax" (per component, default on, no effect for untaxed components) a gross entry is converted to net with the tax rate on `valid_from`, rounded half-even to 10 decimal places, so the gross shown afterwards equals the entry at display precision; without a tax rate on `valid_from` the entry is refused. Editing shows the stored net as gross; an unchanged amount keeps the stored net. The confirmation step shows net and gross with up to PAR-10 decimal places.
 
-**CFG-05 Texts:** Flow steps, menus, errors, entity names, repair issues, action descriptions and deadline kind labels in English and German. The `source_ref` field description says it is an ID of the user's own records, not a customer or contract number.
+**CFG-05 Texts:** Flow steps, menus, errors, entity names, repair issues, action descriptions and deadline kind labels in English and German. Labels composed in code (deadline titles, item lists in flows) use the system language; flows do not know the browser language. The `source_ref` field description says it is an ID of the user's own records, not a customer or contract number.
 
 ## 9 Storage
 
-**STO-01 Store:** One file `.storage/household_contracts` (`helpers.storage.Store` with `version` and `minor_version`) with all services' tax and conversion periods, contracts, periods, notices and deadline states, saved immediately after each change. It is part of every Home Assistant backup.
+**STO-01 Store:** One file `.storage/household_contracts` (`helpers.storage.Store` with `version` and `minor_version`) with all services' tax and conversion periods, contracts, periods, notices and deadline states, saved immediately after each change. It is part of every Home Assistant backup. Content: `services` (per `service_id` a record with `tax_periods`, `conversion_periods` and `contracts`, each contract with `price_periods`, `notices` and `deadline_states`; a missing collection is empty) and `contract_numbers` (highest number handed out per category, ARC-05). Store version 1.1; `contract_numbers` was added without a minor-version change because no release had been published.
 
 **STO-02 Versions:** Additive changes raise `minor_version`: the migration override raises `NotImplementedError` for a newer minor version, so an older release reads the file; unknown keys are kept on save; minor migrations are idempotent, because a newer file saved by an older release is migrated again (18.1). Breaking changes raise `version` and migrate step by step from every earlier version, each with a test from the first migration on. A higher major version fails setup and the file stays unchanged.
 
@@ -410,7 +410,7 @@ Phases and their status are kept in `docs/roadmap.md`.
 
 ## 16 Test catalogue
 
-All results are open. Test data is synthetic.
+The place P and CI tests of 16.1 passed on 2026-12-13; REF parts and 16.2 are open. Test data is synthetic.
 
 ### 16.1 Release 0.1
 
@@ -444,7 +444,7 @@ All results are open. Test data is synthetic.
 | T-ENE-02 | ENE-02, CAL-07 | P, REF | Rows after setup with several contracts, in `Europe/Berlin` and `Asia/Kolkata`; read back with `statistics_during_period` and `statistic_during_period`. REF: statistics card | One row per local day; `sum` equals the float of the exact cumulative value; metadata as specified |
 | T-ENE-03 | ENE-04 | P | Correct a past period and a past tax rate; move the first start later; remove the last contract | Rows rewritten from the affected day; earlier rows cleared; statistic cleared |
 | T-ENE-04 | ENE-05 | P | Midnight; restart after several days; deleted statistic; time zone change | One row per day; full rewrite when missing or different; rewrite after the zone change |
-| T-ENE-05 | ENE-01, ENE-02, STO-04 | P | Contract tests of the Core behaviour in 18.1 that these rely on | As recorded in 18.1 |
+| T-ENE-05 | ENE-01, ENE-02, STO-04 | P | Contract tests of the Core behaviour in 18.1 that these rely on (the Energy cost sensor through T-ENE-01) | As recorded in 18.1 |
 | T-CFG-01 | CFG-01 to CFG-04, DAT-01 | P | All steps, menus and errors; gross entry; hub options | Stored as specified; entered gross reproduced at display precision |
 | T-STO-01 | STO-01, STO-04, ENE-06 | P | Save, reload, service removal, hub removal | Data survives reload; removed service's data, deadlines and statistic gone with `removed` events; store and statistics gone with the hub |
 | T-STO-02 | STO-02 | P | A file with a newer minor version read and saved by the current release, then migrated again; a higher major version | Data intact after downgrade and re-upgrade; higher major fails setup, file unchanged |
@@ -492,6 +492,8 @@ F-01 to F-09 were decided on 2026-12-12 in the planning of the owner's Home Assi
 
 ### 17.2 Developer decisions
 
+D-26 to D-30 were taken on 2026-12-13 while implementing release 0.1; the affected IDs follow each decision.
+
 | ID | Decision | Reason |
 |---|---|---|
 | D-01 | `Decimal` storage, `Fraction` computation, float only at output | Exact sums over years |
@@ -519,6 +521,11 @@ F-01 to F-09 were decided on 2026-12-12 in the planning of the owner's Home Assi
 | D-23 | Subentry changes reload the hub; store changes recompute directly | Simplest correct way to add and remove entities |
 | D-24 | `complete_deadline` takes the contract's last day (`end`), not an effective date | One meaning for every kind; avoids off-by-one between kinds |
 | D-25 | Term as `minimum_term` or `first_term_end` | Contracts with a fixed end date and insurances with a main renewal date (§ 11 VVG) |
+| D-26 | Checks in stages: an import over a limit is refused without further checks; relations (overlaps, gaps, deadlines) are checked only when every field check passed; "all findings" are those of the last stage reached (DAT-12, IFC-06) | An oversized import is not examined; relations of malformed items are meaningless |
+| D-27 | Reconfigure flow: each confirmed change returns to the menu, "Done" ends the flow; rename ends it without confirmation; a contract takes two steps; price-period components are edited one at a time and saved with one check; inapplicable menu entries are hidden, a single contract is chosen automatically (CFG-03) | Short forms, one validation per saved change; a rename changes no dates and reloads the hub |
+| D-28 | `updated` compares with the records last fired, kept in memory across hub reloads but not restarts; a key whose contract was deleted fires `removed` from these records (IFC-02, DLN-06) | No copy of every record in the store; record changes come from flows, actions and the core configuration while Home Assistant runs |
+| D-29 | A service whose data cannot be read or calculated is skipped with a warning (service ID, error class): its entities show `unknown`, its statistic stays unchanged; a failing statistic update is logged by error class and stops nothing else (ARC-02, ENE-02, SEC-03) | One faulty record must not stop the household's other deadlines and entities |
+| D-30 | Before reading statistics, the recorder's internal `SynchronizeTask` is queued and awaited while Home Assistant runs (ENE-05, ARC-03) | `async_block_till_done` returns before the last queued job finishes; internal interface, checked on every pin update (R-02) |
 
 ## 18 Status and risks
 
@@ -552,14 +559,14 @@ F-01 to F-09 were decided on 2026-12-12 in the planning of the owner's Home Assi
 
 ### 18.2 Open work
 
-Phase 0 (repository setup) is next; no code exists.
+Release 0.1 is built (2026-12-13): all tests of 16.1 in places P and CI are in place and CI is green. Remaining test parts: the REF parts of T-ENE-01, T-ENE-02 and T-SEC-01, after the first installation, which needs the owner's approval (QAS-05); then T-QAS-02 and T-QAS-03. Not yet set: the release tag `v0.1.0` and the manifest version (still `0.0.0`).
 
 ### 18.3 Risks
 
 | ID | Risk | Handling | Status |
 |---|---|---|---|
 | R-01 | The Energy dashboard never recalculates: corrected prices do not change booked costs, and gap or downtime consumption is priced with the next price | Documented (ENE-01); the integration's own statistics follow corrections; 0.2 adds consumption costs | Accepted |
-| R-02 | Energy or recorder interfaces change between minor versions | Contract tests T-ENE-05 on every pin update; minimum version = tested version | Ongoing |
+| R-02 | Energy or recorder interfaces change between minor versions | Contract tests T-ENE-05 on every pin update, and a check of the `SynchronizeTask` use (D-30); minimum version = tested version | Ongoing |
 | R-03 | `probatio` is new and may change | Use only what Core's integrations use | Ongoing |
 | R-04 | `pytest-homeassistant` lags behind a release | Exact pins; fallback: install it from the Core tag archive | Ongoing |
 | R-05 | Legal rules change, or other countries need other rules | Presets only fill defaults; `window` preset; everything editable | Ongoing |
@@ -601,3 +608,4 @@ Phase 0 (repository setup) is next; no code exists.
 |---|---|---|
 | 0.1 | 2026-12-12 | First version; owner decisions F-10 to F-16 |
 | 0.2 | 2026-12-13 | Consolidated after the independent review: blocking and major findings fixed (denylist local only, create flow with master data only, inactive periods after a contract end, events after startup, Energy dashboard gap behaviour, `complete_deadline` table, deadline truth table, `reopen_deadline`, `first_term_end`, § 41a EnWG, test coverage); cuts C-1 to C-22 except as listed in the review's disposition; Part B moved to the roadmap; owner decisions F-17 to F-22 |
+| 0.3 | 2026-12-13 | Implementation decisions of release 0.1: developer decisions D-26 to D-30; clarifications in ARC-05, DAT-04 to DAT-12, CAL-06, DLN-05, DLN-06, IFC-01 to IFC-08, ENE-04, ENE-05, CFG-03 to CFG-05, STO-01 (store content, key `contract_numbers`) and T-ENE-05; status and open work updated |
