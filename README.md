@@ -25,10 +25,104 @@ install anything from this repository.
   so any task list or automation can use them.
 - Private: no personal data in this repository; test data is synthetic.
 
+## Entities
+
+The "Household" entry has one device; every service (a subentry such as
+"Electricity") has its own device.
+
+| Entity | Device | State and attributes |
+|---|---|---|
+| Open deadlines, `sensor.household_contracts_open_deadlines` in every language | Household | Number of open deadlines; `deadlines` (the records below, sorted by `date`, then `key`; not recorded in the history) and `interface_version` |
+| Price | Electricity, feed-in, gas and water services | Gross unit price in force today, e.g. `EUR/kWh` or `EUR/m³`, `unknown` without one; `valid_from`, `contract_key`, `net`, `tax_rate`, `factor` (gas in m³). Select it in the Energy dashboard as the price of grid import, grid export, gas or water; it stays the same across supplier switches |
+| Contract | Every service | Supplier and tariff of the contract in force; `contract_key`, `start`, `end`, `next_possible_end`, `notice_period`, `guarantee_type`, `guarantee_until`, `outcome`, `source_ref` |
+| Next deadline | Every service | Date of the service's earliest open deadline; `key`, `kind` |
+
+The fixed costs of each service (base fee, metering and other fixed
+components) are a long-term statistic, `household_contracts:fixed_costs_<id>`,
+for the statistics card.
+
+## Deadlines and the event
+
+A deadline is a last day to act: `cancel_by`, `special_cancel_by` (after a
+price or terms notice), `price_guarantee_end` or `term_end`. Each has a
+stable key that never changes when its dates change, such as
+`electricity_1.cancel_by.1`, `electricity_1.special_cancel_by.1a2b3c4d`,
+`gas_2.price_guarantee_end` or `gas_2.term_end`.
+
+Every change fires the event `household_contracts_deadline` with
+`{"change": …, "deadline": <record>, "interface_version": 1}` (and
+`decision` for `completed`). `change` is `added`, `due` (the reminder day is
+reached, once per key), `updated` (dates or title changed), `completed` or
+`removed`. Events from the start of Home Assistant are fired once it has
+started, so automations receive them.
+
+The record holds `key`, `kind`, `title` ("<service>: <kind> (<supplier>)"
+in the system language), `date`, `remind_on`, `effective`, `service`,
+`service_id`, `contract`, `contract_key`, `contract_id`, `guarantee_type`
+or `notice_id` where they apply, `source_ref` if set, and the flags `due`
+and `overdue`. Dates are `YYYY-MM-DD`; records never contain amounts.
+
+A task list can create one task per record with `key` as task key, `title`
+and `remind_on`, and call `complete_deadline` when the task is ticked.
+
+## Actions
+
+| Action | Who | Fields | Response |
+|---|---|---|---|
+| `household_contracts.complete_deadline` | Every user | `key`, `decision` (`keep`, `switched`, `cancelled`), `end` (optional: the contract's last day) | Optional: the completed record, `decision`, the contract's `end` and `outcome` |
+| `household_contracts.reopen_deadline` | Administrators | `key` | Optional: whether the contract's `end` and `outcome` were restored |
+| `household_contracts.import_history` | Administrators | `service`, `data`, `dry_run` | Optional: the changes; for a dry run also all findings, gaps and the deadlines that would be listed or skipped |
+| `household_contracts.export_history` | Administrators | `service` | Always: the history in the import format |
+
+`switched` and `cancelled` set the contract's end (by default the term end,
+or the day before a price change takes effect) and outcome; a later price
+period becomes inactive, not deleted. Completing the same key again with the
+same decision returns the stored result. `reopen_deadline` undoes a
+completion, including the end it set. `service` is the service's device (or
+its `service_id`).
+
+## History import and export
+
+`export_history` returns one service's tax periods, conversion periods and
+contracts with their price periods, components, notices, `outcome` and
+deadline states:
+
+```yaml
+format_version: 1
+service_id: 00000000-0000-4000-8000-000000000001
+category: electricity
+tax_periods:
+  - valid_from: "2022-01-01"
+    rate: "19"
+conversion_periods: []
+contracts:
+  - contract_id: 00000001-0000-4000-8000-000000000001
+    contract_key: electricity_1
+    supplier: Example Energy
+    start: "2022-01-01"
+    renewal: indefinite
+    price_periods:
+      - period_id: 00000002-0000-4000-8000-000000000001
+        valid_from: "2022-01-01"
+        components:
+          - {kind: unit_price, net: "0.25", basis: per_unit}
+          - {kind: base_fee, net: "10.00", basis: per_month}
+    notices: []
+    deadline_states: {}
+```
+
+`import_history` replaces this data of a service as a whole after checking
+it completely; run it with `dry_run: true` first. Entries with IDs keep them
+and their deadline states; entries without get new IDs and contracts a new
+key. Deadlines already past are stored as skipped and fire no event. An
+export imported unchanged changes nothing. Limits per service: 100
+contracts, 500 price periods, 100 notices. Amounts are net strings; field
+names are those of the specification, chapter 3.
+
 ## Removal
 
 Removing the "Household" entry deletes all of its stored data
-(`.storage/household_contracts`).
+(`.storage/household_contracts`) and clears its fixed-cost statistics.
 
 ## Development
 
