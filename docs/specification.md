@@ -2,15 +2,15 @@
 
 | | |
 |---|---|
-| **Version** | 0.4 (document version, independent of the software version) |
+| **Version** | 0.5 (document version, independent of the software version) |
 | **Date** | 2026-12-13 |
-| **Status** | Binding specification for releases 0.1 and 0.2. Release 0.1 is built and installed; release 0.2 is built and awaits installation (18.2). Version 0.4 merges the release 0.2 specification (owner decisions F-26 to F-30, developer decisions D-31 to D-34) and adds the decisions taken while building 0.2 (D-35 to D-43). Home Assistant facts are checked against Core 2026.12.2 (18.1). |
+| **Status** | Binding specification for releases 0.1 to 0.3. Releases 0.1 and 0.2 are built and installed; release 0.3 is built and awaits installation (18.2). Version 0.5 merges the release 0.3 specification (owner decisions F-31 to F-35, developer decisions D-44, D-45) and adds the decisions taken while building 0.3 (D-46 to D-51). Home Assistant facts are checked against Core 2026.12.2 (18.1). |
 | **Integration domain** | `household_contracts` |
 | **Target platform** | Home Assistant Core 2026.12.x, minimum 2026.12.0 [F-11] |
 | **Scope of use** | Private households; one household per Home Assistant installation |
 | **Language** | Everything in the repository is English. The user interface is English with a German localization. |
 
-**Contents:** 0 Conventions · 1 Foundations · **Part A – Releases 0.1 and 0.2:** 2 Architecture · 3 Data model · 4 Calculation · 5 Deadlines · 6 Interface · 7 Energy dashboard and statistics · 8 Configuration UI · 9 Storage · 10 Privacy and security · 11 Parameters · 12 Quality assurance · **Part B – Outlook:** 13 Later releases · 14 Removed identifiers · **Part C – Release and evidence:** 15 Required tests per release · 16 Test catalogue · 17 Decisions · 18 Status and risks · 19 Glossary · 20 References · 21 Change history
+**Contents:** 0 Conventions · 1 Foundations · **Part A – Releases 0.1 to 0.3:** 2 Architecture · 3 Data model · 4 Calculation · 5 Deadlines · 6 Interface · 7 Energy dashboard and statistics · 8 Configuration UI · 9 Storage · 10 Privacy and security · 11 Parameters · 12 Quality assurance · **Part B – Outlook:** 13 Later releases · 14 Removed identifiers · **Part C – Release and evidence:** 15 Required tests per release · 16 Test catalogue · 17 Decisions · 18 Status and risks · 19 Glossary · 20 References · 21 Change history
 
 ---
 
@@ -25,7 +25,7 @@
 
 Identifiers are never reused; removed ones are listed in chapter 14.
 
-**Releases:** Requirements without a mark belong to release 0.1. Requirements added in release 0.2 carry "(0.2)" after their name; additions of 0.2 to a requirement of 0.1 are marked "(0.2)" where they appear.
+**Releases:** Requirements without a mark belong to release 0.1. Requirements added in release 0.2 or 0.3 carry "(0.2)" or "(0.3)" after their name; additions of a later release to an earlier requirement are marked with that release where they appear.
 
 **Obligation:** Requirements are binding (MUST) unless marked *SHOULD*, *MAY* or *informative*. Every requirement of chapters 1 to 10 is named in at least one "Covers" cell of chapter 16; this is checked whenever the specification changes.
 
@@ -43,9 +43,9 @@ Identifiers are never reused; removed ones are listed in chapter 14.
 
 ### 1.1 Product goal
 
-Household Contracts is a custom integration for Home Assistant, distributed through the Marketplace (HACS), that keeps the household's supply and service contracts – electricity, gas, water, district heating, internet, mobile, insurance and similar – with a dated price history. It exposes the price in force to the Energy dashboard, books the fixed costs into the long-term statistics, prices the consumption of the household's meters (from release 0.2), and reports the deadlines that need a decision: end of a price guarantee, last day to cancel, special cancellation after a price change, and the end of a contract without a follow-up. Deadlines are offered through a generic interface (entity, event, actions) for any task system or automation [F-08]. Own public repository, MIT licence, local data only [F-02].
+Household Contracts is a custom integration for Home Assistant, distributed through the Marketplace (HACS), that keeps the household's supply and service contracts – electricity, gas, water, district heating, internet, mobile, insurance and similar – with a dated price history. It exposes the price in force to the Energy dashboard, books the fixed costs into the long-term statistics, prices the consumption of the household's meters (from release 0.2), forecasts the balance of a billing period against the advance payments (from release 0.3), and reports the deadlines that need a decision: end of a price guarantee, last day to cancel, special cancellation after a price change, and the end of a contract without a follow-up. Deadlines are offered through a generic interface (entity, event, actions) for any task system or automation [F-08]. Own public repository, MIT licence, local data only [F-02].
 
-### 1.2 Scope of releases 0.1 and 0.2
+### 1.2 Scope of releases 0.1 to 0.3
 
 Release 0.1:
 
@@ -66,11 +66,21 @@ Release 0.2 (costs from meters) adds:
 - Bonuses with an expected date and a deadline to check receipt (DAT-14, DLN-07).
 - An action returning computed costs for a date range, to compare with a bill (IFC-10).
 
+Release 0.3 (advance payments and forecast) adds:
+
+- Advance payments per contract as a dated schedule (DAT-15), and billing periods per contract (DAT-16).
+- The expected balance at the end of the current billing period: costs so far, plus the projected costs to its end, minus the advance payments of the period (CAL-12). The projection method is documented and was checked against REF (CAL-13, 18.1).
+- A recommended advance payment (CAL-14).
+- One entity per service with the expected balance (IFC-12), and an action with the full breakdown (IFC-13).
+- A deadline to check the bill after a billing period ends (DLN-09).
+- Feed-in works the same way with the signs reversed: the remuneration earned against the advances received.
+
 ### 1.3 Out of scope
 
 - A second record of the household's documents: no copies of contracts, invoices or letters, no customer, contract, meter or market location numbers, no bank details. The owner's records stay authoritative [F-04].
-- A price entity for heat and percentage or time-variable grid-fee reductions (§ 14a EnWG modules 2 and 3) [F-30]; advance payments and forecast (0.3); see chapter 13.
-- Tariff comparison or catalogues; dynamic, time-of-use or tiered prices.
+- A price entity for heat and percentage or time-variable grid-fee reductions (§ 14a EnWG modules 2 and 3) [F-30]; see chapter 13.
+- Actual payments, bank matching and reminders for missing payments: advance payments are a planned schedule, and the owner's bank records stay authoritative [F-04, F-31].
+- Tariff comparison or catalogues; dynamic, time-of-use or tiered prices; price forecasts beyond the price periods entered (the projection prices future days with the prices stored for them, and otherwise with the last known price, CAL-13).
 - Sending notifications [D-14]; a code dependency on any task integration [F-08]; a deadlines calendar.
 - Legal advice: presets only fill defaults, every computed input is editable.
 - Changing the Energy dashboard's own cost calculation (R-01); release 0.2 offers a cost statistic to choose instead (ENE-09).
@@ -86,7 +96,7 @@ Release 0.2 (costs from meters) adds:
 
 ---
 
-# Part A – Releases 0.1 and 0.2
+# Part A – Releases 0.1 to 0.3
 
 ## 2 Architecture
 
@@ -94,11 +104,11 @@ Release 0.2 (costs from meters) adds:
 flowchart LR
   U[Config and subentry flows] --> S[(.storage/household_contracts)]
   A[Actions] --> S
-  S --> C[Calculator: prices, fixed costs, consumption costs, deadlines]
+  S --> C[Calculator: prices, fixed costs, consumption costs, forecast, deadlines]
   M[Recorder: meter statistics, 0.2] --> C
   C --> E[Entities]
   C --> T[Recorder: fixed-cost and consumption cost statistics]
-  C -->|compute_costs response| A
+  C -->|compute_costs and forecast_balance responses| A
   C --> V[Event household_contracts_deadline]
   E --> ED[Energy dashboard]
   E --> TS[Task system, automations]
@@ -110,7 +120,7 @@ flowchart LR
 
 **ARC-02 Runtime and recomputation [D-23]:** A runtime object in `entry.runtime_data` holds the model, the calculator, the daily tick and the entities; it lives from setup to unload of the hub. A store change made by a flow or an action triggers recomputation of deadlines, entities and statistics directly. Adding, changing or removing a subentry reloads the hub entry (`async_schedule_reload`). A service's `category` cannot be changed after creation.
 
-**ARC-03 Event loop only:** All computation runs in the event loop and is small, except computations over a meter's history (0.2: the setup catch-up of ENE-08 and IFC-10), which run in the executor [D-39, D-43]. Statistic writes are queued through the recorder's import functions; recorder reads run in the recorder's executor. No threads of its own.
+**ARC-03 Event loop only:** All computation runs in the event loop and is small, except computations over a meter's history (0.2: the setup catch-up of ENE-08 and IFC-10; 0.3: the forecast of CAL-12 to CAL-14 for IFC-12 and IFC-13), which run in the executor [D-39, D-43, D-45]. Statistic writes are queued through the recorder's import functions; recorder reads run in the recorder's executor. No threads of its own.
 
 **ARC-04 Package and distribution [D-15]**
 
@@ -120,7 +130,7 @@ flowchart LR
 - Texts in `translations/en.json` and `translations/de.json` with equal key sets; no `strings.json` (18.1).
 - `hacs.json` with `name` and `homeassistant: "2026.12.0"` [F-11]. The repository has a description, topics, issues enabled and the licence, as the Marketplace validation requires. Installation as a custom repository in the Marketplace.
 
-**ARC-05 Stable identifiers [D-16]:** Services, contracts, price periods, notices and bonuses (0.2) get a UUID once. Entity unique IDs are `<service_uuid>_<entity_key>` (hub entities: `<entry_id>_<entity_key>`). Each contract gets a `contract_key` `<category>_<n>` with a running number per category and installation, assigned at creation, never changed and never reused, also after a deletion (STO-01). A notice's short ID is the first 8 hex digits of its UUID, extended by further digits on a collision within the contract; a bonus's short ID follows the same rule (0.2). Keys and short IDs are identifiers, not labels (SEC-03).
+**ARC-05 Stable identifiers [D-16]:** Services, contracts, price periods, notices, bonuses (0.2) and advance payment entries (0.3) get a UUID once. Entity unique IDs are `<service_uuid>_<entity_key>` (hub entities: `<entry_id>_<entity_key>`). Each contract gets a `contract_key` `<category>_<n>` with a running number per category and installation, assigned at creation, never changed and never reused, also after a deletion (STO-01). A notice's short ID is the first 8 hex digits of its UUID, extended by further digits on a collision within the contract; a bonus's short ID follows the same rule (0.2). Keys and short IDs are identifiers, not labels (SEC-03).
 
 **ARC-06 Dates and time:** Contract data uses calendar dates in the Home Assistant time zone. "Today" is the local date. A dated change takes effect at local midnight at the start of its date. The daily tick runs at 00:00:00 local time; the hourly job of the consumption cost statistic at minute 15 (ENE-08, 0.2).
 
@@ -135,12 +145,13 @@ erDiagram
   PRICE_PERIOD ||--|{ COMPONENT : has
   CONTRACT ||--o{ PRICE_NOTICE : has
   CONTRACT ||--o{ BONUS : "has (0.2)"
+  CONTRACT ||--o{ ADVANCE : "has (0.3)"
   CONTRACT ||--o{ DEADLINE_STATE : has
 ```
 
 The subentry holds only the service master data (DAT-02); everything else is in the store (chapter 9) [D-18].
 
-**DAT-01 Household:** Currency (ISO 4217, from `hass.config.currency` at setup, stored) and default lead days per deadline kind (PAR-01 to PAR-04, PAR-11 from 0.2, hub options).
+**DAT-01 Household:** Currency (ISO 4217, from `hass.config.currency` at setup, stored) and default lead days per deadline kind (PAR-01 to PAR-04, PAR-11 from 0.2, PAR-13 from 0.3, hub options); from 0.3 the days to a bill check for categories without unit prices (PAR-14, hub option).
 
 **DAT-02 Service (subentry data):** `service_id` (UUID, also the subentry `unique_id`), `name` (≤ PAR-09, the subentry title), `category` (DAT-03, immutable), for gas `gas_unit` (`kWh` or `m³`: what the gas meter counts), and from 0.2 an optional `meter` (DAT-13).
 
@@ -180,6 +191,7 @@ Water cannot be switched; a fee change by statute is a new price period without 
 | `special_preset`, `special_window` | DAT-07; unset means the category default; `special_window` (number + unit) for `window` |
 | `lead_days` | Optional overrides per kind (DLN-05) |
 | `outcome` | `keep`, `switched`, `cancelled` or unset; set by IFC-04 |
+| `billing_first_end`, `billing_months` | Billing period (0.3, DAT-16) |
 | `source_ref` | ≤ PAR-08, optional (GRD-02) |
 
 Contracts of one service must not overlap; gaps are allowed (DAT-12).
@@ -203,12 +215,36 @@ Contracts of one service must not overlap; gaps are allowed (DAT-12).
 
 **DAT-12 Validation:** Every write through a flow or action validates the affected service as a whole.
 
-- *Rejected* with a translated message naming the field: overlapping contracts or periods; an ID, `contract_key` or tax or conversion `valid_from` used twice (IDs and keys across all services); a period starting before its contract; a taxed component on an active day without a tax period; a gas service in m³ with an active priced day without a conversion period; `unit_price` on a category without unit prices; renewal rules of DAT-06 violated; dates outside 2000-01-01 to 2099-12-31; text limits; from 0.2 a meter violating DAT-13 and a bonus violating DAT-14.
+- *Rejected* with a translated message naming the field: overlapping contracts or periods; an ID, `contract_key` or tax or conversion `valid_from` used twice (IDs and keys across all services); a period starting before its contract; a taxed component on an active day without a tax period; a gas service in m³ with an active priced day without a conversion period; `unit_price` on a category without unit prices; renewal rules of DAT-06 violated; dates outside 2000-01-01 to 2099-12-31; text limits; from 0.2 a meter violating DAT-13 and a bonus violating DAT-14; from 0.3 an advance payment entry violating DAT-15 and billing fields violating DAT-16.
 - *Accepted with a repair issue* (IFC-07): days without an active price period inside a contract (before the first, between or after the last period), and gaps between contracts of a service with a price entity.
 
 **DAT-13 Meter binding (0.2):** A service of category `electricity`, `electricity_feed_in`, `gas` or `water` may have a `meter`: the ID of a long-term statistic, either an entity's or an external one, with `has_sum` true. Its unit class must match the service: `energy` for electricity, feed-in and gas in kWh; `volume` for gas in m³ and water. A statistic exists when the recorder lists it, which includes sensor statistics not yet compiled; its unit class is the recorder's effective one, so a meter recorded before unit classes existed is accepted [D-37]. The meter is service master data in the subentry (DAT-02), set and cleared through "Reconfigure" (CFG-06). It is not part of the history export (IFC-06), because it names an installation's statistic [D-33]. A change reloads the hub (ARC-02) and rewrites the consumption cost statistic in full (ENE-08).
 
 **DAT-14 Bonus (per contract, 0.2):** `bonus_id` (UUID), `label` (required, ≤ PAR-09), `amount` (Decimal > 0, ≤ PAR-10 decimal places, in the household currency, as paid: no tax is added), `expected` (date, on or after the contract start), `received` (date, optional), `source_ref`. A bonus may be expected or received after the contract end. Validation is the same as DAT-12, plus: `received` not before `expected` minus 366 days (a bonus paid early is allowed, a typo of the year is not).
+
+**DAT-15 Advance payment (per contract, 0.3):** a dated schedule, not a record of payments [F-31].
+
+- Fields:
+  - `advance_id` (UUID, unique across all services);
+  - `valid_from` (date of the first instalment of this amount);
+  - `amount` (Decimal > 0, ≤ PAR-10 decimal places, gross as paid, in the household currency; no tax is added or removed);
+  - `interval_months` (1, 2, 3, 6 or 12; default 1);
+  - `source_ref` (≤ PAR-08).
+- An instalment is due on `valid_from` and every `interval_months` months after it (CAL-06 month arithmetic, each due date computed from `valid_from`). Instalments continue until the next entry's `valid_from` or the contract's known last day (`end`, else E₁ for renewal `none`), whichever comes first.
+- For `electricity_feed_in` the amounts are received, not paid.
+- Validation follows DAT-12: `valid_from` must be unique per contract (`duplicate_date`) and lie on or after the contract start (`advance_outside_contract`, a field check, D-26); the text and decimal limits apply.
+- An entry whose `valid_from` lies after the contract's known last day is kept but inactive: it has no instalments and is marked as inactive in the flow, as a price period after the end (DAT-08). Setting or moving an `end`, also through IFC-04, therefore never fails on an advance payment [D-46].
+
+**DAT-16 Billing period (per contract, 0.3):**
+
+- Fields of the contract:
+  - `billing_first_end` (date, optional): the last day of the first billing period;
+  - `billing_months` (1 to 12, default 12; otherwise `invalid_value`).
+- With `billing_first_end`, the first period runs from the contract start to `billing_first_end`, and each following period ends `billing_months` months after the previous end. Each end is computed from `billing_first_end` (CAL-06), and a month-end `billing_first_end` gives month ends, as for term ends.
+- Without `billing_first_end`, each period lasts `billing_months` months from the contract start: the k-th period ends on start + k × `billing_months` months − 1 day [D-47]. With the default 12 this is the contract year.
+- The last period ends at the contract's known last day; an open-ended contract has endless periods.
+- `billing_first_end` before the contract start is rejected (`end_before_start`); after the contract end it is accepted, and the single period ends at the contract end, so setting an end never fails on it.
+- An interim bill is entered by editing `billing_first_end` or by splitting the contract. No separate list of period ends is kept [D-44].
 
 ## 4 Calculation
 
@@ -256,6 +292,34 @@ Without a meter, with a meter problem (IFC-11), or when the meter's first row is
 
 Bonuses whose `received` lies in the range are listed and subtracted in a separate total [F-28]. With a given `consumption` for the range, every day's consumption costs are scaled by consumption ÷ meter total; the reported consumption stays the unscaled meter total. This prices a bill's consumption with the household's own load profile, where the billing meter differs from the household's meter (R-12). The scaling is refused when the meter total is not positive (`scale_not_possible`), and a given `consumption` without a bound meter is rejected (`consumption_without_meter`). A bound meter that is missing or has the wrong unit class (IFC-11) gives zero consumption, with every day counted as without meter data; the request does not fail. A calculation error in the range rejects the request with `calculation_failed`, which names no amount.
 
+**CAL-12 Expected balance (0.3):** For a day t (today, or the `date` of IFC-13) and the billing period P of the contract in force on t that contains t, from its start S to its end E (DAT-16):
+
+- `costs_so_far`: the gross costs from S to the day before t: per day the fixed costs (CAL-07) and the metered day's consumption costs (CAL-09), exact. This equals the gross total of CAL-11 without bonuses [F-28]; unpriced metered days count 0.
+- `costs_projected`: the gross costs from t to E (CAL-13).
+- `advances`: the sum of the instalments due from S to E (DAT-15), including those still to come; `advances_due_so_far`: those due on or before t.
+- `balance` = `advances` − (`costs_so_far` + `costs_projected`). A positive balance is a refund and a negative one is an additional payment [F-33].
+- For feed-in, `balance` = (`revenue_so_far` + `revenue_projected`) − `advances`, so a positive balance is again money to the household. Fixed components of a feed-in contract are summed into the revenue with the same arithmetic as CAL-11.
+
+Values are exact (CAL-01) and floats at output. The balance is not available when the service has no contract on t, or when that contract has neither an advance payment entry nor a `billing_first_end` [D-49]. A calculation error makes it not available as well (logged by error class only, SEC-07).
+
+**CAL-13 Projection method (0.3) [F-32]:**
+
+- *Fixed costs* of a future day are computed exactly from the stored periods (CAL-07). A day without an active period has no fixed costs; none are assumed.
+- *Consumption* of a future day d is the meter's consumption (the sum of CAL-08 over the day's hours) on the same calendar day of the latest year before t. For a day more than a year ahead, as CAL-14 needs, the counterpart is found by stepping back whole years until it lies before t.
+- 29 February uses the 29 February of the counterpart year if that year has one. Otherwise it uses the average of 28 February and 1 March of the counterpart year, and needs both days.
+- Fallback when the counterpart has no meter data: the average daily consumption of the days with meter data in the window from t − 365 to t − 1, provided there are at least 30 such days.
+- When any day has neither source, no consumption is projected for any day: `projection` is `unavailable`, `costs_projected` holds the exact fixed costs only, and the balance is reported with that.
+- *Price* of a future day: the gross unit price stored for that day (CAL-04, CAL-05). Without one, the gross unit price of the latest earlier day that has one is used (with that day's tax rate and conversion factor), and `assumed_prices` is set, but only where it prices projected consumption.
+- Without a meter, and for categories without unit prices, consumption costs are not projected, and `projection` is `fixed_only`.
+- The method is reported with every result: `projection` is the weakest source used, in the order `previous_year`, `average`, `fixed_only`, `unavailable`. `basis_days` always carries both keys `previous_year` and `average`: the number of days projected from each source (zero when `unavailable`).
+
+**CAL-14 Recommended advance (0.3) [F-34]:**
+
+- `recommended_advance`: the projected gross costs (for feed-in the revenue) of the 12 months after the end E of the current period, from E + 1 to E + 1 + 12 months − 1 day (CAL-13 applied ahead), ÷ the number of instalments in those 12 months at the current interval (12 ÷ `interval_months`).
+- The current interval is that of the advance payment entry in force on t, else of the first entry, else 1.
+- It is rounded up to a whole currency unit; for feed-in it is rounded down. It is not available when the projection is `unavailable`, or when the contract ends on or before E (there is no following period). With `fixed_only` it is computed from the fixed costs.
+- `balance_neutral_advance`: the uniform instalment for the instalments still due in the current period (due after t) that brings the period to zero: (their sum − `balance`) ÷ their number; for feed-in (their sum + `balance`) ÷ their number. It is rounded as `recommended_advance` and never below 0. It is not available when no instalment remains or the projection is `unavailable`.
+
 ## 5 Deadlines
 
 **DLN-01 Kinds**
@@ -267,6 +331,7 @@ Bonuses whose `received` lies in the range are listed and subtracted in a separa
 | `price_guarantee_end` | `guarantee_until` | Day after `guarantee_until` |
 | `term_end` | Known last day: `end`, else E₁ for renewal `none` | Same day |
 | `bonus_check` (0.2) | Bonus `expected` (DLN-07) | Same day |
+| `bill_check` (0.3) | Billing period end + 6 or 3 weeks, or + PAR-14 (DLN-09) | Billing period end |
 
 Which deadlines a contract has (M = `minimum_term` or `first_term_end` given):
 
@@ -278,11 +343,11 @@ Which deadlines a contract has (M = `minimum_term` or `first_term_end` given):
 | `none` | yes | no | `term_end` at E₁ |
 | any | – | yes | `term_end` at `end` |
 
-In addition: `special_cancel_by` per notice with `special_cancellation` whose `effective` is not after the contract's known last day; `price_guarantee_end` when `guarantee_until` is set and not after the known last day. `term_end` exists only while the service has no contract starting after it [F-20]. From 0.2: `bonus_check` per bonus without `received` (DLN-07).
+In addition: `special_cancel_by` per notice with `special_cancellation` whose `effective` is not after the contract's known last day; `price_guarantee_end` when `guarantee_until` is set and not after the known last day. `term_end` exists only while the service has no contract starting after it [F-20]. From 0.2: `bonus_check` per bonus without `received` (DLN-07). From 0.3: `bill_check` per billing period of a contract with billing data (DLN-09).
 
 **DLN-02 Deadline record:** `key`, `kind`, `title`, `date`, `remind_on`, `effective`, `service`, `service_id`, `contract`, `contract_key`, `contract_id`, `guarantee_type` (for `price_guarantee_end`), `notice_id` (for `special_cancel_by`), `bonus_id` (for `bonus_check`, 0.2), `annual_cost_change` (DLN-08, 0.2), `source_ref` (if set), `due` (`remind_on` ≤ today), `overdue` (`date` < today). Dates as `YYYY-MM-DD`. `title` is "<service>: <kind label> (<supplier>)", composed in code with the kind label from the integration's translations (`selector.deadline_kind`) in the system language; a change of language, service name or supplier gives an `updated` event.
 
-**DLN-03 Stable keys [D-06]:** `<contract_key>.<kind>` for one-off kinds, `<contract_key>.cancel_by.<k>` for the k-th term end, `<contract_key>.special_cancel_by.<notice short ID>`, from 0.2 `<contract_key>.bonus_check.<bonus short ID>`. A key never changes when its dates change.
+**DLN-03 Stable keys [D-06]:** `<contract_key>.<kind>` for one-off kinds, `<contract_key>.cancel_by.<k>` for the k-th term end, `<contract_key>.special_cancel_by.<notice short ID>`, from 0.2 `<contract_key>.bonus_check.<bonus short ID>`, from 0.3 `<contract_key>.bill_check.<period end, YYYYMMDD>`. A key never changes when its dates change; a `bill_check` key is identified by its period end, so moving the end replaces the key (DLN-09).
 
 **DLN-04 Lifecycle**
 
@@ -292,7 +357,7 @@ In addition: `special_cancel_by` per notice with `special_cancellation` whose `e
 - A deadline is removed without completion when its basis disappears (contract or notice deleted, `guarantee_until` cleared, `end` set before it, a following contract entered for `term_end`).
 - A completed key is listed again only through IFC-08.
 
-**DLN-05 Lead time [F-15]:** `remind_on` = `date` − lead days (contract override, else hub default PAR-01 to PAR-04, PAR-11 for `bonus_check`; each 0 to 3650 days). For `special_cancel_by`, `remind_on` is not before the notice's `received` date [F-23]. A deadline first listed with `remind_on` already reached gets `added` and then `due` in the same evaluation. Changing the lead time after `due` fired fires no second `due`.
+**DLN-05 Lead time [F-15]:** `remind_on` = `date` − lead days (contract override, else hub default PAR-01 to PAR-04, PAR-11 for `bonus_check`, PAR-13 for `bill_check`; each 0 to 3650 days). For `special_cancel_by`, `remind_on` is not before the notice's `received` date [F-23]. A deadline first listed with `remind_on` already reached gets `added` and then `due` in the same evaluation. Changing the lead time after `due` fired fires no second `due`.
 
 **DLN-06 Evaluation [D-22]:** Deadlines are recomputed after every store change, at setup and at the daily tick. Differences to the previous result produce events (IFC-02). Events from the evaluation at setup are fired through `async_at_started`, after automations have armed their triggers (18.1). `first_listed` and `due_fired` are stored when the event is fired, so a `due` reached while Home Assistant was down is fired once after the start; likewise a key that stopped being listed meanwhile fires `completed` or `removed`.
 
@@ -307,6 +372,16 @@ It stays listed, `overdue` after its `date`, until it is completed or `received`
 
 **DLN-08 Cost change in the record (0.2) [F-29]:** A listed `special_cancel_by` record carries `annual_cost_change` (CAL-10, gross, float, currency per year; absent when not available) in the open-deadlines attribute and in action responses only, such as the completed record returned by `complete_deadline`. Events never carry it (IFC-02: events carry no amounts and are recorded), and `updated` compares records without it, so a daily change of Δ fires nothing. The deadline preview of an import dry run (IFC-06) does not carry it, because it shows no listed record.
 
+**DLN-09 Bill check (0.3) [F-35]:** A deadline of the kind `bill_check` for each billing period (DAT-16) of a contract:
+
+- key `<contract_key>.bill_check.<period end, YYYYMMDD>`. The period end identifies a period: if an edit moves the end, the old key is removed and a new one is added;
+- `date`: period end + 6 weeks, by when the supplier must have sent the bill (§ 40c Abs. 2 S. 1 EnWG, also for the final bill after the contract end); with `billing_months` = 1 it is period end + 3 weeks (§ 40c Abs. 2 S. 2). For categories without unit prices the date is period end + PAR-14 days;
+- `effective`: the period end;
+- lead days PAR-13, hub option and contract override as in DLN-05;
+- `title` as in DLN-02, so the checks of two periods share a title and differ in `key` and `effective` (as D-35); the record has no additional field.
+
+Only contracts with at least one advance payment entry or a `billing_first_end` have bill checks; a contract without billing data gets no flood of deadlines. Bill checks exist for the billing periods that have started by today: the current period's check exists from the period's first day, and the next one appears when the next period starts [D-48]. As with every kind, one already past when first computed is skipped (DLN-04), so a long monthly history adds one skipped state per period. Completion: decision `keep` means "bill checked" and changes nothing else; `switched` and `cancelled` are rejected (`decision_not_allowed`), and so is a given `end` (`end_not_allowed`).
+
 ## 6 Interface
 
 **IFC-01 Entities**
@@ -317,6 +392,7 @@ It stays listed, `overdue` after its `date`, until it is completed or `received`
 | Price | Service with a price entity (DAT-03) | Gross price per unit in force today (CAL-04, CAL-05); `unknown` without one | Unit from DAT-03; state class `measurement`; display precision 4; attributes `valid_from`, `contract_key`, `net`, `tax_rate`, `factor` (gas in m³) |
 | Contract | Service | `supplier` + `tariff` of the contract in force; `unknown` without one | Attributes `contract_key`, `start`, `end`, `next_possible_end`, `notice_period`, `guarantee_type`, `guarantee_until`, `outcome`, `source_ref` |
 | Next deadline | Service | `date` of the service's earliest listed deadline | Device class `date`; attributes `key`, `kind` |
+| Expected balance (0.3) | Service | `balance` of CAL-12; `unknown` when not available | IFC-12 |
 
 `next_possible_end` is the earliest last day a cancellation given today can reach: `end` if set; otherwise the next Eₖ whose `cancel_by` date is not past; otherwise, for `indefinite`, the later of E₁ and today + `renewal_notice` (CAL-06). Entity names come from translation keys; the service device carries the service name. The Price entity has no device class (`monetary` allows only `total`, 18.1), the open-deadlines entity no state class; numeric attributes are floats, `notice_period` is `{number, unit}`; Price and Contract attributes are empty while the state is `unknown`.
 
@@ -331,6 +407,7 @@ It stays listed, `overdue` after its `date`, until it is completed or `received`
 | `household_contracts.import_history` | yes | optional | IFC-06 |
 | `household_contracts.export_history` | yes | only | IFC-06 |
 | `household_contracts.compute_costs` (0.2) | no [D-32] | only | IFC-10 |
+| `household_contracts.forecast_balance` (0.3) | no [D-32] | only | IFC-13 |
 
 **IFC-04 `complete_deadline` [D-24]:** fields `key`, `decision` (`keep`, `switched`, `cancelled`), `end` (date, optional: the contract's last day).
 
@@ -341,18 +418,19 @@ It stays listed, `overdue` after its `date`, until it is completed or `received`
 | `price_guarantee_end` | Contract continues | `end` required (a guarantee end gives no termination right) |
 | `term_end` | Rejected | `end` unchanged (set to E₁ if unset); a given `end` is rejected |
 | `bonus_check` (0.2) | Bonus `received` set to today (DLN-07) | Rejected |
+| `bill_check` (0.3) | Bill checked; nothing else changes; a given `end` is rejected (DLN-09) | Rejected |
 
 `switched` and `cancelled` set `outcome`, `keep` leaves it unchanged; a given `end` must not lie before the contract start. After the change, deadlines are recomputed: those that no longer exist are removed, and a `term_end` appears if no following contract exists [F-20]. A repeated call with the same decision returns the stored result; another decision for a completed key is rejected. The response contains the completed deadline and the contract's `end` and `outcome`.
 
 **IFC-05 Interface version:** Deadline record, event data and action fields form interface version 1. Adding fields and adding deadline kinds are compatible; consumers must accept deadline kinds they do not know [D-31]. Any other change raises `interface_version`.
 
-**IFC-06 Import and export [D-10]:** `export_history` returns a service's tax periods, conversion periods and contracts with periods, components, notices, bonuses (0.2, an additive key that release 0.1 keeps as unknown), `outcome` and deadline states, in a mapping with `format_version` (1), `service_id`, `category` and the field names of chapter 3, unknown keys included. `import_history` (with `dry_run`) replaces that data of a service as a whole after full validation (DAT-12); `format_version` must be 1, a given `category` must match, `service_id`, `name` and `gas_unit` are ignored and the meter (DAT-13) is neither exported nor imported [D-33]; entries with IDs keep them and their deadline states (taken from the store if left out), a known contract keeps its `contract_key`, entries without get new ones; past deadlines are skipped (DLN-04). An export imported unchanged leaves the store unchanged. The response has `dry_run` and `changes`; a dry run adds `valid`, all `findings` [D-26], `gaps` and the `deadlines` listed and skipped. Limits PAR-07.
+**IFC-06 Import and export [D-10]:** `export_history` returns a service's tax periods, conversion periods and contracts with periods, components, notices, bonuses (0.2, an additive key that release 0.1 keeps as unknown), advance payment entries, `billing_first_end` and `billing_months` (0.3, additive keys that earlier releases keep as unknown), `outcome` and deadline states, in a mapping with `format_version` (1), `service_id`, `category` and the field names of chapter 3, unknown keys included. `import_history` (with `dry_run`) replaces that data of a service as a whole after full validation (DAT-12); `format_version` must be 1, a given `category` must match, `service_id`, `name` and `gas_unit` are ignored and the meter (DAT-13) is neither exported nor imported [D-33]; entries with IDs keep them and their deadline states (taken from the store if left out), a known contract keeps its `contract_key`, entries without get new ones; past deadlines are skipped (DLN-04). An export imported unchanged leaves the store unchanged. The response has `dry_run` and `changes`; a dry run adds `valid`, all `findings` [D-26], `gaps` and the `deadlines` listed and skipped. Limits PAR-07.
 
 **IFC-07 Repair issues** (not fixable, linked to the subentry, removed when the cause is gone): currency changed in Home Assistant after setup (`currency_changed`); a service with a price entity has no price today (`no_price_<service_id>`); a gap of DAT-12 (`period_gap_<service_id>`, `contract_gap_<service_id>`; one issue per service and gap kind lists all its gaps); from 0.2 a missing or mismatching meter (IFC-11).
 
 **IFC-08 `reopen_deadline` [F-19]:** field `key`. Clears the completion of a completed key, restores the contract's `end` and `outcome` stored at completion (DAT-11) if the completion changed them, for a `bonus_check` clears the bonus's `received` if `set_received` is stored (0.2), validates the service and recomputes; the key is listed again with event `added` unless DLN-04 removes it. Skipped keys and listed keys are rejected. The response contains `key`, `restored_contract`, `end` and `outcome`.
 
-**IFC-09 Interface version in release 0.2:** Release 0.2 keeps interface version 1. The kind `bonus_check`, its field `bonus_id` and the field `annual_cost_change` are compatible additions (IFC-05) [D-31].
+**IFC-09 Interface version in releases 0.2 and 0.3:** Release 0.2 keeps interface version 1. The kind `bonus_check`, its field `bonus_id` and the field `annual_cost_change` are compatible additions (IFC-05) [D-31]. Release 0.3 keeps interface version 1 as well: the kind `bill_check` is a compatible addition, and the action `forecast_balance` carries interface version 1.
 
 **IFC-10 Action `household_contracts.compute_costs` (0.2):**
 
@@ -371,6 +449,27 @@ It stays listed, `overdue` after its `date`, until it is completed or `received`
 - Without a meter, consumption and its costs are null and fixed costs are still computed.
 
 **IFC-11 Repair issue `meter_missing_<service_id>` (0.2):** Raised when the bound meter statistic does not exist or its unit class no longer matches (DAT-13); one text covers both causes [D-41]. The consumption cost statistic then stays unchanged. The issue is removed when the cause is gone or the meter is cleared.
+
+**IFC-12 Entity "Expected balance" (0.3):**
+
+- One per service [D-50], on the service device, with the translated name "Expected balance".
+- State: `balance` (CAL-12) for today, in the household currency, with device class `monetary`, state class `total` and display precision 2; `unknown` when the balance is not available (CAL-12).
+- Attributes:
+  - `period_start`, `period_end`;
+  - `advances`, `advances_due_so_far`;
+  - `costs_so_far`, `costs_projected` (for feed-in `revenue_so_far`, `revenue_projected`);
+  - `projection`, `basis_days`, `assumed_prices` (CAL-13);
+  - `recommended_advance`, `balance_neutral_advance`, `interval_months` (CAL-14).
+- Amounts are floats of the exact values (CAL-01); `recommended_advance` and `balance_neutral_advance` are null when not available. The attributes are empty while the state is `unknown`.
+- The entity is recomputed at the daily tick and after store changes. None of its attributes is recorded (D-12), so no daily history of amounts builds up.
+
+**IFC-13 Action `household_contracts.forecast_balance` (0.3):**
+
+- Fields: `service`, and optional `date` (the day t of CAL-12, default today). With a past date, the projection uses only data from before that date, which allows a backtest. A `date` after today is rejected (`date_in_future`) [D-51].
+- Errors besides IFC-03: `no_billing_period` (the balance is not available on that day, CAL-12) and `calculation_failed`, which names no amount.
+- Response only; not admin-only, because it changes nothing [D-32].
+- The response carries `interface_version` (1), `service_id`, `currency`, `date`, `balance` and all IFC-12 attributes, plus `instalments` (a list of `{due, amount}` of the period) and `months` (a list of `{month, actual, projected, total}` per calendar month of the period, `month` as `YYYY-MM`).
+- The meter is read once per call and the result computed in the executor [D-45].
 
 *Consumer example (informative):* a template macro reads `state_attr('sensor.household_contracts_open_deadlines', 'deadlines')` and creates one task per record with `key` as task key, `title` and `remind_on` as task date; ticking the task calls `complete_deadline`. Neither side imports the other's code.
 
@@ -422,11 +521,11 @@ One row for each hour with a meter row, from local midnight of the first contrac
 
 ## 8 Configuration UI
 
-**CFG-01 Hub flow:** One step showing the currency from the Home Assistant configuration; creates "Household". A second hub is refused. Options: default lead days (PAR-01 to PAR-04; PAR-11 from 0.2, CFG-06).
+**CFG-01 Hub flow:** One step showing the currency from the Home Assistant configuration; creates "Household". A second hub is refused. Options: default lead days (PAR-01 to PAR-04; PAR-11 from 0.2, CFG-06; PAR-13 and PAR-14 from 0.3, CFG-07).
 
 **CFG-02 Service create flow [F-18]:** Name, category and, for gas, `gas_unit`. It creates only the subentry with this master data; everything else is added through "Reconfigure".
 
-**CFG-03 Service reconfigure menu:** A menu with: rename service; add, edit, delete tax periods (the first pre-filled per DAT-03); conversion periods (gas in m³); contracts; price periods of a contract; price notices of a contract; from 0.2 the meter and the bonuses of a contract (CFG-06). Contracts and periods are chosen by key and dates. Each step validates the whole service (DAT-12) and shows the deadlines that will be added, changed or removed (past ones, which would be skipped, are not shown). Setting a contract `end` marks later periods as inactive (DAT-08). Reconfigure needs the loaded hub; flow shape [D-27].
+**CFG-03 Service reconfigure menu:** A menu with: rename service; add, edit, delete tax periods (the first pre-filled per DAT-03); conversion periods (gas in m³); contracts; price periods of a contract; price notices of a contract; from 0.2 the meter and the bonuses of a contract (CFG-06); from 0.3 the advance payments of a contract (CFG-07). Contracts and periods are chosen by key and dates. Each step validates the whole service (DAT-12) and shows the deadlines that will be added, changed or removed (past ones, which would be skipped, are not shown). Setting a contract `end` marks later periods as inactive (DAT-08). Reconfigure needs the loaded hub; flow shape [D-27].
 
 **CFG-04 Amount entry [D-21]:** Number selectors (box mode, step `any`), converted with `Decimal(repr(value))`, at most PAR-10 decimal places. With "amounts include tax" (per component, default on, no effect for untaxed components) a gross entry is converted to net with the tax rate on `valid_from`, rounded half-even to 10 decimal places, so the gross shown afterwards equals the entry at display precision; without a tax rate on `valid_from` the entry is refused. Editing shows the stored net as gross; an unchanged amount keeps the stored net. The confirmation step shows net and gross with up to PAR-10 decimal places.
 
@@ -439,15 +538,24 @@ One row for each hour with a meter row, from local midnight of the first contrac
 - Hub options gain PAR-11.
 - The texts of CFG-05 cover the new steps, errors, the kind label `bonus_check`, the statistic names and the repair issue.
 
+**CFG-07 Reconfigure additions (0.3):**
+
+- *Advance payments of a contract* can be added, edited and deleted, from a menu entry after the bonuses. The amount is entered as paid (CFG-04 without the tax conversion); the interval is chosen from a list (monthly, every 2 months, quarterly, half-yearly, yearly). Entries after the contract end are marked as inactive (DAT-15).
+- The contract step gains `billing_first_end` and `billing_months` (default 12), and its lead-day overrides gain `bill_check`.
+- Hub options gain PAR-13 and PAR-14.
+- The texts of CFG-05 cover the new steps, fields, errors (`advance_outside_contract`), the kind label `bill_check`, the entity "Expected balance" and the action `forecast_balance` with its errors.
+
 ## 9 Storage
 
-**STO-01 Store:** One file `.storage/household_contracts` (`helpers.storage.Store` with `version` and `minor_version`) with all services' tax and conversion periods, contracts, periods, notices and deadline states, saved immediately after each change. It is part of every Home Assistant backup. Content: `services` (per `service_id` a record with `tax_periods`, `conversion_periods` and `contracts`, each contract with `price_periods`, `notices`, `bonuses` (0.2) and `deadline_states`; a missing collection is empty) and `contract_numbers` (highest number handed out per category, ARC-05). Store version 1.1 in release 0.1, 1.2 from release 0.2 (STO-05); `contract_numbers` was added without a minor-version change because no release had been published.
+**STO-01 Store:** One file `.storage/household_contracts` (`helpers.storage.Store` with `version` and `minor_version`) with all services' tax and conversion periods, contracts, periods, notices and deadline states, saved immediately after each change. It is part of every Home Assistant backup. Content: `services` (per `service_id` a record with `tax_periods`, `conversion_periods` and `contracts`, each contract with `price_periods`, `notices`, `bonuses` (0.2), `advances` (0.3) and `deadline_states`; a missing collection is empty) and `contract_numbers` (highest number handed out per category, ARC-05). Store version 1.1 in release 0.1, 1.2 from release 0.2 (STO-05), 1.3 from release 0.3 (STO-06); `contract_numbers` was added without a minor-version change because no release had been published.
 
 **STO-02 Versions:** Additive changes raise `minor_version`: the migration override raises `NotImplementedError` for a newer minor version, so an older release reads the file; unknown keys are kept on save; minor migrations are idempotent, because a newer file saved by an older release is migrated again (18.1). Breaking changes raise `version` and migrate step by step from every earlier version, each with a test from the first migration on. A higher major version fails setup and the file stays unchanged.
 
 **STO-04 Consistency with subentries:** At setup the store is reconciled with the subentries: a new subentry gets an empty service record; the record of a removed subentry is deleted with its deadlines (`removed` events) and its statistics (ENE-06, ENE-10). Removing the hub deletes the store file and clears all statistics of the integration (`async_remove_entry`); the README says so.
 
 **STO-05 Store version 1.2 (0.2):** Contracts gain `bonuses`. This is an additive change (STO-02). A missing collection is empty (STO-01), so the migration from 1.1 only raises the minor version. Release 0.1 reads a 1.2 file and keeps the unknown keys on save. Editing a contract in release 0.1 fails while it has a lead-days override for `bonus_check`, because the 0.1 validation rejects the unknown kind; reading, saving and every other edit work.
+
+**STO-06 Store version 1.3 (0.3):** Contracts gain `advances`, `billing_first_end` and `billing_months`. This is an additive change (STO-02): a missing collection is empty and a missing `billing_months` is 12, so the migration from 1.2 only raises the minor version. Release 0.2 reads a 1.3 file and keeps the unknown keys on save; as in STO-05, editing a contract there fails while it has a lead-days override for `bill_check`.
 
 ## 10 Privacy and security
 
@@ -461,6 +569,8 @@ One row for each hour with a meter row, from local midnight of the first contrac
 
 **SEC-06 Outputs of release 0.2:** Consumption, costs, Δ and bonus amounts follow SEC-03. They never appear in logs or diagnostics, and Δ never appears in events. Diagnostics may report for each service whether a meter is bound, its unit class, the meter problem of IFC-11, row counts and the time of the last write [D-41]. They never contain the meter's statistic ID, because entity IDs can carry names of the home.
 
+**SEC-07 Outputs of release 0.3:** Advance amounts, balances, projections and recommendations follow SEC-03. They never appear in logs, diagnostics or events. Diagnostics may count the advance payment entries per contract and report per service whether a balance is available and its `projection` value. A `bill_check` record carries its period end as `effective`, also in events, like the dates of every other deadline record (IFC-02); diagnostics and logs never contain it (SEC-03).
+
 ## 11 Parameters
 
 | ID | Name | Initial value | Used in |
@@ -469,12 +579,14 @@ One row for each hour with a meter row, from local midnight of the first contrac
 | PAR-02 | `lead_special_cancel_by` | 14 days | DLN-05 |
 | PAR-03 | `lead_price_guarantee_end` | 56 days | DLN-05 |
 | PAR-04 | `lead_term_end` | 56 days | DLN-05 |
-| PAR-07 | `import_limits` | 100 contracts, 500 price periods, 100 notices, 100 bonuses (0.2) per service | IFC-06 |
-| PAR-08 | `source_ref_max` | 200 characters | DAT-06, DAT-14, SEC-02 |
+| PAR-07 | `import_limits` | 100 contracts, 500 price periods, 100 notices, 100 bonuses (0.2), 100 advance payment entries (0.3) per service | IFC-06 |
+| PAR-08 | `source_ref_max` | 200 characters | DAT-06, DAT-14, DAT-15, SEC-02 |
 | PAR-09 | `label_max` | 100 characters | DAT-02, DAT-06, DAT-14 |
-| PAR-10 | `decimals_max` | 6 decimal places | DAT-09, DAT-14, CFG-04 |
+| PAR-10 | `decimals_max` | 6 decimal places | DAT-09, DAT-14, DAT-15, CFG-04 |
 | PAR-11 | `lead_bonus_check` (0.2) | 0 days | DLN-07 |
 | PAR-12 | `cost_range_max` (0.2) | 3660 days | IFC-10 |
+| PAR-13 | `lead_bill_check` (0.3) | 0 days | DLN-09 |
+| PAR-14 | `bill_check_days_other` (0.3) | 42 days (hub option, 0 to 3650) | DLN-09 |
 
 ## 12 Quality assurance
 
@@ -484,7 +596,7 @@ One row for each hour with a meter row, from local midnight of the first contrac
 
 **QAS-03 New Home Assistant version:** Pin both packages to the new version and run the local script and CI. `hacs.json` moves only when support for an older minor version ends.
 
-**QAS-05 Deployment to REF:** The first installation follows only after all 0.1 tests of place P have passed; an installation of release 0.2 only after all 0.2 tests of place P have passed. Every installation, update and restart requires the owner's approval each time. Real data is entered by the owner, or imported with the owner's approval, and never enters the repository. Rollback: reinstall the previous release; across a store major version, restore the backup taken before the update.
+**QAS-05 Deployment to REF:** The first installation follows only after all 0.1 tests of place P have passed; an installation of release 0.2 or 0.3 only after all tests of place P of that release have passed. Every installation, update and restart requires the owner's approval each time. Real data is entered by the owner, or imported with the owner's approval, and never enters the repository. Rollback: reinstall the previous release; across a store major version, restore the backup taken before the update.
 
 ---
 
@@ -492,7 +604,9 @@ One row for each hour with a meter row, from local midnight of the first contrac
 
 ## 13 Later releases
 
-Release 0.3 (advance payments and forecast, optional) is outlined in `docs/roadmap.md`. It is specified in its own implementation specification before it is built and then merged into this document, as release 0.2 was in version 0.4.
+Release 0.3 (advance payments and forecast) was specified in its own implementation specification and merged into this document in version 0.5, as release 0.2 was in version 0.4; it is part of Part A.
+
+Release 0.4 (management panel) is outlined in `docs/roadmap.md` (owner's decision on 2026-12-13): a sidebar panel of the integration that shows all services with the chain of their contracts, edits contracts, price periods, notices, bonuses and advance payments in forms, and previews the deadlines before saving, backed by websocket commands that reuse the validation of DAT-12. It is specified in its own implementation specification before it is built and then merged into this document.
 
 Items of the 0.2 outline that are not in release 0.2 [F-30]:
 
@@ -500,7 +614,9 @@ Items of the 0.2 outline that are not in release 0.2 [F-30]:
 |---|---|
 | Price entity for heat | Core 2026.12 has no heat source in the Energy dashboard (18.1), and there is no real case on REF. Revisit when Core ships a heat source (R-11) |
 | Percentage or time-variable grid-fee reductions (§ 14a EnWG modules 2 and 3) | The only real case on REF is a flat reduction, which 0.1 already covers; the roadmap made these conditional on a real case |
-| Advance payments, forecast | Release 0.3 |
+| Advance payments, forecast | Release 0.3 (built) |
+
+Not in release 0.3: actual payments, bank matching and reminders for missing payments [F-31]; tariff comparison and price forecasts beyond the price periods entered (chapter 1.3).
 
 ## 14 Removed identifiers
 
@@ -532,11 +648,13 @@ Phases and their status are kept in `docs/roadmap.md`.
 | Own operation | T-QAS-02 |
 | 0.2 | All tests of 16.2 in place P, and all tests of 16.1 in places P and CI still passing |
 | Installation of 0.2 on REF | REF parts of T-ENE-07, T-SEC-04, T-CAL-09 |
+| 0.3 | All tests of 16.3 in place P, and all tests of 16.1 and 16.2 in places P and CI still passing |
+| Installation of 0.3 on REF | REF parts of T-SEC-05, T-CAL-13 |
 | 1.0 | T-QAS-03 |
 
 ## 16 Test catalogue
 
-The place P and CI tests of 16.1 passed on 2026-12-13, their REF parts on the same day after the first installation; the state of 16.2 is in 18.2; 16.3 is open. Test data is synthetic.
+The place P and CI tests of 16.1 passed on 2026-12-13, their REF parts on the same day after the first installation; the state of 16.2 and 16.3 is in 18.2; 16.4 is open. Test data is synthetic.
 
 ### 16.1 Release 0.1
 
@@ -598,7 +716,24 @@ All in place P with synthetic data unless a REF part is named; REF parts after a
 | T-CFG-02 | CFG-06, CFG-05, CFG-01 | P | Meter step with a valid meter, a wrong one, "no meter" and the same meter again; bonuses added, edited and deleted; hub option PAR-11; English and German texts | Stored as specified; first date with meter data shown; translated errors; equal key sets |
 | T-CAL-09 | CAL-11 | REF | `compute_costs` for a closed billing period with the billed consumption given | Consumption costs equal the bill's within its rounding; recorded as an aggregated statement |
 
-### 16.3 Later
+### 16.3 Release 0.3
+
+All in place P with synthetic data unless a REF part is named; REF parts after an approved installation of 0.3 (QAS-05).
+
+| ID | Covers | Place | Check | Expectation |
+|---|---|---|---|---|
+| T-DAT-04 | DAT-15, DAT-16, DAT-12, DAT-06 | P | Advance and billing fields, limits, duplicate dates and IDs, an entry before the contract start, an entry after the contract end, a moved contract end; billing periods with and without `billing_first_end`, month ends | Rejected with translated field errors and nothing stored; an entry after the end accepted, inactive and without instalments; period ends as specified |
+| T-CAL-10 | CAL-12, DAT-15, DAT-16 | P | Monthly and quarterly instalments across a contract end, a tax change and a contract switch; first period shorter; feed-in; a contract without billing data | Instalments, period bounds and balance as computed by hand; signs as specified; no balance without billing data |
+| T-CAL-11 | CAL-13 | P | Previous-year projection incl. 29 February, the fallback average, fewer than 30 days, no meter, a future price period and an assumed price | Projected values and `projection`/`basis_days` as specified |
+| T-CAL-12 | CAL-14 | P | Recommended and balance-neutral advance for monthly and quarterly intervals and for feed-in | Rounded as specified |
+| T-DLN-07 | DLN-09, DLN-01, DLN-03, IFC-04 | P | Bill checks for several periods, an edited period end, a contract without billing data, past periods on import, completion with `keep`, `switched` and a given `end` rejected, reopen | Keys, dates and lifecycle as specified |
+| T-IFC-11 | IFC-12, IFC-13, IFC-09, ARC-03 | P | Entity state and attributes, recomputation at midnight, action with a past date, a future date, non-admin call, attributes not recorded, no blocking call | As specified; `interface_version` 1; no amount in events |
+| T-STO-04 | STO-06, IFC-06 | P | 1.2 file migrated; 1.3 file read and saved by the 0.2 code path; export and import round trip with advances; import limit | Data intact; store unchanged by the round trip |
+| T-CFG-03 | CFG-07, CFG-05, CFG-01 | P | Advance payments added, edited and deleted; billing fields in the contract step; hub options PAR-13 and PAR-14; English and German texts | Stored as specified; translated errors; equal key sets |
+| T-SEC-05 | SEC-07 | P, REF | Diagnostics and debug logs with advances and balances; events with a bill check; REF: downloaded diagnostics | No amount, date or label in diagnostics and logs; no amount in events |
+| T-CAL-13 | CAL-12, CAL-13 | REF | `forecast_balance` with a past date inside a closed billing period, compared with the actual bill | Error within that of the backtest (18.1); aggregated statement only |
+
+### 16.4 Later
 
 | ID | Place | Expectation |
 |---|---|---|
@@ -609,7 +744,7 @@ All in place P with synthetic data unless a REF part is named; REF parts after a
 
 ### 17.1 Owner decisions
 
-F-01 to F-09 were decided on 2026-12-12 in the planning of the owner's Home Assistant configuration and handed over in the first version of the roadmap (commit `03e8a13`). F-10 to F-16 were decided on 2026-12-12, F-17 to F-22 on 2026-12-13 on the open questions of the review. F-26 to F-30 were decided on 2026-12-13 for release 0.2, each presented on its own with a recommendation; every recommendation was accepted.
+F-01 to F-09 were decided on 2026-12-12 in the planning of the owner's Home Assistant configuration and handed over in the first version of the roadmap (commit `03e8a13`). F-10 to F-16 were decided on 2026-12-12, F-17 to F-22 on 2026-12-13 on the open questions of the review. F-26 to F-30 were decided on 2026-12-13 for release 0.2, and F-31 to F-35 on the same day for release 0.3, each presented on its own with a recommendation; every recommendation was accepted.
 
 | ID | Question | Decision | Reason | Consequence |
 |---|---|---|---|---|
@@ -643,10 +778,15 @@ F-01 to F-09 were decided on 2026-12-12 in the planning of the owner's Home Assi
 | F-28 | Do bonuses enter the statistics? (release 0.2) | No; they appear in `compute_costs` only | A lump credit on one day distorts the cost series; bills show the bonus as a separate credit too | CAL-11; ENE-02 and ENE-07 unchanged |
 | F-29 | Where does the annual cost change of a price notice appear? (release 0.2) | In the `special_cancel_by` record of the open-deadlines attribute and in action responses, never in events | It is needed when deciding on the special cancellation, which is where the task shows the record | DLN-08 |
 | F-30 | Cut the heat price entity and § 14a modules 2 and 3 from 0.2? | Yes | No Core support for heat in 2026.12 and no real case on REF | Chapters 1.3 and 13; heat revisited under R-11 |
+| F-31 | Advance payments: planned schedule or actual payments? (release 0.3) | Planned schedule only | The bank records are authoritative (F-04); suppliers collect the planned amounts; a payment ledger would duplicate them | DAT-15, chapter 1.3 |
+| F-32 | Projection method (release 0.3) | Same calendar days of the previous year, falling back to the average of the last 365 days | Best result in the backtest on REF (18.1), robust from the first day of a period; scaling variants were unstable | CAL-13 |
+| F-33 | Sign and form of the balance (release 0.3) | An entity per service; positive = refund (or money received for feed-in) | Readable on a dashboard and usable in automations; "plus means money for the household" holds for both directions | CAL-12, IFC-12 |
+| F-34 | Recommended advance (release 0.3) | Projected 12 months after the current period ÷ instalments, rounded to whole currency, plus the balance-neutral value for the current period | Suppliers set the new advance with the annual bill; the balance-neutral value answers "what to change now" | CAL-14 |
+| F-35 | Bill-check deadline (release 0.3) | Yes: period end + 6 weeks, 3 weeks for monthly billing (§ 40c Abs. 2 EnWG) | Turns the bill reconciliation of 0.2 (`compute_costs`) into a task at the right time | DLN-09 |
 
 ### 17.2 Developer decisions
 
-D-26 to D-30 were taken on 2026-12-13 while implementing release 0.1, D-31 to D-34 on 2026-12-13 in the specification of release 0.2, D-35 to D-43 on 2026-12-13 while building release 0.2; from D-26 on the affected IDs follow each decision.
+D-26 to D-30 were taken on 2026-12-13 while implementing release 0.1, D-31 to D-34 on 2026-12-13 in the specification of release 0.2, D-35 to D-43 on 2026-12-13 while building release 0.2, D-44 and D-45 on 2026-12-13 in the specification of release 0.3, D-46 to D-51 on 2026-12-13 while building release 0.3 (D-46 by the coordinating session); from D-26 on the affected IDs follow each decision.
 
 | ID | Decision | Reason |
 |---|---|---|
@@ -693,6 +833,14 @@ D-26 to D-30 were taken on 2026-12-13 while implementing release 0.1, D-31 to D-
 | D-41 | One text for both causes of `meter_missing`; the cause is in the diagnostics. The hourly job raises and removes the issue itself, the recomputation inside its issue refresh. Diagnostics per meter service: `meter` with `meter_bound`, `unit_class`, `meter_problem`, `rows` (rows written by the running runtime, 0 before its first write) and `last_write`. Statistic names come from the translation keys `entity.sensor.consumption_costs.name` and `entity.sensor.feed_in_revenue.name`, although no such entities exist (IFC-11, SEC-06, ENE-07, CFG-05) | The repair has one remedy, the meter step; the cause helps support without exposing the statistic ID; names use the same translation lookup as the fixed-cost statistic (ENE-02) |
 | D-42 | The consumption C of CAL-10 is read once per meter and local day and cached. The recomputation at midnight may run before the recorder has compiled the last hour of yesterday, so that hour can be missing from Δ until the next day (CAL-10, DLN-08) | Δ is an estimate and one hour in 8,760 does not change a decision; reading a year of hourly rows at every recomputation would cost more |
 | D-43 | `compute_costs` reads the meter once for the range and computes the report in the executor (IFC-10, ARC-03) | Up to PAR-12 days of hourly rows must not block the event loop |
+| D-44 | Billing periods by first end and length, no list of ends (DAT-16) | Covers contract-year and calendar-year billing; an interim bill is rare and representable by editing |
+| D-45 | The forecast is computed in the executor, reading the meter once per evaluation, as D-43 (CAL-12 to CAL-14, IFC-12, IFC-13, ARC-03) | Up to two years of hourly data |
+| D-46 | An advance payment entry dated after the contract's known last day is accepted and kept inactive, without instalments; only an entry before the start is rejected (DAT-15, IFC-04) | As D-19 for price periods: a price notice with a new advance from day X followed by a special cancellation with end X − 1 would otherwise make the `switched` or `cancelled` completion fail validation |
+| D-47 | Without `billing_first_end`, a billing period lasts `billing_months` from the contract start, not a fixed 12 months (DAT-16) | A monthly-billed contract without a first end would otherwise get 12-month periods but 3-week bill checks; with the default 12 the rule is unchanged |
+| D-48 | Bill checks exist for the billing periods started by today; the next appears when its period starts (DLN-09) | An open-ended contract has endless periods; one check per started period is enough to remind in time, because the check's `date` lies after the period end |
+| D-49 | The balance is available only for a contract with an advance payment entry or a `billing_first_end` (CAL-12, IFC-12, IFC-13), as DLN-09 | Otherwise every insurance or internet contract would show the negated total of its costs as a "balance" |
+| D-50 | The entity "Expected balance" exists for every service, `unknown` without a contract with billing data (IFC-12) | Contracts and billing data are added without a reload (ARC-02), so the entity must exist before they are entered |
+| D-51 | `forecast_balance` rejects a `date` after today (`date_in_future`, IFC-13) | The actual costs between today and that date would be missing, so the figures would mix projection and gaps |
 
 ## 18 Status and risks
 
@@ -731,13 +879,25 @@ D-26 to D-30 were taken on 2026-12-13 while implementing release 0.1, D-31 to D-
 
 **Reference installation for release 0.2** (checked on 2026-12-13, aggregated statements only): the meters the categories of DAT-13 need are recorder statistics with a sum. Their daily values cover the whole contract history without gaps; hourly rows in older, imported years are sparse. Two comparisons with bills show that the meter statistics are good enough to price consumption. For gas over eight months, HA and the bill differ by 0.2 % in total and by up to 1.7 % per quarter; the supplier split the consumption between price periods differently. For electricity over one year the difference is 1.5 %; the household's statistics come from a different meter than the billing meter (R-12).
 
-**Statutes** (gesetze-im-internet.de): read on 2026-12-12: § 41 Abs. 5 and 6, § 41a Abs. 4 (S. 4: no § 41 Abs. 5 right for agreed pass-through increases), § 14a EnWG; §§ 56, 57 TKG; § 309 Nr. 9 BGB. Checked by the review on 2026-12-13: §§ 187, 188 BGB; Art. 229 § 60 EGBGB (§ 309 Nr. 9 BGB in its present form for contracts from 2022-03-01, hence `fixed` renewal); § 12 Abs. 2 and Anlage 2 UStG (7 % on tap water), § 28 Abs. 5 and 6 UStG; §§ 11, 40 VVG (renewals of at most one year; one month after receipt of a premium increase).
+**Reference installation for release 0.3** (checked on 2026-12-13, aggregated statements only): the owner's documents show monthly advances on a fixed day of the month. A plan states the advances as gross amounts; when the tax rate changed, the plan changed the net amount and kept the gross amount (hence DAT-15 stores gross). Billing periods are annual and follow the contract year; one feed-in billing period follows the calendar year, with monthly advances from the grid operator, and one period was split by an interim bill (D-44).
+
+Three projection methods and one variant were backtested against the meter statistics on REF: for each billing period, the projected consumption of the whole period was computed on the first day of each month and compared with the actual consumption.
+
+- Same days of the previous year: in a year without a structural change, mean error 4 % and at most 10 % (gas).
+- Average of the last 365 days: mean errors of 19 % to 37 %, because heating is seasonal.
+- Linear extrapolation of the period so far: mean errors of 45 % to 57 %.
+- Scaled to the ratio against the previous year: helped electricity in one year, but was unstable early in a gas period (errors above 100 %).
+- Years with a structural change in the household defeat every method: the gas consumption changed by about 40 % between two years, and the grid import changed after a change of the household's installation (R-14).
+
+**Statutes** (gesetze-im-internet.de): read on 2026-12-12: § 41 Abs. 5 and 6, § 41a Abs. 4 (S. 4: no § 41 Abs. 5 right for agreed pass-through increases), § 14a EnWG; §§ 56, 57 TKG; § 309 Nr. 9 BGB. Checked by the review on 2026-12-13: §§ 187, 188 BGB; Art. 229 § 60 EGBGB (§ 309 Nr. 9 BGB in its present form for contracts from 2022-03-01, hence `fixed` renewal); § 12 Abs. 2 and Anlage 2 UStG (7 % on tap water), § 28 Abs. 5 and 6 UStG; §§ 11, 40 VVG (renewals of at most one year; one month after receipt of a premium increase). Read on 2026-12-13 for release 0.3: § 40c Abs. 2 S. 1 EnWG (the bill is due no later than six weeks after the end of the billing period; a final bill six weeks after the end of supply), § 40c Abs. 2 S. 2 (three weeks for monthly billing), § 40b Abs. 1 (the billing period is at most one year; monthly, quarterly or half-yearly billing must be offered); §§ 40b and 40c contain no rule on the amount of advance payments.
 
 ### 18.2 Open work
 
 Release 0.1 is built (2026-12-13): all tests of 16.1 in places P and CI are in place and CI is green. With the owner's approval the release `v0.1.0` was published and installed on REF on 2026-12-13, and the REF parts of T-ENE-01, T-ENE-02 and T-SEC-01 passed. Remaining: T-QAS-02 in own operation, then T-QAS-03.
 
 Release 0.2 is built (2026-12-13): all place P tests of 16.2 are in place and the check passes (485 tests). With the owner's approval the release `v0.2.0` was published and installed on REF on 2026-12-13, the meters were bound, and the REF parts of T-ENE-07, T-SEC-04 and T-CAL-09 passed. Remaining: T-QAS-02 and T-QAS-03 in own operation.
+
+Release 0.3 is built (2026-12-13), during own operation: all place P tests of 16.3 are in place and the check passes. Remaining: the REF parts of T-SEC-05 and T-CAL-13, after an installation on REF approved by the owner (QAS-05); the version `0.3.0` is set in `manifest.json` and tagged with that release.
 
 ### 18.3 Risks
 
@@ -756,6 +916,7 @@ Release 0.2 is built (2026-12-13): all place P tests of 16.2 are in place and th
 | R-11 | A later Core adds fixed costs or heat to the Energy dashboard and overlaps with ENE-02 or makes a heat price entity worthwhile | Check the Energy integration on every pin update (QAS-03); decide then whether to offer an entity for it | Ongoing |
 | R-12 | The household's meter differs from the billing meter (REF: about 1.5 % for electricity, 18.1) | `compute_costs` accepts the billed consumption and scales the profile (CAL-11); the deviation is documented | Accepted |
 | R-13 | A long hourly history makes the first write large (about 9,000 rows per year and service) | Chunked imports (ENE-08); the full rewrite only when the setup comparison fails, on a meter change, a change of the first contract start or a time zone change | Accepted |
+| R-14 | A structural change in the household (new generator, heat pump, vehicle) makes every history-based projection wrong for up to a year (18.1) | Documented, with the method and basis reported in each result (CAL-13); the balance-neutral advance updates daily as actual consumption arrives (CAL-14) | Accepted |
 
 ## 19 Glossary
 
@@ -777,6 +938,9 @@ Release 0.2 is built (2026-12-13): all place P tests of 16.2 are in place and th
 | Deadline | Frist | Last day to act, with key, kind and reminder date |
 | Bonus | Bonus, Prämie | One-off credit promised with a contract, such as a new-customer bonus (DAT-14) |
 | Meter | Zähler | Here: a long-term statistic with a sum that counts a service's consumption (DAT-13) |
+| Advance payment | Abschlag, Abschlagszahlung | Planned instalment toward the costs of a billing period (DAT-15) |
+| Billing period | Abrechnungszeitraum | Period settled by one bill (DAT-16) |
+| Expected balance | Erwarteter Saldo | Advances minus the costs of a billing period, projected to its end; positive is a refund (CAL-12) |
 
 ## 20 References
 
@@ -793,3 +957,4 @@ Release 0.2 is built (2026-12-13): all place P tests of 16.2 are in place and th
 | 0.2 | 2026-12-13 | Consolidated after the independent review: blocking and major findings fixed (denylist local only, create flow with master data only, inactive periods after a contract end, events after startup, Energy dashboard gap behaviour, `complete_deadline` table, deadline truth table, `reopen_deadline`, `first_term_end`, § 41a EnWG, test coverage); cuts C-1 to C-22 except as listed in the review's disposition; Part B moved to the roadmap; owner decisions F-17 to F-22 |
 | 0.3 | 2026-12-13 | Implementation decisions of release 0.1: developer decisions D-26 to D-30; owner decisions F-23 to F-25 (DLN-04, DLN-05, IFC-02); clarifications in ARC-05, DAT-04 to DAT-12, CAL-06, DLN-05, DLN-06, IFC-01 to IFC-08, ENE-04, ENE-05, CFG-03 to CFG-05, STO-01 (store content, key `contract_numbers`) and T-ENE-05; status and open work updated |
 | 0.4 | 2026-12-13 | Release 0.2 merged from its own specification (document versions 0.1 and 0.2 of 2026-12-13, now removed): DAT-13, DAT-14, CAL-08 to CAL-11, DLN-07, DLN-08, IFC-09 to IFC-11, ENE-07 to ENE-10, CFG-06, STO-05, SEC-06, PAR-11, PAR-12, tests of 16.2 (T-CFG-02 added for CFG-06); owner decisions F-26 to F-30; developer decisions D-31 to D-34 and, from the build of 0.2, D-35 to D-43; clarifications from the build in ARC-03 (executor for meter history), DAT-11 (`set_received`), DAT-13, DAT-14 (`label` required), CAL-08, CAL-10, CAL-11 and IFC-10 (error codes `consumption_without_meter`, `scale_not_possible`, `calculation_failed`; response details), DLN-07, DLN-08, ENE-07, ENE-08, ENE-10, IFC-08, CFG-06 ("no meter"), STO-05 (0.1 downgrade) and PAR-07 (bonuses); 0.2 additions to DAT-01 to DAT-03, DAT-12, ARC-05, ARC-06, DLN-01 to DLN-05, IFC-03 to IFC-07, ENE-01, CFG-01, CFG-03, STO-01, STO-04, QAS-05, R-01 and R-06; risks R-11 to R-13; chapters 1, 13, 15, 16 and 18 updated; release 0.2 built |
+| 0.5 | 2026-12-13 | Release 0.3 merged from its own specification (document versions 0.1 and 0.2 of 2026-12-13, now removed): DAT-15, DAT-16, CAL-12 to CAL-14, DLN-09, IFC-12, IFC-13, CFG-07, STO-06, SEC-07, PAR-13, PAR-14, tests of 16.3 (T-CFG-03 added for CFG-07); owner decisions F-31 to F-35; developer decisions D-44, D-45 and, from the build of 0.3, D-46 to D-51; clarifications from the build in DAT-15 (error codes, advances after the end inactive), DAT-16 (month ends, `billing_first_end` after the end, period length), CAL-12 (`costs_so_far`, feed-in fixed components), CAL-13 (counterparts beyond a year, 29 February, all-or-nothing `unavailable`, assumed price, weakest source), CAL-14 (current interval, windows, balance-neutral formula), DLN-09 (periods started by today, title, rejected `end`), IFC-12, IFC-13 (error codes `date_in_future`, `no_billing_period`, `calculation_failed`; response details), CFG-07, STO-06 (0.2 downgrade), SEC-07 (period end in events) and PAR-07 (advances); 0.3 additions to ARC-03, ARC-05, DAT-01, DAT-06, DAT-12, DLN-01, DLN-03, DLN-05, IFC-01, IFC-03, IFC-04, IFC-06, IFC-09, CFG-01, CFG-03, STO-01, QAS-05; Part A renamed to releases 0.1 to 0.3; risk R-14; chapters 1, 13 (release 0.4 management panel as outlook), 15, 16 (16.3 Release 0.3, later tests now 16.4), 18 and 19 updated; release 0.3 built |
