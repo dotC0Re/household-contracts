@@ -1,4 +1,4 @@
-"""Hub config flow (CFG-01, ARC-01)."""
+"""Hub config flow and options flow (CFG-01, ARC-01, DAT-01; hub part of T-CFG-01)."""
 
 from __future__ import annotations
 
@@ -7,11 +7,19 @@ from typing import Any
 import pytest
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
 
 from custom_components.household_contracts.const import CONF_CURRENCY, DOMAIN, TITLE
 
 from .conftest import CURRENCY, setup_hub
+
+# PAR-01 to PAR-04, written out so that a changed default is noticed.
+DEFAULTS = {
+    "lead_cancel_by": 42,
+    "lead_special_cancel_by": 14,
+    "lead_price_guarantee_end": 56,
+    "lead_term_end": 56,
+}
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
 
@@ -66,3 +74,48 @@ async def test_parallel_hub_flows_create_one_hub(hass: HomeAssistant) -> None:
     assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
     assert second["flow_id"] != first["flow_id"]
     assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+
+
+async def test_hub_options(hass: HomeAssistant) -> None:
+    """The options show the defaults and store whole numbers without a reload."""
+    entry = await setup_hub(hass)
+    runtime = entry.runtime_data
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "init"
+    assert result["data_schema"]({}) == DEFAULTS
+
+    # The number selector sends floats.
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"lead_cancel_by": 30.0, "lead_term_end": 0.0}
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    expected = DEFAULTS | {"lead_cancel_by": 30, "lead_term_end": 0}
+    assert dict(entry.options) == expected
+    assert all(type(value) is int for value in entry.options.values())
+    assert entry.runtime_data is runtime
+    assert runtime.lead_days["cancel_by"] == 30
+
+    # The stored values are suggested the next time.
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    suggested = {
+        key.schema: key.description["suggested_value"]
+        for key in result["data_schema"].schema
+    }
+    assert suggested == expected
+
+
+@pytest.mark.parametrize("value", [-1, 3651, "soon"])
+async def test_hub_options_refuse_invalid_lead_days(
+    hass: HomeAssistant, value: object
+) -> None:
+    """Negative, oversized and non-numeric lead days are refused."""
+    entry = await setup_hub(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], {"lead_cancel_by": value}
+        )
+    assert dict(entry.options) == {}
