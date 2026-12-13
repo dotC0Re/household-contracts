@@ -6,5 +6,24 @@
         "description": "Household Contracts keeps the household's supply and service contracts with their prices and deadlines. All amounts are in the currency of the Home Assistant configuration: {currency}.\n\nThe data stays in the configuration directory and is part of every Home Assistant backup.\n\nSubmit to create the household."
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Lead days",
+        "description": "How many days before the last day to act a deadline shall remind. A contract can set its own values.",
+        "data": {
+          "lead_cancel_by": "Cancellation",
+          "lead_special_cancel_by": "Special cancellation after a price or terms change",
+          "lead_price_guarantee_end": "End of a price guarantee",
+          "lead_term_end": "End of a contract"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "unsupported_store_version": {
+      "message": "The stored data was written by a newer release of Household Contracts. Update the integration again, or restore the backup taken before the update. The data has not been changed."
+    }
   }
 }

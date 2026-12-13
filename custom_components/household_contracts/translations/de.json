@@ -6,5 +6,24 @@
         "description": "Household Contracts verwaltet die Liefer- und Dienstleistungsverträge des Haushalts mit ihren Preisen und Fristen. Alle Beträge gelten in der Währung der Home-Assistant-Konfiguration: {currency}.\n\nDie Daten bleiben im Konfigurationsverzeichnis und sind Teil jeder Home-Assistant-Sicherung.\n\nAbsenden, um den Haushalt anzulegen."
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Vorlaufzeiten",
+        "description": "Wie viele Tage vor dem letzten Handlungstag eine Frist erinnern soll. Ein Vertrag kann eigene Werte setzen.",
+        "data": {
+          "lead_cancel_by": "Kündigung",
+          "lead_special_cancel_by": "Sonderkündigung nach einer Preis- oder Bedingungsänderung",
+          "lead_price_guarantee_end": "Ende einer Preisgarantie",
+          "lead_term_end": "Vertragsende"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "unsupported_store_version": {
+      "message": "Die gespeicherten Daten wurden von einer neueren Version von Household Contracts geschrieben. Die Integration erneut aktualisieren oder die vor der Aktualisierung erstellte Sicherung wiederherstellen. Die Daten wurden nicht verändert."
+    }
   }
 }

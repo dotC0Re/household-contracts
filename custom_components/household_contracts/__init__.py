@@ -1,63 +1,67 @@
 """Household Contracts: supply and service contracts with prices and deadlines.
 
-Phase 0 skeleton: the hub entry (ARC-01) owns an empty store (STO-01) held in
-the runtime object (ARC-02). Services, contracts, entities and actions follow
-in release 0.1.
+The hub entry (ARC-01) owns the store (STO-01) and a runtime object (ARC-02).
+Entities, actions and the service flows are not part of this package yet.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Any
-
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.storage import Store
+from homeassistant.exceptions import ConfigEntryError, UnsupportedStorageVersionError
 
-from .const import STORAGE_KEY, STORAGE_MINOR_VERSION, STORAGE_VERSION
-
-type StoreData = dict[str, Any]
-
-
-@dataclass
-class HouseholdRuntime:
-    """Runtime object of the hub, alive from setup to unload (ARC-02)."""
-
-    store: Store[StoreData]
-    data: StoreData
-
-
-type HouseholdConfigEntry = ConfigEntry[HouseholdRuntime]
-
-
-def empty_data() -> StoreData:
-    """Content of a new store: no services yet."""
-    return {"services": {}}
-
-
-def household_store(hass: HomeAssistant) -> Store[StoreData]:
-    """The store `.storage/household_contracts` (STO-01)."""
-    return Store(
-        hass, STORAGE_VERSION, STORAGE_KEY, minor_version=STORAGE_MINOR_VERSION
-    )
+from .const import DOMAIN
+from .runtime import HouseholdConfigEntry, HouseholdRuntime, async_clear_all_statistics
+from .store import HouseholdStore, empty_data
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: HouseholdConfigEntry) -> bool:
-    """Load the store, creating it empty on the first setup."""
-    store = household_store(hass)
-    data = await store.async_load()
+    """Load the store, reconcile it with the services and start the runtime."""
+    store = HouseholdStore(hass)
+    try:
+        data = await store.async_load()
+    except UnsupportedStorageVersionError as err:
+        # A newer major version: setup fails and the file stays as it is.
+        raise ConfigEntryError(
+            translation_domain=DOMAIN, translation_key="unsupported_store_version"
+        ) from err
     if data is None:
         data = empty_data()
         await store.async_save(data)
-    entry.runtime_data = HouseholdRuntime(store=store, data=data)
+
+    runtime = HouseholdRuntime(hass, entry, store, data)
+    await runtime.async_reconcile()
+    entry.runtime_data = runtime
+    await runtime.async_recompute()
+    runtime.async_start()
+    entry.async_on_unload(runtime.async_stop)
+    entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
     return True
 
 
+async def _async_entry_updated(
+    hass: HomeAssistant, entry: HouseholdConfigEntry
+) -> None:
+    """Reload after a change of the services, else recompute (ARC-02).
+
+    Because of this listener, flows must not reload the entry themselves
+    (`async_update_and_abort`, not `async_update_reload_and_abort`).
+    """
+    runtime = entry.runtime_data
+    if not runtime.subentries_changed():
+        # The hub options may have changed.
+        await runtime.async_recompute()
+        return
+    # Reconcile first: this runtime still knows the removed services.
+    await runtime.async_reconcile()
+    hass.config_entries.async_schedule_reload(entry.entry_id)
+
+
 async def async_unload_entry(hass: HomeAssistant, entry: HouseholdConfigEntry) -> bool:
-    """Nothing to unload yet: the hub has no platforms."""
+    """The hub has no platforms; the callbacks of setup end the runtime."""
     return True
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: HouseholdConfigEntry) -> None:
-    """Removing the hub deletes the store file (STO-04)."""
-    await household_store(hass).async_remove()
+    """Removing the hub deletes the store file and all statistics (STO-04)."""
+    await HouseholdStore(hass).async_remove()
+    await async_clear_all_statistics(hass)
