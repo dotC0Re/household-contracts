@@ -25,5 +25,15 @@
     "unsupported_store_version": {
       "message": "The stored data was written by a newer release of Household Contracts. Update the integration again, or restore the backup taken before the update. The data has not been changed."
     }
+  },
+  "selector": {
+    "deadline_kind": {
+      "options": {
+        "cancel_by": "Last day to cancel",
+        "special_cancel_by": "Last day for a special cancellation",
+        "price_guarantee_end": "End of the price guarantee",
+        "term_end": "End of the contract"
+      }
+    }
   }
 }

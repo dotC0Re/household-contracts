@@ -25,5 +25,15 @@
     "unsupported_store_version": {
       "message": "Die gespeicherten Daten wurden von einer neueren Version von Household Contracts geschrieben. Die Integration erneut aktualisieren oder die vor der Aktualisierung erstellte Sicherung wiederherstellen. Die Daten wurden nicht verändert."
     }
+  },
+  "selector": {
+    "deadline_kind": {
+      "options": {
+        "cancel_by": "Letzter Tag zur Kündigung",
+        "special_cancel_by": "Letzter Tag zur Sonderkündigung",
+        "price_guarantee_end": "Ende der Preisgarantie",
+        "term_end": "Vertragsende"
+      }
+    }
   }
 }
