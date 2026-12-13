@@ -151,6 +151,18 @@
     },
     "received_too_early": {
       "message": "Der Bonus ist mehr als ein Jahr vor dem erwarteten Datum eingegangen: {field}."
+    },
+    "range_too_long": {
+      "message": "Der Zeitraum darf höchstens 3660 Tage umfassen (Feld {field})."
+    },
+    "consumption_without_meter": {
+      "message": "Ein Verbrauch kann nur für eine Versorgung mit Zähler angegeben werden (Feld {field})."
+    },
+    "scale_not_possible": {
+      "message": "Der Zähler zeigt in diesem Zeitraum keinen positiven Verbrauch, daher kann der angegebene Verbrauch nicht verteilt werden (Feld {field})."
+    },
+    "calculation_failed": {
+      "message": "Die Kosten lassen sich aus den gespeicherten Daten nicht berechnen. Steuersätze und Gas-Umrechnungswerte der Versorgung prüfen (Feld {field})."
     }
   },
   "selector": {
@@ -752,6 +764,28 @@
         "service": {
           "name": "Dienst",
           "description": "Das Gerät des Dienstes."
+        }
+      }
+    },
+    "compute_costs": {
+      "name": "Kosten berechnen",
+      "description": "Gibt die Kosten einer Versorgung für einen Zeitraum zurück, zum Vergleich mit einer Rechnung: Fixkosten je Bestandteil, Verbrauch und Verbrauchskosten aus dem Zähler, Steuer je Satz, Summen, erhaltene und ausstehende Boni sowie dieselben Werte je Vertrag. Ändert nichts.",
+      "fields": {
+        "service": {
+          "name": "Versorgung",
+          "description": "Das Gerät der Versorgung."
+        },
+        "start": {
+          "name": "Beginn",
+          "description": "Erster Tag des Zeitraums."
+        },
+        "end": {
+          "name": "Ende",
+          "description": "Letzter Tag des Zeitraums, höchstens 3660 Tage nach dem Beginn."
+        },
+        "consumption": {
+          "name": "Verbrauch",
+          "description": "Optional: der Verbrauch laut Rechnung in der Einheit der Versorgung. Der Verbrauch jedes Tages wird mit diesem Wert geteilt durch die Zählersumme skaliert, sodass der Rechnungsverbrauch mit dem Lastprofil des Haushalts bewertet wird."
         }
       }
     }

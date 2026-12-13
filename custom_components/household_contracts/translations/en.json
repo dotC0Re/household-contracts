@@ -151,6 +151,18 @@
     },
     "received_too_early": {
       "message": "The bonus was received more than a year before it was expected: {field}."
+    },
+    "range_too_long": {
+      "message": "The range may span at most 3660 days (field {field})."
+    },
+    "consumption_without_meter": {
+      "message": "A consumption can only be given for a service with a meter (field {field})."
+    },
+    "scale_not_possible": {
+      "message": "The meter shows no positive consumption in this range, so the given consumption cannot be distributed (field {field})."
+    },
+    "calculation_failed": {
+      "message": "The costs cannot be computed from the stored data. Check the tax rates and gas conversion values of the service (field {field})."
     }
   },
   "selector": {
@@ -752,6 +764,28 @@
         "service": {
           "name": "Service",
           "description": "The service's device."
+        }
+      }
+    },
+    "compute_costs": {
+      "name": "Compute costs",
+      "description": "Returns the costs of a service for a date range, to compare with a bill: fixed costs per component kind, consumption and its costs from the meter, tax per rate, totals, bonuses received and pending, and the same figures per contract. Changes nothing.",
+      "fields": {
+        "service": {
+          "name": "Service",
+          "description": "The service's device."
+        },
+        "start": {
+          "name": "Start",
+          "description": "First day of the range."
+        },
+        "end": {
+          "name": "End",
+          "description": "Last day of the range, at most 3660 days after the start."
+        },
+        "consumption": {
+          "name": "Consumption",
+          "description": "Optional: the bill's consumption in the service unit. Each day's consumption is scaled by this value divided by the meter total, so the bill's consumption is priced with the household's load profile."
         }
       }
     }

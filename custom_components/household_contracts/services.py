@@ -1,4 +1,4 @@
-"""Actions of the hub (IFC-03, IFC-04, IFC-06, IFC-08).
+"""Actions of the hub (IFC-03, IFC-04, IFC-06, IFC-08, IFC-10).
 
 Registered once in `async_setup`. Invalid input and an unloaded hub give a
 translated `ServiceValidationError`; Home Assistant itself rejects a non-admin
@@ -8,6 +8,8 @@ user for the admin-only actions with `Unauthorized`.
 from __future__ import annotations
 
 from copy import deepcopy
+from decimal import Decimal
+from fractions import Fraction
 from typing import Any
 
 import probatio
@@ -23,20 +25,26 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.service import async_register_admin_service
 
+from .calculator import CalculationError
 from .const import (
+    ATTR_CONSUMPTION,
     ATTR_DATA,
     ATTR_DECISION,
     ATTR_DRY_RUN,
     ATTR_END,
     ATTR_KEY,
     ATTR_SERVICE,
+    ATTR_START,
     DOMAIN,
     INTERFACE_VERSION,
     SERVICE_COMPLETE_DEADLINE,
+    SERVICE_COMPUTE_COSTS,
     SERVICE_EXPORT_HISTORY,
     SERVICE_IMPORT_HISTORY,
     SERVICE_REOPEN_DEADLINE,
 )
+from .consumption import async_daily_consumption, meter_unit, service_meter
+from .costs import COST_RANGE_MAX, cost_report
 from .deadlines import (
     DeadlineError,
     complete_deadline,
@@ -44,7 +52,7 @@ from .deadlines import (
     parse_key,
     reopen_deadline,
 )
-from .domain_const import DECISIONS, ERR_UNKNOWN_KEY, LABEL_MAX
+from .domain_const import DECISIONS, ERR_END_BEFORE_START, ERR_UNKNOWN_KEY, LABEL_MAX
 from .history import (
     apply_import,
     changes,
@@ -76,9 +84,23 @@ IMPORT_SCHEMA = probatio.Schema(
     }
 )
 EXPORT_SCHEMA = probatio.Schema({probatio.Required(ATTR_SERVICE): _KEY})
+COMPUTE_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(ATTR_SERVICE): _KEY,
+        probatio.Required(ATTR_START): cv.date,
+        probatio.Required(ATTR_END): cv.date,
+        probatio.Optional(ATTR_CONSUMPTION): probatio.All(
+            probatio.Coerce(float), probatio.Range(min=0, min_included=False)
+        ),
+    }
+)
 
 ERR_HUB_NOT_LOADED = "hub_not_loaded"
 ERR_UNKNOWN_SERVICE = "unknown_service"
+ERR_RANGE_TOO_LONG = "range_too_long"
+ERR_CONSUMPTION_WITHOUT_METER = "consumption_without_meter"
+ERR_SCALE_NOT_POSSIBLE = "scale_not_possible"
+ERR_CALCULATION_FAILED = "calculation_failed"
 
 
 @callback
@@ -114,6 +136,14 @@ def async_setup_services(hass: HomeAssistant) -> None:
         SERVICE_EXPORT_HISTORY,
         _async_export_history,
         schema=EXPORT_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
+    # Changes nothing, so every household member may use it (D-32).
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_COMPUTE_COSTS,
+        _async_compute_costs,
+        schema=COMPUTE_SCHEMA,
         supports_response=SupportsResponse.ONLY,
     )
 
@@ -207,12 +237,17 @@ async def _async_complete_deadline(call: ServiceCall) -> ServiceResponse:
         await runtime.async_save_and_recompute()
     labels = await runtime.async_kind_labels()
     kind = completion.deadline.kind
+    record = deadline_record(
+        service, completion.deadline, labels.get(kind, kind), today
+    )
+    # In the response, not in the event (DLN-08).
+    change = await runtime.async_annual_cost_change(service, completion.deadline)
+    if change is not None:
+        record["annual_cost_change"] = change
     return _response(
         call,
         {
-            "deadline": deadline_record(
-                service, completion.deadline, labels.get(kind, kind), today
-            ),
+            "deadline": record,
             "decision": completion.decision,
             "end": None if completion.end is None else completion.end.isoformat(),
             "outcome": completion.outcome,
@@ -297,3 +332,51 @@ async def _async_import_history(call: ServiceCall) -> ServiceResponse:
         record.update(plan.service.record_dict())
         await runtime.async_save_and_recompute()
     return _response(call, {"dry_run": False, "changes": found})
+
+
+# --- compute_costs (IFC-10, CAL-11) ---------------------------------------------------
+
+
+async def _async_compute_costs(call: ServiceCall) -> ServiceResponse:
+    """Costs of a service for a date range, to compare with a bill."""
+    runtime = _runtime(call.hass)
+    service = _service(runtime, call.data[ATTR_SERVICE])
+    start = call.data[ATTR_START]
+    end = call.data[ATTR_END]
+    if end < start:
+        raise _error(ERR_END_BEFORE_START, ATTR_END)
+    if (end - start).days > COST_RANGE_MAX:
+        raise _error(ERR_RANGE_TOO_LONG, ATTR_END)
+    info = runtime.services[service.service_id]
+    meter = service_meter(info.data)
+    given = call.data.get(ATTR_CONSUMPTION)
+    if given is not None and meter is None:
+        raise _error(ERR_CONSUMPTION_WITHOUT_METER, ATTR_CONSUMPTION)
+    meter_days = None
+    scale = None
+    if meter is not None:
+        meter_days = await async_daily_consumption(
+            call.hass, service, meter, start, end
+        )
+        if given is not None:
+            total = sum((d.consumption for d in meter_days.values()), Fraction(0))
+            if total <= 0:
+                raise _error(ERR_SCALE_NOT_POSSIBLE, ATTR_CONSUMPTION)
+            # The entered number as written, not its binary float.
+            scale = Fraction(Decimal(str(given))) / total
+    try:
+        report = await call.hass.async_add_executor_job(
+            cost_report, service, start, end, meter_days, scale
+        )
+    except CalculationError as err:
+        raise _error(ERR_CALCULATION_FAILED, ATTR_SERVICE) from err
+    unit = meter_unit(service.category, service.gas_unit)
+    return {
+        "interface_version": INTERFACE_VERSION,
+        "service_id": service.service_id,
+        "start": start.isoformat(),
+        "end": end.isoformat(),
+        "currency": runtime.currency,
+        "unit": None if unit is None else unit[1],
+        **report,
+    }

@@ -75,12 +75,15 @@ SERVICE_COMPLETE_DEADLINE: Final = "complete_deadline"
 SERVICE_REOPEN_DEADLINE: Final = "reopen_deadline"
 SERVICE_IMPORT_HISTORY: Final = "import_history"
 SERVICE_EXPORT_HISTORY: Final = "export_history"
+SERVICE_COMPUTE_COSTS: Final = "compute_costs"
 ATTR_KEY: Final = "key"
 ATTR_DECISION: Final = "decision"
 ATTR_END: Final = "end"
 ATTR_SERVICE: Final = "service"
 ATTR_DATA: Final = "data"
 ATTR_DRY_RUN: Final = "dry_run"
+ATTR_START: Final = "start"
+ATTR_CONSUMPTION: Final = "consumption"
 
 # Format version of `export_history` and `import_history` (IFC-06).
 HISTORY_FORMAT_VERSION: Final = 1

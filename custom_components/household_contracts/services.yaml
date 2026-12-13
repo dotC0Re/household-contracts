@@ -49,3 +49,25 @@ export_history:
       selector:
         device:
           integration: household_contracts
+
+compute_costs:
+  fields:
+    service:
+      required: true
+      selector:
+        device:
+          integration: household_contracts
+    start:
+      required: true
+      selector:
+        date:
+    end:
+      required: true
+      selector:
+        date:
+    consumption:
+      selector:
+        number:
+          min: 0
+          step: any
+          mode: box

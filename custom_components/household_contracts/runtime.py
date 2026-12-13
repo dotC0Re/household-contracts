@@ -20,6 +20,7 @@ import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
+from fractions import Fraction
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -50,6 +51,13 @@ from .const import (
     LEAD_PREFIX,
     SUBENTRY_TYPE_SERVICE,
 )
+from .consumption import (
+    async_daily_consumption,
+    async_first_meter_day,
+    async_meter_problem,
+    service_meter,
+)
+from .costs import annual_cost_change, consumption_window
 from .deadlines import (
     Deadline,
     DeadlineError,
@@ -59,7 +67,7 @@ from .deadlines import (
     parse_key,
     resolve_deadline,
 )
-from .domain_const import CATEGORY_OTHER
+from .domain_const import CATEGORY_OTHER, DEADLINE_SPECIAL_CANCEL_BY
 from .model import DataError, Service, find_gaps
 from .store import (
     SERVICES,
@@ -162,6 +170,10 @@ class HouseholdRuntime:
         self._pending_events: list[dict[str, Any]] = []
         # Consumption cost statistics (ENE-07, ENE-08).
         self.consumption_costs = cost_statistics.ConsumptionCosts(self)
+        # Consumption of the CAL-10 window per service, by (meter, today).
+        self._annual_consumption: dict[
+            str, tuple[tuple[str, date], Fraction | None]
+        ] = {}
         self._unsub_hourly: CALLBACK_TYPE | None = None
 
     @property
@@ -253,7 +265,12 @@ class HouseholdRuntime:
                 changed |= self._fire_deadline_events(listed, records, labels, today)
                 self._fired_records.clear()
                 self._fired_records.update(records)
-            self.deadlines = sort_records(list(records.values()))
+            self.deadlines = sort_records(
+                [
+                    await self._async_shown_record(service, deadline, records[key])
+                    for key, (service, deadline) in listed.items()
+                ]
+            )
             if changed:
                 for service_id in changed:
                     self.write_back(self.models[service_id])
@@ -263,6 +280,76 @@ class HouseholdRuntime:
             self._update_issues(today)
             for update in list(self._listeners):
                 update()
+
+    # --- Annual cost change (CAL-10, DLN-08) ------------------------------------------
+
+    async def _async_shown_record(
+        self, service: Service, deadline: Deadline, record: DeadlineRecord
+    ) -> DeadlineRecord:
+        """The record as the attribute shows it: with `annual_cost_change`.
+
+        Events and the `updated` comparison use the record without it.
+        """
+        change = await self.async_annual_cost_change(service, deadline)
+        if change is None:
+            return record
+        return {**record, "annual_cost_change": change}
+
+    async def async_annual_cost_change(
+        self, service: Service, deadline: Deadline
+    ) -> float | None:
+        """Δ of a `special_cancel_by` deadline, gross per year, or None (CAL-10)."""
+        if deadline.kind != DEADLINE_SPECIAL_CANCEL_BY or deadline.notice_id is None:
+            return None
+        contract = service.contract(deadline.contract_id)
+        notice = None if contract is None else contract.notice(deadline.notice_id)
+        if contract is None or notice is None:
+            return None
+        consumption = None
+        if service.has_unit_prices:
+            try:
+                consumption = await self._async_annual_consumption(service)
+            except Exception as err:
+                # The class only (SEC-06); Δ is then not available.
+                _LOGGER.warning(
+                    "No annual consumption for service %s: %s",
+                    service.service_id,
+                    type(err).__name__,
+                )
+                return None
+        change = annual_cost_change(service, contract, notice, consumption)
+        return None if change is None else float(change)
+
+    async def _async_annual_consumption(self, service: Service) -> Fraction | None:
+        """Consumption of the 365 local days ending yesterday, or None.
+
+        None without a usable meter or when the meter starts after the first
+        day of the window. Read once a day per service.
+        """
+        info = self.services.get(service.service_id)
+        meter = None if info is None else service_meter(info.data)
+        if meter is None:
+            return None
+        today = self.today()
+        key = (meter.statistic_id, today)
+        cached = self._annual_consumption.get(service.service_id)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        first, last = consumption_window(today)
+        value = None
+        problem = await async_meter_problem(
+            self.hass, meter.statistic_id, meter.unit_class
+        )
+        start = (
+            None
+            if problem
+            else await async_first_meter_day(self.hass, meter.statistic_id)
+        )
+        if start is not None and start <= first:
+            days = await async_daily_consumption(self.hass, service, meter, first, last)
+            value = sum((day.consumption for day in days.values()), Fraction(0))
+        self._annual_consumption[service.service_id] = (key, value)
+        return value
 
     async def async_save_and_recompute(self) -> None:
         """Save the store immediately (STO-01) and recompute (ARC-02)."""
