@@ -1,16 +1,21 @@
 """Advance payments and billing periods: model, validation and helpers.
 
-T-DAT-04 (DAT-15, DAT-16, DAT-12), the instalment helper (DAT-15, CAL-06)
-and the billing-period helper (DAT-16). All data is synthetic.
+T-DAT-04 (DAT-15, DAT-16, DAT-12), the instalment helper (DAT-15, CAL-06),
+the billing-period helper (DAT-16), T-STO-04 (STO-06, IFC-06) and the
+diagnostics part of SEC-07. All data is synthetic.
 """
 
 from __future__ import annotations
 
+from copy import deepcopy
 from decimal import Decimal
 from typing import Any
 
 import pytest
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant
 
+from custom_components.household_contracts import diagnostics
 from custom_components.household_contracts import domain_const as c
 from custom_components.household_contracts.billing import (
     BillingPeriod,
@@ -22,6 +27,11 @@ from custom_components.household_contracts.billing import (
     instalments,
     iter_billing_periods,
 )
+from custom_components.household_contracts.const import (
+    STORAGE_KEY,
+    STORAGE_MINOR_VERSION,
+    STORAGE_VERSION,
+)
 from custom_components.household_contracts.model import (
     Advance,
     Contract,
@@ -30,9 +40,24 @@ from custom_components.household_contracts.model import (
     ValidationError,
     validate_service,
 )
+from custom_components.household_contracts.store import HouseholdStore
 
+from . import household as h
+from .test_bonuses import berlin, call
 from .test_model import codes, contract, d, service
 from .test_model import uid as model_uid
+from .test_store import setup_hub_with, stored_file
+
+__all__ = ["berlin"]
+
+
+class Release02Store(HouseholdStore):
+    """The store as release 0.2 opens it: minor version 2."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Lower the minor version."""
+        super().__init__(hass)
+        self.minor_version = 2
 
 
 def advance(
@@ -441,3 +466,187 @@ def test_period_containing_a_day() -> None:
     )
     assert billing_period_on(item, d("2029-04-01")) is None
     assert billing_period_on(item, d("2026-12-31")) is None
+
+
+# --- T-STO-04: store 1.3 and the history round trip (STO-06, IFC-06) ------------------
+
+ADVANCE_ID = h.uid(1, 5)
+LATER_ID = h.uid(2, 5)
+
+
+def advance_data() -> dict[str, Any]:
+    """Store content with two advance entries, billing data and an unknown key."""
+    return {
+        "services": {
+            h.service_id(1): h.record(
+                h.contract(
+                    1,
+                    "electricity_1",
+                    "2027-01-01",
+                    advances=[
+                        {
+                            "advance_id": ADVANCE_ID,
+                            "valid_from": "2027-01-15",
+                            "amount": "85.00",
+                            "interval_months": 1,
+                            "source_ref": "Plan 1",
+                            "future_advance_key": "kept",
+                        },
+                        {
+                            "advance_id": LATER_ID,
+                            "valid_from": "2027-07-15",
+                            "amount": "92",
+                            "interval_months": 3,
+                            "source_ref": None,
+                        },
+                    ],
+                    billing_first_end="2027-12-31",
+                    billing_months=12,
+                )
+            )
+        }
+    }
+
+
+@pytest.mark.usefixtures("berlin")
+async def test_version_1_2_file_is_migrated(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """A 1.2 file is read unchanged and saved as 1.3; missing fields default."""
+    content = {
+        "services": {
+            h.service_id(1): h.record(h.contract(1, "electricity_1", "2027-01-01"))
+        }
+    }
+    hass_storage[STORAGE_KEY] = stored_file(deepcopy(content), 1, 2)
+    entry = await setup_hub_with(hass, h.subentry(1))
+    assert entry.state is ConfigEntryState.LOADED
+    item = entry.runtime_data.models[h.service_id(1)].contracts[0]
+    assert (item.advances, item.billing_first_end, item.billing_months) == (
+        [],
+        None,
+        12,
+    )
+
+    await entry.runtime_data.async_save_and_recompute()
+    saved = hass_storage[STORAGE_KEY]
+    assert (saved["version"], saved["minor_version"]) == (STORAGE_VERSION, 3)
+    assert STORAGE_MINOR_VERSION == 3
+    assert saved["data"] == content
+
+
+@pytest.mark.usefixtures("berlin")
+async def test_version_1_3_file_kept_by_an_older_release(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Release 0.2 keeps a 1.3 file as it is; this release reads it again."""
+    hass_storage[STORAGE_KEY] = stored_file(deepcopy(advance_data()), 1, 3)
+
+    old = Release02Store(hass)
+    content = await old.async_load()
+    assert content == advance_data()
+    await old.async_save(content)
+
+    entry = await setup_hub_with(hass, h.subentry(1))
+    item = entry.runtime_data.models[h.service_id(1)].contracts[0]
+    assert [a.advance_id for a in item.advances] == [ADVANCE_ID, LATER_ID]
+    assert item.advances[0].extra == {"future_advance_key": "kept"}
+    assert (item.billing_first_end, item.billing_months) == (d("2027-12-31"), 12)
+
+
+@pytest.mark.usefixtures("berlin")
+async def test_export_import_round_trip_with_advances(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Export with advances and billing data; the unchanged import changes
+    nothing; a changed amount and a new entry are reported by ID."""
+    hass_storage[STORAGE_KEY] = stored_file(deepcopy(advance_data()), 1, 3)
+    await setup_hub_with(hass, h.subentry(1))
+    before = deepcopy(h.stored(hass_storage))
+
+    exported = await call(hass, "export_history", service=h.service_id(1))
+    assert exported["format_version"] == 1
+    exported_contract = exported["contracts"][0]
+    assert [a["advance_id"] for a in exported_contract["advances"]] == [
+        ADVANCE_ID,
+        LATER_ID,
+    ]
+    assert exported_contract["advances"][0]["future_advance_key"] == "kept"
+    assert exported_contract["billing_first_end"] == "2027-12-31"
+    assert exported_contract["billing_months"] == 12
+
+    response = await call(
+        hass, "import_history", service=h.service_id(1), data=deepcopy(exported)
+    )
+    assert response == {"dry_run": False, "changes": []}
+    assert h.stored(hass_storage) == before
+
+    changed = deepcopy(exported)
+    changed["contracts"][0]["advances"][1]["amount"] = "95"
+    changed["contracts"][0]["advances"].append(
+        {"valid_from": "2027-10-15", "amount": "99", "interval_months": 1}
+    )
+    response = await call(hass, "import_history", service=h.service_id(1), data=changed)
+    new_id = h.stored(hass_storage)["services"][h.service_id(1)]["contracts"][0][
+        "advances"
+    ][2]["advance_id"]
+    assert response["changes"] == [
+        {
+            "change": "changed",
+            "type": "advance",
+            "id": LATER_ID,
+            "contract_key": "electricity_1",
+        },
+        {
+            "change": "added",
+            "type": "advance",
+            "id": new_id,
+            "contract_key": "electricity_1",
+        },
+    ]
+
+
+@pytest.mark.usefixtures("berlin")
+async def test_import_finds_advance_errors_and_limit(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """A dry run lists advance findings by field; over 100 entries refused."""
+    await h.setup_household(
+        hass, hass_storage, (h.subentry(1), advance_data()["services"][h.service_id(1)])
+    )
+    exported = await call(hass, "export_history", service=h.service_id(1))
+    data = deepcopy(exported)
+    data["contracts"][0]["advances"] = [
+        {"valid_from": "2026-12-01", "amount": "0", "interval_months": 5}
+    ]
+    data["contracts"][0]["billing_months"] = 13
+    dry = await call(
+        hass, "import_history", service=h.service_id(1), data=data, dry_run=True
+    )
+    assert dry["valid"] is False
+    assert {(f["code"], f["path"]) for f in dry["findings"]} == {
+        ("advance_outside_contract", "contracts[0].advances[0].valid_from"),
+        ("not_positive", "contracts[0].advances[0].amount"),
+        ("invalid_value", "contracts[0].advances[0].interval_months"),
+        ("invalid_value", "contracts[0].billing_months"),
+    }
+    data["contracts"][0]["advances"] = [{"valid_from": "2027-02-01", "amount": "1"}] * (
+        c.IMPORT_MAX_ADVANCES + 1
+    )
+    dry = await call(
+        hass, "import_history", service=h.service_id(1), data=data, dry_run=True
+    )
+    assert dry["findings"] == [{"code": "import_limit", "path": "advances"}]
+
+
+def test_diagnostics_count_advances_only() -> None:
+    """Diagnostics hold the number of entries, no amount, date or reference."""
+    _, item = with_advances(
+        advance(amount="73.41", source_ref="Plan 7"), advance("2027-04-15")
+    )
+    item.billing_first_end = d("2027-12-31")
+    part = diagnostics._contract(item)
+    assert part["advances"] == 2
+    text = repr(part)
+    for secret in ("73.41", "2027-01-15", "2027-12-31", "Plan 7"):
+        assert secret not in text
