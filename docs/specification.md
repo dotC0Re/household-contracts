@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Version** | 0.5 (document version, independent of the software version) |
-| **Date** | 2026-12-13 |
-| **Status** | Binding specification for releases 0.1 to 0.3. Releases 0.1 and 0.2 are built and installed; release 0.3 is built and awaits installation (18.2). Version 0.5 merges the release 0.3 specification (owner decisions F-31 to F-35, developer decisions D-44, D-45) and adds the decisions taken while building 0.3 (D-46 to D-51). Home Assistant facts are checked against Core 2026.12.2 (18.1). |
+| **Version** | 0.6 (document version, independent of the software version) |
+| **Date** | 2026-12-14 |
+| **Status** | Binding specification for releases 0.1 to 0.3. Releases 0.1 to 0.3 are built and installed; release 0.3.1 is built (18.2). Version 0.5 merges the release 0.3 specification (owner decisions F-31 to F-35, developer decisions D-44, D-45) and adds the decisions taken while building 0.3 (D-46 to D-51). Version 0.6 adds owner decision F-36 (advance payments collected in arrears) for release 0.3.1. Home Assistant facts are checked against Core 2026.12.2 (18.1). |
 | **Integration domain** | `household_contracts` |
 | **Target platform** | Home Assistant Core 2026.12.x, minimum 2026.12.0 [F-11] |
 | **Scope of use** | Private households; one household per Home Assistant installation |
@@ -229,11 +229,14 @@ Contracts of one service must not overlap; gaps are allowed (DAT-12).
   - `valid_from` (date of the first instalment of this amount);
   - `amount` (Decimal > 0, ≤ PAR-10 decimal places, gross as paid, in the household currency; no tax is added or removed);
   - `interval_months` (1, 2, 3, 6 or 12; default 1);
+  - `in_arrears` (boolean, default false; 0.3.1) [F-36]: each instalment pays for the interval before its due date;
   - `source_ref` (≤ PAR-08).
-- An instalment is due on `valid_from` and every `interval_months` months after it (CAL-06 month arithmetic, each due date computed from `valid_from`). Instalments continue until the next entry's `valid_from` or the contract's known last day (`end`, else E₁ for renewal `none`), whichever comes first.
+- An instalment is due on `valid_from` and every `interval_months` months after it (CAL-06 month arithmetic, each due date computed from `valid_from`).
+- *Attributed day* [F-36]: an instalment due on d is attributed to d itself, or for an entry with `in_arrears` to d − `interval_months` months (CAL-06 month arithmetic, computed from d), the start of the interval it pays for. The attributed day assigns the instalment to a billing period (CAL-12, CAL-14); its listed due date stays d. An instalment attributed to a day before the contract start belongs to no billing period of the contract.
+- Instalments continue until the next entry's `valid_from` (by due date) or the contract's known last day (`end`, else E₁ for renewal `none`, by attributed day), whichever comes first. A contract ending on 30 September thus keeps an in-arrears instalment due on 1 October.
 - For `electricity_feed_in` the amounts are received, not paid.
-- Validation follows DAT-12: `valid_from` must be unique per contract (`duplicate_date`) and lie on or after the contract start (`advance_outside_contract`, a field check, D-26); the text and decimal limits apply.
-- An entry whose `valid_from` lies after the contract's known last day is kept but inactive: it has no instalments and is marked as inactive in the flow, as a price period after the end (DAT-08). Setting or moving an `end`, also through IFC-04, therefore never fails on an advance payment [D-46].
+- Validation follows DAT-12: `valid_from` must be unique per contract (`duplicate_date`) and lie on or after the contract start (`advance_outside_contract`, a field check, D-26); `in_arrears` must be a boolean (`invalid_value`); the text and decimal limits apply.
+- An entry whose first instalment (`valid_from`) has an attributed day after the contract's known last day is kept but inactive: it has no instalments and is marked as inactive in the flow, as a price period after the end (DAT-08). Setting or moving an `end`, also through IFC-04, therefore never fails on an advance payment [D-46].
 
 **DAT-16 Billing period (per contract, 0.3):**
 
@@ -296,7 +299,7 @@ Bonuses whose `received` lies in the range are listed and subtracted in a separa
 
 - `costs_so_far`: the gross costs from S to the day before t: per day the fixed costs (CAL-07) and the metered day's consumption costs (CAL-09), exact. This equals the gross total of CAL-11 without bonuses [F-28]; unpriced metered days count 0.
 - `costs_projected`: the gross costs from t to E (CAL-13).
-- `advances`: the sum of the instalments due from S to E (DAT-15), including those still to come; `advances_due_so_far`: those due on or before t.
+- `advances`: the sum of the instalments of P, including those still to come: those whose attributed day (DAT-15) lies from S to E. Without `in_arrears` these are the instalments due from S to E; with it, the instalment due just after E still belongs to P and the one due on S to the previous period [F-36]. `advances_due_so_far`: those of them due on or before t (by due date).
 - `balance` = `advances` − (`costs_so_far` + `costs_projected`). A positive balance is a refund and a negative one is an additional payment [F-33].
 - For feed-in, `balance` = (`revenue_so_far` + `revenue_projected`) − `advances`, so a positive balance is again money to the household. Fixed components of a feed-in contract are summed into the revenue with the same arithmetic as CAL-11.
 
@@ -315,10 +318,10 @@ Values are exact (CAL-01) and floats at output. The balance is not available whe
 
 **CAL-14 Recommended advance (0.3) [F-34]:**
 
-- `recommended_advance`: the projected gross costs (for feed-in the revenue) of the 12 months after the end E of the current period, from E + 1 to E + 1 + 12 months − 1 day (CAL-13 applied ahead), ÷ the number of instalments in those 12 months at the current interval (12 ÷ `interval_months`).
+- `recommended_advance`: the projected gross costs (for feed-in the revenue) of the 12 months after the end E of the current period, from E + 1 to E + 1 + 12 months − 1 day (CAL-13 applied ahead), ÷ the number of instalments in those 12 months at the current interval (12 ÷ `interval_months`, with or without `in_arrears`, as the attributed days of a year's instalments also lie in a year).
 - The current interval is that of the advance payment entry in force on t, else of the first entry, else 1.
 - It is rounded up to a whole currency unit; for feed-in it is rounded down. It is not available when the projection is `unavailable`, or when the contract ends on or before E (there is no following period). With `fixed_only` it is computed from the fixed costs.
-- `balance_neutral_advance`: the uniform instalment for the instalments still due in the current period (due after t) that brings the period to zero: (their sum − `balance`) ÷ their number; for feed-in (their sum + `balance`) ÷ their number. It is rounded as `recommended_advance` and never below 0. It is not available when no instalment remains or the projection is `unavailable`.
+- `balance_neutral_advance`: the uniform instalment for the instalments of the current period (assigned by their attributed day, CAL-12) still due (due date after t) that brings the period to zero: (their sum − `balance`) ÷ their number; for feed-in (their sum + `balance`) ÷ their number. It is rounded as `recommended_advance` and never below 0. It is not available when no instalment remains or the projection is `unavailable`.
 
 ## 5 Deadlines
 
@@ -424,7 +427,7 @@ Only contracts with at least one advance payment entry or a `billing_first_end` 
 
 **IFC-05 Interface version:** Deadline record, event data and action fields form interface version 1. Adding fields and adding deadline kinds are compatible; consumers must accept deadline kinds they do not know [D-31]. Any other change raises `interface_version`.
 
-**IFC-06 Import and export [D-10]:** `export_history` returns a service's tax periods, conversion periods and contracts with periods, components, notices, bonuses (0.2, an additive key that release 0.1 keeps as unknown), advance payment entries, `billing_first_end` and `billing_months` (0.3, additive keys that earlier releases keep as unknown), `outcome` and deadline states, in a mapping with `format_version` (1), `service_id`, `category` and the field names of chapter 3, unknown keys included. `import_history` (with `dry_run`) replaces that data of a service as a whole after full validation (DAT-12); `format_version` must be 1, a given `category` must match, `service_id`, `name` and `gas_unit` are ignored and the meter (DAT-13) is neither exported nor imported [D-33]; entries with IDs keep them and their deadline states (taken from the store if left out), a known contract keeps its `contract_key`, entries without get new ones; past deadlines are skipped (DLN-04). An export imported unchanged leaves the store unchanged. The response has `dry_run` and `changes`; a dry run adds `valid`, all `findings` [D-26], `gaps` and the `deadlines` listed and skipped. Limits PAR-07.
+**IFC-06 Import and export [D-10]:** `export_history` returns a service's tax periods, conversion periods and contracts with periods, components, notices, bonuses (0.2, an additive key that release 0.1 keeps as unknown), advance payment entries, `billing_first_end` and `billing_months` (0.3, additive keys that earlier releases keep as unknown), `in_arrears` of an advance payment entry (0.3.1, additive; a missing key is false, release 0.3.0 keeps it as unknown), `outcome` and deadline states, in a mapping with `format_version` (1), `service_id`, `category` and the field names of chapter 3, unknown keys included. `import_history` (with `dry_run`) replaces that data of a service as a whole after full validation (DAT-12); `format_version` must be 1, a given `category` must match, `service_id`, `name` and `gas_unit` are ignored and the meter (DAT-13) is neither exported nor imported [D-33]; entries with IDs keep them and their deadline states (taken from the store if left out), a known contract keeps its `contract_key`, entries without get new ones; past deadlines are skipped (DLN-04). An export imported unchanged leaves the store unchanged. The response has `dry_run` and `changes`; a dry run adds `valid`, all `findings` [D-26], `gaps` and the `deadlines` listed and skipped. Limits PAR-07.
 
 **IFC-07 Repair issues** (not fixable, linked to the subentry, removed when the cause is gone): currency changed in Home Assistant after setup (`currency_changed`); a service with a price entity has no price today (`no_price_<service_id>`); a gap of DAT-12 (`period_gap_<service_id>`, `contract_gap_<service_id>`; one issue per service and gap kind lists all its gaps); from 0.2 a missing or mismatching meter (IFC-11).
 
@@ -468,7 +471,7 @@ Only contracts with at least one advance payment entry or a `billing_first_end` 
 - Fields: `service`, and optional `date` (the day t of CAL-12, default today). With a past date, the projection uses only data from before that date, which allows a backtest. A `date` after today is rejected (`date_in_future`) [D-51].
 - Errors besides IFC-03: `no_billing_period` (the balance is not available on that day, CAL-12) and `calculation_failed`, which names no amount.
 - Response only; not admin-only, because it changes nothing [D-32].
-- The response carries `interface_version` (1), `service_id`, `currency`, `date`, `balance` and all IFC-12 attributes, plus `instalments` (a list of `{due, amount}` of the period) and `months` (a list of `{month, actual, projected, total}` per calendar month of the period, `month` as `YYYY-MM`).
+- The response carries `interface_version` (1), `service_id`, `currency`, `date`, `balance` and all IFC-12 attributes, plus `instalments` (a list of `{due, covers, amount}` of the instalments of the period by CAL-12, ordered by `due`; `covers` is the attributed day of DAT-15, equal to `due` for an entry without `in_arrears`) and `months` (a list of `{month, actual, projected, total}` per calendar month of the period, `month` as `YYYY-MM`).
 - The meter is read once per call and the result computed in the executor [D-45].
 
 *Consumer example (informative):* a template macro reads `state_attr('sensor.household_contracts_open_deadlines', 'deadlines')` and creates one task per record with `key` as task key, `title` and `remind_on` as task date; ticking the task calls `complete_deadline`. Neither side imports the other's code.
@@ -540,14 +543,14 @@ One row for each hour with a meter row, from local midnight of the first contrac
 
 **CFG-07 Reconfigure additions (0.3):**
 
-- *Advance payments of a contract* can be added, edited and deleted, from a menu entry after the bonuses. The amount is entered as paid (CFG-04 without the tax conversion); the interval is chosen from a list (monthly, every 2 months, quarterly, half-yearly, yearly). Entries after the contract end are marked as inactive (DAT-15).
+- *Advance payments of a contract* can be added, edited and deleted, from a menu entry after the bonuses. The amount is entered as paid (CFG-04 without the tax conversion); the interval is chosen from a list (monthly, every 2 months, quarterly, half-yearly, yearly). A switch "Paid in arrears" (`in_arrears`, default off, 0.3.1) with a short description sets DAT-15 `in_arrears`, and such an entry is labelled "in arrears" in the list of entries [F-36]. Entries after the contract end are marked as inactive (DAT-15).
 - The contract step gains `billing_first_end` and `billing_months` (default 12), and its lead-day overrides gain `bill_check`.
 - Hub options gain PAR-13 and PAR-14.
 - The texts of CFG-05 cover the new steps, fields, errors (`advance_outside_contract`), the kind label `bill_check`, the entity "Expected balance" and the action `forecast_balance` with its errors.
 
 ## 9 Storage
 
-**STO-01 Store:** One file `.storage/household_contracts` (`helpers.storage.Store` with `version` and `minor_version`) with all services' tax and conversion periods, contracts, periods, notices and deadline states, saved immediately after each change. It is part of every Home Assistant backup. Content: `services` (per `service_id` a record with `tax_periods`, `conversion_periods` and `contracts`, each contract with `price_periods`, `notices`, `bonuses` (0.2), `advances` (0.3) and `deadline_states`; a missing collection is empty) and `contract_numbers` (highest number handed out per category, ARC-05). Store version 1.1 in release 0.1, 1.2 from release 0.2 (STO-05), 1.3 from release 0.3 (STO-06); `contract_numbers` was added without a minor-version change because no release had been published.
+**STO-01 Store:** One file `.storage/household_contracts` (`helpers.storage.Store` with `version` and `minor_version`) with all services' tax and conversion periods, contracts, periods, notices and deadline states, saved immediately after each change. It is part of every Home Assistant backup. Content: `services` (per `service_id` a record with `tax_periods`, `conversion_periods` and `contracts`, each contract with `price_periods`, `notices`, `bonuses` (0.2), `advances` (0.3) and `deadline_states`; a missing collection is empty) and `contract_numbers` (highest number handed out per category, ARC-05). Store version 1.1 in release 0.1, 1.2 from release 0.2 (STO-05), 1.3 from release 0.3 (STO-06), 1.4 from release 0.3.1 (STO-07); `contract_numbers` was added without a minor-version change because no release had been published.
 
 **STO-02 Versions:** Additive changes raise `minor_version`: the migration override raises `NotImplementedError` for a newer minor version, so an older release reads the file; unknown keys are kept on save; minor migrations are idempotent, because a newer file saved by an older release is migrated again (18.1). Breaking changes raise `version` and migrate step by step from every earlier version, each with a test from the first migration on. A higher major version fails setup and the file stays unchanged.
 
@@ -556,6 +559,8 @@ One row for each hour with a meter row, from local midnight of the first contrac
 **STO-05 Store version 1.2 (0.2):** Contracts gain `bonuses`. This is an additive change (STO-02). A missing collection is empty (STO-01), so the migration from 1.1 only raises the minor version. Release 0.1 reads a 1.2 file and keeps the unknown keys on save. Editing a contract in release 0.1 fails while it has a lead-days override for `bonus_check`, because the 0.1 validation rejects the unknown kind; reading, saving and every other edit work.
 
 **STO-06 Store version 1.3 (0.3):** Contracts gain `advances`, `billing_first_end` and `billing_months`. This is an additive change (STO-02): a missing collection is empty and a missing `billing_months` is 12, so the migration from 1.2 only raises the minor version. Release 0.2 reads a 1.3 file and keeps the unknown keys on save; as in STO-05, editing a contract there fails while it has a lead-days override for `bill_check`.
+
+**STO-07 Store version 1.4 (0.3.1):** Advance payment entries gain `in_arrears` [F-36]. This is an additive change (STO-02): a missing `in_arrears` is false, so the migration from 1.3 only raises the minor version. Release 0.3.0 reads a 1.4 file and keeps the key on save, also when it edits the entry, because unknown keys of an entry are kept; it treats every entry as not in arrears, so its balance of a period differs for such entries.
 
 ## 10 Privacy and security
 
@@ -650,6 +655,7 @@ Phases and their status are kept in `docs/roadmap.md`.
 | Installation of 0.2 on REF | REF parts of T-ENE-07, T-SEC-04, T-CAL-09 |
 | 0.3 | All tests of 16.3 in place P, and all tests of 16.1 and 16.2 in places P and CI still passing |
 | Installation of 0.3 on REF | REF parts of T-SEC-05, T-CAL-13 |
+| 0.3.1 | All tests of 16.3 as amended for F-36 in place P, and all tests of 16.1 and 16.2 in places P and CI still passing |
 | 1.0 | T-QAS-03 |
 
 ## 16 Test catalogue
@@ -722,14 +728,14 @@ All in place P with synthetic data unless a REF part is named; REF parts after a
 
 | ID | Covers | Place | Check | Expectation |
 |---|---|---|---|---|
-| T-DAT-04 | DAT-15, DAT-16, DAT-12, DAT-06 | P | Advance and billing fields, limits, duplicate dates and IDs, an entry before the contract start, an entry after the contract end, a moved contract end; billing periods with and without `billing_first_end`, month ends | Rejected with translated field errors and nothing stored; an entry after the end accepted, inactive and without instalments; period ends as specified |
-| T-CAL-10 | CAL-12, DAT-15, DAT-16 | P | Monthly and quarterly instalments across a contract end, a tax change and a contract switch; first period shorter; feed-in; a contract without billing data | Instalments, period bounds and balance as computed by hand; signs as specified; no balance without billing data |
+| T-DAT-04 | DAT-15, DAT-16, DAT-12, DAT-06 | P | Advance and billing fields, limits, duplicate dates and IDs, an entry before the contract start, an entry after the contract end, a moved contract end; billing periods with and without `billing_first_end`, month ends; 0.3.1: `in_arrears` missing, false, true and not a boolean, attributed days at month ends, the contract end limiting an in-arrears entry by its attributed day, an in-arrears entry dated after the end | Rejected with translated field errors and nothing stored; an entry after the end accepted, inactive and without instalments; period ends as specified; a missing `in_arrears` is false; attributed days and activity as specified |
+| T-CAL-10 | CAL-12, DAT-15, DAT-16 | P | Monthly and quarterly instalments across a contract end, a tax change and a contract switch; first period shorter; feed-in; a contract without billing data; 0.3.1: monthly in arrears across a period boundary, a change of amount between in-arrears entries, quarterly in arrears, an in-arrears entry mixed with a normal one | Instalments, period bounds and balance as computed by hand; signs as specified; no balance without billing data; in arrears 12 monthly instalments per annual period, the last one due after its end |
 | T-CAL-11 | CAL-13 | P | Previous-year projection incl. 29 February, the fallback average, fewer than 30 days, no meter, a future price period and an assumed price | Projected values and `projection`/`basis_days` as specified |
-| T-CAL-12 | CAL-14 | P | Recommended and balance-neutral advance for monthly and quarterly intervals and for feed-in | Rounded as specified |
+| T-CAL-12 | CAL-14 | P | Recommended and balance-neutral advance for monthly and quarterly intervals and for feed-in; 0.3.1: with monthly instalments in arrears | Rounded as specified; in arrears the instalments still due include the one due after the period end |
 | T-DLN-07 | DLN-09, DLN-01, DLN-03, IFC-04 | P | Bill checks for several periods, an edited period end, a contract without billing data, past periods on import, completion with `keep`, `switched` and a given `end` rejected, reopen | Keys, dates and lifecycle as specified |
-| T-IFC-11 | IFC-12, IFC-13, IFC-09, ARC-03 | P | Entity state and attributes, recomputation at midnight, action with a past date, a future date, non-admin call, attributes not recorded, no blocking call | As specified; `interface_version` 1; no amount in events |
-| T-STO-04 | STO-06, IFC-06 | P | 1.2 file migrated; 1.3 file read and saved by the 0.2 code path; export and import round trip with advances; import limit | Data intact; store unchanged by the round trip |
-| T-CFG-03 | CFG-07, CFG-05, CFG-01 | P | Advance payments added, edited and deleted; billing fields in the contract step; hub options PAR-13 and PAR-14; English and German texts | Stored as specified; translated errors; equal key sets |
+| T-IFC-11 | IFC-12, IFC-13, IFC-09, ARC-03 | P | Entity state and attributes, recomputation at midnight, action with a past date, a future date, non-admin call, attributes not recorded, no blocking call; 0.3.1: `covers` of each instalment | As specified; `interface_version` 1; no amount in events |
+| T-STO-04 | STO-06, STO-07, IFC-06 | P | 1.2 file migrated; 1.3 file read and saved by the 0.2 code path; export and import round trip with advances; import limit; 0.3.1: 1.3 file without `in_arrears` loaded and saved as 1.4, 1.4 file read and saved by the 0.3.0 code path, round trip with `in_arrears`, a toggled and a malformed flag | Data intact; store unchanged by the round trip; a toggled flag reported as a change, a malformed one as a finding |
+| T-CFG-03 | CFG-07, CFG-05, CFG-01 | P | Advance payments added, edited and deleted; billing fields in the contract step; hub options PAR-13 and PAR-14; English and German texts; 0.3.1: "Paid in arrears" set, suggested, labelled, cleared and left out | Stored as specified; translated errors; equal key sets |
 | T-SEC-05 | SEC-07 | P, REF | Diagnostics and debug logs with advances and balances; events with a bill check; REF: downloaded diagnostics | No amount, date or label in diagnostics and logs; no amount in events |
 | T-CAL-13 | CAL-12, CAL-13 | REF | `forecast_balance` with a past date inside a closed billing period, compared with the actual bill | Error within that of the backtest (18.1); aggregated statement only |
 
@@ -744,7 +750,7 @@ All in place P with synthetic data unless a REF part is named; REF parts after a
 
 ### 17.1 Owner decisions
 
-F-01 to F-09 were decided on 2026-12-12 in the planning of the owner's Home Assistant configuration and handed over in the first version of the roadmap (commit `03e8a13`). F-10 to F-16 were decided on 2026-12-12, F-17 to F-22 on 2026-12-13 on the open questions of the review. F-26 to F-30 were decided on 2026-12-13 for release 0.2, and F-31 to F-35 on the same day for release 0.3, each presented on its own with a recommendation; every recommendation was accepted.
+F-01 to F-09 were decided on 2026-12-12 in the planning of the owner's Home Assistant configuration and handed over in the first version of the roadmap (commit `03e8a13`). F-10 to F-16 were decided on 2026-12-12, F-17 to F-22 on 2026-12-13 on the open questions of the review. F-26 to F-30 were decided on 2026-12-13 for release 0.2, and F-31 to F-35 on the same day for release 0.3, each presented on its own with a recommendation; every recommendation was accepted. F-36 was decided on 2026-12-13 after release 0.3 had been installed, for release 0.3.1.
 
 | ID | Question | Decision | Reason | Consequence |
 |---|---|---|---|---|
@@ -783,6 +789,7 @@ F-01 to F-09 were decided on 2026-12-12 in the planning of the owner's Home Assi
 | F-33 | Sign and form of the balance (release 0.3) | An entity per service; positive = refund (or money received for feed-in) | Readable on a dashboard and usable in automations; "plus means money for the household" holds for both directions | CAL-12, IFC-12 |
 | F-34 | Recommended advance (release 0.3) | Projected 12 months after the current period ÷ instalments, rounded to whole currency, plus the balance-neutral value for the current period | Suppliers set the new advance with the annual bill; the balance-neutral value answers "what to change now" | CAL-14 |
 | F-35 | Bill-check deadline (release 0.3) | Yes: period end + 6 weeks, 3 weeks for monthly billing (§ 40c Abs. 2 EnWG) | Turns the bill reconciliation of 0.2 (`compute_costs`) into a task at the right time | DLN-09 |
+| F-36 | Advance payments collected in arrears (release 0.3.1) | A flag `in_arrears` per advance payment entry, default false; an instalment of such an entry, due on d, is attributed to d − `interval_months` months, and that day assigns it to a billing period, while the listed due dates stay real; the contract end limits such instalments by the attributed day, the next entry by the due date | Real bills of a supplier collecting in arrears count the instalment due after the period end | DAT-15 `in_arrears`, CAL-12 assignment by the attributed day; CAL-14, IFC-13 `covers`, CFG-07, STO-07 |
 
 ### 17.2 Developer decisions
 
@@ -899,6 +906,8 @@ Release 0.2 is built (2026-12-13): all place P tests of 16.2 are in place and th
 
 Release 0.3 is built (2026-12-13), during own operation: all place P tests of 16.3 are in place and the check passes. Version `0.3.0` was released and installed on REF on 2026-12-13 with the owner's approval: store 1.3, an expected-balance entity per service (`unknown`, as no advance payments are entered yet, D-49), `forecast_balance` rejects with the translated `no_billing_period` error, diagnostics without names or dates, no repair issue and no log entry. Remaining: the REF parts of T-SEC-05 and T-CAL-13, once advance payments and billing periods of real contracts are entered on REF.
 
+Release 0.3.1 is built (2026-12-14): owner decision F-36 (advance payments collected in arrears, store 1.4); the amended place P tests of 16.3 are in place and the check passes. Not yet released or installed.
+
 ### 18.3 Risks
 
 | ID | Risk | Handling | Status |
@@ -939,6 +948,7 @@ Release 0.3 is built (2026-12-13), during own operation: all place P tests of 16
 | Bonus | Bonus, Prämie | One-off credit promised with a contract, such as a new-customer bonus (DAT-14) |
 | Meter | Zähler | Here: a long-term statistic with a sum that counts a service's consumption (DAT-13) |
 | Advance payment | Abschlag, Abschlagszahlung | Planned instalment toward the costs of a billing period (DAT-15) |
+| Paid in arrears | Nachträglich abgebucht | An advance payment whose instalment pays for the interval before its due date; attributed to the start of that interval (DAT-15) |
 | Billing period | Abrechnungszeitraum | Period settled by one bill (DAT-16) |
 | Expected balance | Erwarteter Saldo | Advances minus the costs of a billing period, projected to its end; positive is a refund (CAL-12) |
 
@@ -958,3 +968,4 @@ Release 0.3 is built (2026-12-13), during own operation: all place P tests of 16
 | 0.3 | 2026-12-13 | Implementation decisions of release 0.1: developer decisions D-26 to D-30; owner decisions F-23 to F-25 (DLN-04, DLN-05, IFC-02); clarifications in ARC-05, DAT-04 to DAT-12, CAL-06, DLN-05, DLN-06, IFC-01 to IFC-08, ENE-04, ENE-05, CFG-03 to CFG-05, STO-01 (store content, key `contract_numbers`) and T-ENE-05; status and open work updated |
 | 0.4 | 2026-12-13 | Release 0.2 merged from its own specification (document versions 0.1 and 0.2 of 2026-12-13, now removed): DAT-13, DAT-14, CAL-08 to CAL-11, DLN-07, DLN-08, IFC-09 to IFC-11, ENE-07 to ENE-10, CFG-06, STO-05, SEC-06, PAR-11, PAR-12, tests of 16.2 (T-CFG-02 added for CFG-06); owner decisions F-26 to F-30; developer decisions D-31 to D-34 and, from the build of 0.2, D-35 to D-43; clarifications from the build in ARC-03 (executor for meter history), DAT-11 (`set_received`), DAT-13, DAT-14 (`label` required), CAL-08, CAL-10, CAL-11 and IFC-10 (error codes `consumption_without_meter`, `scale_not_possible`, `calculation_failed`; response details), DLN-07, DLN-08, ENE-07, ENE-08, ENE-10, IFC-08, CFG-06 ("no meter"), STO-05 (0.1 downgrade) and PAR-07 (bonuses); 0.2 additions to DAT-01 to DAT-03, DAT-12, ARC-05, ARC-06, DLN-01 to DLN-05, IFC-03 to IFC-07, ENE-01, CFG-01, CFG-03, STO-01, STO-04, QAS-05, R-01 and R-06; risks R-11 to R-13; chapters 1, 13, 15, 16 and 18 updated; release 0.2 built |
 | 0.5 | 2026-12-13 | Release 0.3 merged from its own specification (document versions 0.1 and 0.2 of 2026-12-13, now removed): DAT-15, DAT-16, CAL-12 to CAL-14, DLN-09, IFC-12, IFC-13, CFG-07, STO-06, SEC-07, PAR-13, PAR-14, tests of 16.3 (T-CFG-03 added for CFG-07); owner decisions F-31 to F-35; developer decisions D-44, D-45 and, from the build of 0.3, D-46 to D-51; clarifications from the build in DAT-15 (error codes, advances after the end inactive), DAT-16 (month ends, `billing_first_end` after the end, period length), CAL-12 (`costs_so_far`, feed-in fixed components), CAL-13 (counterparts beyond a year, 29 February, all-or-nothing `unavailable`, assumed price, weakest source), CAL-14 (current interval, windows, balance-neutral formula), DLN-09 (periods started by today, title, rejected `end`), IFC-12, IFC-13 (error codes `date_in_future`, `no_billing_period`, `calculation_failed`; response details), CFG-07, STO-06 (0.2 downgrade), SEC-07 (period end in events) and PAR-07 (advances); 0.3 additions to ARC-03, ARC-05, DAT-01, DAT-06, DAT-12, DLN-01, DLN-03, DLN-05, IFC-01, IFC-03, IFC-04, IFC-06, IFC-09, CFG-01, CFG-03, STO-01, QAS-05; Part A renamed to releases 0.1 to 0.3; risk R-14; chapters 1, 13 (release 0.4 management panel as outlook), 15, 16 (16.3 Release 0.3, later tests now 16.4), 18 and 19 updated; release 0.3 built |
+| 0.6 | 2026-12-14 | Owner decision F-36 of 2026-12-13 (advance payments collected in arrears, release 0.3.1): DAT-15 (`in_arrears`, attributed day, contract end by attributed day, activity), CAL-12 (assignment by the attributed day), CAL-14 (instalments still due of the period), IFC-06 (additive key), IFC-13 (`covers`), CFG-07 ("Paid in arrears"), STO-01 and new STO-07 (store 1.4); tests T-DAT-04, T-CAL-10, T-CAL-12, T-IFC-11, T-STO-04 and T-CFG-03 amended; chapters 15, 17.1, 18.2 and 19 updated; release 0.3.1 built |
