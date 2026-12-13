@@ -15,6 +15,7 @@ import pytest
 
 from custom_components.household_contracts import domain_const as c
 from custom_components.household_contracts.balance import (
+    billing_inputs,
     expected_balance,
     instalments_per_year,
     whole,
@@ -24,8 +25,9 @@ from custom_components.household_contracts.forecast import (
     PROJECTION_PREVIOUS_YEAR,
     PROJECTION_UNAVAILABLE,
 )
+from custom_components.household_contracts.model import Advance
 
-from .test_model import comp, contract, d, period, service
+from .test_model import comp, contract, d, period, service, uid
 
 # 0.25 net per kWh and 36.50 net per year, 19 %: 0.2975 per kWh and, in a
 # year of 365 days, 0.119 a day.
@@ -233,3 +235,112 @@ def test_as_of_inside_the_period() -> None:
     """A day outside the period is rejected."""
     with pytest.raises(ValueError):
         expected_balance(power(), START, END, [], 1, None, d("2028-01-01"))
+
+
+# --- T-CAL-10: with the advance schedule and billing periods (DAT-15, DAT-16) ---------
+
+
+def schedule(valid_from: str, amount: str, interval: int = 1) -> Advance:
+    """An advance payment entry."""
+    return Advance(uid(), d(valid_from), Decimal(amount), interval)
+
+
+def tariff(start: str):
+    """Unit price 0.25 and 36.50 a year from `start`."""
+    return period(start, comp(net="0.25"), comp(c.KIND_BASE_FEE, "36.50"))
+
+
+def from_inputs(svc, day: date, meter_days=METER):
+    """The balance of the period containing `day`, from the stored data."""
+    inputs = billing_inputs(svc, day)
+    assert inputs is not None
+    return inputs, expected_balance(
+        svc,
+        inputs.start,
+        inputs.end,
+        inputs.instalments,
+        inputs.interval_months,
+        meter_days,
+        day,
+    )
+
+
+def test_switch_with_a_shorter_first_period_and_quarterly_advances() -> None:
+    """The new contract's first period runs from 2027-04-01 to 2027-12-31."""
+    old = contract(
+        "electricity_1",
+        "2026-01-01",
+        end="2027-03-31",
+        periods=[tariff("2026-01-01")],
+        advances=[schedule("2026-01-01", "22.00")],
+    )
+    new = contract(
+        "electricity_2",
+        "2027-04-01",
+        periods=[tariff("2027-04-01")],
+        billing_first_end=d("2027-12-31"),
+        advances=[schedule("2027-04-01", "66.00", 3)],
+    )
+    svc = service(c.CATEGORY_ELECTRICITY, old, new)
+    inputs, result = from_inputs(svc, TODAY)
+    assert (inputs.start, inputs.end, inputs.interval_months) == (
+        d("2027-04-01"),
+        END,
+        3,
+    )
+    assert [due for due, _ in result.instalments] == [
+        d("2027-04-01"),
+        d("2027-07-01"),
+        d("2027-10-01"),
+    ]
+    assert result.so_far == 75 * DAY
+    assert result.projected == 200 * DAY
+    # 198 − 275 × 0.714 = 1.65.
+    assert result.balance == F("1.65")
+    # 261.205 / 4 = 65.30 → 66; (132 − 1.65) / 2 = 65.175 → 66.
+    assert result.recommended_advance == 66
+    assert result.balance_neutral_advance == 66
+
+
+def test_contract_end_and_tax_change_with_monthly_advances() -> None:
+    """The last period ends with the contract; 7 % from 2027-07-01."""
+    item = contract(
+        "electricity_1",
+        "2026-01-01",
+        end="2027-09-30",
+        periods=[tariff("2026-01-01")],
+        billing_first_end=d("2026-12-31"),
+        advances=[schedule("2026-01-01", "22.00")],
+    )
+    svc = service(
+        c.CATEGORY_ELECTRICITY,
+        item,
+        taxes=(("2000-01-01", "19"), ("2027-07-01", "7")),
+    )
+    inputs, result = from_inputs(svc, TODAY)
+    assert (inputs.start, inputs.end) == (START, d("2027-09-30"))
+    assert len(result.instalments) == 9
+    assert result.advances == 198
+    # 181 days at 0.714, 92 at 0.107 + 0.535 = 0.642.
+    assert result.so_far + result.projected == 181 * DAY + 92 * F("0.642")
+    assert result.balance == F("9.702")
+    assert result.recommended_advance is None
+    # (66 − 9.702) / 3 = 18.766 → 19.
+    assert result.balance_neutral_advance == 19
+
+
+def test_no_balance_without_billing_data_or_contract() -> None:
+    """No advance and no first period end, or no contract on the day."""
+    plain = contract("electricity_1", "2026-01-01", periods=[tariff("2026-01-01")])
+    assert billing_inputs(service(c.CATEGORY_ELECTRICITY, plain), TODAY) is None
+    billed = contract(
+        "electricity_1",
+        "2026-01-01",
+        periods=[tariff("2026-01-01")],
+        billing_first_end=d("2026-12-31"),
+    )
+    svc = service(c.CATEGORY_ELECTRICITY, billed)
+    assert billing_inputs(svc, d("2025-12-31")) is None
+    inputs = billing_inputs(svc, TODAY)
+    assert inputs is not None
+    assert (inputs.instalments, inputs.interval_months) == ((), 1)

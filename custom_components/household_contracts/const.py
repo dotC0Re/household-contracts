@@ -66,6 +66,7 @@ KEY_OPEN_DEADLINES: Final = "open_deadlines"
 KEY_PRICE: Final = "price"
 KEY_CONTRACT: Final = "contract"
 KEY_NEXT_DEADLINE: Final = "next_deadline"
+KEY_EXPECTED_BALANCE: Final = "expected_balance"
 
 # Translation key of the "fixed costs" text in the statistic name (ENE-02):
 # `component.household_contracts.entity.sensor.fixed_costs.name`, category
@@ -78,6 +79,7 @@ SERVICE_REOPEN_DEADLINE: Final = "reopen_deadline"
 SERVICE_IMPORT_HISTORY: Final = "import_history"
 SERVICE_EXPORT_HISTORY: Final = "export_history"
 SERVICE_COMPUTE_COSTS: Final = "compute_costs"
+SERVICE_FORECAST_BALANCE: Final = "forecast_balance"
 ATTR_KEY: Final = "key"
 ATTR_DECISION: Final = "decision"
 ATTR_END: Final = "end"
@@ -86,6 +88,7 @@ ATTR_DATA: Final = "data"
 ATTR_DRY_RUN: Final = "dry_run"
 ATTR_START: Final = "start"
 ATTR_CONSUMPTION: Final = "consumption"
+ATTR_DATE: Final = "date"
 
 # Format version of `export_history` and `import_history` (IFC-06).
 HISTORY_FORMAT_VERSION: Final = 1

@@ -80,6 +80,17 @@ def _service(service: Service) -> dict[str, Any]:
     }
 
 
+def _balance(runtime: HouseholdRuntime, service_id: str) -> dict[str, Any]:
+    """Whether a balance is available and its projection method (SEC-07)."""
+    balance = runtime.balances.get(service_id)
+    return {
+        "balance": {
+            "available": balance is not None,
+            "projection": None if balance is None else balance.projection.projection,
+        }
+    }
+
+
 def _meter(runtime: HouseholdRuntime, service_id: str) -> dict[str, Any]:
     """The meter part of a service of a meter category (SEC-06)."""
     status = runtime.consumption_costs.status(service_id)
@@ -108,6 +119,7 @@ async def async_get_config_entry_diagnostics(
                 else {}
             )
             | _meter(runtime, service_id)
+            | _balance(runtime, service_id)
             for service_id in sorted(runtime.services)
         ],
         "open_deadlines": [

@@ -166,6 +166,12 @@
     },
     "calculation_failed": {
       "message": "The costs cannot be computed from the stored data. Check the tax rates and gas conversion values of the service (field {field})."
+    },
+    "no_billing_period": {
+      "message": "The service has no contract with advance payments or a billing period on {field}."
+    },
+    "date_in_future": {
+      "message": "The date must not lie after today."
     }
   },
   "selector": {
@@ -711,6 +717,9 @@
       },
       "feed_in_revenue": {
         "name": "feed-in revenue"
+      },
+      "expected_balance": {
+        "name": "Expected balance"
       }
     }
   },
@@ -790,6 +799,20 @@
         "consumption": {
           "name": "Consumption",
           "description": "Optional: the bill's consumption in the service unit. Each day's consumption is scaled by this value divided by the meter total, so the bill's consumption is priced with the household's load profile."
+        }
+      }
+    },
+    "forecast_balance": {
+      "name": "Forecast balance",
+      "description": "Returns the expected balance of a service's current billing period: costs so far, projected costs to the period end and the advance payments of the period, with each instalment, a split per month, the projection method and the recommended advance payment. A positive balance is money for the household. Changes nothing.",
+      "fields": {
+        "service": {
+          "name": "Service",
+          "description": "The service's device."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Optional: a day inside the billing period to evaluate, today at the latest; default today. With a past day only data from before it is used."
         }
       }
     }

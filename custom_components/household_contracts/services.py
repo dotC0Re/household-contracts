@@ -1,4 +1,4 @@
-"""Actions of the hub (IFC-03, IFC-04, IFC-06, IFC-08, IFC-10).
+"""Actions of the hub (IFC-03, IFC-04, IFC-06, IFC-08, IFC-10, IFC-13).
 
 Registered once in `async_setup`. Invalid input and an unloaded hub give a
 translated `ServiceValidationError`; Home Assistant itself rejects a non-admin
@@ -29,6 +29,7 @@ from .calculator import CalculationError
 from .const import (
     ATTR_CONSUMPTION,
     ATTR_DATA,
+    ATTR_DATE,
     ATTR_DECISION,
     ATTR_DRY_RUN,
     ATTR_END,
@@ -40,6 +41,7 @@ from .const import (
     SERVICE_COMPLETE_DEADLINE,
     SERVICE_COMPUTE_COSTS,
     SERVICE_EXPORT_HISTORY,
+    SERVICE_FORECAST_BALANCE,
     SERVICE_IMPORT_HISTORY,
     SERVICE_REOPEN_DEADLINE,
 )
@@ -95,12 +97,21 @@ COMPUTE_SCHEMA = probatio.Schema(
     }
 )
 
+FORECAST_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(ATTR_SERVICE): _KEY,
+        probatio.Optional(ATTR_DATE): cv.date,
+    }
+)
+
 ERR_HUB_NOT_LOADED = "hub_not_loaded"
 ERR_UNKNOWN_SERVICE = "unknown_service"
 ERR_RANGE_TOO_LONG = "range_too_long"
 ERR_CONSUMPTION_WITHOUT_METER = "consumption_without_meter"
 ERR_SCALE_NOT_POSSIBLE = "scale_not_possible"
 ERR_CALCULATION_FAILED = "calculation_failed"
+ERR_NO_BILLING_PERIOD = "no_billing_period"
+ERR_DATE_IN_FUTURE = "date_in_future"
 
 
 @callback
@@ -144,6 +155,14 @@ def async_setup_services(hass: HomeAssistant) -> None:
         SERVICE_COMPUTE_COSTS,
         _async_compute_costs,
         schema=COMPUTE_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
+    # Changes nothing, so every household member may use it (D-32).
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_FORECAST_BALANCE,
+        _async_forecast_balance,
+        schema=FORECAST_SCHEMA,
         supports_response=SupportsResponse.ONLY,
     )
 
@@ -379,4 +398,29 @@ async def _async_compute_costs(call: ServiceCall) -> ServiceResponse:
         "currency": runtime.currency,
         "unit": None if unit is None else unit[1],
         **report,
+    }
+
+
+# --- forecast_balance (IFC-13, CAL-12 to CAL-14) --------------------------------------
+
+
+async def _async_forecast_balance(call: ServiceCall) -> ServiceResponse:
+    """The expected balance of a billing period with its breakdown."""
+    runtime = _runtime(call.hass)
+    service = _service(runtime, call.data[ATTR_SERVICE])
+    today = runtime.today()
+    day = call.data.get(ATTR_DATE, today)
+    if day > today:
+        raise _error(ERR_DATE_IN_FUTURE, ATTR_DATE)
+    try:
+        balance = await runtime.async_balance(service, day)
+    except CalculationError as err:
+        raise _error(ERR_CALCULATION_FAILED, ATTR_SERVICE) from err
+    if balance is None:
+        raise _error(ERR_NO_BILLING_PERIOD, day.isoformat())
+    return {
+        "interface_version": INTERFACE_VERSION,
+        "service_id": service.service_id,
+        "currency": runtime.currency,
+        **balance.response(),
     }

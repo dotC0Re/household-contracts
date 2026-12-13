@@ -71,3 +71,14 @@ compute_costs:
           min: 0
           step: any
           mode: box
+
+forecast_balance:
+  fields:
+    service:
+      required: true
+      selector:
+        device:
+          integration: household_contracts
+    date:
+      selector:
+        date:

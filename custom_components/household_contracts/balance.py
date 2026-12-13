@@ -19,8 +19,9 @@ from datetime import date
 from fractions import Fraction
 from typing import TYPE_CHECKING, Any, Final, Protocol
 
+from .billing import advance_on, billing_period_on, instalments, sorted_advances
 from .calculator import ONE_DAY, contract_last_day, contract_on, fixed_cost_on
-from .domain_const import CATEGORY_ELECTRICITY_FEED_IN
+from .domain_const import CATEGORY_ELECTRICITY_FEED_IN, DEFAULT_ADVANCE_INTERVAL
 from .forecast import Projection, project, twelve_months_after
 
 if TYPE_CHECKING:
@@ -148,6 +149,43 @@ class Balance:
                 for m in self.months
             ],
         }
+
+
+@dataclass(frozen=True, slots=True)
+class BillingInputs:
+    """The billing period containing a day, its instalments and interval."""
+
+    start: date
+    end: date
+    instalments: tuple[InstalmentLike, ...]
+    interval_months: int
+
+
+def billing_inputs(service: Service, day: date) -> BillingInputs | None:
+    """What CAL-12 needs for `day` from DAT-15 and DAT-16, or None.
+
+    None without a contract on `day`, and for a contract without billing
+    data: neither an advance payment nor `billing_first_end` (as DLN-09).
+    The interval is that of the schedule entry in force on `day`, else of
+    the first entry, else the default of 1 month.
+    """
+    contract = contract_on(service, day)
+    if contract is None or (
+        not contract.advances and contract.billing_first_end is None
+    ):
+        return None
+    period = billing_period_on(contract, day)
+    if period is None:
+        return None
+    entry = advance_on(contract, day) or next(iter(sorted_advances(contract)), None)
+    return BillingInputs(
+        start=period.start,
+        end=period.end,
+        instalments=tuple(instalments(contract, period.start, period.end)),
+        interval_months=DEFAULT_ADVANCE_INTERVAL
+        if entry is None
+        else entry.interval_months,
+    )
 
 
 def is_feed_in(service: Service) -> bool:

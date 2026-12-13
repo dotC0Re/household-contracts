@@ -166,6 +166,12 @@
     },
     "calculation_failed": {
       "message": "Die Kosten lassen sich aus den gespeicherten Daten nicht berechnen. Steuersätze und Gas-Umrechnungswerte der Versorgung prüfen (Feld {field})."
+    },
+    "no_billing_period": {
+      "message": "Der Dienst hat am {field} keinen Vertrag mit Abschlägen oder Abrechnungszeitraum."
+    },
+    "date_in_future": {
+      "message": "Das Datum darf nicht nach heute liegen."
     }
   },
   "selector": {
@@ -711,6 +717,9 @@
       },
       "feed_in_revenue": {
         "name": "Einspeisevergütung"
+      },
+      "expected_balance": {
+        "name": "Erwarteter Saldo"
       }
     }
   },
@@ -790,6 +799,20 @@
         "consumption": {
           "name": "Verbrauch",
           "description": "Optional: der Verbrauch laut Rechnung in der Einheit der Versorgung. Der Verbrauch jedes Tages wird mit diesem Wert geteilt durch die Zählersumme skaliert, sodass der Rechnungsverbrauch mit dem Lastprofil des Haushalts bewertet wird."
+        }
+      }
+    },
+    "forecast_balance": {
+      "name": "Saldo prognostizieren",
+      "description": "Liefert den erwarteten Saldo des laufenden Abrechnungszeitraums eines Dienstes: bisherige Kosten, prognostizierte Kosten bis zum Ende des Zeitraums und die Abschläge des Zeitraums, mit jedem Abschlag, einer Aufteilung je Monat, der Prognosemethode und dem empfohlenen Abschlag. Ein positiver Saldo ist Geld für den Haushalt. Ändert nichts.",
+      "fields": {
+        "service": {
+          "name": "Dienst",
+          "description": "Das Gerät des Dienstes."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Optional: ein Tag im auszuwertenden Abrechnungszeitraum, spätestens heute; Standard heute. Bei einem vergangenen Tag werden nur Daten von davor verwendet."
         }
       }
     }

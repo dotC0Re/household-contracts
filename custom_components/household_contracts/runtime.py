@@ -7,10 +7,11 @@ subentries reloads the hub entry.
 
 The recomputation evaluates the deadlines (DLN-06), fires their events
 (IFC-02), updates the fixed-cost statistics (ENE-04, ENE-05), the consumption
-cost statistics (ENE-08) and the repair issues (IFC-07, IFC-11), then calls
-the entities. An hourly job at minute 15 updates the consumption cost
-statistics with late meter rows (ENE-08). Events wait until Home Assistant has
-started (`async_at_started`), so automations have armed their triggers.
+cost statistics (ENE-08), the repair issues (IFC-07, IFC-11) and the expected
+balances (CAL-12, IFC-12), then calls the entities. An hourly job at minute
+15 updates the consumption cost statistics with late meter rows (ENE-08).
+Events wait until Home Assistant has started (`async_at_started`), so
+automations have armed their triggers.
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
 from . import cost_statistics, statistics
+from .balance import Balance, BillingInputs, billing_inputs, expected_balance
 from .calculator import CalculationError, UnitPrice, unit_price_on
 from .const import (
     CHANGE_ADDED,
@@ -52,9 +54,14 @@ from .const import (
     SUBENTRY_TYPE_SERVICE,
 )
 from .consumption import (
+    MeterHour,
     async_daily_consumption,
     async_first_meter_day,
     async_meter_problem,
+    async_read_hours,
+    daily_totals,
+    first_hour_of,
+    price_hours,
     service_meter,
 )
 from .costs import annual_cost_change, consumption_window
@@ -68,6 +75,7 @@ from .deadlines import (
     resolve_deadline,
 )
 from .domain_const import CATEGORY_OTHER, DEADLINE_SPECIAL_CANCEL_BY
+from .forecast import basis_window
 from .model import DataError, Service, find_gaps
 from .store import (
     SERVICES,
@@ -175,6 +183,8 @@ class HouseholdRuntime:
             str, tuple[tuple[str, date], Fraction | None]
         ] = {}
         self._unsub_hourly: CALLBACK_TYPE | None = None
+        # Expected balance per service of the last recomputation (IFC-12).
+        self.balances: dict[str, Balance | None] = {}
 
     @property
     def lead_days(self) -> dict[str, int]:
@@ -278,6 +288,7 @@ class HouseholdRuntime:
             await self._async_update_statistics()
             await self._async_update_consumption_costs()
             self._update_issues(today)
+            await self._async_update_balances(today)
             for update in list(self._listeners):
                 update()
 
@@ -350,6 +361,50 @@ class HouseholdRuntime:
             value = sum((day.consumption for day in days.values()), Fraction(0))
         self._annual_consumption[service.service_id] = (key, value)
         return value
+
+    # --- Expected balance (CAL-12 to CAL-14, IFC-12, IFC-13) -------------------------
+
+    async def async_balance(self, service: Service, day: date) -> Balance | None:
+        """The expected balance of the billing period containing `day`.
+
+        None without a contract with billing data on `day`. The meter is read
+        once, the computation runs in the executor (D-45); only meter data
+        from before `day` is used. Raises `CalculationError`.
+        """
+        inputs = billing_inputs(service, day)
+        if inputs is None:
+            return None
+        info = self.services.get(service.service_id)
+        meter = (
+            service_meter(info.data)
+            if info is not None and service.has_unit_prices
+            else None
+        )
+        hours = None
+        if meter is not None:
+            first = min(inputs.start, basis_window(day)[0])
+            hours = await async_read_hours(
+                self.hass, meter, first_hour_of(first), first_hour_of(day)
+            )
+        return await self.hass.async_add_executor_job(
+            _balance_job, service, inputs, hours, day
+        )
+
+    async def _async_update_balances(self, today: date) -> None:
+        """Recompute the balance of every service (IFC-12)."""
+        balances: dict[str, Balance | None] = {}
+        for service_id, service in self.models.items():
+            try:
+                balances[service_id] = await self.async_balance(service, today)
+            except Exception as err:
+                # The error class only, no amount (SEC-07).
+                _LOGGER.warning(
+                    "No expected balance for service %s: %s",
+                    service_id,
+                    type(err).__name__,
+                )
+                balances[service_id] = None
+        self.balances = balances
 
     async def async_save_and_recompute(self) -> None:
         """Save the store immediately (STO-01) and recompute (ARC-02)."""
@@ -690,6 +745,25 @@ class HouseholdRuntime:
             await async_clear_all_statistics(self.hass)
             self.consumption_costs.forget()
         await self.async_recompute()
+
+
+def _balance_job(
+    service: Service,
+    inputs: BillingInputs,
+    hours: list[MeterHour] | None,
+    day: date,
+) -> Balance:
+    """Price the meter hours and compute the balance, in the executor."""
+    meter_days = None if hours is None else daily_totals(price_hours(service, hours))
+    return expected_balance(
+        service,
+        inputs.start,
+        inputs.end,
+        inputs.instalments,
+        inputs.interval_months,
+        meter_days,
+        day,
+    )
 
 
 def _unit_price(service: Service, day: date) -> UnitPrice | None:

@@ -327,6 +327,7 @@ async def test_action_schemas(
         "import_history": {"service", "data", "dry_run"},
         "export_history": {"service"},
         "compute_costs": {"service", "start", "end", "consumption"},
+        "forecast_balance": {"service", "date"},
     }
     text = " ".join(sorted(set().union(*fields.values())))
     for word in ("customer", "number", "meter", "location", "iban", "address"):

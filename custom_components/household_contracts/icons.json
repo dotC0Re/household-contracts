@@ -12,6 +12,9 @@
       },
       "next_deadline": {
         "default": "mdi:calendar-clock"
+      },
+      "expected_balance": {
+        "default": "mdi:scale-balance"
       }
     }
   },
@@ -27,6 +30,9 @@
     },
     "export_history": {
       "service": "mdi:database-export"
+    },
+    "forecast_balance": {
+      "service": "mdi:scale-balance"
     }
   }
 }

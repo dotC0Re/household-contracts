@@ -1,9 +1,9 @@
-"""Entities of the hub and its services (IFC-01, ENE-01).
+"""Entities of the hub and its services (IFC-01, ENE-01, IFC-12).
 
 The hub device has the open-deadlines entity; every service device has a
-contract entity, a next-deadline entity and, for categories with a price
-entity (DAT-03), the price entity. All read the runtime after each
-recomputation.
+contract entity, a next-deadline entity, an expected-balance entity and, for
+categories with a price entity (DAT-03), the price entity. All read the
+runtime after each recomputation.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorStateClass,
 )
+from homeassistant.const import MATCH_ALL
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -25,6 +26,7 @@ from .const import (
     DOMAIN,
     INTERFACE_VERSION,
     KEY_CONTRACT,
+    KEY_EXPECTED_BALANCE,
     KEY_NEXT_DEADLINE,
     KEY_OPEN_DEADLINES,
     KEY_PRICE,
@@ -56,6 +58,7 @@ async def async_setup_entry(
         entities: list[SensorEntity] = [
             ContractSensor(runtime, info),
             NextDeadlineSensor(runtime, info),
+            ExpectedBalanceSensor(runtime, info),
         ]
         if info.data.get("category") in (*_PRICE_UNITS, CATEGORY_GAS):
             entities.insert(0, PriceSensor(runtime, info))
@@ -246,3 +249,34 @@ class NextDeadlineSensor(ServiceEntity):
         """`key` and `kind` of that deadline."""
         record = self._next()
         return {} if record is None else {"key": record["key"], "kind": record["kind"]}
+
+
+class ExpectedBalanceSensor(ServiceEntity):
+    """Expected balance of the current billing period (IFC-12, CAL-12).
+
+    Positive is money for the household [F-33]. Unknown without a contract
+    with billing data today. No attribute is recorded, so no daily history
+    of amounts builds up (D-12, SEC-07).
+    """
+
+    _attr_device_class = SensorDeviceClass.MONETARY
+    _attr_state_class = SensorStateClass.TOTAL
+    _attr_suggested_display_precision = 2
+    _unrecorded_attributes = frozenset({MATCH_ALL})
+
+    def __init__(self, runtime: HouseholdRuntime, info: ServiceInfo) -> None:
+        """In the household currency (DAT-01)."""
+        super().__init__(runtime, info, KEY_EXPECTED_BALANCE)
+        self._attr_native_unit_of_measurement = runtime.currency
+
+    @property
+    def native_value(self) -> float | None:
+        """The balance, converted from the exact value (CAL-01)."""
+        balance = self.runtime.balances.get(self.service_id)
+        return None if balance is None else float(balance.balance)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Period, advances, costs, projection and recommendations."""
+        balance = self.runtime.balances.get(self.service_id)
+        return {} if balance is None else balance.attributes()
