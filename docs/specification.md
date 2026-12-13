@@ -4,7 +4,7 @@
 |---|---|
 | **Version** | 0.4 (document version, independent of the software version) |
 | **Date** | 2026-12-13 |
-| **Status** | Binding specification for releases 0.1 and 0.2. Release 0.1 is built and installed; release 0.2 is being built (18.2). Version 0.4 merges the release 0.2 specification (owner decisions F-26 to F-30, developer decisions D-31 to D-34) and adds the decisions taken while building 0.2 (D-35 onward). Home Assistant facts are checked against Core 2026.12.2 (18.1). |
+| **Status** | Binding specification for releases 0.1 and 0.2. Release 0.1 is built and installed; release 0.2 is built and awaits installation (18.2). Version 0.4 merges the release 0.2 specification (owner decisions F-26 to F-30, developer decisions D-31 to D-34) and adds the decisions taken while building 0.2 (D-35 to D-43). Home Assistant facts are checked against Core 2026.12.2 (18.1). |
 | **Integration domain** | `household_contracts` |
 | **Target platform** | Home Assistant Core 2026.12.x, minimum 2026.12.0 [F-11] |
 | **Scope of use** | Private households; one household per Home Assistant installation |
@@ -110,7 +110,7 @@ flowchart LR
 
 **ARC-02 Runtime and recomputation [D-23]:** A runtime object in `entry.runtime_data` holds the model, the calculator, the daily tick and the entities; it lives from setup to unload of the hub. A store change made by a flow or an action triggers recomputation of deadlines, entities and statistics directly. Adding, changing or removing a subentry reloads the hub entry (`async_schedule_reload`). A service's `category` cannot be changed after creation.
 
-**ARC-03 Event loop only:** All computation runs in the event loop and is small. Statistic writes are queued through the recorder's import functions; recorder reads run in the recorder's executor. No threads of its own.
+**ARC-03 Event loop only:** All computation runs in the event loop and is small, except computations over a meter's history (0.2: the setup catch-up of ENE-08 and IFC-10), which run in the executor [D-39, D-43]. Statistic writes are queued through the recorder's import functions; recorder reads run in the recorder's executor. No threads of its own.
 
 **ARC-04 Package and distribution [D-15]**
 
@@ -242,9 +242,11 @@ Contracts of one service must not overlap; gaps are allowed (DAT-12).
 
 - Unit prices and fixed costs are taken on `effective` and on the day before it.
 - Both sides use the tax rate and conversion factor in force on `effective`, so a tax change counts for nothing (DAT-04).
-- C is the consumption of the 365 local days ending yesterday.
+- The daily fixed costs of both sides are prorated (CAL-03) as on `effective`, so differing month lengths alone give no Δ.
+- C is the consumption of the 365 local days ending yesterday [D-42].
+- Δ is new − old, gross, per year. For `electricity_feed_in` the same formula gives the change of revenue.
 
-Without a meter, or when the meter's first row is later than that window, only categories without unit prices have a Δ (their fixed part is complete); otherwise Δ is not available. Δ is recomputed daily and is a value, not a date: it changes no deadline and fires no event.
+Without a meter, with a meter problem (IFC-11), or when the meter's first row is later than the window's first day, only categories without unit prices have a Δ (their fixed part is complete); otherwise Δ is not available. A calculation error on either side also makes Δ not available (logged by error class only, SEC-03). Δ is recomputed daily and is a value, not a date: it changes no deadline and fires no event.
 
 **CAL-11 Costs for a date range (0.2):** For each local day of the range:
 
@@ -252,7 +254,7 @@ Without a meter, or when the meter's first row is later than that window, only c
 - consumption (the sum of CAL-08 over the day's hours) and consumption costs (CAL-09);
 - net amounts and tax per rate.
 
-Bonuses whose `received` lies in the range are listed and subtracted in a separate total [F-28]. With a given `consumption` for the range, every day's consumption is scaled by consumption ÷ meter total. This prices a bill's consumption with the household's own load profile, where the billing meter differs from the household's meter (R-12). The scaling is refused when the meter total is not positive.
+Bonuses whose `received` lies in the range are listed and subtracted in a separate total [F-28]. With a given `consumption` for the range, every day's consumption costs are scaled by consumption ÷ meter total; the reported consumption stays the unscaled meter total. This prices a bill's consumption with the household's own load profile, where the billing meter differs from the household's meter (R-12). The scaling is refused when the meter total is not positive (`scale_not_possible`), and a given `consumption` without a bound meter is rejected (`consumption_without_meter`). A bound meter that is missing or has the wrong unit class (IFC-11) gives zero consumption, with every day counted as without meter data; the request does not fail. A calculation error in the range rejects the request with `calculation_failed`, which names no amount.
 
 ## 5 Deadlines
 
@@ -303,7 +305,7 @@ In addition: `special_cancel_by` per notice with `special_cancellation` whose `e
 
 It stays listed, `overdue` after its `date`, until it is completed or `received` is set. Setting `received` through a flow or an import removes it with `removed` (its basis is gone, DLN-04); deleting the bonus removes it too. As with every kind, one already past when first computed is skipped (DLN-04). Completion: decision `keep` means "received" and sets `received` to today, and records `set_received` (DAT-11); it is rejected, with nothing changed, when today lies more than 366 days before `expected` (DAT-14). `switched` and `cancelled` are rejected. `reopen_deadline` clears `received` again if the completion set it (IFC-08). The record has the additional field `bonus_id`.
 
-**DLN-08 Cost change in the record (0.2) [F-29]:** A listed `special_cancel_by` record carries `annual_cost_change` (CAL-10, gross, float, currency per year; absent when not available) in the open-deadlines attribute and in action responses only. Events never carry it (IFC-02: events carry no amounts and are recorded).
+**DLN-08 Cost change in the record (0.2) [F-29]:** A listed `special_cancel_by` record carries `annual_cost_change` (CAL-10, gross, float, currency per year; absent when not available) in the open-deadlines attribute and in action responses only, such as the completed record returned by `complete_deadline`. Events never carry it (IFC-02: events carry no amounts and are recorded), and `updated` compares records without it, so a daily change of Δ fires nothing. The deadline preview of an import dry run (IFC-06) does not carry it, because it shows no listed record.
 
 ## 6 Interface
 
@@ -354,16 +356,17 @@ It stays listed, `overdue` after its `date`, until it is completed or `received`
 
 **IFC-10 Action `household_contracts.compute_costs` (0.2):**
 
-- Fields: `service`, `start` and `end` (local dates, inclusive, at most PAR-12 days apart) and `consumption` (optional, a number > 0 in the service unit, CAL-11).
+- Fields: `service`, `start` and `end` (local dates, inclusive, at most PAR-12 days apart: `end` − `start` ≤ PAR-12) and `consumption` (optional, a number > 0 in the service unit, CAL-11).
+- Errors besides IFC-03: `consumption_without_meter`, `scale_not_possible` and `calculation_failed` (CAL-11).
 - Response only; not admin-only, because it changes nothing [D-32].
-- The response carries `interface_version`, `service_id`, `start`, `end`, `currency` and `unit` (the consumption unit, or null), and these blocks:
+- The response carries `interface_version`, `service_id`, `start`, `end`, `currency` and `unit` (the consumption unit of the category and gas unit, also without a bound meter; null for categories that cannot have a meter, DAT-13), and these blocks:
   - for the range as a whole:
-    - day counts: `days`, `days_without_price`, `days_without_meter` (only while a meter is bound);
-    - consumption: `consumption` (meter total) and `scale` (only when `consumption` was given);
+    - day counts: `days`, `days_without_price` (for categories with unit prices, days without a `unit_price` component; for the others, days without an active period), `days_without_meter` (only while a meter is bound);
+    - consumption: `consumption` (unscaled meter total) and `scale` (a float, only when `consumption` was given);
     - costs: `consumption_costs` and `fixed_costs` per component kind, each `{net, gross}`;
-    - `tax`: a list of `{rate, net, tax}`;
+    - `tax`: a list of `{rate, net, tax}` sorted by rate, with untaxed amounts under rate 0;
     - totals: `total` `{net, tax, gross}`, `bonuses_received` (list of `{bonus_id, label, amount, received}`), `bonuses_pending` (list of `{bonus_id, label, amount, expected}` with `expected` in the range) and `total_after_bonuses`;
-  - `contracts`: the same figures for each contract segment inside the range, with `contract_key`, `from` and `to`.
+  - `contracts`: the same figures for each contract segment inside the range, with `contract_key`, `from` and `to`; a segment's bonuses are those of its contract whose `received` (or, pending, `expected`) lies in the requested range.
 - Amounts are floats of the exact values (CAL-01).
 - Without a meter, consumption and its costs are null and fixed costs are still computed.
 
@@ -643,7 +646,7 @@ F-01 to F-09 were decided on 2026-12-12 in the planning of the owner's Home Assi
 
 ### 17.2 Developer decisions
 
-D-26 to D-30 were taken on 2026-12-13 while implementing release 0.1, D-31 to D-34 on 2026-12-13 in the specification of release 0.2, D-35 onward on 2026-12-13 while building release 0.2; from D-26 on the affected IDs follow each decision.
+D-26 to D-30 were taken on 2026-12-13 while implementing release 0.1, D-31 to D-34 on 2026-12-13 in the specification of release 0.2, D-35 to D-43 on 2026-12-13 while building release 0.2; from D-26 on the affected IDs follow each decision.
 
 | ID | Decision | Reason |
 |---|---|---|
@@ -688,7 +691,8 @@ D-26 to D-30 were taken on 2026-12-13 while implementing release 0.1, D-31 to D-
 | D-39 | The setup catch-up reads the meter's whole history and computes it in the executor; it compares only the last stored row (start and sum) and the name, as ENE-05 (ENE-08, ARC-03) | Reading and comparing the whole cost statistic at every start costs more than a rare full rewrite; consequence: meter rows changed further back than the previous day are picked up only by a rewrite from their day or in full |
 | D-40 | A day whose price raises a calculation error, which DAT-12 prevents, counts as unpriced instead of skipping the service (CAL-09) | As D-29: one faulty day must not stop the whole statistic |
 | D-41 | One text for both causes of `meter_missing`; the cause is in the diagnostics. The hourly job raises and removes the issue itself, the recomputation inside its issue refresh. Diagnostics per meter service: `meter` with `meter_bound`, `unit_class`, `meter_problem`, `rows` (rows written by the running runtime, 0 before its first write) and `last_write`. Statistic names come from the translation keys `entity.sensor.consumption_costs.name` and `entity.sensor.feed_in_revenue.name`, although no such entities exist (IFC-11, SEC-06, ENE-07, CFG-05) | The repair has one remedy, the meter step; the cause helps support without exposing the statistic ID; names use the same translation lookup as the fixed-cost statistic (ENE-02) |
-| D-42 onward | **Placeholder:** decisions of the annual cost change (CAL-10, DLN-08) and of `compute_costs` (CAL-11, IFC-10), still being built; added when that work is done | – |
+| D-42 | The consumption C of CAL-10 is read once per meter and local day and cached. The recomputation at midnight may run before the recorder has compiled the last hour of yesterday, so that hour can be missing from Δ until the next day (CAL-10, DLN-08) | Δ is an estimate and one hour in 8,760 does not change a decision; reading a year of hourly rows at every recomputation would cost more |
+| D-43 | `compute_costs` reads the meter once for the range and computes the report in the executor (IFC-10, ARC-03) | Up to PAR-12 days of hourly rows must not block the event loop |
 
 ## 18 Status and risks
 
@@ -733,7 +737,7 @@ D-26 to D-30 were taken on 2026-12-13 while implementing release 0.1, D-31 to D-
 
 Release 0.1 is built (2026-12-13): all tests of 16.1 in places P and CI are in place and CI is green. With the owner's approval the release `v0.1.0` was published and installed on REF on 2026-12-13, and the REF parts of T-ENE-01, T-ENE-02 and T-SEC-01 passed. Remaining: T-QAS-02 in own operation, then T-QAS-03.
 
-Release 0.2 is being built (2026-12-13). On `main` with their place P tests: bonuses and the bonus check (DAT-14, DLN-07, IFC-04, IFC-08, STO-05, the bonus part of CFG-06), the meter binding and the consumption cost statistic (DAT-13, CAL-08, CAL-09, ENE-07, ENE-08, ENE-10, IFC-11, SEC-06, the meter part of CFG-06) and T-ENE-07 in place P. In progress: the annual cost change (CAL-10, DLN-08) and `compute_costs` (CAL-11, IFC-10), with T-CAL-07, T-CAL-08 and T-IFC-09. Afterwards: the REF parts of T-ENE-07 and T-SEC-04 and T-CAL-09, after an installation of 0.2, which needs the owner's approval (QAS-05); the version and release tag of 0.2 are set with that installation.
+Release 0.2 is built (2026-12-13): all place P tests of 16.2 are in place and the check passes (485 tests). Remaining: the REF parts of T-ENE-07 and T-SEC-04 and T-CAL-09, after an installation of 0.2, which needs the owner's approval (QAS-05); then T-QAS-02 and T-QAS-03. Version and release tag `0.2.0` are set with that installation.
 
 ### 18.3 Risks
 
@@ -788,4 +792,4 @@ Release 0.2 is being built (2026-12-13). On `main` with their place P tests: bon
 | 0.1 | 2026-12-12 | First version; owner decisions F-10 to F-16 |
 | 0.2 | 2026-12-13 | Consolidated after the independent review: blocking and major findings fixed (denylist local only, create flow with master data only, inactive periods after a contract end, events after startup, Energy dashboard gap behaviour, `complete_deadline` table, deadline truth table, `reopen_deadline`, `first_term_end`, § 41a EnWG, test coverage); cuts C-1 to C-22 except as listed in the review's disposition; Part B moved to the roadmap; owner decisions F-17 to F-22 |
 | 0.3 | 2026-12-13 | Implementation decisions of release 0.1: developer decisions D-26 to D-30; owner decisions F-23 to F-25 (DLN-04, DLN-05, IFC-02); clarifications in ARC-05, DAT-04 to DAT-12, CAL-06, DLN-05, DLN-06, IFC-01 to IFC-08, ENE-04, ENE-05, CFG-03 to CFG-05, STO-01 (store content, key `contract_numbers`) and T-ENE-05; status and open work updated |
-| 0.4 | 2026-12-13 | Release 0.2 merged from its own specification (document versions 0.1 and 0.2 of 2026-12-13, now removed): DAT-13, DAT-14, CAL-08 to CAL-11, DLN-07, DLN-08, IFC-09 to IFC-11, ENE-07 to ENE-10, CFG-06, STO-05, SEC-06, PAR-11, PAR-12, tests of 16.2 (T-CFG-02 added for CFG-06); owner decisions F-26 to F-30; developer decisions D-31 to D-34 and, from the build of 0.2, D-35 to D-41; clarifications from the build in DAT-11 (`set_received`), DAT-13, DAT-14 (`label` required), CAL-08, DLN-07, ENE-07, ENE-08, ENE-10, IFC-08, CFG-06 ("no meter"), STO-05 (0.1 downgrade) and PAR-07 (bonuses); 0.2 additions to DAT-01 to DAT-03, DAT-12, ARC-05, ARC-06, DLN-01 to DLN-05, IFC-03 to IFC-07, ENE-01, CFG-01, CFG-03, STO-01, STO-04, QAS-05, R-01 and R-06; risks R-11 to R-13; chapters 1, 13, 15, 16 and 18 updated |
+| 0.4 | 2026-12-13 | Release 0.2 merged from its own specification (document versions 0.1 and 0.2 of 2026-12-13, now removed): DAT-13, DAT-14, CAL-08 to CAL-11, DLN-07, DLN-08, IFC-09 to IFC-11, ENE-07 to ENE-10, CFG-06, STO-05, SEC-06, PAR-11, PAR-12, tests of 16.2 (T-CFG-02 added for CFG-06); owner decisions F-26 to F-30; developer decisions D-31 to D-34 and, from the build of 0.2, D-35 to D-43; clarifications from the build in ARC-03 (executor for meter history), DAT-11 (`set_received`), DAT-13, DAT-14 (`label` required), CAL-08, CAL-10, CAL-11 and IFC-10 (error codes `consumption_without_meter`, `scale_not_possible`, `calculation_failed`; response details), DLN-07, DLN-08, ENE-07, ENE-08, ENE-10, IFC-08, CFG-06 ("no meter"), STO-05 (0.1 downgrade) and PAR-07 (bonuses); 0.2 additions to DAT-01 to DAT-03, DAT-12, ARC-05, ARC-06, DLN-01 to DLN-05, IFC-03 to IFC-07, ENE-01, CFG-01, CFG-03, STO-01, STO-04, QAS-05, R-01 and R-06; risks R-11 to R-13; chapters 1, 13, 15, 16 and 18 updated; release 0.2 built |
