@@ -562,7 +562,7 @@ D-26 to D-30 were taken on 2026-12-13 while implementing release 0.1; the affect
 
 ### 18.2 Open work
 
-Release 0.1 is built (2026-12-13): all tests of 16.1 in places P and CI are in place and CI is green. Remaining test parts: the REF parts of T-ENE-01, T-ENE-02 and T-SEC-01, after the first installation, which needs the owner's approval (QAS-05); then T-QAS-02 and T-QAS-03. Not yet set: the release tag `v0.1.0` and the manifest version (still `0.0.0`).
+Release 0.1 is built (2026-12-13): all tests of 16.1 in places P and CI are in place and CI is green. Remaining test parts: the REF parts of T-ENE-01, T-ENE-02 and T-SEC-01, after the first installation, which needs the owner's approval (QAS-05); then T-QAS-02 and T-QAS-03. Version `0.1.0` is set; the release `v0.1.0` is published with the first installation.
 
 ### 18.3 Risks
 

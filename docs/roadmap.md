@@ -21,7 +21,7 @@ where the project stands and what comes next; it repeats no requirements.
 All five CI jobs (hassfest, HACS, tests, private-data, tag) pass on
 `a655774`. Built: the private-data and tag checks with tests, the local
 check script, the pre-commit hook, the validation workflow with pinned
-actions, `hacs.json`, and the integration skeleton (manifest `0.0.0`, brand
+actions, `hacs.json`, and the integration skeleton (manifest `0.0.0` then, brand
 assets, hub flow, empty store, English and German translations) with tests
 for the flow, the store and T-ARC-01. Beyond the phase: removing the hub
 deletes the store (STO-04).
@@ -35,10 +35,33 @@ Built to specification 0.3: all place P and CI tests of chapter 16.1 are in
 place and CI is green. Decisions taken during the build are D-26 to D-30
 and the clarifications listed in the specification's change history.
 
-Open before the first installation on REF, which needs the owner's approval
-(QAS-05): the release tag `v0.1.0` and the manifest version (still `0.0.0`)
-are not set yet. Remaining test parts: the REF parts of T-ENE-01, T-ENE-02
-and T-SEC-01 after that installation, then T-QAS-02 and T-QAS-03.
+Manifest and `pyproject.toml` carry version `0.1.0` since 2026-12-13. The
+release `v0.1.0` is prepared as a draft on GitHub and is published only
+together with the owner's approval of the installation.
+
+## First installation on REF (prepared 2026-12-13)
+
+REF runs Home Assistant 2026.12.2 (time zone `Europe/Berlin`, currency EUR)
+with the recorder and the built-in marketplace, which installs custom
+repositories. Each step that changes REF needs the owner's approval
+(QAS-05).
+
+1. Approval: publish the release `v0.1.0`, install it through the
+   marketplace as a custom repository, restart if Home Assistant asks.
+2. Add the integration: the hub "Household" (currency from Home Assistant).
+3. Real data: the owner enters services, contracts and price periods through
+   the flows, or approves an import prepared outside this repository.
+4. Energy dashboard: the owner selects the price entities where wanted.
+5. Read-only checks through the UI and the public API: T-ENE-01 (Energy
+   validation), T-ENE-02 (statistics card), T-SEC-01 (downloaded
+   diagnostics); no blocking-call warning or error of the integration in the
+   log.
+6. Record the result here with aggregated statements only (GRD-06).
+
+Rollback: remove the integration (this deletes its store and statistics,
+STO-04) and the repository; nothing else on REF depends on it.
+
+Remaining test parts after that: T-QAS-02 and T-QAS-03 in own operation.
 
 ## Later releases (outline)
 
