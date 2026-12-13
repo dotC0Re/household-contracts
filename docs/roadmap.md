@@ -92,6 +92,13 @@ per month from each first contract start, including negative months where
 a grid-fee discount exceeds the fixed components; a sampled leap-year month
 matched the expected pro-rata value. Open: T-QAS-02 in own operation.
 
+**Task connection on REF (2026-12-13):** the owner's configuration reads the
+open-deadlines entity into its existing to-do list (an interim path until
+its own task integration exists): a deadline appears from `remind_on`,
+checking it off calls `complete_deadline` with `keep`, other decisions go
+through the action directly. The first real deadlines fall due in February
+2027, which is when T-QAS-02 can be completed.
+
 ## Later releases (outline)
 
 Each is refined into an implementation specification, checked against real
