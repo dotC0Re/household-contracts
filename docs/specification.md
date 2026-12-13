@@ -897,7 +897,7 @@ Release 0.1 is built (2026-12-13): all tests of 16.1 in places P and CI are in p
 
 Release 0.2 is built (2026-12-13): all place P tests of 16.2 are in place and the check passes (485 tests). With the owner's approval the release `v0.2.0` was published and installed on REF on 2026-12-13, the meters were bound, and the REF parts of T-ENE-07, T-SEC-04 and T-CAL-09 passed. Remaining: T-QAS-02 and T-QAS-03 in own operation.
 
-Release 0.3 is built (2026-12-13), during own operation: all place P tests of 16.3 are in place and the check passes. Remaining: the REF parts of T-SEC-05 and T-CAL-13, after an installation on REF approved by the owner (QAS-05); the version `0.3.0` is set in `manifest.json` and tagged with that release.
+Release 0.3 is built (2026-12-13), during own operation: all place P tests of 16.3 are in place and the check passes. Version `0.3.0` was released and installed on REF on 2026-12-13 with the owner's approval: store 1.3, an expected-balance entity per service (`unknown`, as no advance payments are entered yet, D-49), `forecast_balance` rejects with the translated `no_billing_period` error, diagnostics without names or dates, no repair issue and no log entry. Remaining: the REF parts of T-SEC-05 and T-CAL-13, once advance payments and billing periods of real contracts are entered on REF.
 
 ### 18.3 Risks
 
