@@ -7,7 +7,7 @@ the deadlines that matter: the end of a price guarantee, the last day to
 cancel and the window for a special cancellation after a price change.
 
 **Status:** planning. There is no code and no release yet; the
-specification 0.1 is done and the repository setup comes next. Do not
+specification 0.2 is done and the repository setup comes next. Do not
 install anything from this repository.
 
 - Specification: [docs/specification.md](docs/specification.md)
