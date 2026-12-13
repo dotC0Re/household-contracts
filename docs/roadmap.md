@@ -12,7 +12,7 @@ where the project stands and what comes next; it repeats no requirements.
 | 0.1 Contracts, prices and deadlines | Specification Part A; all tests of chapter 16.1 in places P and CI | Built on 2026-12-13 |
 | First installation on REF | Only with the owner's approval (QAS-05); the owner enters or imports the real data | Installed and real data imported on 2026-12-13; all REF test parts passed; T-QAS-02 in own operation **next** |
 | Own operation | At least two months, including a month change and a real deadline event (T-QAS-02) | Planned |
-| 0.2 Costs from meters | See below; implementation specification first | Specified on 2026-12-13 (specification 0.4, owner decisions F-26 to F-30); built on 2026-12-13, parallel to own operation; installed on REF on 2026-12-13; binding the meters and the REF tests **next** |
+| 0.2 Costs from meters | See below; implementation specification first | Specified on 2026-12-13 (specification 0.4, owner decisions F-26 to F-30); built on 2026-12-13, parallel to own operation; installed on REF on 2026-12-13, meters bound; T-ENE-07 (REF) **next**, after the owner selects the cost statistics in the Energy dashboard |
 | 0.3 Advance payments and forecast | See below, optional; implementation specification first | Later |
 | 1.0 | One year of own operation without manual correction (T-QAS-03) | Later |
 
@@ -62,6 +62,18 @@ version 1.2, prices and open deadlines are unchanged, there is no repair
 issue and no log entry of the integration. The downloaded diagnostics hold
 IDs, counts, kinds, states and the store version only (T-SEC-04 REF, before
 any meter is bound; repeated after binding).
+
+**Meters (2026-12-13):** with the owner's approval the electricity and gas
+services were bound to the meter statistics the Energy dashboard already
+uses. Both consumption cost statistics were written at once from the first
+contract start, one value per month throughout, none negative; no repair
+issue, no log entry. T-CAL-09 (REF) passed: `compute_costs` for a closed gas
+billing period of eight months, with the billed consumption given, matched
+the bill's consumption costs within 0.02 % (the bill rounds the consumption
+per price period); without it the difference is the meter deviation of
+0.2 %. T-SEC-04 (REF) passed: the diagnostics with bound meters show only
+whether a meter is bound, its unit class, row counts and the last write
+time.
 
 ## First installation on REF (prepared 2026-12-13)
 
