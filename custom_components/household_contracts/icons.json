@@ -1,0 +1,32 @@
+{
+  "entity": {
+    "sensor": {
+      "open_deadlines": {
+        "default": "mdi:calendar-alert"
+      },
+      "price": {
+        "default": "mdi:cash"
+      },
+      "contract": {
+        "default": "mdi:file-document-outline"
+      },
+      "next_deadline": {
+        "default": "mdi:calendar-clock"
+      }
+    }
+  },
+  "services": {
+    "complete_deadline": {
+      "service": "mdi:calendar-check"
+    },
+    "reopen_deadline": {
+      "service": "mdi:calendar-refresh"
+    },
+    "import_history": {
+      "service": "mdi:database-import"
+    },
+    "export_history": {
+      "service": "mdi:database-export"
+    }
+  }
+}
