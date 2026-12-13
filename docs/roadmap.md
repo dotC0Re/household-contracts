@@ -12,7 +12,7 @@ where the project stands and what comes next; it repeats no requirements.
 | 0.1 Contracts, prices and deadlines | Specification Part A; all tests of chapter 16.1 in places P and CI | Built on 2026-12-13 |
 | First installation on REF | Only with the owner's approval (QAS-05); the owner enters or imports the real data | Installed and real data imported on 2026-12-13; all REF test parts passed; T-QAS-02 in own operation **next** |
 | Own operation | At least two months, including a month change and a real deadline event (T-QAS-02) | Planned |
-| 0.2 Costs from meters | See below; implementation specification first | Later |
+| 0.2 Costs from meters | See below; implementation specification first | Specification drafted on 2026-12-13 ([`release-0.2-specification.md`](release-0.2-specification.md)); owner decisions F-26 to F-30 open; not built |
 | 0.3 Advance payments and forecast | See below, optional; implementation specification first | Later |
 | 1.0 | One year of own operation without manual correction (T-QAS-03) | Later |
 
@@ -112,6 +112,13 @@ data on REF (aggregated statements only), before it is built.
   for a date range to compare with an annual bill; feed-in remuneration as
   income; price entity for heat; percentage or time-variable grid-fee
   reductions if a real case needs them.
+  The draft specification (2026-12-13) was checked against REF: meter
+  statistics cover the contract history, and priced consumption came within
+  0.2 % (gas, eight months) and 1.5 % (electricity, one year) of the billed
+  consumption. It proposes cutting the heat price entity and the percentage
+  or time-variable grid-fee reductions for lack of Core support or a real
+  case (F-30), and adds use of the consumption cost statistic as the Energy
+  dashboard's cost statistic.
 - **0.3 Advance payments and forecast (optional):** dated advance payments
   per contract; expected balance at the end of a billing period with a
   documented projection method; recommended advance payment.

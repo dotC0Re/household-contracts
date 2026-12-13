@@ -376,7 +376,7 @@ One row per day from the first contract start to today: `start` = local midnight
 
 ## 13 Later releases
 
-Releases 0.2 (costs from meters: meter binding, consumption costs per period as a second rewritable statistic, extra cost of a price change, bonuses, bill reconciliation, feed-in revenue, price entity for heat) and 0.3 (advance payments and forecast, optional) are outlined in `docs/roadmap.md`. Each is specified in its own implementation specification before it is built.
+Releases 0.2 (costs from meters: meter binding, consumption costs per period as a second rewritable statistic, extra cost of a price change, bonuses, bill reconciliation, feed-in revenue, price entity for heat) and 0.3 (advance payments and forecast, optional) are outlined in `docs/roadmap.md`. Each is specified in its own implementation specification before it is built; the draft for 0.2 is `docs/release-0.2-specification.md`.
 
 ## 14 Removed identifiers
 
