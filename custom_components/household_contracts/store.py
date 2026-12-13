@@ -1,0 +1,79 @@
+"""The store `.storage/household_contracts` (STO-01, STO-02, STO-04).
+
+The content is a plain mapping with the field names of chapter 3; the service
+records are keyed by `service_id`. It is changed in place and never rebuilt,
+so keys written by a newer release survive a save (STO-02). A new service
+record is empty: a missing collection in it means an empty one.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from typing import Any, override
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
+
+from .const import STORAGE_KEY, STORAGE_MINOR_VERSION, STORAGE_VERSION
+
+type ServiceRecord = dict[str, Any]
+type StoreData = dict[str, Any]
+
+SERVICES = "services"
+
+
+class HouseholdStore(Store[StoreData]):
+    """The one store of the hub, part of every Home Assistant backup."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Bind the store to its file and versions."""
+        super().__init__(
+            hass, STORAGE_VERSION, STORAGE_KEY, minor_version=STORAGE_MINOR_VERSION
+        )
+
+    @override
+    async def _async_migrate_func(
+        self, old_major_version: int, old_minor_version: int, old_data: StoreData
+    ) -> StoreData:
+        """Migrate an older file, and read a newer minor version as it is.
+
+        Raising `NotImplementedError` for a newer minor version of the same
+        major version makes Home Assistant keep the content unchanged. A newer
+        major version never gets here: loading it fails. Version 1.1 is the
+        first one; steps of later minor versions go here and must be
+        idempotent, because a newer file saved by an older release is migrated
+        again.
+        """
+        if (
+            old_major_version != STORAGE_VERSION
+            or old_minor_version > STORAGE_MINOR_VERSION
+        ):
+            raise NotImplementedError
+        return old_data
+
+
+def empty_data() -> StoreData:
+    """Content of a new store: no services yet."""
+    return {SERVICES: {}}
+
+
+def reconcile_services(
+    data: StoreData, service_ids: Iterable[str]
+) -> tuple[list[str], dict[str, ServiceRecord]]:
+    """Make the service records match the service subentries (STO-04).
+
+    Changes `data` in place: every new service gets an empty record, and the
+    record of a service without a subentry is taken out. Returns the IDs of the
+    added records and the removed records.
+    """
+    wanted = list(service_ids)
+    services: dict[str, ServiceRecord] = data.setdefault(SERVICES, {})
+    added = [service_id for service_id in wanted if service_id not in services]
+    for service_id in added:
+        services[service_id] = {}
+    removed = {
+        service_id: services.pop(service_id)
+        for service_id in list(services)
+        if service_id not in wanted
+    }
+    return added, removed
