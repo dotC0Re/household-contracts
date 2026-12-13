@@ -236,6 +236,7 @@ async def test_menu_depends_on_the_service(hass: HomeAssistant) -> None:
         "rename",
         "tax_periods",
         "contracts",
+        "meter",
         "finish",
     ]
     assert (

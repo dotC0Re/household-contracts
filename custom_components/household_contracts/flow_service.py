@@ -3,11 +3,12 @@
 Create asks for the master data only (F-18): name, category and, for gas,
 `gas_unit`. Reconfigure is a menu: rename the service, and add, edit or
 delete tax periods, conversion periods (gas in m³), contracts, price periods,
-price notices and bonuses of a contract (CFG-06). Every change is validated on the whole
-service (DAT-12) and shown in a confirmation step with the deadlines it adds,
-changes and removes, then written to the store through
-`async_save_and_recompute` (ARC-02). A rename changes the subentry and ends
-the flow with `async_update_and_abort`; the hub's update listener reloads it.
+price notices and bonuses of a contract, and bind or clear a meter (CFG-06).
+Every change is validated on the whole service (DAT-12) and shown
+in a confirmation step with the deadlines it adds, changes and removes, then
+written to the store through `async_save_and_recompute` (ARC-02). A rename or
+a meter changes the subentry and ends the flow with `async_update_and_abort`;
+the hub's update listener reloads it.
 """
 
 from __future__ import annotations
@@ -24,9 +25,18 @@ from homeassistant.config_entries import (
     ConfigSubentryFlow,
     SubentryFlowResult,
 )
+from homeassistant.helpers.selector import StatisticSelector
 
+from . import cost_statistics
 from .calculator import tax_rate_on
 from .const import CONF_SERVICE_ID
+from .consumption import (
+    CONF_METER,
+    METER_CATEGORIES,
+    async_first_meter_day,
+    async_meter_problem,
+    meter_unit,
+)
 from .contract_keys import next_contract_key
 from .deadlines import evaluate_service
 from .domain_const import (
@@ -55,6 +65,7 @@ from .domain_const import (
 )
 from .flow_forms import (
     BASE,
+    NONE_TEXT,
     EntryError,
     Labels,
     amount,
@@ -170,6 +181,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         self._new_id: str = new_id()
         self._period: PricePeriod | None = None
         self._component: int | None = None
+        self._meter: str | None = None
 
     # --- Create (CFG-02) --------------------------------------------------------------
 
@@ -249,6 +261,8 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         options.append("contracts")
         if service.contracts:
             options += ["price_periods", "notices", "bonuses"]
+        if service.category in METER_CATEGORIES:
+            options.append("meter")
         options.append("finish")
         return self.async_show_menu(
             step_id="reconfigure",
@@ -288,6 +302,78 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
             ),
             errors=errors,
         )
+
+    # --- Meter (DAT-13, CFG-06) -------------------------------------------------------
+
+    async def async_step_meter(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Choose the meter statistic, or no meter."""
+        subentry = self._get_reconfigure_subentry()
+        unit = meter_unit(subentry.data["category"], subentry.data.get("gas_unit"))
+        if unit is None:
+            return self.async_abort(reason="finished")
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if user_input.get("no_meter"):
+                return await self._save_meter(None)
+            statistic_id = str(user_input.get(CONF_METER) or "").strip()
+            problem = (
+                await async_meter_problem(self.hass, statistic_id, unit[0])
+                if statistic_id
+                else ERR_REQUIRED
+            )
+            if problem is None:
+                self._meter = statistic_id
+                return await self.async_step_meter_confirm()
+            errors[CONF_METER] = problem
+        schema = probatio.Schema(
+            {
+                probatio.Optional(CONF_METER): StatisticSelector(),
+                probatio.Optional("no_meter", default=False): boolean(),
+            }
+        )
+        current = subentry.data.get(CONF_METER)
+        suggested = user_input or ({CONF_METER: current} if current else {})
+        return self.async_show_form(
+            step_id="meter",
+            data_schema=self.add_suggested_values_to_schema(schema, suggested),
+            errors=errors,
+            description_placeholders={"service": subentry.title, "unit": unit[1]},
+        )
+
+    async def async_step_meter_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Show the first date with meter data; confirm the binding."""
+        assert self._meter is not None
+        if user_input is not None:
+            return await self._save_meter(self._meter)
+        first = await async_first_meter_day(self.hass, self._meter)
+        return self.async_show_form(
+            step_id="meter_confirm",
+            data_schema=probatio.Schema({}),
+            description_placeholders={
+                "first": NONE_TEXT if first is None else first.isoformat()
+            },
+        )
+
+    async def _save_meter(self, statistic_id: str | None) -> SubentryFlowResult:
+        """Store the meter in the subentry; the hub reloads (DAT-13).
+
+        A change clears the consumption cost statistic, so that it is written
+        in full from the new meter (ENE-08) or stays cleared (ENE-10).
+        """
+        subentry = self._get_reconfigure_subentry()
+        data = {k: v for k, v in subentry.data.items() if k != CONF_METER}
+        if statistic_id is not None:
+            data[CONF_METER] = statistic_id
+        if data == dict(subentry.data):
+            return self.async_abort(reason="finished")
+        await cost_statistics.async_clear_statistic(
+            self.hass, subentry.data[CONF_SERVICE_ID]
+        )
+        return self.async_update_and_abort(self._get_entry(), subentry, data=data)
 
     # --- Tax periods (DAT-04) ---------------------------------------------------------
 
