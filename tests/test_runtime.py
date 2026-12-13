@@ -41,6 +41,7 @@ async def test_runtime_object(hass: HomeAssistant) -> None:
         "special_cancel_by": 14,
         "price_guarantee_end": 56,
         "term_end": 56,
+        "bonus_check": 0,
     }
 
 

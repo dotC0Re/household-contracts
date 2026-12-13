@@ -16,7 +16,8 @@
           "lead_cancel_by": "Cancellation",
           "lead_special_cancel_by": "Special cancellation after a price or terms change",
           "lead_price_guarantee_end": "End of a price guarantee",
-          "lead_term_end": "End of a contract"
+          "lead_term_end": "End of a contract",
+          "lead_bonus_check": "Check that a bonus was received"
         }
       }
     }
@@ -51,6 +52,9 @@
     },
     "not_completed": {
       "message": "The deadline \"{key}\" is not completed, so it cannot be reopened."
+    },
+    "decision_not_allowed": {
+      "message": "A bonus check can only be completed with \"keep\", meaning the bonus was received: \"{key}\"."
     },
     "unsupported_format_version": {
       "message": "The data has no supported format_version (field {field})."
@@ -141,6 +145,12 @@
     },
     "gas_unit_not_allowed": {
       "message": "Only a gas service has a gas unit: {field}."
+    },
+    "bonus_before_contract": {
+      "message": "The bonus is expected before the contract starts: {field}."
+    },
+    "received_too_early": {
+      "message": "The bonus was received more than a year before it was expected: {field}."
     }
   },
   "selector": {
@@ -149,7 +159,8 @@
         "cancel_by": "Last day to cancel",
         "special_cancel_by": "Last day for a special cancellation",
         "price_guarantee_end": "End of the price guarantee",
-        "term_end": "End of the contract"
+        "term_end": "End of the contract",
+        "bonus_check": "Check that a bonus was received"
       }
     },
     "category": {
@@ -276,6 +287,7 @@
             "contracts": "Contracts",
             "price_periods": "Price periods of a contract",
             "notices": "Price notices of a contract",
+            "bonuses": "Bonuses of a contract",
             "finish": "Done"
           }
         },
@@ -418,7 +430,8 @@
             "lead_cancel_by": "Lead days: cancellation",
             "lead_special_cancel_by": "Lead days: special cancellation",
             "lead_price_guarantee_end": "Lead days: end of the price guarantee",
-            "lead_term_end": "Lead days: end of the contract"
+            "lead_term_end": "Lead days: end of the contract",
+            "lead_bonus_check": "Lead days: bonus check"
           },
           "data_description": {
             "guarantee_until": "Last day of the price guarantee.",
@@ -550,6 +563,53 @@
             "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number."
           }
         },
+        "bonuses": {
+          "title": "Choose contract",
+          "data": {
+            "contract": "Contract"
+          }
+        },
+        "bonus_menu": {
+          "title": "Bonuses",
+          "description": "Contract {contract}.",
+          "menu_options": {
+            "bonus_add": "Add bonus",
+            "bonus_edit": "Edit bonus",
+            "bonus_delete": "Delete bonus",
+            "reconfigure": "Back"
+          }
+        },
+        "bonus_edit": {
+          "title": "Edit bonus",
+          "data": {
+            "item": "Bonus"
+          }
+        },
+        "bonus_delete": {
+          "title": "Delete bonus",
+          "description": "The bonus is deleted with its bonus check.",
+          "data": {
+            "item": "Bonus"
+          }
+        },
+        "bonus": {
+          "title": "Bonus",
+          "description": "A bonus of contract {contract}, such as a new-customer bonus. While it is not received, a deadline reminds you to check its receipt on the expected date. Ticking that deadline with \"keep\" sets the date received to today.",
+          "data": {
+            "label": "Label",
+            "amount": "Amount",
+            "expected": "Expected on",
+            "received": "Received on",
+            "source_ref": "Source reference"
+          },
+          "data_description": {
+            "label": "Short name, such as new-customer bonus.",
+            "amount": "The amount as paid or credited, in the household currency. No tax is added.",
+            "expected": "The day the bonus is due to be paid or credited; not before the contract start.",
+            "received": "Leave empty until the bonus has arrived.",
+            "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number."
+          }
+        },
         "confirm": {
           "title": "Confirm change",
           "description": "{details}\n\n**Deadlines added**\n{added}\n\n**Deadlines changed** (previous date in brackets)\n{changed}\n\n**Deadlines removed**\n{removed}\n\nSubmit to save."
@@ -582,6 +642,8 @@
         "special_window_required": "The preset \"window after receipt\" needs a window.",
         "gas_unit_required": "Gas needs the unit of the gas meter.",
         "gas_unit_not_allowed": "Only gas has a gas meter unit.",
+        "bonus_before_contract": "A bonus cannot be expected before the contract starts.",
+        "received_too_early": "The date received lies more than a year before the expected date.",
         "item_gone": "The entry was changed or deleted in the meantime."
       },
       "abort": {
@@ -613,7 +675,7 @@
   "services": {
     "complete_deadline": {
       "name": "Complete deadline",
-      "description": "Marks an open deadline as done with the decision taken. For a switch or cancellation it sets the contract's last day.",
+      "description": "Marks an open deadline as done with the decision taken. For a switch or cancellation it sets the contract's last day; for a bonus check, \"keep\" means the bonus was received today.",
       "fields": {
         "key": {
           "name": "Key",
@@ -631,7 +693,7 @@
     },
     "reopen_deadline": {
       "name": "Reopen deadline",
-      "description": "Undoes the completion of a deadline and restores the contract end it changed. Administrators only.",
+      "description": "Undoes the completion of a deadline and restores the contract end or the bonus receipt it changed. Administrators only.",
       "fields": {
         "key": {
           "name": "Key",

@@ -1,4 +1,4 @@
-"""Data model (DAT-01 to DAT-12): services, contracts, prices and notices.
+"""Data model (DAT-01 to DAT-14): services, contracts, prices, notices, bonuses.
 
 Pure Python without Home Assistant imports. `from_dict` and `to_dict` use
 the field names of chapter 3; keys they do not know are kept in `extra` and
@@ -24,6 +24,7 @@ from .calculator import (
 )
 from .domain_const import (
     BASIS_PER_UNIT,
+    BONUS_EARLY_DAYS_MAX,
     CATEGORIES,
     CATEGORY_GAS,
     COMPONENT_KINDS,
@@ -35,6 +36,7 @@ from .domain_const import (
     DEFAULT_SPECIAL_WINDOW,
     DURATION_UNITS,
     ERR_BASIS_INVALID,
+    ERR_BONUS_BEFORE_CONTRACT,
     ERR_COMPONENTS_REQUIRED,
     ERR_CONTRACT_OVERLAP,
     ERR_DATE_OUT_OF_RANGE,
@@ -52,6 +54,7 @@ from .domain_const import (
     ERR_PERIOD_BEFORE_CONTRACT,
     ERR_PERIOD_OVERLAP,
     ERR_RATE_OUT_OF_RANGE,
+    ERR_RECEIVED_TOO_EARLY,
     ERR_RENEWAL_MONTHS_REQUIRED,
     ERR_REQUIRED,
     ERR_SPECIAL_WINDOW_REQUIRED,
@@ -94,7 +97,7 @@ MASTER_KEYS = ("service_id", "name", "category", "gas_unit")
 
 
 def new_id() -> str:
-    """A new UUID for a service, contract, price period or notice (ARC-05)."""
+    """A new UUID for a service, contract, price period, notice or bonus."""
     return str(uuid.uuid4())
 
 
@@ -251,6 +254,25 @@ def decimal_places(value: Decimal) -> int:
     """Decimal places of a value, ignoring trailing zeros."""
     exponent = value.normalize().as_tuple().exponent
     return -exponent if isinstance(exponent, int) and exponent < 0 else 0
+
+
+def short_ids(ids: Any) -> dict[str, str]:
+    """Short ID per UUID in the given order (ARC-05).
+
+    The first 8 hex digits; an ID whose prefix collides with an earlier one
+    gets further digits, so earlier short IDs never change.
+    """
+    result: dict[str, str] = {}
+    taken: set[str] = set()
+    for ident in ids:
+        digits = ident.replace("-", "").lower()
+        length = NOTICE_SHORT_ID_LENGTH
+        while digits[:length] in taken and length < len(digits):
+            length += 1
+        short = digits[:length]
+        taken.add(short)
+        result[ident] = short
+    return result
 
 
 # --- Data classes ---------------------------------------------------------------------
@@ -495,13 +517,59 @@ class PriceNotice:
 
 
 @dataclass(slots=True)
+class Bonus:
+    """A bonus of a contract (DAT-14): an amount as paid, no tax added.
+
+    Without `received` it has a `bonus_check` deadline (DLN-07).
+    """
+
+    KEYS = ("bonus_id", "label", "amount", "expected", "received", "source_ref")
+
+    bonus_id: str
+    label: str
+    amount: Decimal
+    expected: date
+    received: date | None = None
+    source_ref: str | None = None
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def from_dict(cls, value: Any, path: str = "") -> Bonus:
+        """Read the stored mapping."""
+        data = _mapping(value, path)
+        return cls(
+            bonus_id=_req_str(data, "bonus_id", path),
+            label=_req_str(data, "label", path),
+            amount=_decimal(data, "amount", path),
+            expected=_req_date(data, "expected", path),
+            received=_date(data, "received", path),
+            source_ref=_str(data, "source_ref", path),
+            extra=_extra(data, cls.KEYS),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        """Stored mapping."""
+        return {
+            **self.extra,
+            "bonus_id": self.bonus_id,
+            "label": self.label,
+            "amount": _dec(self.amount),
+            "expected": self.expected.isoformat(),
+            "received": _iso(self.received),
+            "source_ref": self.source_ref,
+        }
+
+
+@dataclass(slots=True)
 class DeadlineState:
     """Stored state of one deadline key (DAT-11, DLN-04, IFC-04, IFC-08).
 
     `first_listed` and `due_fired` are the local dates the `added` and `due`
     events were fired. `changed_contract` says whether the completion
     changed the contract; then `previous_end` and `previous_outcome` hold
-    the values before it, restored by `reopen_deadline`.
+    the values before it, restored by `reopen_deadline`. `set_received`
+    says whether the completion of a `bonus_check` set the bonus's
+    `received`, which `reopen_deadline` clears again (DLN-07, IFC-08).
     """
 
     KEYS = (
@@ -513,6 +581,7 @@ class DeadlineState:
         "changed_contract",
         "previous_end",
         "previous_outcome",
+        "set_received",
     )
 
     first_listed: date | None = None
@@ -523,6 +592,7 @@ class DeadlineState:
     changed_contract: bool = False
     previous_end: date | None = None
     previous_outcome: str | None = None
+    set_received: bool = False
     extra: dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -543,6 +613,7 @@ class DeadlineState:
             changed_contract=bool(_bool(data, "changed_contract", path)),
             previous_end=_date(data, "previous_end", path),
             previous_outcome=_str(data, "previous_outcome", path),
+            set_received=bool(_bool(data, "set_received", path)),
             extra=_extra(data, cls.KEYS),
         )
 
@@ -558,6 +629,7 @@ class DeadlineState:
             "changed_contract": self.changed_contract,
             "previous_end": _iso(self.previous_end),
             "previous_outcome": self.previous_outcome,
+            "set_received": self.set_received,
         }
 
 
@@ -587,6 +659,7 @@ class Contract:
         "source_ref",
         "price_periods",
         "notices",
+        "bonuses",
         "deadline_states",
     )
 
@@ -611,6 +684,7 @@ class Contract:
     source_ref: str | None = None
     price_periods: list[PricePeriod] = field(default_factory=list)
     notices: list[PriceNotice] = field(default_factory=list)
+    bonuses: list[Bonus] = field(default_factory=list)
     deadline_states: dict[str, DeadlineState] = field(default_factory=dict)
     extra: dict[str, Any] = field(default_factory=dict)
 
@@ -639,17 +713,15 @@ class Contract:
         with an earlier notice of the contract gets further digits, so
         earlier keys never change.
         """
-        result: dict[str, str] = {}
-        taken: set[str] = set()
-        for notice in self.notices:
-            digits = notice.notice_id.replace("-", "").lower()
-            length = NOTICE_SHORT_ID_LENGTH
-            while digits[:length] in taken and length < len(digits):
-                length += 1
-            short = digits[:length]
-            taken.add(short)
-            result[notice.notice_id] = short
-        return result
+        return short_ids(notice.notice_id for notice in self.notices)
+
+    def bonus(self, bonus_id: str) -> Bonus | None:
+        """The bonus with this ID, or None."""
+        return next((b for b in self.bonuses if b.bonus_id == bonus_id), None)
+
+    def bonus_short_ids(self) -> dict[str, str]:
+        """Short ID per bonus ID, built like a notice's (DLN-07, ARC-05)."""
+        return short_ids(bonus.bonus_id for bonus in self.bonuses)
 
     def state(self, key: str) -> DeadlineState | None:
         """Stored state of a deadline key, or None if never listed."""
@@ -709,6 +781,10 @@ class Contract:
                 PriceNotice.from_dict(item, f"{_join(path, 'notices')}[{index}]")
                 for index, item in enumerate(_list(data, "notices", path))
             ],
+            bonuses=[
+                Bonus.from_dict(item, f"{_join(path, 'bonuses')}[{index}]")
+                for index, item in enumerate(_list(data, "bonuses", path))
+            ],
             deadline_states={
                 str(key): DeadlineState.from_dict(state, f"{states_path}.{key}")
                 for key, state in states.items()
@@ -745,6 +821,7 @@ class Contract:
             "source_ref": self.source_ref,
             "price_periods": [period.to_dict() for period in self.price_periods],
             "notices": [notice.to_dict() for notice in self.notices],
+            "bonuses": [bonus.to_dict() for bonus in self.bonuses],
             "deadline_states": {
                 key: state.to_dict() for key, state in self.deadline_states.items()
             },
@@ -1031,6 +1108,28 @@ def _check_contract(
         check.date(notice.effective, f"{notice_path}.effective")
         check.choice(notice.kind, NOTICE_KINDS, f"{notice_path}.kind")
         check.text(notice.source_ref, SOURCE_REF_MAX, f"{notice_path}.source_ref")
+    for index, bonus in enumerate(contract.bonuses):
+        _check_bonus(check, contract, bonus, f"{path}.bonuses[{index}]")
+
+
+def _check_bonus(check: _Checker, contract: Contract, bonus: Bonus, path: str) -> None:
+    """Fields of a bonus (DAT-14); it may lie after the contract end."""
+    check.text(bonus.label, LABEL_MAX, f"{path}.label", required=True)
+    if bonus.amount <= 0:
+        check.add(ERR_NOT_POSITIVE, f"{path}.amount")
+    check.decimals(bonus.amount, DECIMALS_MAX, f"{path}.amount")
+    check.date(bonus.expected, f"{path}.expected")
+    check.date(bonus.received, f"{path}.received")
+    if bonus.expected < contract.start:
+        check.add(ERR_BONUS_BEFORE_CONTRACT, f"{path}.expected")
+    if (
+        bonus.received is not None
+        and bonus.expected.toordinal() - bonus.received.toordinal()
+        > BONUS_EARLY_DAYS_MAX
+    ):
+        # Paid early is allowed, a typo of the year is not.
+        check.add(ERR_RECEIVED_TOO_EARLY, f"{path}.received")
+    check.text(bonus.source_ref, SOURCE_REF_MAX, f"{path}.source_ref")
 
 
 def _check_renewal(check: _Checker, contract: Contract, path: str) -> None:
@@ -1104,6 +1203,7 @@ def _check_ids(check: _Checker, service: Service) -> None:
     seen_keys: set[str] = set()
     seen_periods: set[str] = set()
     seen_notices: set[str] = set()
+    seen_bonuses: set[str] = set()
     for index, contract in enumerate(service.contracts):
         path = f"contracts[{index}]"
         if contract.contract_id in seen_contracts:
@@ -1125,6 +1225,10 @@ def _check_ids(check: _Checker, service: Service) -> None:
             if notice.notice_id in seen_notices:
                 check.add(ERR_DUPLICATE_ID, f"{path}.notices[{n_index}].notice_id")
             seen_notices.add(notice.notice_id)
+        for b_index, bonus in enumerate(contract.bonuses):
+            if bonus.bonus_id in seen_bonuses:
+                check.add(ERR_DUPLICATE_ID, f"{path}.bonuses[{b_index}].bonus_id")
+            seen_bonuses.add(bonus.bonus_id)
 
 
 def _check_relations(check: _Checker, service: Service) -> None:

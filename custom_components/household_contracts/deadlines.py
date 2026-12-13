@@ -1,4 +1,4 @@
-"""Deadlines (DLN-01 to DLN-05) and the model effects of IFC-04 and IFC-08.
+"""Deadlines (DLN-01 to DLN-05, DLN-07) and the effects of IFC-04 and IFC-08.
 
 Pure Python without Home Assistant imports and without events: the
 evaluation returns the deadlines listed today; the caller compares it with
@@ -22,6 +22,7 @@ from .calculator import (
     term_end,
 )
 from .domain_const import (
+    DEADLINE_BONUS_CHECK,
     DEADLINE_CANCEL_BY,
     DEADLINE_KINDS,
     DEADLINE_PRICE_GUARANTEE_END,
@@ -31,6 +32,7 @@ from .domain_const import (
     DECISIONS,
     DEFAULT_LEAD_DAYS,
     ERR_DECISION_CONFLICT,
+    ERR_DECISION_NOT_ALLOWED,
     ERR_END_BEFORE_START,
     ERR_END_NOT_ALLOWED,
     ERR_END_REQUIRED,
@@ -46,7 +48,7 @@ from .domain_const import (
     RENEWAL_INDEFINITE,
     TELECOM_WINDOW_MONTHS,
 )
-from .model import Contract, PriceNotice, Service, validate_service
+from .model import Bonus, Contract, PriceNotice, Service, validate_service
 
 ONE_DAY = timedelta(days=1)
 # Safety bound for the cycles of a `fixed` renewal (100 years of monthly
@@ -56,6 +58,8 @@ MAX_CYCLES = 1200
 # Kinds removed once their chance is gone (DLN-04); the others stay listed
 # until completed.
 _EXPIRING_KINDS = (DEADLINE_CANCEL_BY, DEADLINE_SPECIAL_CANCEL_BY)
+# Kinds whose key ends with a suffix (DLN-03, DLN-07).
+_SUFFIX_KINDS = (DEADLINE_CANCEL_BY, DEADLINE_SPECIAL_CANCEL_BY, DEADLINE_BONUS_CHECK)
 
 
 class DeadlineError(ValueError):
@@ -93,7 +97,7 @@ def parse_key(key: str) -> ParsedKey:
         raise DeadlineError(ERR_UNKNOWN_KEY, key)
     kind = parts[1]
     suffix = parts[2] if len(parts) == 3 else None
-    needs_suffix = kind in (DEADLINE_CANCEL_BY, DEADLINE_SPECIAL_CANCEL_BY)
+    needs_suffix = kind in _SUFFIX_KINDS
     if needs_suffix != (suffix is not None) or suffix == "":
         raise DeadlineError(ERR_UNKNOWN_KEY, key)
     if kind == DEADLINE_CANCEL_BY and not (suffix or "").isdigit():
@@ -109,8 +113,9 @@ class Deadline:
     """One deadline computed from the stored data (DLN-01, DLN-02).
 
     `cycle` is k for `cancel_by`; `notice_id` is set for `special_cancel_by`,
-    `guarantee_type` for `price_guarantee_end`. `source_ref` is the
-    notice's for `special_cancel_by` if set, else the contract's.
+    `guarantee_type` for `price_guarantee_end`, `bonus_id` for
+    `bonus_check`. `source_ref` is the notice's for `special_cancel_by` and
+    the bonus's for `bonus_check` if set, else the contract's.
     """
 
     key: str
@@ -124,6 +129,7 @@ class Deadline:
     cycle: int | None = None
     notice_id: str | None = None
     guarantee_type: str | None = None
+    bonus_id: str | None = None
     source_ref: str | None = None
 
     def is_due(self, today: date) -> bool:
@@ -198,11 +204,14 @@ class _Builder:
     ) -> Deadline:
         remind_on = day - timedelta(days=lead_days(self.contract, kind, self.defaults))
         notice = extra.pop("notice", None)
+        bonus = extra.pop("bonus", None)
         source_ref = self.contract.source_ref
         if notice is not None:
             # Not before the notice was received (implementation note).
             remind_on = max(remind_on, notice.received)
             source_ref = notice.source_ref or source_ref
+        if bonus is not None:
+            source_ref = bonus.source_ref or source_ref
         return Deadline(
             key=deadline_key(self.contract.contract_key, kind, suffix),
             kind=kind,
@@ -255,6 +264,17 @@ class _Builder:
             return None
         return self._make(DEADLINE_TERM_END, None, last, last)
 
+    def bonus(self, bonus: Bonus) -> Deadline:
+        short = self.contract.bonus_short_ids()[bonus.bonus_id]
+        return self._make(
+            DEADLINE_BONUS_CHECK,
+            short,
+            bonus.expected,
+            bonus.expected,
+            bonus=bonus,
+            bonus_id=bonus.bonus_id,
+        )
+
 
 def existing_deadlines(
     service: Service,
@@ -292,6 +312,8 @@ def existing_deadlines(
         deadline = build.term_end()
         if deadline is not None:
             result.append(deadline)
+    # A bonus may be expected after the contract end (DAT-14, DLN-07).
+    result.extend(build.bonus(b) for b in contract.bonuses if b.received is None)
     return result
 
 
@@ -317,6 +339,12 @@ def resolve_deadline(
         for notice in contract.notices:
             if shorts[notice.notice_id] == parsed.suffix:
                 return build.special(notice)
+        return None
+    if parsed.kind == DEADLINE_BONUS_CHECK:
+        shorts = contract.bonus_short_ids()
+        for bonus in contract.bonuses:
+            if shorts[bonus.bonus_id] == parsed.suffix:
+                return build.bonus(bonus)
         return None
     if parsed.kind == DEADLINE_PRICE_GUARANTEE_END:
         return build.guarantee()
@@ -453,6 +481,8 @@ def deadline_record(
         record["guarantee_type"] = deadline.guarantee_type
     if deadline.kind == DEADLINE_SPECIAL_CANCEL_BY:
         record["notice_id"] = deadline.notice_id
+    if deadline.kind == DEADLINE_BONUS_CHECK:
+        record["bonus_id"] = deadline.bonus_id
     if deadline.source_ref:
         record["source_ref"] = deadline.source_ref
     record["due"] = deadline.is_due(today)
@@ -492,9 +522,11 @@ def complete_deadline(
     """Complete a listed deadline and apply the decision (IFC-04, D-24).
 
     Changes the model in place: the key's state and, for `switched` and
-    `cancelled`, the contract's `end` and `outcome`. Periods after a new
-    `end` become inactive by themselves (D-19). The service is validated;
-    on a `ValidationError` nothing is changed. Raises `DeadlineError`.
+    `cancelled`, the contract's `end` and `outcome`; `keep` of a
+    `bonus_check` sets the bonus's `received` to today (DLN-07). Periods
+    after a new `end` become inactive by themselves (D-19). The service is
+    validated; on a `ValidationError` nothing is changed. Raises
+    `DeadlineError`.
     """
     if decision not in DECISIONS:
         raise DeadlineError(ERR_INVALID_VALUE, key)
@@ -527,6 +559,7 @@ def complete_deadline(
         raise DeadlineError(ERR_END_BEFORE_START, key)
 
     previous_end, previous_outcome = contract.end, contract.outcome
+    bonus = contract.bonus(deadline.bonus_id) if deadline.bonus_id else None
     existed = state is not None
     state = contract.ensure_state(key)
     snapshot = (
@@ -535,20 +568,27 @@ def complete_deadline(
         state.changed_contract,
         state.previous_end,
         state.previous_outcome,
+        state.set_received,
     )
     if decision != DECISION_KEEP:
         contract.end = new_end
         contract.outcome = decision
+    if bonus is not None:
+        # Listed only while `received` is unset (DLN-07).
+        bonus.received = today
     changed = (contract.end, contract.outcome) != (previous_end, previous_outcome)
     state.completed = today
     state.decision = decision
     state.changed_contract = changed
     state.previous_end = previous_end if changed else None
     state.previous_outcome = previous_outcome if changed else None
+    state.set_received = bonus is not None
     try:
         validate_service(service)
     except Exception:
         contract.end, contract.outcome = previous_end, previous_outcome
+        if bonus is not None:
+            bonus.received = None
         if existed:
             (
                 state.completed,
@@ -556,6 +596,7 @@ def complete_deadline(
                 state.changed_contract,
                 state.previous_end,
                 state.previous_outcome,
+                state.set_received,
             ) = snapshot
         else:
             del contract.deadline_states[key]
@@ -574,6 +615,13 @@ def _decided_end(
 ) -> date | None:
     """The contract `end` after the decision, by the IFC-04 table."""
     key = deadline.key
+    if deadline.kind == DEADLINE_BONUS_CHECK:
+        # `keep` means "received"; there is nothing to switch or cancel.
+        if decision != DECISION_KEEP:
+            raise DeadlineError(ERR_DECISION_NOT_ALLOWED, key)
+        if end is not None:
+            raise DeadlineError(ERR_END_NOT_ALLOWED, key)
+        return None
     if deadline.kind == DEADLINE_TERM_END:
         if decision == DECISION_KEEP:
             raise DeadlineError(ERR_KEEP_NOT_ALLOWED, key)
@@ -610,7 +658,8 @@ def reopen_deadline(service: Service, key: str) -> Reopening:
     """Clear the completion of a completed key (IFC-08, F-19).
 
     Restores the contract's `end` and `outcome` stored at completion if the
-    completion changed them, then validates the service; on a
+    completion changed them, and clears a bonus's `received` that the
+    completion set (DLN-07), then validates the service; on a
     `ValidationError` nothing is changed. The key is listed again by the
     next evaluation unless DLN-04 removes it. Listed, skipped and unknown
     keys are rejected with `not_completed` or `unknown_key`.
@@ -622,6 +671,12 @@ def reopen_deadline(service: Service, key: str) -> Reopening:
     state = contract.state(key)
     if state is None or not state.is_completed:
         raise DeadlineError(ERR_NOT_COMPLETED, key)
+    bonus = None
+    if parsed.kind == DEADLINE_BONUS_CHECK and state.set_received:
+        shorts = contract.bonus_short_ids()
+        bonus = next(
+            (b for b in contract.bonuses if shorts[b.bonus_id] == parsed.suffix), None
+        )
     snapshot = (
         contract.end,
         contract.outcome,
@@ -630,16 +685,21 @@ def reopen_deadline(service: Service, key: str) -> Reopening:
         state.changed_contract,
         state.previous_end,
         state.previous_outcome,
+        state.set_received,
     )
+    received = None if bonus is None else bonus.received
     restored = state.changed_contract
     if restored:
         contract.end = state.previous_end
         contract.outcome = state.previous_outcome
+    if bonus is not None:
+        bonus.received = None
     state.completed = None
     state.decision = None
     state.changed_contract = False
     state.previous_end = None
     state.previous_outcome = None
+    state.set_received = False
     try:
         validate_service(service)
     except Exception:
@@ -651,7 +711,10 @@ def reopen_deadline(service: Service, key: str) -> Reopening:
             state.changed_contract,
             state.previous_end,
             state.previous_outcome,
+            state.set_received,
         ) = snapshot
+        if bonus is not None:
+            bonus.received = received
         raise
     return Reopening(
         key, contract.contract_id, restored, contract.end, contract.outcome

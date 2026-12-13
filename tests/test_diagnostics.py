@@ -1,6 +1,6 @@
-"""Diagnostics and logs without contract data (T-SEC-01).
+"""Diagnostics and logs without contract data (T-SEC-01, T-SEC-04 part P).
 
-SEC-02, SEC-03, D-13. A populated synthetic household with distinctive
+SEC-02, SEC-03, SEC-06, D-13. A populated synthetic household with distinctive
 names, labels, references, amounts and dates; none of them may appear in the
 diagnostics or the integration's debug log.
 """
@@ -53,6 +53,14 @@ SECRETS = (
     "2027-05-11",
     "2027-07-01",
     "2027-12-24",
+    # Bonuses (SEC-06): label, amounts, dates and reference.
+    "Platypus bonus",
+    "Axolotl bonus",
+    "73.21",
+    "41.07",
+    "2027-08-19",
+    "2027-02-03",
+    "BONUS-REF-99",
 )
 
 
@@ -90,6 +98,22 @@ def household() -> list[tuple[Any, dict[str, Any]]]:
                     "kind": "increase",
                     "source_ref": "NOTICE-REF-88",
                 }
+            ],
+            bonuses=[
+                {
+                    "bonus_id": uid(1, 4),
+                    "label": "Platypus bonus",
+                    "amount": "73.21",
+                    "expected": "2027-08-19",
+                    "source_ref": "BONUS-REF-99",
+                },
+                {
+                    "bonus_id": uid(2, 4),
+                    "label": "Axolotl bonus",
+                    "amount": "41.07",
+                    "expected": "2027-03-16",
+                    "received": "2027-02-03",
+                },
             ],
         ),
         taxes=(("2026-03-17", "19"),),
@@ -134,15 +158,18 @@ async def test_diagnostics_hold_ids_counts_and_states_only(
     assert contract_data["contract_key"] == "electricity_1"
     assert contract_data["components"] == ["base_fee", "unit_price"]
     assert contract_data["notices"] == ["increase"]
+    assert (contract_data["bonuses"], contract_data["bonuses_received"]) == (2, 1)
     assert contract_data["deadline_states"]["electricity_1.price_guarantee_end"] == {
         "state": "completed",
         "decision": "keep",
         "due_fired": False,
+        "set_received": False,
         "changed_contract": False,
     }
     assert {d["key"] for d in data["open_deadlines"]} == {
         "electricity_1.cancel_by.2",
         "electricity_1.special_cancel_by.00000003",
+        "electricity_1.bonus_check.00000004",
     }
     assert data["interface_version"] == 1
 
@@ -173,6 +200,14 @@ async def test_debug_log_holds_no_contract_data(
         {"key": "electricity_1.price_guarantee_end", "decision": "keep"},
         blocking=True,
     )
+    for action in ("complete_deadline", "reopen_deadline"):
+        await hass.services.async_call(
+            DOMAIN,
+            action,
+            {"key": "electricity_1.bonus_check.00000004"}
+            | ({"decision": "keep"} if action == "complete_deadline" else {}),
+            blocking=True,
+        )
     exported = await hass.services.async_call(
         DOMAIN,
         "export_history",

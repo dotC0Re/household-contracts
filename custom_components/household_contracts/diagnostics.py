@@ -32,6 +32,7 @@ def _state(state: Any) -> dict[str, Any]:
         "decision": state.decision,
         "due_fired": state.due_fired is not None,
         "changed_contract": state.changed_contract,
+        "set_received": state.set_received,
     }
 
 
@@ -55,6 +56,9 @@ def _contract(contract: Contract) -> dict[str, Any]:
             for component in period.components
         ),
         "notices": sorted(notice.kind for notice in contract.notices),
+        # Counts only: no bonus amount, label or date (SEC-06).
+        "bonuses": len(contract.bonuses),
+        "bonuses_received": sum(b.received is not None for b in contract.bonuses),
         "deadline_states": {
             key: _state(state) for key, state in contract.deadline_states.items()
         },

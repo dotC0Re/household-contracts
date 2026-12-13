@@ -113,7 +113,7 @@ async def test_first_setup_creates_empty_store(
     assert STORAGE_KEY == DOMAIN
     stored = hass_storage[STORAGE_KEY]
     assert stored["version"] == STORAGE_VERSION == 1
-    assert stored["minor_version"] == STORAGE_MINOR_VERSION == 1
+    assert stored["minor_version"] == STORAGE_MINOR_VERSION == 2
     assert stored["data"] == {"services": {}}
     assert entry.runtime_data.data == {"services": {}}
 
@@ -240,7 +240,7 @@ async def test_service_removed_while_not_loaded(
 
 
 class NewerStore(HouseholdStore):
-    """The store of a later release with minor version 2."""
+    """The store of a later release with a higher minor version."""
 
     def __init__(self, hass: HomeAssistant) -> None:
         """Raise the minor version."""

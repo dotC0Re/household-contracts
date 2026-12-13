@@ -2,9 +2,10 @@
 
 The export is the service's store record with `format_version`, its
 `service_id` and `category`, in the field names of chapter 3. The import
-replaces the tax periods, conversion periods and contracts of a service as a
-whole after full validation (DAT-12): entries with IDs keep them and their
-deadline states, entries without get new ones. Pure Python apart from the
+replaces the tax periods, conversion periods and contracts (with their price
+periods, notices and bonuses) of a service as a whole after full validation
+(DAT-12): entries with IDs keep them and their deadline states, entries
+without get new ones. Pure Python apart from the
 store content it reads.
 """
 
@@ -21,6 +22,7 @@ from .deadlines import apply_skips, evaluate_service
 from .domain_const import (
     ERR_DUPLICATE_ID,
     ERR_INVALID_VALUE,
+    IMPORT_MAX_BONUSES,
     IMPORT_MAX_CONTRACTS,
     IMPORT_MAX_NOTICES,
     IMPORT_MAX_PRICE_PERIODS,
@@ -101,10 +103,14 @@ def plan_import(
     notices = sum(
         len(_items(c.get("notices"))) for c in contracts if isinstance(c, dict)
     )
+    bonuses = sum(
+        len(_items(c.get("bonuses"))) for c in contracts if isinstance(c, dict)
+    )
     for count, limit, path in (
         (len(contracts), IMPORT_MAX_CONTRACTS, "contracts"),
         (periods, IMPORT_MAX_PRICE_PERIODS, "price_periods"),
         (notices, IMPORT_MAX_NOTICES, "notices"),
+        (bonuses, IMPORT_MAX_BONUSES, "bonuses"),
     ):
         if count > limit:
             findings.append(Problem(ERR_IMPORT_LIMIT, path))
@@ -156,7 +162,11 @@ def _assign_ids(
         elif contract.get("contract_key") is None:
             contract["contract_key"] = f"{current.category}_new{index}"
             allocate.append(index)
-        for name, id_key in (("price_periods", "period_id"), ("notices", "notice_id")):
+        for name, id_key in (
+            ("price_periods", "period_id"),
+            ("notices", "notice_id"),
+            ("bonuses", "bonus_id"),
+        ):
             for item in _items(contract.get(name)):
                 if isinstance(item, dict) and item.get(id_key) is None:
                     item[id_key] = new_id()
@@ -226,8 +236,8 @@ def changes(old: Service, new: Service) -> list[dict[str, Any]]:
     """What the import adds, changes and removes, by entry ID.
 
     Tax and conversion periods are identified by `valid_from`; contracts by
-    `contract_key`; price periods and notices by their IDs, with the key of
-    their contract.
+    `contract_key`; price periods, notices and bonuses by their IDs, with the
+    key of their contract.
     """
     result: list[dict[str, Any]] = []
 
@@ -271,7 +281,7 @@ def changes(old: Service, new: Service) -> list[dict[str, Any]]:
 
     def own(contract: Any) -> dict[str, Any]:
         data = contract.to_dict()
-        for name in ("price_periods", "notices"):
+        for name in ("price_periods", "notices", "bonuses"):
             data.pop(name)
         return data
 
@@ -299,6 +309,7 @@ def changes(old: Service, new: Service) -> list[dict[str, Any]]:
     for kind, name, id_key in (
         ("price_period", "price_periods", "period_id"),
         ("notice", "notices", "notice_id"),
+        ("bonus", "bonuses", "bonus_id"),
     ):
         before, before_owners = children(old, name, id_key)
         after, after_owners = children(new, name, id_key)

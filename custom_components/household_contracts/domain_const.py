@@ -156,11 +156,14 @@ DEADLINE_CANCEL_BY: Final = "cancel_by"
 DEADLINE_SPECIAL_CANCEL_BY: Final = "special_cancel_by"
 DEADLINE_PRICE_GUARANTEE_END: Final = "price_guarantee_end"
 DEADLINE_TERM_END: Final = "term_end"
+# Bonus check (DLN-07, release 0.2).
+DEADLINE_BONUS_CHECK: Final = "bonus_check"
 DEADLINE_KINDS: Final = (
     DEADLINE_CANCEL_BY,
     DEADLINE_SPECIAL_CANCEL_BY,
     DEADLINE_PRICE_GUARANTEE_END,
     DEADLINE_TERM_END,
+    DEADLINE_BONUS_CHECK,
 )
 
 # Parameters (chapter 11).
@@ -169,11 +172,14 @@ LEAD_CANCEL_BY: Final = 42
 LEAD_SPECIAL_CANCEL_BY: Final = 14
 LEAD_PRICE_GUARANTEE_END: Final = 56
 LEAD_TERM_END: Final = 56
+# PAR-11: default lead days of `bonus_check` (DLN-07).
+LEAD_BONUS_CHECK: Final = 0
 DEFAULT_LEAD_DAYS: Final = {
     DEADLINE_CANCEL_BY: LEAD_CANCEL_BY,
     DEADLINE_SPECIAL_CANCEL_BY: LEAD_SPECIAL_CANCEL_BY,
     DEADLINE_PRICE_GUARANTEE_END: LEAD_PRICE_GUARANTEE_END,
     DEADLINE_TERM_END: LEAD_TERM_END,
+    DEADLINE_BONUS_CHECK: LEAD_BONUS_CHECK,
 }
 # Upper bound of a lead-days override, equal to the hub option bound
 # `const.MAX_LEAD_DAYS` (not a PAR; implementation choice).
@@ -182,6 +188,8 @@ LEAD_DAYS_MAX: Final = 3650
 IMPORT_MAX_CONTRACTS: Final = 100
 IMPORT_MAX_PRICE_PERIODS: Final = 500
 IMPORT_MAX_NOTICES: Final = 100
+# Import limit of bonuses per service, like notices (IFC-06; not a PAR).
+IMPORT_MAX_BONUSES: Final = 100
 # PAR-08: maximum length of `source_ref`.
 SOURCE_REF_MAX: Final = 200
 # PAR-09: maximum length of names and labels.
@@ -196,7 +204,10 @@ STORED_DECIMALS_MAX: Final = 10
 DATE_MIN: Final = date(2000, 1, 1)
 DATE_MAX: Final = date(2099, 12, 31)
 
-# Length of a notice short ID in hex digits before extension (ARC-05).
+# A bonus may be received at most this many days before `expected` (DAT-14).
+BONUS_EARLY_DAYS_MAX: Final = 366
+
+# Length of a notice or bonus short ID in hex digits before extension (ARC-05).
 NOTICE_SHORT_ID_LENGTH: Final = 8
 
 # Validation problem codes (DAT-12); also the translation keys of the
@@ -227,6 +238,8 @@ ERR_NOTICE_PERIOD_REQUIRED: Final = "notice_period_required"
 ERR_SPECIAL_WINDOW_REQUIRED: Final = "special_window_required"
 ERR_GAS_UNIT_REQUIRED: Final = "gas_unit_required"
 ERR_GAS_UNIT_NOT_ALLOWED: Final = "gas_unit_not_allowed"
+ERR_BONUS_BEFORE_CONTRACT: Final = "bonus_before_contract"
+ERR_RECEIVED_TOO_EARLY: Final = "received_too_early"
 
 # Deadline action error codes (IFC-04, IFC-08).
 ERR_UNKNOWN_KEY: Final = "unknown_key"
@@ -236,6 +249,7 @@ ERR_KEEP_NOT_ALLOWED: Final = "keep_not_allowed"
 ERR_END_NOT_ALLOWED: Final = "end_not_allowed"
 ERR_END_REQUIRED: Final = "end_required"
 ERR_NOT_COMPLETED: Final = "not_completed"
+ERR_DECISION_NOT_ALLOWED: Final = "decision_not_allowed"
 
 # Repair kinds for accepted gaps (DAT-12, IFC-07).
 GAP_PERIOD: Final = "period_gap"

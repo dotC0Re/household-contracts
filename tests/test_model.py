@@ -233,6 +233,17 @@ FULL: dict[str, Any] = {
                     "v": "kept",
                 }
             ],
+            "bonuses": [
+                {
+                    "bonus_id": "0000000e-0000-4000-8000-00000000000e",
+                    "label": "Welcome bonus",
+                    "amount": "50.00",
+                    "expected": "2028-01-15",
+                    "received": None,
+                    "source_ref": "B-1",
+                    "t": "kept",
+                }
+            ],
             "deadline_states": {
                 "gas_1.cancel_by.1": {
                     "first_listed": "2027-06-01",
@@ -243,6 +254,7 @@ FULL: dict[str, Any] = {
                     "changed_contract": False,
                     "previous_end": None,
                     "previous_outcome": None,
+                    "set_received": False,
                     "u": 3,
                 }
             },

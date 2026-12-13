@@ -19,6 +19,7 @@ DEFAULTS = {
     "lead_special_cancel_by": 14,
     "lead_price_guarantee_end": 56,
     "lead_term_end": 56,
+    "lead_bonus_check": 0,
 }
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")

@@ -16,7 +16,8 @@
           "lead_cancel_by": "Kündigung",
           "lead_special_cancel_by": "Sonderkündigung nach einer Preis- oder Bedingungsänderung",
           "lead_price_guarantee_end": "Ende einer Preisgarantie",
-          "lead_term_end": "Vertragsende"
+          "lead_term_end": "Vertragsende",
+          "lead_bonus_check": "Prüfen, ob ein Bonus eingegangen ist"
         }
       }
     }
@@ -51,6 +52,9 @@
     },
     "not_completed": {
       "message": "Die Frist „{key}“ ist nicht erledigt und kann daher nicht wieder geöffnet werden."
+    },
+    "decision_not_allowed": {
+      "message": "Eine Bonusprüfung kann nur mit „behalten“ erledigt werden, das heißt, der Bonus ist eingegangen: „{key}“."
     },
     "unsupported_format_version": {
       "message": "Die Daten haben keine unterstützte format_version (Feld {field})."
@@ -141,6 +145,12 @@
     },
     "gas_unit_not_allowed": {
       "message": "Nur ein Gasdienst hat eine Gaseinheit: {field}."
+    },
+    "bonus_before_contract": {
+      "message": "Der Bonus wird vor dem Vertragsbeginn erwartet: {field}."
+    },
+    "received_too_early": {
+      "message": "Der Bonus ist mehr als ein Jahr vor dem erwarteten Datum eingegangen: {field}."
     }
   },
   "selector": {
@@ -149,7 +159,8 @@
         "cancel_by": "Letzter Tag zur Kündigung",
         "special_cancel_by": "Letzter Tag zur Sonderkündigung",
         "price_guarantee_end": "Ende der Preisgarantie",
-        "term_end": "Vertragsende"
+        "term_end": "Vertragsende",
+        "bonus_check": "Prüfen, ob ein Bonus eingegangen ist"
       }
     },
     "category": {
@@ -276,6 +287,7 @@
             "contracts": "Verträge",
             "price_periods": "Preiszeiträume eines Vertrags",
             "notices": "Preisänderungsmitteilungen eines Vertrags",
+            "bonuses": "Boni eines Vertrags",
             "finish": "Fertig"
           }
         },
@@ -418,7 +430,8 @@
             "lead_cancel_by": "Vorlaufzeit: Kündigung",
             "lead_special_cancel_by": "Vorlaufzeit: Sonderkündigung",
             "lead_price_guarantee_end": "Vorlaufzeit: Ende der Preisgarantie",
-            "lead_term_end": "Vorlaufzeit: Vertragsende"
+            "lead_term_end": "Vorlaufzeit: Vertragsende",
+            "lead_bonus_check": "Vorlaufzeit: Bonusprüfung"
           },
           "data_description": {
             "guarantee_until": "Letzter Tag der Preisgarantie.",
@@ -550,6 +563,53 @@
             "source_ref": "Optionaler Verweis auf die Quelle in den eigenen Unterlagen, etwa ein Ordner- oder Dateiname. Keine Kunden-, Vertrags- oder Zählernummer."
           }
         },
+        "bonuses": {
+          "title": "Vertrag auswählen",
+          "data": {
+            "contract": "Vertrag"
+          }
+        },
+        "bonus_menu": {
+          "title": "Boni",
+          "description": "Vertrag {contract}.",
+          "menu_options": {
+            "bonus_add": "Bonus hinzufügen",
+            "bonus_edit": "Bonus bearbeiten",
+            "bonus_delete": "Bonus löschen",
+            "reconfigure": "Zurück"
+          }
+        },
+        "bonus_edit": {
+          "title": "Bonus bearbeiten",
+          "data": {
+            "item": "Bonus"
+          }
+        },
+        "bonus_delete": {
+          "title": "Bonus löschen",
+          "description": "Der Bonus wird mit seiner Bonusprüfung gelöscht.",
+          "data": {
+            "item": "Bonus"
+          }
+        },
+        "bonus": {
+          "title": "Bonus",
+          "description": "Ein Bonus des Vertrags {contract}, etwa ein Neukundenbonus. Solange er nicht eingegangen ist, erinnert eine Frist am erwarteten Tag daran, den Eingang zu prüfen. Wird diese Frist mit „behalten“ erledigt, gilt der Bonus als heute eingegangen.",
+          "data": {
+            "label": "Bezeichnung",
+            "amount": "Betrag",
+            "expected": "Erwartet am",
+            "received": "Eingegangen am",
+            "source_ref": "Quellenverweis"
+          },
+          "data_description": {
+            "label": "Kurzer Name, etwa Neukundenbonus.",
+            "amount": "Der ausgezahlte oder gutgeschriebene Betrag in der Haushaltswährung. Es wird keine Steuer aufgeschlagen.",
+            "expected": "Der Tag, an dem der Bonus ausgezahlt oder gutgeschrieben werden soll; nicht vor dem Vertragsbeginn.",
+            "received": "Leer lassen, bis der Bonus eingegangen ist.",
+            "source_ref": "Optionaler Verweis auf die Quelle in den eigenen Unterlagen, etwa ein Ordner- oder Dateiname. Keine Kunden-, Vertrags- oder Zählernummer."
+          }
+        },
         "confirm": {
           "title": "Änderung bestätigen",
           "description": "{details}\n\n**Neue Fristen**\n{added}\n\n**Geänderte Fristen** (bisheriges Datum in Klammern)\n{changed}\n\n**Entfallende Fristen**\n{removed}\n\nAbsenden, um zu speichern."
@@ -582,6 +642,8 @@
         "special_window_required": "Die Vorgabe „Frist ab Zugang“ braucht eine Frist.",
         "gas_unit_required": "Gas braucht die Einheit des Gaszählers.",
         "gas_unit_not_allowed": "Nur Gas hat eine Einheit des Gaszählers.",
+        "bonus_before_contract": "Ein Bonus kann nicht vor dem Vertragsbeginn erwartet werden.",
+        "received_too_early": "Das Eingangsdatum liegt mehr als ein Jahr vor dem erwarteten Datum.",
         "item_gone": "Der Eintrag wurde inzwischen geändert oder gelöscht."
       },
       "abort": {
@@ -613,7 +675,7 @@
   "services": {
     "complete_deadline": {
       "name": "Frist erledigen",
-      "description": "Markiert eine offene Frist mit der getroffenen Entscheidung als erledigt. Bei Wechsel oder Kündigung setzt sie den letzten Vertragstag.",
+      "description": "Markiert eine offene Frist mit der getroffenen Entscheidung als erledigt. Bei Wechsel oder Kündigung setzt sie den letzten Vertragstag; bei einer Bonusprüfung bedeutet „behalten“, dass der Bonus heute eingegangen ist.",
       "fields": {
         "key": {
           "name": "Schlüssel",
@@ -631,7 +693,7 @@
     },
     "reopen_deadline": {
       "name": "Frist wieder öffnen",
-      "description": "Macht die Erledigung einer Frist rückgängig und stellt das dabei geänderte Vertragsende wieder her. Nur für Administratoren.",
+      "description": "Macht die Erledigung einer Frist rückgängig und stellt das dabei geänderte Vertragsende oder den Bonuseingang wieder her. Nur für Administratoren.",
       "fields": {
         "key": {
           "name": "Schlüssel",

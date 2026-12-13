@@ -29,7 +29,9 @@ NOON = f"{TODAY} 12:00:00+02:00"
 
 
 def uid(number: int, kind: int = 1) -> str:
-    """A synthetic UUID of an entry of `kind` (1 contract, 2 period, 3 notice)."""
+    """A synthetic UUID of an entry of `kind` (1 contract, 2 period, 3 notice,
+    4 bonus).
+    """
     return f"0000000{kind}-0000-4000-8000-{number:012d}"
 
 
