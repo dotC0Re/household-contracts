@@ -21,10 +21,14 @@ pytestmark = pytest.mark.usefixtures("recorder_mock")
 async def advance_to(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, moment: str
 ) -> None:
-    """Move the clock and run the timers that are due."""
+    """Move the clock, run the timers that are due and wait for their jobs.
+
+    Time-triggered jobs run as background tasks, which `async_block_till_done`
+    waits for only when asked to.
+    """
     freezer.move_to(moment)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
 
 
 async def test_runtime_object(hass: HomeAssistant) -> None:
