@@ -83,7 +83,15 @@ The record holds `key`, `kind`, `title` ("<service>: <kind> (<supplier>)"
 in the system language), `date`, `remind_on`, `effective`, `service`,
 `service_id`, `contract`, `contract_key`, `contract_id`, `guarantee_type`,
 `notice_id` or `bonus_id` where they apply, `source_ref` if set, and the flags `due`
-and `overdue`. Dates are `YYYY-MM-DD`; records never contain amounts.
+and `overdue`. Dates are `YYYY-MM-DD`; event records never contain amounts.
+
+A `special_cancel_by` record in the sensor's `deadlines` attribute and in
+action responses additionally holds `annual_cost_change`: the gross cost
+per year of the new prices minus the old ones, with the base fee and, for
+categories with a unit price, the meter's consumption of the 365 days
+ending yesterday. It is recomputed daily and is left out when it cannot be
+computed (no period before or after the change, or no meter covering the
+whole year). Events never contain it.
 
 A task list can create one task per record with `key` as task key, `title`
 and `remind_on`, and call `complete_deadline` when the task is ticked.
@@ -93,6 +101,7 @@ and `remind_on`, and call `complete_deadline` when the task is ticked.
 | Action | Who | Fields | Response |
 |---|---|---|---|
 | `household_contracts.complete_deadline` | Every user | `key`, `decision` (`keep`, `switched`, `cancelled`), `end` (optional: the contract's last day) | Optional: the completed record, `decision`, the contract's `end` and `outcome` |
+| `household_contracts.compute_costs` | Every user | `service`, `start`, `end` (inclusive, at most 3660 days), `consumption` (optional) | Always: the costs of the range (see below) |
 | `household_contracts.reopen_deadline` | Administrators | `key` | Optional: whether the contract's `end` and `outcome` were restored |
 | `household_contracts.import_history` | Administrators | `service`, `data`, `dry_run` | Optional: the changes; for a dry run also all findings, gaps and the deadlines that would be listed or skipped |
 | `household_contracts.export_history` | Administrators | `service` | Always: the history in the import format |
@@ -104,6 +113,15 @@ same decision returns the stored result. A `bonus_check` is completed with
 `keep` only, which records the bonus as received today. `reopen_deadline`
 undoes a completion, including the end or the receipt it set. `service` is the service's device (or
 its `service_id`).
+
+`compute_costs` prices the range with the dated prices and the meter's
+hourly consumption. The response holds per range and per contract segment
+the consumption, consumption costs, fixed costs, the tax per rate, the net,
+tax and gross total, bonuses received and pending, `total_after_bonuses`,
+and the days without price or without meter data. A given `consumption`
+scales the meter's consumption of the range to that amount (a what-if); it
+needs a bound meter with consumption in the range. Nothing is stored and
+no event is fired.
 
 ## History import and export
 
