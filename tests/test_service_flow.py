@@ -913,8 +913,23 @@ async def test_advances_and_billing_fields(hass: HomeAssistant) -> None:
     await flow.send()
     assert len(record_of(entry, subentry_id)["contracts"][0]["advances"]) == 2
 
+    # An end before the later entry: accepted, the entry shown as inactive.
+    await flow.menu("contracts")
+    await flow.menu("contract_edit")
+    await flow.pick("electricity_1")
+    await flow.send(values | {"billing_months": 1, "end": "2027-06-30"})
+    result = await flow.send({})
+    assert result["step_id"] == "confirm", flow.errors
+    details = result["description_placeholders"]["details"]
+    assert details == "- 2027-07-15: 90 (Monthly): inactive"
+    await flow.send()
     await flow.menu("advances")
     await flow.menu("advance_delete")
+    labels = list(select_options(flow.result, "item").values())
+    assert labels == [
+        "2027-01-15: 85.5 (Quarterly)",
+        "2027-07-15: 90 (Monthly) (inactive)",
+    ]
     await flow.pick("2027-07-15: 90 (Monthly)")
     await flow.send()
     (left,) = record_of(entry, subentry_id)["contracts"][0]["advances"]

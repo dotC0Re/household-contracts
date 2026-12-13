@@ -1229,8 +1229,9 @@ def _check_advance(
 ) -> None:
     """Fields of an advance payment entry (DAT-15).
 
-    `valid_from` on or after the contract start; the contract end is a
-    relation, checked in `_check_relations`.
+    `valid_from` on or after the contract start. An entry after the contract
+    end is accepted and inactive: it has no instalments, so setting an end
+    never fails on it (as D-19 for price periods).
     """
     check.date(advance.valid_from, f"{path}.valid_from")
     if advance.valid_from < contract.start:
@@ -1368,8 +1369,7 @@ def _check_ids(check: _Checker, service: Service) -> None:
 
 
 def _check_relations(check: _Checker, service: Service) -> None:
-    """Overlaps, tax and conversion coverage, and advance payments after the
-    contract end (DAT-06, DAT-08, DAT-12, DAT-15)."""
+    """Overlaps and tax and conversion coverage (DAT-06, DAT-08, DAT-12)."""
     index_of = {id(contract): i for i, contract in enumerate(service.contracts)}
     previous: Contract | None = None
     for contract in sorted_contracts(service):
@@ -1382,14 +1382,6 @@ def _check_relations(check: _Checker, service: Service) -> None:
         previous = contract
     for contract in service.contracts:
         path = f"contracts[{index_of[id(contract)]}]"
-        last = contract_last_day(contract)
-        for a_index, advance in enumerate(contract.advances):
-            # On or before the known last day (DAT-15).
-            if last is not None and advance.valid_from > last:
-                check.add(
-                    ERR_ADVANCE_OUTSIDE_CONTRACT,
-                    f"{path}.advances[{a_index}].valid_from",
-                )
         period_index = {id(p): i for i, p in enumerate(contract.price_periods)}
         spans = period_spans(contract)
         for before, after in zip(spans, spans[1:], strict=False):

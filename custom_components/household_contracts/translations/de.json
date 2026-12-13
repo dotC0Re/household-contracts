@@ -158,7 +158,7 @@
       "message": "Der Bonus ist mehr als ein Jahr vor dem erwarteten Datum eingegangen: {field}."
     },
     "advance_outside_contract": {
-      "message": "Der Abschlag beginnt außerhalb des Vertrags: {field}."
+      "message": "Der Abschlag beginnt vor dem Vertrag: {field}."
     },
     "range_too_long": {
       "message": "Der Zeitraum darf höchstens 3660 Tage umfassen (Feld {field})."
@@ -692,7 +692,7 @@
             "source_ref": "Quellenverweis"
           },
           "data_description": {
-            "valid_from": "Fälligkeit der ersten Rate dieses Betrags; weitere Raten fallen auf denselben Tag des Monats. Innerhalb des Vertrags.",
+            "valid_from": "Fälligkeit der ersten Rate dieses Betrags; weitere Raten fallen auf denselben Tag des Monats. Nicht vor dem Vertragsbeginn; nach dem Vertragsende ist der Eintrag inaktiv.",
             "amount": "Der Bruttobetrag je Rate, wie gezahlt, in der Haushaltswährung.",
             "interval_months": "Monate zwischen zwei Raten.",
             "source_ref": "Optionaler Verweis auf die Quelle in den eigenen Unterlagen, etwa ein Ordner- oder Dateiname. Keine Kunden-, Vertrags- oder Zählernummer."
@@ -748,7 +748,7 @@
         "gas_unit_not_allowed": "Nur Gas hat eine Einheit des Gaszählers.",
         "bonus_before_contract": "Ein Bonus kann nicht vor dem Vertragsbeginn erwartet werden.",
         "received_too_early": "Das Eingangsdatum liegt mehr als ein Jahr vor dem erwarteten Datum.",
-        "advance_outside_contract": "Die erste Rate muss innerhalb des Vertrags liegen, zwischen Beginn und Ende.",
+        "advance_outside_contract": "Die erste Rate kann nicht vor dem Vertragsbeginn liegen.",
         "item_gone": "Der Eintrag wurde inzwischen geändert oder gelöscht.",
         "meter_unknown": "Es gibt keine Statistik mit dieser Kennung.",
         "meter_no_sum": "Diese Statistik hat keine Summe. Einen Zählerstand auswählen.",

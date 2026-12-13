@@ -158,7 +158,7 @@
       "message": "The bonus was received more than a year before it was expected: {field}."
     },
     "advance_outside_contract": {
-      "message": "The advance payment starts outside the contract: {field}."
+      "message": "The advance payment starts before the contract: {field}."
     },
     "range_too_long": {
       "message": "The range may span at most 3660 days (field {field})."
@@ -692,7 +692,7 @@
             "source_ref": "Source reference"
           },
           "data_description": {
-            "valid_from": "Due date of the first instalment of this amount; further instalments fall on the same day of the month. Within the contract.",
+            "valid_from": "Due date of the first instalment of this amount; further instalments fall on the same day of the month. Not before the contract start; after the contract end the entry is inactive.",
             "amount": "The gross amount per instalment as paid, in the household currency.",
             "interval_months": "Months between two instalments.",
             "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number."
@@ -748,7 +748,7 @@
         "gas_unit_not_allowed": "Only gas has a gas meter unit.",
         "bonus_before_contract": "A bonus cannot be expected before the contract starts.",
         "received_too_early": "The date received lies more than a year before the expected date.",
-        "advance_outside_contract": "The first instalment must lie within the contract, between its start and its end.",
+        "advance_outside_contract": "The first instalment cannot lie before the contract start.",
         "item_gone": "The entry was changed or deleted in the meantime.",
         "meter_unknown": "No statistic with this ID exists.",
         "meter_no_sum": "This statistic has no sum. Choose a meter total.",

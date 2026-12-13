@@ -26,6 +26,7 @@ from custom_components.household_contracts.billing import (
     billing_period_on,
     billing_periods,
     instalments,
+    is_advance_active,
     iter_billing_periods,
 )
 from custom_components.household_contracts.const import (
@@ -54,7 +55,7 @@ from custom_components.household_contracts.store import HouseholdStore
 
 from . import household as h
 from .test_bonuses import berlin, call, open_keys
-from .test_model import codes, contract, d, service
+from .test_model import codes, contract, d, notice, service
 from .test_model import uid as model_uid
 from .test_store import setup_hub_with, stored_file
 
@@ -157,23 +158,46 @@ def test_advance_field_limits(changes: dict[str, Any], field: str, code: str) ->
     assert err.value.problems[0].field == field
 
 
-def test_advance_after_contract_end_rejected() -> None:
-    """After `end`, and after E₁ of renewal `none`; on the last day it is fine."""
-    svc, _ = with_advances(
-        advance("2027-01-15"), advance("2028-01-01"), end="2027-12-31"
+def test_advance_after_contract_end_is_inactive() -> None:
+    """Accepted after `end` and after E₁ of renewal `none`, but inactive: no
+    instalments (as D-19 for price periods)."""
+    svc, item = with_advances(
+        advance("2027-01-15"), advance("2028-01-01", "99"), end="2027-12-31"
     )
-    assert codes(svc) == {
-        (c.ERR_ADVANCE_OUTSIDE_CONTRACT, "contracts[0].advances[1].valid_from")
-    }
-    svc, _ = with_advances(
+    assert codes(svc) == set()
+    assert [is_advance_active(item, a) for a in item.advances] == [True, False]
+    assert dues(item, "2027-12-01", "2028-12-31") == [("2027-12-15", "80")]
+    svc, item = with_advances(
         advance("2028-12-31"),
         advance("2029-01-01"),
         renewal=c.RENEWAL_NONE,
         minimum_term=24,
     )
-    assert codes(svc) == {
-        (c.ERR_ADVANCE_OUTSIDE_CONTRACT, "contracts[0].advances[1].valid_from")
-    }
+    assert codes(svc) == set()
+    assert [is_advance_active(item, a) for a in item.advances] == [True, False]
+    assert dues(item, "2028-12-01", "2029-12-31") == [("2028-12-31", "80")]
+    _, open_ended = with_advances(advance("2099-12-31"))
+    assert is_advance_active(open_ended, open_ended.advances[0])
+
+
+def test_switch_before_a_later_advance_completes() -> None:
+    """A special cancellation ending the day before a new advance amount takes
+    effect is not refused; the later entry becomes inactive."""
+    svc, item = with_advances(
+        advance("2027-01-15", "80"),
+        advance("2027-09-01", "95"),
+        notices=[notice("2027-06-01", "2027-09-01")],
+    )
+    (deadline,) = [
+        x
+        for x in evaluate_service(svc, TODAY).listed
+        if x.kind == c.DEADLINE_SPECIAL_CANCEL_BY
+    ]
+    done = complete_deadline(svc, deadline.key, c.DECISION_SWITCHED, today=TODAY)
+    assert done.end == item.end == d("2027-08-31")
+    assert len(item.advances) == 2
+    assert not is_advance_active(item, item.advances[1])
+    assert dues(item, "2027-08-01", "2027-12-31") == [("2027-08-15", "80")]
 
 
 @pytest.mark.parametrize(

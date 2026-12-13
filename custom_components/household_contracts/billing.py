@@ -42,6 +42,15 @@ class Instalment:
     interval_months: int
 
 
+def is_advance_active(contract: Contract, advance: Advance) -> bool:
+    """Whether an entry starts on or before the contract end (DAT-15).
+
+    An entry after the end is kept but inactive: it has no instalments.
+    """
+    last = contract_last_day(contract)
+    return last is None or advance.valid_from <= last
+
+
 def sorted_advances(contract: Contract) -> list[Advance]:
     """The advance payment entries ordered by `valid_from`."""
     return sorted(contract.advances, key=lambda advance: advance.valid_from)

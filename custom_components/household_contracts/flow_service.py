@@ -29,6 +29,7 @@ from homeassistant.config_entries import (
 from homeassistant.helpers.selector import StatisticSelector
 
 from . import cost_statistics
+from .billing import is_advance_active
 from .calculator import tax_rate_on
 from .const import CONF_SERVICE_ID
 from .consumption import (
@@ -813,7 +814,8 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         return apply
 
     async def _inactive_details(self, apply: Apply) -> list[str]:
-        """Price periods that are inactive after the change (DAT-08)."""
+        """Price periods and advance payments that are inactive after the
+        change (DAT-08, DAT-15)."""
         service, _, path = self._attempt(apply)
         if path is None:
             return []
@@ -821,10 +823,15 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         assert isinstance(contract, Contract)
         labels = await self._get_labels()
         last = contract.last_day
+        inactive = labels.get("flow_label", "inactive")
         return [
-            f"{_period_label(period)}: {labels.get('flow_label', 'inactive')}"
+            f"{_period_label(period)}: {inactive}"
             for period in sorted(contract.price_periods, key=lambda p: p.valid_from)
             if last is not None and period.valid_from > last
+        ] + [
+            f"{_advance_label(advance, labels)}: {inactive}"
+            for advance in sorted(contract.advances, key=lambda a: a.valid_from)
+            if not is_advance_active(contract, advance)
         ]
 
     async def _contract_options(self) -> list[tuple[str, str]]:
@@ -1531,13 +1538,15 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         return self._select("advance_delete", await self._advance_options(contract))
 
     async def _advance_options(self, contract: Contract) -> list[tuple[str, str]]:
-        """ "<valid_from>: <amount> every <n> months", ordered by date."""
+        """ "<valid_from>: <amount> (<interval>)", ordered by date; an entry
+        after the contract end is marked inactive."""
         labels = await self._get_labels()
+        inactive = labels.get("flow_label", "inactive")
         options = []
         for advance in sorted(contract.advances, key=lambda a: a.valid_from):
-            interval = labels.get("advance_interval", str(advance.interval_months))
-            line = f"{advance.valid_from.isoformat()}: "
-            line += f"{show_decimal(advance.amount)} ({interval})"
+            line = _advance_label(advance, labels)
+            if not is_advance_active(contract, advance):
+                line = f"{line} ({inactive})"
             options.append((advance.advance_id, line))
         return options
 
@@ -1784,6 +1793,14 @@ def _contract_label(contract: Contract) -> str:
     last = contract.last_day
     span = f"{contract.start.isoformat()} – {last.isoformat() if last else '…'}"
     return f"{contract.contract_key}: {contract.label}, {span}"
+
+
+def _advance_label(advance: Advance, labels: Labels) -> str:
+    """ "<valid_from>: <amount> (<interval>)" of an advance payment entry."""
+    interval = labels.get("advance_interval", str(advance.interval_months))
+    return (
+        f"{advance.valid_from.isoformat()}: {show_decimal(advance.amount)} ({interval})"
+    )
 
 
 def _period_label(period: PricePeriod) -> str:
