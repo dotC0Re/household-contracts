@@ -42,8 +42,10 @@ class HouseholdStore(Store[StoreData]):
         major version never gets here: loading it fails. Version 1.1 is the
         first one; steps of later minor versions go here and must be
         idempotent, because a newer file saved by an older release is migrated
-        again. 1.1 to 1.2 (STO-05) has no step: a missing `bonuses` is empty,
-        so only the minor version is raised when the file is saved.
+        again. 1.1 to 1.2 (STO-05) and 1.2 to 1.3 (STO-06) have no step: a
+        missing `bonuses` or `advances` is empty, a missing `billing_first_end`
+        is none and a missing `billing_months` is 12, so only the minor version
+        is raised when the file is saved.
         """
         if (
             old_major_version != STORAGE_VERSION

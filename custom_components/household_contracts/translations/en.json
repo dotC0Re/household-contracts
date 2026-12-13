@@ -152,6 +152,9 @@
     "received_too_early": {
       "message": "The bonus was received more than a year before it was expected: {field}."
     },
+    "advance_outside_contract": {
+      "message": "The advance payment starts outside the contract: {field}."
+    },
     "range_too_long": {
       "message": "The range may span at most 3660 days (field {field})."
     },
@@ -673,6 +676,7 @@
         "gas_unit_not_allowed": "Only gas has a gas meter unit.",
         "bonus_before_contract": "A bonus cannot be expected before the contract starts.",
         "received_too_early": "The date received lies more than a year before the expected date.",
+        "advance_outside_contract": "The first instalment must lie within the contract, between its start and its end.",
         "item_gone": "The entry was changed or deleted in the meantime.",
         "meter_unknown": "No statistic with this ID exists.",
         "meter_no_sum": "This statistic has no sum. Choose a meter total.",

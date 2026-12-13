@@ -190,6 +190,9 @@ IMPORT_MAX_PRICE_PERIODS: Final = 500
 IMPORT_MAX_NOTICES: Final = 100
 # Import limit of bonuses per service, like notices (IFC-06; not a PAR).
 IMPORT_MAX_BONUSES: Final = 100
+# Import limit of advance payment entries per service, like bonuses (IFC-06;
+# not a PAR).
+IMPORT_MAX_ADVANCES: Final = 100
 # PAR-08: maximum length of `source_ref`.
 SOURCE_REF_MAX: Final = 200
 # PAR-09: maximum length of names and labels.
@@ -206,6 +209,15 @@ DATE_MAX: Final = date(2099, 12, 31)
 
 # A bonus may be received at most this many days before `expected` (DAT-14).
 BONUS_EARLY_DAYS_MAX: Final = 366
+
+# Advance payments (DAT-15, release 0.3): months between two instalments.
+ADVANCE_INTERVALS: Final = (1, 2, 3, 6, 12)
+DEFAULT_ADVANCE_INTERVAL: Final = 1
+
+# Billing periods (DAT-16, release 0.3): length in months.
+BILLING_MONTHS_MIN: Final = 1
+BILLING_MONTHS_MAX: Final = 12
+DEFAULT_BILLING_MONTHS: Final = 12
 
 # Length of a notice or bonus short ID in hex digits before extension (ARC-05).
 NOTICE_SHORT_ID_LENGTH: Final = 8
@@ -240,6 +252,7 @@ ERR_GAS_UNIT_REQUIRED: Final = "gas_unit_required"
 ERR_GAS_UNIT_NOT_ALLOWED: Final = "gas_unit_not_allowed"
 ERR_BONUS_BEFORE_CONTRACT: Final = "bonus_before_contract"
 ERR_RECEIVED_TOO_EARLY: Final = "received_too_early"
+ERR_ADVANCE_OUTSIDE_CONTRACT: Final = "advance_outside_contract"
 
 # Deadline action error codes (IFC-04, IFC-08).
 ERR_UNKNOWN_KEY: Final = "unknown_key"

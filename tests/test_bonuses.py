@@ -606,7 +606,7 @@ class Release01Store(HouseholdStore):
 async def test_version_1_1_file_is_migrated(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """A 1.1 file is read unchanged and saved as 1.2; a missing list is empty."""
+    """A 1.1 file is read unchanged and saved as the current minor version."""
     content = {
         "services": {
             h.service_id(1): h.record(h.contract(1, "electricity_1", "2027-01-01"))
@@ -619,8 +619,10 @@ async def test_version_1_1_file_is_migrated(
 
     await entry.runtime_data.async_save_and_recompute()
     saved = hass_storage[STORAGE_KEY]
-    assert (saved["version"], saved["minor_version"]) == (STORAGE_VERSION, 2)
-    assert STORAGE_MINOR_VERSION == 2
+    assert (saved["version"], saved["minor_version"]) == (
+        STORAGE_VERSION,
+        STORAGE_MINOR_VERSION,
+    )
     assert saved["data"] == content
 
 

@@ -61,6 +61,8 @@ def _contract(contract: Contract) -> dict[str, Any]:
         # Counts only: no bonus amount, label or date (SEC-06).
         "bonuses": len(contract.bonuses),
         "bonuses_received": sum(b.received is not None for b in contract.bonuses),
+        # A count only: no advance amount, date or reference (SEC-07).
+        "advances": len(contract.advances),
         "deadline_states": {
             key: _state(state) for key, state in contract.deadline_states.items()
         },

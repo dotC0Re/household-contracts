@@ -1,4 +1,5 @@
-"""Data model (DAT-01 to DAT-14): services, contracts, prices, notices, bonuses.
+"""Data model (DAT-01 to DAT-16): services, contracts, prices, notices, bonuses,
+advance payments and billing periods.
 
 Pure Python without Home Assistant imports. `from_dict` and `to_dict` use
 the field names of chapter 3; keys they do not know are kept in `extra` and
@@ -23,7 +24,10 @@ from .calculator import (
     sorted_contracts,
 )
 from .domain_const import (
+    ADVANCE_INTERVALS,
     BASIS_PER_UNIT,
+    BILLING_MONTHS_MAX,
+    BILLING_MONTHS_MIN,
     BONUS_EARLY_DAYS_MAX,
     CATEGORIES,
     CATEGORY_GAS,
@@ -32,9 +36,12 @@ from .domain_const import (
     DATE_MIN,
     DEADLINE_KINDS,
     DECIMALS_MAX,
+    DEFAULT_ADVANCE_INTERVAL,
+    DEFAULT_BILLING_MONTHS,
     DEFAULT_PRESET,
     DEFAULT_SPECIAL_WINDOW,
     DURATION_UNITS,
+    ERR_ADVANCE_OUTSIDE_CONTRACT,
     ERR_BASIS_INVALID,
     ERR_BONUS_BEFORE_CONTRACT,
     ERR_COMPONENTS_REQUIRED,
@@ -97,7 +104,8 @@ MASTER_KEYS = ("service_id", "name", "category", "gas_unit")
 
 
 def new_id() -> str:
-    """A new UUID for a service, contract, price period, notice or bonus."""
+    """A new UUID for a service, contract, price period, notice, bonus or
+    advance payment entry."""
     return str(uuid.uuid4())
 
 
@@ -561,6 +569,51 @@ class Bonus:
 
 
 @dataclass(slots=True)
+class Advance:
+    """An entry of a contract's advance payment schedule (DAT-15).
+
+    A planned schedule, not a record of payments: an instalment of `amount`
+    (gross, as paid; received for feed-in) is due on `valid_from` and every
+    `interval_months` months after it, until the next entry's `valid_from`
+    or the contract end (`billing.instalments`).
+    """
+
+    KEYS = ("advance_id", "valid_from", "amount", "interval_months", "source_ref")
+
+    advance_id: str
+    valid_from: date
+    amount: Decimal
+    interval_months: int = DEFAULT_ADVANCE_INTERVAL
+    source_ref: str | None = None
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def from_dict(cls, value: Any, path: str = "") -> Advance:
+        """Read the stored mapping; `interval_months` defaults to 1."""
+        data = _mapping(value, path)
+        interval = _int(data, "interval_months", path)
+        return cls(
+            advance_id=_req_str(data, "advance_id", path),
+            valid_from=_req_date(data, "valid_from", path),
+            amount=_decimal(data, "amount", path),
+            interval_months=DEFAULT_ADVANCE_INTERVAL if interval is None else interval,
+            source_ref=_str(data, "source_ref", path),
+            extra=_extra(data, cls.KEYS),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        """Stored mapping."""
+        return {
+            **self.extra,
+            "advance_id": self.advance_id,
+            "valid_from": self.valid_from.isoformat(),
+            "amount": _dec(self.amount),
+            "interval_months": self.interval_months,
+            "source_ref": self.source_ref,
+        }
+
+
+@dataclass(slots=True)
 class DeadlineState:
     """Stored state of one deadline key (DAT-11, DLN-04, IFC-04, IFC-08).
 
@@ -635,7 +688,12 @@ class DeadlineState:
 
 @dataclass(slots=True)
 class Contract:
-    """One contract of a service (DAT-06) with its periods, notices, states."""
+    """One contract of a service (DAT-06) with its periods, notices, states.
+
+    From 0.3 also its advance payment schedule (DAT-15) and billing periods
+    (DAT-16): `billing_first_end` is the last day of the first billing period
+    (None: periods follow the contract start), `billing_months` their length.
+    """
 
     KEYS = (
         "contract_id",
@@ -660,6 +718,9 @@ class Contract:
         "price_periods",
         "notices",
         "bonuses",
+        "advances",
+        "billing_first_end",
+        "billing_months",
         "deadline_states",
     )
 
@@ -685,6 +746,9 @@ class Contract:
     price_periods: list[PricePeriod] = field(default_factory=list)
     notices: list[PriceNotice] = field(default_factory=list)
     bonuses: list[Bonus] = field(default_factory=list)
+    advances: list[Advance] = field(default_factory=list)
+    billing_first_end: date | None = None
+    billing_months: int = DEFAULT_BILLING_MONTHS
     deadline_states: dict[str, DeadlineState] = field(default_factory=dict)
     extra: dict[str, Any] = field(default_factory=dict)
 
@@ -723,6 +787,18 @@ class Contract:
         """Short ID per bonus ID, built like a notice's (DLN-07, ARC-05)."""
         return short_ids(bonus.bonus_id for bonus in self.bonuses)
 
+    def advance(self, advance_id: str) -> Advance | None:
+        """The advance payment entry with this ID, or None."""
+        return next((a for a in self.advances if a.advance_id == advance_id), None)
+
+    @property
+    def has_billing_data(self) -> bool:
+        """Whether the contract has an advance or a `billing_first_end`.
+
+        Only such contracts have bill checks (DLN-09).
+        """
+        return bool(self.advances) or self.billing_first_end is not None
+
     def state(self, key: str) -> DeadlineState | None:
         """Stored state of a deadline key, or None if never listed."""
         return self.deadline_states.get(key)
@@ -747,6 +823,7 @@ class Contract:
             lead_days[str(kind)] = days
         states_path = _join(path, "deadline_states")
         states = _mapping(data.get("deadline_states") or {}, states_path)
+        billing_months = _int(data, "billing_months", path)
         return cls(
             contract_id=_req_str(data, "contract_id", path),
             contract_key=_req_str(data, "contract_key", path),
@@ -785,6 +862,14 @@ class Contract:
                 Bonus.from_dict(item, f"{_join(path, 'bonuses')}[{index}]")
                 for index, item in enumerate(_list(data, "bonuses", path))
             ],
+            advances=[
+                Advance.from_dict(item, f"{_join(path, 'advances')}[{index}]")
+                for index, item in enumerate(_list(data, "advances", path))
+            ],
+            billing_first_end=_date(data, "billing_first_end", path),
+            billing_months=(
+                DEFAULT_BILLING_MONTHS if billing_months is None else billing_months
+            ),
             deadline_states={
                 str(key): DeadlineState.from_dict(state, f"{states_path}.{key}")
                 for key, state in states.items()
@@ -822,6 +907,9 @@ class Contract:
             "price_periods": [period.to_dict() for period in self.price_periods],
             "notices": [notice.to_dict() for notice in self.notices],
             "bonuses": [bonus.to_dict() for bonus in self.bonuses],
+            "advances": [advance.to_dict() for advance in self.advances],
+            "billing_first_end": _iso(self.billing_first_end),
+            "billing_months": self.billing_months,
             "deadline_states": {
                 key: state.to_dict() for key, state in self.deadline_states.items()
             },
@@ -1110,6 +1198,49 @@ def _check_contract(
         check.text(notice.source_ref, SOURCE_REF_MAX, f"{notice_path}.source_ref")
     for index, bonus in enumerate(contract.bonuses):
         _check_bonus(check, contract, bonus, f"{path}.bonuses[{index}]")
+    _check_billing(check, contract, path)
+    seen: set[date] = set()
+    for index, advance in enumerate(contract.advances):
+        advance_path = f"{path}.advances[{index}]"
+        _check_advance(check, contract, advance, advance_path)
+        if advance.valid_from in seen:
+            check.add(ERR_DUPLICATE_DATE, f"{advance_path}.valid_from")
+        seen.add(advance.valid_from)
+
+
+def _check_billing(check: _Checker, contract: Contract, path: str) -> None:
+    """Billing period fields (DAT-16).
+
+    `billing_first_end` may lie after the contract end: the last period ends
+    at the contract end anyway, and setting an end must not fail on it.
+    """
+    check.date(contract.billing_first_end, f"{path}.billing_first_end")
+    if (
+        contract.billing_first_end is not None
+        and contract.billing_first_end < contract.start
+    ):
+        check.add(ERR_END_BEFORE_START, f"{path}.billing_first_end")
+    if not BILLING_MONTHS_MIN <= contract.billing_months <= BILLING_MONTHS_MAX:
+        check.add(ERR_INVALID_VALUE, f"{path}.billing_months")
+
+
+def _check_advance(
+    check: _Checker, contract: Contract, advance: Advance, path: str
+) -> None:
+    """Fields of an advance payment entry (DAT-15).
+
+    `valid_from` on or after the contract start; the contract end is a
+    relation, checked in `_check_relations`.
+    """
+    check.date(advance.valid_from, f"{path}.valid_from")
+    if advance.valid_from < contract.start:
+        check.add(ERR_ADVANCE_OUTSIDE_CONTRACT, f"{path}.valid_from")
+    if advance.amount <= 0:
+        check.add(ERR_NOT_POSITIVE, f"{path}.amount")
+    check.decimals(advance.amount, DECIMALS_MAX, f"{path}.amount")
+    if advance.interval_months not in ADVANCE_INTERVALS:
+        check.add(ERR_INVALID_VALUE, f"{path}.interval_months")
+    check.text(advance.source_ref, SOURCE_REF_MAX, f"{path}.source_ref")
 
 
 def _check_bonus(check: _Checker, contract: Contract, bonus: Bonus, path: str) -> None:
@@ -1204,6 +1335,7 @@ def _check_ids(check: _Checker, service: Service) -> None:
     seen_periods: set[str] = set()
     seen_notices: set[str] = set()
     seen_bonuses: set[str] = set()
+    seen_advances: set[str] = set()
     for index, contract in enumerate(service.contracts):
         path = f"contracts[{index}]"
         if contract.contract_id in seen_contracts:
@@ -1229,10 +1361,15 @@ def _check_ids(check: _Checker, service: Service) -> None:
             if bonus.bonus_id in seen_bonuses:
                 check.add(ERR_DUPLICATE_ID, f"{path}.bonuses[{b_index}].bonus_id")
             seen_bonuses.add(bonus.bonus_id)
+        for a_index, advance in enumerate(contract.advances):
+            if advance.advance_id in seen_advances:
+                check.add(ERR_DUPLICATE_ID, f"{path}.advances[{a_index}].advance_id")
+            seen_advances.add(advance.advance_id)
 
 
 def _check_relations(check: _Checker, service: Service) -> None:
-    """Overlaps and tax and conversion coverage (DAT-06, DAT-08, DAT-12)."""
+    """Overlaps, tax and conversion coverage, and advance payments after the
+    contract end (DAT-06, DAT-08, DAT-12, DAT-15)."""
     index_of = {id(contract): i for i, contract in enumerate(service.contracts)}
     previous: Contract | None = None
     for contract in sorted_contracts(service):
@@ -1245,6 +1382,14 @@ def _check_relations(check: _Checker, service: Service) -> None:
         previous = contract
     for contract in service.contracts:
         path = f"contracts[{index_of[id(contract)]}]"
+        last = contract_last_day(contract)
+        for a_index, advance in enumerate(contract.advances):
+            # On or before the known last day (DAT-15).
+            if last is not None and advance.valid_from > last:
+                check.add(
+                    ERR_ADVANCE_OUTSIDE_CONTRACT,
+                    f"{path}.advances[{a_index}].valid_from",
+                )
         period_index = {id(p): i for i, p in enumerate(contract.price_periods)}
         spans = period_spans(contract)
         for before, after in zip(spans, spans[1:], strict=False):

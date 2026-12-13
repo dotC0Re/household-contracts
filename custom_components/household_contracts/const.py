@@ -43,7 +43,9 @@ MAX_LEAD_DAYS: Final = 3650
 STORAGE_KEY: Final = DOMAIN
 STORAGE_VERSION: Final = 1
 # 1.2 (release 0.2): contracts gain `bonuses` (STO-05).
-STORAGE_MINOR_VERSION: Final = 2
+# 1.3 (release 0.3): contracts gain `advances`, `billing_first_end` and
+# `billing_months` (STO-06).
+STORAGE_MINOR_VERSION: Final = 3
 
 # Interface version of deadline records, event data and action fields (IFC-05).
 INTERFACE_VERSION: Final = 1

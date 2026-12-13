@@ -244,6 +244,18 @@ FULL: dict[str, Any] = {
                     "t": "kept",
                 }
             ],
+            "advances": [
+                {
+                    "advance_id": "0000000f-0000-4000-8000-00000000000f",
+                    "valid_from": "2027-01-15",
+                    "amount": "85.00",
+                    "interval_months": 1,
+                    "source_ref": "A-1",
+                    "v": "kept",
+                }
+            ],
+            "billing_first_end": "2027-12-31",
+            "billing_months": 12,
             "deadline_states": {
                 "gas_1.cancel_by.1": {
                     "first_listed": "2027-06-01",
