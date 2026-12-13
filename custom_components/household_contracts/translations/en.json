@@ -606,7 +606,7 @@
         "name": "Next deadline"
       },
       "fixed_costs": {
-        "name": "Fixed costs"
+        "name": "fixed costs"
       }
     }
   },
