@@ -12,7 +12,7 @@ where the project stands and what comes next; it repeats no requirements.
 | 0.1 Contracts, prices and deadlines | Specification Part A; all tests of chapter 16.1 in places P and CI | Built on 2026-12-13 |
 | First installation on REF | Only with the owner's approval (QAS-05); the owner enters or imports the real data | Installed and real data imported on 2026-12-13; all REF test parts passed; T-QAS-02 in own operation **next** |
 | Own operation | At least two months, including a month change and a real deadline event (T-QAS-02) | Planned |
-| 0.2 Costs from meters | See below; implementation specification first | Specified on 2026-12-13 (specification 0.4, owner decisions F-26 to F-30); built on 2026-12-13, parallel to own operation; installation on REF **next**, only with the owner's approval |
+| 0.2 Costs from meters | See below; implementation specification first | Specified on 2026-12-13 (specification 0.4, owner decisions F-26 to F-30); built on 2026-12-13, parallel to own operation; installed on REF on 2026-12-13; binding the meters and the REF tests **next** |
 | 0.3 Advance payments and forecast | See below, optional; implementation specification first | Later |
 | 1.0 | One year of own operation without manual correction (T-QAS-03) | Later |
 
@@ -53,6 +53,15 @@ on REF (QAS-05). After it
 the owner binds the meters and, where wanted, selects the consumption cost
 statistics in the Energy dashboard; then the REF parts of T-ENE-07, T-SEC-04
 and T-CAL-09 follow.
+
+**Installation (2026-12-13):** with the owner's approval `v0.2.0` was
+published (CI including the tag check green) and installed through the
+marketplace; Home Assistant asked for a restart, which followed after a
+valid configuration check. Afterwards the hub is loaded, the store is at
+version 1.2, prices and open deadlines are unchanged, there is no repair
+issue and no log entry of the integration. The downloaded diagnostics hold
+IDs, counts, kinds, states and the store version only (T-SEC-04 REF, before
+any meter is bound; repeated after binding).
 
 ## First installation on REF (prepared 2026-12-13)
 
