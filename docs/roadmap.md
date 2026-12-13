@@ -47,8 +47,9 @@ specification merged by a fourth. All place P tests of chapter 16.2 are in
 place; the local check passes with 485 tests. Developer decisions taken during
 the build are D-35 onward in the specification.
 
-Not yet done: version `0.2.0` in the manifest and the release tag, set with
-the installation on REF, which needs the owner's approval (QAS-05). After it
+Manifest and `pyproject.toml` carry version `0.2.0` since 2026-12-13; the
+release `v0.2.0` is published with the owner's approval of the installation
+on REF (QAS-05). After it
 the owner binds the meters and, where wanted, selects the consumption cost
 statistics in the Energy dashboard; then the REF parts of T-ENE-07, T-SEC-04
 and T-CAL-09 follow.
