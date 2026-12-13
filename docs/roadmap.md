@@ -10,7 +10,7 @@ where the project stands and what comes next; it repeats no requirements.
 | Specification | Version 0.1 (2026-12-12), independent review, version 0.2 (2026-12-13), version 0.3 with the implementation decisions of 0.1 (2026-12-13) | Done |
 | 0 Repository setup | Tooling, CI, private-data checks, integration skeleton with the hub flow and an empty store | Done on 2026-12-13 |
 | 0.1 Contracts, prices and deadlines | Specification Part A; all tests of chapter 16.1 in places P and CI | Built on 2026-12-13 |
-| First installation on REF | Only with the owner's approval (QAS-05); the owner enters or imports the real data | Installed and real data imported on 2026-12-13; T-ENE-01 and T-ENE-02 on REF **next** |
+| First installation on REF | Only with the owner's approval (QAS-05); the owner enters or imports the real data | Installed and real data imported on 2026-12-13; T-SEC-01 and T-ENE-01 passed on REF; T-ENE-02 card check **next** |
 | Own operation | At least two months, including a month change and a real deadline event (T-QAS-02) | Planned |
 | 0.2 Costs from meters | See below; implementation specification first | Later |
 | 0.3 Advance payments and forecast | See below, optional; implementation specification first | Later |
@@ -83,8 +83,11 @@ skipped; both fixed-cost statistics have one row per day from the first
 contract start; no repair issue, no log entry of the integration, no
 blocking-call report. T-SEC-01 (REF) passed: the downloaded diagnostics hold
 IDs, counts, kinds and states only, no name, amount, date or reference.
-Open on REF: T-ENE-01 after the owner selects the price entities in the
-Energy dashboard, and the visual check of the statistics card (T-ENE-02).
+With the owner's approval the price entities were then selected in the
+Energy dashboard for grid import (kWh) and gas (m³ meter): T-ENE-01 (REF)
+passed, the Energy validation reports no issue and the cost sensors were
+created. Open on REF: the visual check of the statistics card (T-ENE-02),
+then T-QAS-02 in own operation.
 
 ## Later releases (outline)
 
