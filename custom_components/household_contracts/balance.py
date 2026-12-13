@@ -170,9 +170,7 @@ def billing_inputs(service: Service, day: date) -> BillingInputs | None:
     the first entry, else the default of 1 month.
     """
     contract = contract_on(service, day)
-    if contract is None or (
-        not contract.advances and contract.billing_first_end is None
-    ):
+    if contract is None or not contract.has_billing_data:
         return None
     period = billing_period_on(contract, day)
     if period is None:
