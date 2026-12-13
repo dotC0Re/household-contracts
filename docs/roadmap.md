@@ -10,7 +10,7 @@ where the project stands and what comes next; it repeats no requirements.
 | Specification | Version 0.1 (2026-12-12), independent review, version 0.2 (2026-12-13), version 0.3 with the implementation decisions of 0.1 (2026-12-13) | Done |
 | 0 Repository setup | Tooling, CI, private-data checks, integration skeleton with the hub flow and an empty store | Done on 2026-12-13 |
 | 0.1 Contracts, prices and deadlines | Specification Part A; all tests of chapter 16.1 in places P and CI | Built on 2026-12-13 |
-| First installation on REF | Only with the owner's approval (QAS-05); the owner enters or imports the real data | **Next** |
+| First installation on REF | Only with the owner's approval (QAS-05); the owner enters or imports the real data | Installed on 2026-12-13; real data and REF test parts **next** |
 | Own operation | At least two months, including a month change and a real deadline event (T-QAS-02) | Planned |
 | 0.2 Costs from meters | See below; implementation specification first | Later |
 | 0.3 Advance payments and forecast | See below, optional; implementation specification first | Later |
@@ -36,8 +36,8 @@ place and CI is green. Decisions taken during the build are D-26 to D-30
 and the clarifications listed in the specification's change history.
 
 Manifest and `pyproject.toml` carry version `0.1.0` since 2026-12-13. The
-release `v0.1.0` is prepared as a draft on GitHub and is published only
-together with the owner's approval of the installation.
+release `v0.1.0` was published on 2026-12-13 with the owner's approval of
+the installation.
 
 ## First installation on REF (prepared 2026-12-13)
 
@@ -62,6 +62,15 @@ Rollback: remove the integration (this deletes its store and statistics,
 STO-04) and the repository; nothing else on REF depends on it.
 
 Remaining test parts after that: T-QAS-02 and T-QAS-03 in own operation.
+
+**Result (2026-12-13):** with the owner's approval, `v0.1.0` was published
+and installed through the marketplace as a custom repository. Home Assistant
+loaded it without a restart; the hub "Household" was created and is loaded,
+the open-deadlines entity shows 0 with interface version 1, the downloaded
+diagnostics hold only the store version, the lead days and empty lists, and
+the log has no entry of the integration and no blocking-call report. Steps
+3 to 5 follow with the real data: an import is being prepared outside this
+repository and runs only with the owner's approval.
 
 ## Later releases (outline)
 
