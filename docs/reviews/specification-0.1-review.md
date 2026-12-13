@@ -520,3 +520,27 @@ One at a time, each with a recommendation:
 6. **Cuts C-1 to C-5:** they shrink the 0.1 interface (entities, actions,
    meter binding). Recommendation: accept all five; C-1 and C-3 return in
    later releases if wanted.
+
+## 11 Disposition (2026-12-13)
+
+Applied in specification 0.2 (commit `ffd845f`). The owner decided the
+questions of section 10 as recommended (F-17 to F-22). Findings not listed
+below were accepted as proposed.
+
+| Finding | Disposition | Reason or deviation |
+|---|---|---|
+| B-1 | Accepted | Owner decision F-17: denylist local only (pre-commit hook and local script), no secret on GitHub |
+| B-2 | Accepted, variant | Owner decision F-18: the create flow stores only master data; no `initial` key, tax and conversion periods also go through "Reconfigure" |
+| B-3 | Accepted, other fix | Periods starting after a new contract end are kept but inactive (DAT-08, D-19) instead of being removed: a non-admin action should not delete data, and `reopen_deadline` can restore the end without restoring periods |
+| M-3 | Accepted, variant | The action takes the contract's last day (`end`) instead of `effective` (D-24), so the field means the same for every kind |
+| M-5 | Accepted, variant | Owner decision F-19: `reopen_deadline` also reverts the contract-end change of the completion, unlike the proposal ("does not touch the contract") |
+| N-6 | Partly rejected | `special_cancellation` stays false by default for a decrease, stated as a practical default with the legal note (D-20); a deadline for every decrease would mostly create tasks nobody acts on |
+| N-9 | Accepted | Both coverage cases are rejected on write |
+| N-14 | Accepted, variant | Net stored rounded half-even to 10 decimal places (D-21) instead of storing the gross |
+| E-1 | Accepted | The place is renamed `REF`; risk IDs stay `R-NN` |
+| E-3 | Accepted | F-05 is unchanged (owner wording); D-03 is listed as a roadmap deviation and referenced from F-05 |
+| Further small point "R-08" | Accepted, extended | Insurance gets the `window` preset with one month as its default (DAT-03) instead of `none` |
+| C-17 | Accepted | Chapters 13 and 14 keep their numbers as a pointer to the roadmap and a list of removed identifiers, so that the decision and status chapters keep theirs (17, 18) |
+
+No finding was rejected outright. No finding needed an owner decision
+beyond section 10.
