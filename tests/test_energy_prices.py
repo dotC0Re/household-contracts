@@ -4,7 +4,7 @@ ENE-01, GRD-01. The price entities are selected as the prices of grid import,
 grid export, gas in m³ and in kWh, and water; the Energy validation reports
 nothing about them except a non-numeric state during a gap, and the Energy
 cost sensor prices meter changes with the price in force, gap consumption
-with the next price. All data is synthetic.
+with the next price, also across a restart. All data is synthetic.
 """
 
 from __future__ import annotations
@@ -15,8 +15,9 @@ import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.energy.data import async_get_manager
 from homeassistant.components.energy.validate import async_validate
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, State
 from homeassistant.setup import async_setup_component
+from pytest_homeassistant.common import mock_restore_cache_with_extra_data
 
 from .conftest import CURRENCY
 from .household import (
@@ -79,7 +80,9 @@ def simple(number: int, category: str, net: str) -> dict[str, Any]:
     )
 
 
-async def setup_energy(hass: HomeAssistant, hass_storage: dict[str, Any]) -> None:
+async def setup_energy(
+    hass: HomeAssistant, hass_storage: dict[str, Any], grid_import: float = 100
+) -> None:
     """A household whose electricity has a one-day gap, and the Energy prefs."""
     power = record(
         contract(
@@ -110,7 +113,7 @@ async def setup_energy(hass: HomeAssistant, hass_storage: dict[str, Any]) -> Non
     )
     for entity_id in PRICES:
         assert hass.states.get(entity_id) is not None, entity_id
-    meter(hass, "sensor.grid_import", 100, "kWh")
+    meter(hass, "sensor.grid_import", grid_import, "kWh")
     meter(hass, "sensor.grid_export", 50, "kWh")
     meter(hass, "sensor.gas_m3", 10, "m³")
     meter(hass, "sensor.gas_kwh", 1000, "kWh")
@@ -203,3 +206,69 @@ async def test_energy_validation_and_cost_sensor(
     meter(hass, "sensor.grid_import", 120, "kWh")
     await hass.async_block_till_done()
     assert float(hass.states.get(cost).state) == pytest.approx(10 * 0.2975 + 10 * 0.357)
+
+
+def restore_cost(cost: float, last_reading: float) -> list[tuple[State, dict]]:
+    """The restore data a stopped Home Assistant left for the cost sensor."""
+    return [
+        (
+            State("sensor.grid_import_cost", str(cost)),
+            {
+                "native_value": cost,
+                "native_unit_of_measurement": CURRENCY,
+                "last_energy_sensor_state": State(
+                    "sensor.grid_import",
+                    str(last_reading),
+                    {
+                        "device_class": "energy",
+                        "state_class": "total_increasing",
+                        "unit_of_measurement": "kWh",
+                    },
+                ).as_dict(),
+            },
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    ("moment", "price_after_start"),
+    [
+        ("2027-07-02 12:00:00+02:00", 0.357),
+        ("2027-07-01 12:00:00+02:00", None),
+    ],
+)
+async def test_cost_sensor_across_a_restart(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    freezer: FrozenDateTimeFactory,
+    moment: str,
+    price_after_start: float | None,
+) -> None:
+    """Downtime consumption is priced with the first price after the start.
+
+    Home Assistant stopped with the last priced reading 110 kWh and starts
+    with 130 kWh, either after the gap or inside it (price unknown).
+    """
+    freezer.move_to(moment)
+    mock_restore_cache_with_extra_data(hass, restore_cost(2.975, 110))
+    await setup_energy(hass, hass_storage, grid_import=130)
+    cost = "sensor.grid_import_cost"
+
+    if price_after_start is None:
+        assert hass.states.get(IMPORT_PRICE).state == "unknown"
+        assert float(hass.states.get(cost).state) == 0
+        meter(hass, "sensor.grid_import", 135, "kWh")
+        await hass.async_block_till_done()
+        assert float(hass.states.get(cost).state) == 0
+        await advance_to(hass, freezer, "2027-07-02 00:00:01+02:00")
+        meter(hass, "sensor.grid_import", 140, "kWh")
+        await hass.async_block_till_done()
+        # Everything since the last priced reading at the next price.
+        assert float(hass.states.get(cost).state) == pytest.approx(30 * 0.357)
+        return
+
+    # A new cycle from the last priced reading, priced at today's price.
+    assert float(hass.states.get(cost).state) == pytest.approx(20 * 0.357)
+    meter(hass, "sensor.grid_import", 140, "kWh")
+    await hass.async_block_till_done()
+    assert float(hass.states.get(cost).state) == pytest.approx(30 * 0.357)
