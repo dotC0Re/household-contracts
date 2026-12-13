@@ -1,8 +1,9 @@
 """Advance payments collected in arrears [F-36].
 
-T-DAT-05 (DAT-15 `in_arrears`, CAL-12, CAL-14, STO-07, IFC-06): the
-attributed day of an instalment, its assignment to billing periods, the
-contract end, the store and the history round trip. All data is synthetic.
+The 0.3.1 parts of T-DAT-04, T-CAL-10, T-CAL-12, T-STO-04 and T-SEC-05
+(DAT-15 `in_arrears`, CAL-12, CAL-14, STO-07, IFC-06, SEC-07): the attributed
+day of an instalment, its assignment to billing periods, the contract end,
+the store and the history round trip. All data is synthetic.
 """
 
 from __future__ import annotations
