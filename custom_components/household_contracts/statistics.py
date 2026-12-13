@@ -70,7 +70,7 @@ class _Written:
 
 
 @dataclass(frozen=True, slots=True)
-class _Stored:
+class Stored:
     """The last row and the name the recorder has for a statistic."""
 
     start: datetime | None
@@ -97,7 +97,7 @@ async def async_update_statistics(runtime: HouseholdRuntime) -> None:
     for service_id, info in runtime.services.items():
         stored = None
         if service_id not in written:
-            stored = await _async_read_stored(hass, statistic_id(service_id))
+            stored = await async_read_stored(hass, statistic_id(service_id))
         # No await from here to the queued writes: a removal in between would
         # otherwise be followed by rows of the removed service.
         name = f"{info.name} {label}"
@@ -122,7 +122,7 @@ async def async_clear_all_statistics(hass: HomeAssistant) -> None:
 
     The next update of a runtime then finds no rows and writes them in full.
     """
-    await _async_wait_for_queue(hass)
+    await async_wait_for_queue(hass)
     ids = [
         found["statistic_id"]
         for found in await async_list_statistic_ids(hass)
@@ -133,7 +133,7 @@ async def async_clear_all_statistics(hass: HomeAssistant) -> None:
     _WRITTEN.clear()
 
 
-async def _async_wait_for_queue(hass: HomeAssistant) -> None:
+async def async_wait_for_queue(hass: HomeAssistant) -> None:
     """Wait for queued writes, so that a read sees them.
 
     A task of its own in the queue: `async_block_till_done` returns at once
@@ -147,17 +147,17 @@ async def _async_wait_for_queue(hass: HomeAssistant) -> None:
         await done
 
 
-async def _async_read_stored(hass: HomeAssistant, stat_id: str) -> _Stored:
+async def async_read_stored(hass: HomeAssistant, stat_id: str) -> Stored:
     """Read the last stored row and the name of a statistic (ENE-05)."""
-    await _async_wait_for_queue(hass)
+    await async_wait_for_queue(hass)
     rows = await get_instance(hass).async_add_executor_job(
         get_last_statistics, hass, 1, stat_id, False, {"sum"}
     )
     metadata = await async_list_statistic_ids(hass, {stat_id})
     name = metadata[0]["name"] if metadata else None
     if not (last := rows.get(stat_id)):
-        return _Stored(None, None, name)
-    return _Stored(dt_util.utc_from_timestamp(last[0]["start"]), last[0]["sum"], name)
+        return Stored(None, None, name)
+    return Stored(dt_util.utc_from_timestamp(last[0]["start"]), last[0]["sum"], name)
 
 
 def _row_start(day: date) -> datetime:
@@ -173,7 +173,7 @@ def _async_update_service(
     info: ServiceInfo,
     name: str,
     written: dict[str, _Written],
-    stored: _Stored | None,
+    stored: Stored | None,
 ) -> None:
     """Queue what one service needs: nothing, a clear or rows from a day on.
 
@@ -240,7 +240,7 @@ def _async_update_service(
 
 
 def _resume_index(
-    days: list[DailyCost], sums: tuple[float, ...], stored: _Stored
+    days: list[DailyCost], sums: tuple[float, ...], stored: Stored
 ) -> int | None:
     """Where to continue after the last stored row (ENE-05).
 
