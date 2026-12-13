@@ -12,6 +12,7 @@ reload) has nothing to compare with and reads the last stored row (ENE-05).
 
 from __future__ import annotations
 
+import logging
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -35,20 +36,23 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
 from .calculator import (
+    CalculationError,
     DailyCost,
     first_contract_start,
     fixed_cost_series,
     has_fixed_components,
 )
 from .const import CONF_CURRENCY, DOMAIN
-from .model import Service
+from .model import DataError, Service
 
 if TYPE_CHECKING:
     from .runtime import HouseholdRuntime, ServiceInfo
 
+_LOGGER = logging.getLogger(__name__)
+
 # Translation of "fixed costs" in the statistic name (ENE-02).
-LABEL_CATEGORY = "common"
-LABEL_KEY = f"component.{DOMAIN}.{LABEL_CATEGORY}.fixed_costs"
+LABEL_CATEGORY = "entity"
+LABEL_KEY = f"component.{DOMAIN}.{LABEL_CATEGORY}.sensor.fixed_costs.name"
 LABEL_FALLBACK = "fixed costs"
 
 # Lower bound of a ranged clear: before any row (the recorder wants both bounds).
@@ -96,7 +100,14 @@ async def async_update_statistics(runtime: HouseholdRuntime) -> None:
             stored = await _async_read_stored(hass, statistic_id(service_id))
         # No await from here to the queued writes: a removal in between would
         # otherwise be followed by rows of the removed service.
-        _async_update_service(runtime, info, f"{info.name} {label}", written, stored)
+        name = f"{info.name} {label}"
+        try:
+            _async_update_service(runtime, info, name, written, stored)
+        except (CalculationError, DataError) as err:
+            # The other services are still updated. IDs and classes only (SEC-03).
+            _LOGGER.warning(
+                "No statistic for service %s: %s", service_id, type(err).__name__
+            )
 
 
 async def async_clear_statistic(hass: HomeAssistant, service_id: str) -> None:
@@ -107,7 +118,10 @@ async def async_clear_statistic(hass: HomeAssistant, service_id: str) -> None:
 
 
 async def async_clear_all_statistics(hass: HomeAssistant) -> None:
-    """Clear every statistic of the integration (STO-04, hub removal)."""
+    """Clear every statistic of the integration (hub removal, time zone).
+
+    The next update of a runtime then finds no rows and writes them in full.
+    """
     await _async_wait_for_queue(hass)
     ids = [
         found["statistic_id"]
@@ -116,6 +130,7 @@ async def async_clear_all_statistics(hass: HomeAssistant) -> None:
     ]
     if ids:
         get_instance(hass).async_clear_statistics(ids)
+    _WRITTEN.clear()
 
 
 async def _async_wait_for_queue(hass: HomeAssistant) -> None:

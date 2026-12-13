@@ -254,7 +254,7 @@ async def test_rows_of_several_contracts(
 
     found = await metadata(hass)
     assert set(found) == {STAT_ID}
-    assert found[STAT_ID]["name"] == "Electricity fixed costs"
+    assert found[STAT_ID]["name"].casefold() == "electricity fixed costs"
     assert found[STAT_ID]["source"] == DOMAIN
     assert found[STAT_ID]["statistics_unit_of_measurement"] == CURRENCY
     assert found[STAT_ID]["unit_class"] is None
@@ -444,7 +444,8 @@ async def test_restart_after_a_rename(
     await async_update_statistics(restarted(runtime))
 
     assert written_days(import_spy) == [d("2027-01-05")]
-    assert (await metadata(hass))[STAT_ID]["name"] == "Power fixed costs"
+    name = (await metadata(hass))[STAT_ID]["name"]
+    assert name.casefold() == "power fixed costs"
     assert await read_sums(hass) == steady("2027-01-01", 5)
 
 
@@ -521,6 +522,34 @@ async def test_clear_all_statistics(hass: HomeAssistant, utc) -> None:
     await async_clear_all_statistics(hass)
 
     assert set(await metadata(hass)) == {"synthetic:other"}
+
+
+async def test_rewrite_after_clearing_all(
+    hass: HomeAssistant, utc, import_spy: MagicMock
+) -> None:
+    """The same runtime writes in full again after all statistics were cleared."""
+    utc("2027-01-05")
+    runtime = make_runtime(hass, fixed_service())
+    await async_update_statistics(runtime)
+    written_days(import_spy)
+
+    await async_clear_all_statistics(hass)
+    await async_update_statistics(runtime)
+
+    assert written_days(import_spy) == day_range("2027-01-01", "2027-01-05")
+    assert await read_sums(hass) == steady("2027-01-01", 5)
+
+
+async def test_unreadable_service_is_skipped(hass: HomeAssistant, utc) -> None:
+    """Broken data of one service does not stop the others."""
+    utc("2027-01-05")
+    other = f"{DOMAIN}:fixed_costs_00000000000040008000000000000002"
+    runtime = make_runtime(hass, fixed_service(), fixed_service(name="Gas"))
+    runtime.data["services"][SID]["contracts"] = "broken"
+
+    await async_update_statistics(runtime)
+
+    assert set(await metadata(hass)) == {other}
 
 
 # --- T-ENE-05: Core behaviour relied on (18.1) ----------------------------------------
