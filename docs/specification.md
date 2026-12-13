@@ -737,7 +737,7 @@ D-26 to D-30 were taken on 2026-12-13 while implementing release 0.1, D-31 to D-
 
 Release 0.1 is built (2026-12-13): all tests of 16.1 in places P and CI are in place and CI is green. With the owner's approval the release `v0.1.0` was published and installed on REF on 2026-12-13, and the REF parts of T-ENE-01, T-ENE-02 and T-SEC-01 passed. Remaining: T-QAS-02 in own operation, then T-QAS-03.
 
-Release 0.2 is built (2026-12-13): all place P tests of 16.2 are in place and the check passes (485 tests). Remaining: the REF parts of T-ENE-07 and T-SEC-04 and T-CAL-09, after an installation of 0.2, which needs the owner's approval (QAS-05); then T-QAS-02 and T-QAS-03. Version and release tag `0.2.0` are set with that installation.
+Release 0.2 is built (2026-12-13): all place P tests of 16.2 are in place and the check passes (485 tests). With the owner's approval the release `v0.2.0` was published and installed on REF on 2026-12-13, the meters were bound, and the REF parts of T-ENE-07, T-SEC-04 and T-CAL-09 passed. Remaining: T-QAS-02 and T-QAS-03 in own operation.
 
 ### 18.3 Risks
 
