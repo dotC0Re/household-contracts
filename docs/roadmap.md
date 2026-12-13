@@ -13,7 +13,7 @@ where the project stands and what comes next; it repeats no requirements.
 | First installation on REF | Only with the owner's approval (QAS-05); the owner enters or imports the real data | Installed and real data imported on 2026-12-13; all REF test parts passed; T-QAS-02 in own operation **next** |
 | Own operation | At least two months, including a month change and a real deadline event (T-QAS-02) | Planned |
 | 0.2 Costs from meters | See below; implementation specification first | Specified on 2026-12-13 (specification 0.4, owner decisions F-26 to F-30); built on 2026-12-13, parallel to own operation; installed on REF on 2026-12-13, meters bound, all REF test parts of 0.2 passed; own operation continues with 0.2 (T-QAS-02 **next**) |
-| 0.3 Advance payments and forecast | See below, optional; implementation specification first | Later |
+| 0.3 Advance payments and forecast | See below, optional; implementation specification first | Specification drafted on 2026-12-13 ([`release-0.3-specification.md`](release-0.3-specification.md)); owner decisions F-31 to F-35 open; not built |
 | 1.0 | One year of own operation without manual correction (T-QAS-03) | Later |
 
 ## Phase 0 result (2026-12-13)
