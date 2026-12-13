@@ -12,7 +12,7 @@ where the project stands and what comes next; it repeats no requirements.
 | 0.1 Contracts, prices and deadlines | Specification Part A; all tests of chapter 16.1 in places P and CI | Built on 2026-12-13 |
 | First installation on REF | Only with the owner's approval (QAS-05); the owner enters or imports the real data | Installed and real data imported on 2026-12-13; all REF test parts passed; T-QAS-02 in own operation **next** |
 | Own operation | At least two months, including a month change and a real deadline event (T-QAS-02) | Planned |
-| 0.2 Costs from meters | See below; implementation specification first | Specified on 2026-12-13 (specification 0.4, owner decisions F-26 to F-30); built on 2026-12-13, parallel to own operation; installed on REF on 2026-12-13, meters bound; T-ENE-07 (REF) **next**, after the owner selects the cost statistics in the Energy dashboard |
+| 0.2 Costs from meters | See below; implementation specification first | Specified on 2026-12-13 (specification 0.4, owner decisions F-26 to F-30); built on 2026-12-13, parallel to own operation; installed on REF on 2026-12-13, meters bound, all REF test parts of 0.2 passed; own operation continues with 0.2 (T-QAS-02 **next**) |
 | 0.3 Advance payments and forecast | See below, optional; implementation specification first | Later |
 | 1.0 | One year of own operation without manual correction (T-QAS-03) | Later |
 
@@ -74,6 +74,14 @@ per price period); without it the difference is the meter deviation of
 0.2 %. T-SEC-04 (REF) passed: the diagnostics with bound meters show only
 whether a meter is bound, its unit class, row counts and the last write
 time.
+
+**Energy dashboard (2026-12-13):** with the owner's approval grid import
+and gas now use the consumption cost statistics as "statistic tracking the
+total costs" instead of the price entities (preferences backed up outside
+the repository first). The Energy validation reports no issue. T-ENE-07
+(REF) passed: for the closed month of November the Energy dashboard's costs
+of grid and gas equal the change of the respective statistic to the cent.
+The price entities stay for automations.
 
 ## First installation on REF (prepared 2026-12-13)
 
