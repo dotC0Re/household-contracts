@@ -1,0 +1,241 @@
+"""Constants of the domain core: data model, calculation and deadlines.
+
+Pure Python without Home Assistant imports (chapters 3 to 5 and 11 of the
+specification).
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Final
+
+# Categories (DAT-03).
+CATEGORY_ELECTRICITY: Final = "electricity"
+CATEGORY_ELECTRICITY_FEED_IN: Final = "electricity_feed_in"
+CATEGORY_GAS: Final = "gas"
+CATEGORY_HEAT: Final = "heat"
+CATEGORY_WATER: Final = "water"
+CATEGORY_INTERNET: Final = "internet"
+CATEGORY_MOBILE: Final = "mobile"
+CATEGORY_INSURANCE: Final = "insurance"
+CATEGORY_OTHER: Final = "other"
+CATEGORIES: Final = (
+    CATEGORY_ELECTRICITY,
+    CATEGORY_ELECTRICITY_FEED_IN,
+    CATEGORY_GAS,
+    CATEGORY_HEAT,
+    CATEGORY_WATER,
+    CATEGORY_INTERNET,
+    CATEGORY_MOBILE,
+    CATEGORY_INSURANCE,
+    CATEGORY_OTHER,
+)
+# Categories whose contracts may have `unit_price` components.
+UNIT_PRICE_CATEGORIES: Final = frozenset(
+    {
+        CATEGORY_ELECTRICITY,
+        CATEGORY_ELECTRICITY_FEED_IN,
+        CATEGORY_GAS,
+        CATEGORY_HEAT,
+        CATEGORY_WATER,
+    }
+)
+# Categories with a price entity in 0.1 (heat has unit prices from 0.2).
+PRICE_ENTITY_CATEGORIES: Final = frozenset(
+    {
+        CATEGORY_ELECTRICITY,
+        CATEGORY_ELECTRICITY_FEED_IN,
+        CATEGORY_GAS,
+        CATEGORY_WATER,
+    }
+)
+
+# Gas units (DAT-02): what the gas meter counts.
+GAS_UNIT_KWH: Final = "kWh"
+GAS_UNIT_M3: Final = "m³"
+GAS_UNITS: Final = (GAS_UNIT_KWH, GAS_UNIT_M3)
+
+# Units of a duration: notice period, renewal notice, special window (DAT-06).
+UNIT_DAYS: Final = "days"
+UNIT_WEEKS: Final = "weeks"
+UNIT_MONTHS: Final = "months"
+DURATION_UNITS: Final = (UNIT_DAYS, UNIT_WEEKS, UNIT_MONTHS)
+
+# Renewal (DAT-06).
+RENEWAL_INDEFINITE: Final = "indefinite"
+RENEWAL_FIXED: Final = "fixed"
+RENEWAL_NONE: Final = "none"
+RENEWALS: Final = (RENEWAL_INDEFINITE, RENEWAL_FIXED, RENEWAL_NONE)
+# Default renewal notice for `indefinite`: 1 month (DAT-06).
+DEFAULT_RENEWAL_NOTICE: Final = (1, UNIT_MONTHS)
+
+# Price guarantee types (glossary).
+GUARANTEE_FULL: Final = "full"
+GUARANTEE_RESTRICTED: Final = "restricted"
+GUARANTEE_ENERGY_ONLY: Final = "energy_only"
+GUARANTEE_FIXED_PRICE: Final = "fixed_price"
+GUARANTEE_TYPES: Final = (
+    GUARANTEE_FULL,
+    GUARANTEE_RESTRICTED,
+    GUARANTEE_ENERGY_ONLY,
+    GUARANTEE_FIXED_PRICE,
+)
+
+# Special-cancellation presets (DAT-07).
+PRESET_ENERGY_DE: Final = "energy_de"
+PRESET_TELECOM_DE: Final = "telecom_de"
+PRESET_WINDOW: Final = "window"
+PRESET_NONE: Final = "none"
+PRESETS: Final = (PRESET_ENERGY_DE, PRESET_TELECOM_DE, PRESET_WINDOW, PRESET_NONE)
+# `telecom_de`: receipt + 3 months (§ 57 Abs. 1 S. 2 TKG).
+TELECOM_WINDOW_MONTHS: Final = 3
+
+# Default preset per category (DAT-03).
+DEFAULT_PRESET: Final = {
+    CATEGORY_ELECTRICITY: PRESET_ENERGY_DE,
+    CATEGORY_ELECTRICITY_FEED_IN: PRESET_NONE,
+    CATEGORY_GAS: PRESET_ENERGY_DE,
+    CATEGORY_HEAT: PRESET_NONE,
+    CATEGORY_WATER: PRESET_NONE,
+    CATEGORY_INTERNET: PRESET_TELECOM_DE,
+    CATEGORY_MOBILE: PRESET_TELECOM_DE,
+    CATEGORY_INSURANCE: PRESET_WINDOW,
+    CATEGORY_OTHER: PRESET_NONE,
+}
+# Default special window per category for the `window` preset (DAT-03).
+DEFAULT_SPECIAL_WINDOW: Final = {CATEGORY_INSURANCE: (1, UNIT_MONTHS)}
+
+# Tax pre-fill in percent when the Home Assistant country is DE (DAT-03).
+TAX_PREFILL_DE: Final = {
+    CATEGORY_ELECTRICITY: "19",
+    CATEGORY_ELECTRICITY_FEED_IN: "0",
+    CATEGORY_GAS: "19",
+    CATEGORY_HEAT: "19",
+    CATEGORY_WATER: "7",
+    CATEGORY_INTERNET: "19",
+    CATEGORY_MOBILE: "19",
+    CATEGORY_INSURANCE: "0",
+    CATEGORY_OTHER: "0",
+}
+
+# Components (DAT-09).
+KIND_UNIT_PRICE: Final = "unit_price"
+KIND_BASE_FEE: Final = "base_fee"
+KIND_METERING: Final = "metering"
+KIND_GRID_REDUCTION: Final = "grid_reduction"
+KIND_OTHER_FIXED: Final = "other_fixed"
+COMPONENT_KINDS: Final = (
+    KIND_UNIT_PRICE,
+    KIND_BASE_FEE,
+    KIND_METERING,
+    KIND_GRID_REDUCTION,
+    KIND_OTHER_FIXED,
+)
+BASIS_PER_UNIT: Final = "per_unit"
+BASIS_PER_DAY: Final = "per_day"
+BASIS_PER_MONTH: Final = "per_month"
+BASIS_PER_YEAR: Final = "per_year"
+BASES: Final = (BASIS_PER_UNIT, BASIS_PER_DAY, BASIS_PER_MONTH, BASIS_PER_YEAR)
+FIXED_BASES: Final = (BASIS_PER_DAY, BASIS_PER_MONTH, BASIS_PER_YEAR)
+
+# Price notices (DAT-10).
+NOTICE_INCREASE: Final = "increase"
+NOTICE_DECREASE: Final = "decrease"
+NOTICE_TERMS: Final = "terms"
+NOTICE_KINDS: Final = (NOTICE_INCREASE, NOTICE_DECREASE, NOTICE_TERMS)
+
+# Decisions of `complete_deadline` and contract outcomes (DAT-06, IFC-04).
+DECISION_KEEP: Final = "keep"
+DECISION_SWITCHED: Final = "switched"
+DECISION_CANCELLED: Final = "cancelled"
+DECISIONS: Final = (DECISION_KEEP, DECISION_SWITCHED, DECISION_CANCELLED)
+OUTCOMES: Final = DECISIONS
+
+# Deadline kinds (DLN-01).
+DEADLINE_CANCEL_BY: Final = "cancel_by"
+DEADLINE_SPECIAL_CANCEL_BY: Final = "special_cancel_by"
+DEADLINE_PRICE_GUARANTEE_END: Final = "price_guarantee_end"
+DEADLINE_TERM_END: Final = "term_end"
+DEADLINE_KINDS: Final = (
+    DEADLINE_CANCEL_BY,
+    DEADLINE_SPECIAL_CANCEL_BY,
+    DEADLINE_PRICE_GUARANTEE_END,
+    DEADLINE_TERM_END,
+)
+
+# Parameters (chapter 11).
+# PAR-01 to PAR-04: default lead days per deadline kind (DLN-05).
+LEAD_CANCEL_BY: Final = 42
+LEAD_SPECIAL_CANCEL_BY: Final = 14
+LEAD_PRICE_GUARANTEE_END: Final = 56
+LEAD_TERM_END: Final = 56
+DEFAULT_LEAD_DAYS: Final = {
+    DEADLINE_CANCEL_BY: LEAD_CANCEL_BY,
+    DEADLINE_SPECIAL_CANCEL_BY: LEAD_SPECIAL_CANCEL_BY,
+    DEADLINE_PRICE_GUARANTEE_END: LEAD_PRICE_GUARANTEE_END,
+    DEADLINE_TERM_END: LEAD_TERM_END,
+}
+# Upper bound of a lead-days value (not a PAR; implementation choice).
+LEAD_DAYS_MAX: Final = 365
+# PAR-07: import limits per service (IFC-06).
+IMPORT_MAX_CONTRACTS: Final = 100
+IMPORT_MAX_PRICE_PERIODS: Final = 500
+IMPORT_MAX_NOTICES: Final = 100
+# PAR-08: maximum length of `source_ref`.
+SOURCE_REF_MAX: Final = 200
+# PAR-09: maximum length of names and labels.
+LABEL_MAX: Final = 100
+# PAR-10: maximum decimal places of an entered amount (DAT-09, CFG-04).
+DECIMALS_MAX: Final = 6
+# Stored net amounts converted from a gross entry are rounded half-even to
+# 10 decimal places (CFG-04, D-21), so stored amounts may have up to 10.
+STORED_DECIMALS_MAX: Final = 10
+
+# Allowed dates (DAT-12).
+DATE_MIN: Final = date(2000, 1, 1)
+DATE_MAX: Final = date(2099, 12, 31)
+
+# Length of a notice short ID in hex digits before extension (ARC-05).
+NOTICE_SHORT_ID_LENGTH: Final = 8
+
+# Validation problem codes (DAT-12); also the translation keys of the
+# flow and action errors built on them.
+ERR_REQUIRED: Final = "required"
+ERR_INVALID_VALUE: Final = "invalid_value"
+ERR_DATE_OUT_OF_RANGE: Final = "date_out_of_range"
+ERR_TEXT_TOO_LONG: Final = "text_too_long"
+ERR_TOO_MANY_DECIMALS: Final = "too_many_decimals"
+ERR_DUPLICATE_ID: Final = "duplicate_id"
+ERR_DUPLICATE_DATE: Final = "duplicate_date"
+ERR_RATE_OUT_OF_RANGE: Final = "rate_out_of_range"
+ERR_NOT_POSITIVE: Final = "not_positive"
+ERR_END_BEFORE_START: Final = "end_before_start"
+ERR_CONTRACT_OVERLAP: Final = "contract_overlap"
+ERR_PERIOD_OVERLAP: Final = "period_overlap"
+ERR_PERIOD_BEFORE_CONTRACT: Final = "period_before_contract"
+ERR_COMPONENTS_REQUIRED: Final = "components_required"
+ERR_UNIT_PRICE_NOT_ALLOWED: Final = "unit_price_not_allowed"
+ERR_BASIS_INVALID: Final = "basis_invalid"
+ERR_GRID_REDUCTION_NOT_NEGATIVE: Final = "grid_reduction_not_negative"
+ERR_NO_TAX_PERIOD: Final = "no_tax_period"
+ERR_NO_CONVERSION_PERIOD: Final = "no_conversion_period"
+ERR_TERM_CONFLICT: Final = "term_conflict"
+ERR_TERM_REQUIRED: Final = "term_required"
+ERR_RENEWAL_MONTHS_REQUIRED: Final = "renewal_months_required"
+ERR_NOTICE_PERIOD_REQUIRED: Final = "notice_period_required"
+ERR_SPECIAL_WINDOW_REQUIRED: Final = "special_window_required"
+ERR_GAS_UNIT_REQUIRED: Final = "gas_unit_required"
+ERR_GAS_UNIT_NOT_ALLOWED: Final = "gas_unit_not_allowed"
+
+# Deadline action error codes (IFC-04, IFC-08).
+ERR_UNKNOWN_KEY: Final = "unknown_key"
+ERR_NOT_LISTED: Final = "not_listed"
+ERR_DECISION_CONFLICT: Final = "decision_conflict"
+ERR_KEEP_NOT_ALLOWED: Final = "keep_not_allowed"
+ERR_END_NOT_ALLOWED: Final = "end_not_allowed"
+ERR_END_REQUIRED: Final = "end_required"
+ERR_NOT_COMPLETED: Final = "not_completed"
+
+# Repair kinds for accepted gaps (DAT-12, IFC-07).
+GAP_PERIOD: Final = "period_gap"
+GAP_CONTRACT: Final = "contract_gap"
