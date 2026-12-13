@@ -1,9 +1,10 @@
-"""Hub config flow and hub options flow (CFG-01).
+"""Hub config flow and hub options flow (CFG-01), and the service subentries.
 
 One step shows the currency of the Home Assistant configuration and creates
 the hub entry "Household". A second hub is refused by Home Assistant itself,
 because the manifest sets `single_config_entry` (ARC-01). The options hold the
-default lead days per deadline kind (DAT-01).
+default lead days per deadline kind (DAT-01). Services are subentries of type
+`service` with their own flow (`flow_service.py`, CFG-02 to CFG-05).
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
+    ConfigSubentryFlow,
     OptionsFlow,
 )
 from homeassistant.core import callback
@@ -29,8 +31,10 @@ from .const import (
     DEFAULT_LEAD_DAYS,
     DOMAIN,
     MAX_LEAD_DAYS,
+    SUBENTRY_TYPE_SERVICE,
     TITLE,
 )
+from .flow_service import ServiceSubentryFlow
 
 _LEAD_DAYS = probatio.All(
     NumberSelector(
@@ -65,6 +69,15 @@ class HouseholdContractsConfigFlow(ConfigFlow, domain=DOMAIN):
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
         """The options of the hub."""
         return HouseholdContractsOptionsFlow()
+
+    @classmethod
+    @callback
+    @override
+    def async_get_supported_subentry_types(
+        cls, config_entry: ConfigEntry
+    ) -> dict[str, type[ConfigSubentryFlow]]:
+        """Services are subentries of the hub (ARC-01)."""
+        return {SUBENTRY_TYPE_SERVICE: ServiceSubentryFlow}
 
     @override
     async def async_step_user(

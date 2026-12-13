@@ -34,6 +34,437 @@
         "price_guarantee_end": "Ende der Preisgarantie",
         "term_end": "Vertragsende"
       }
+    },
+    "category": {
+      "options": {
+        "electricity": "Strom",
+        "electricity_feed_in": "Stromeinspeisung",
+        "gas": "Gas",
+        "heat": "Fernwärme",
+        "water": "Wasser",
+        "internet": "Internet",
+        "mobile": "Mobilfunk",
+        "insurance": "Versicherung",
+        "other": "Sonstiges"
+      }
+    },
+    "duration_unit": {
+      "options": {
+        "days": "Tage",
+        "weeks": "Wochen",
+        "months": "Monate"
+      }
+    },
+    "renewal": {
+      "options": {
+        "indefinite": "Läuft unbefristet weiter",
+        "fixed": "Verlängert sich um feste Zeiträume",
+        "none": "Endet zum Laufzeitende"
+      }
+    },
+    "guarantee_type": {
+      "options": {
+        "full": "Vollständig (alles außer Umsatzsteuer)",
+        "restricted": "Eingeschränkt (Steuern, Abgaben und Umlagen können sich ändern)",
+        "energy_only": "Nur Energiepreis",
+        "fixed_price": "Gesetzlicher Festpreisvertrag"
+      }
+    },
+    "special_preset": {
+      "options": {
+        "energy_de": "Energie (Deutschland): bis zum Tag vor der Änderung",
+        "telecom_de": "Telekommunikation (Deutschland): 3 Monate ab Zugang",
+        "window": "Frist ab Zugang",
+        "none": "Keine Sonderkündigung"
+      }
+    },
+    "component_kind": {
+      "options": {
+        "unit_price": "Arbeitspreis",
+        "base_fee": "Grundpreis",
+        "metering": "Messstellenentgelt",
+        "grid_reduction": "Netzentgeltreduzierung",
+        "other_fixed": "Sonstiges festes Entgelt"
+      }
+    },
+    "basis": {
+      "options": {
+        "per_unit": "je Einheit",
+        "per_day": "pro Tag",
+        "per_month": "pro Monat",
+        "per_year": "pro Jahr"
+      }
+    },
+    "notice_kind": {
+      "options": {
+        "increase": "Preiserhöhung",
+        "decrease": "Preissenkung",
+        "terms": "Bedingungsänderung"
+      }
+    },
+    "special_cancellation": {
+      "options": {
+        "default": "Standard für die Art",
+        "yes": "Eröffnet eine Sonderkündigung",
+        "no": "Keine Sonderkündigung"
+      }
+    },
+    "flow_label": {
+      "options": {
+        "reminder": "Erinnerung",
+        "net": "netto",
+        "gross": "brutto",
+        "inactive": "inaktiv",
+        "received": "zugegangen"
+      }
+    }
+  },
+  "config_subentries": {
+    "service": {
+      "entry_type": "Versorgung",
+      "initiate_flow": {
+        "user": "Versorgung hinzufügen",
+        "reconfigure": "Neu konfigurieren"
+      },
+      "step": {
+        "user": {
+          "title": "Versorgung hinzufügen",
+          "description": "Eine Versorgung ist eine Lieferung oder ein Abonnement, etwa Strom oder die Kfz-Versicherung. Verträge, Preise und Steuersätze werden danach mit „Neu konfigurieren“ ergänzt. Die Kategorie lässt sich später nicht ändern.",
+          "data": {
+            "name": "Name",
+            "category": "Kategorie"
+          }
+        },
+        "gas_unit": {
+          "title": "Einheit des Gaszählers",
+          "description": "Was der Gaszähler zählt. Bei m³ werden später die Umrechnungswerte (Brennwert und Zustandszahl) eingetragen.",
+          "data": {
+            "gas_unit": "Einheit"
+          }
+        },
+        "reconfigure": {
+          "title": "{service}",
+          "description": "Auswählen, was geändert werden soll. Jede Änderung wird einzeln geprüft, bestätigt und sofort gespeichert.",
+          "menu_options": {
+            "rename": "Versorgung umbenennen",
+            "tax_periods": "Steuersätze",
+            "conversion_periods": "Gas-Umrechnungswerte",
+            "contracts": "Verträge",
+            "price_periods": "Preiszeiträume eines Vertrags",
+            "notices": "Preisänderungsmitteilungen eines Vertrags",
+            "finish": "Fertig"
+          }
+        },
+        "rename": {
+          "title": "Versorgung umbenennen",
+          "description": "Der neue Name gilt für das Gerät, die Anzeigenamen der Entitäten und die Titel der Fristen. Kennungen ändern sich nicht.",
+          "data": {
+            "name": "Name"
+          }
+        },
+        "tax_periods": {
+          "title": "Steuersätze",
+          "description": "Umsatzsteuersätze nach Datum. Ein Satz gilt ab seinem Datum bis zum nächsten. Eine Steueränderung ist keine Preisänderung.",
+          "menu_options": {
+            "tax_period_add": "Steuersatz hinzufügen",
+            "tax_period_edit": "Steuersatz bearbeiten",
+            "tax_period_delete": "Steuersatz löschen",
+            "reconfigure": "Zurück"
+          }
+        },
+        "tax_period_edit": {
+          "title": "Steuersatz bearbeiten",
+          "data": {
+            "item": "Steuersatz"
+          }
+        },
+        "tax_period_delete": {
+          "title": "Steuersatz löschen",
+          "data": {
+            "item": "Steuersatz"
+          }
+        },
+        "tax_period": {
+          "title": "Steuersatz",
+          "data": {
+            "valid_from": "Gültig ab",
+            "rate": "Satz in Prozent",
+            "source_ref": "Quellenverweis"
+          },
+          "data_description": {
+            "rate": "Zwischen 0 und 100.",
+            "source_ref": "Optionaler Verweis auf die Quelle in den eigenen Unterlagen, etwa ein Ordner- oder Dateiname. Keine Kunden-, Vertrags- oder Zählernummer."
+          }
+        },
+        "conversion_periods": {
+          "title": "Gas-Umrechnungswerte",
+          "description": "Brennwert und Zustandszahl nach Datum, vom Netzbetreiber. kWh = m³ × Brennwert × Zustandszahl.",
+          "menu_options": {
+            "conversion_period_add": "Umrechnungswerte hinzufügen",
+            "conversion_period_edit": "Umrechnungswerte bearbeiten",
+            "conversion_period_delete": "Umrechnungswerte löschen",
+            "reconfigure": "Zurück"
+          }
+        },
+        "conversion_period_edit": {
+          "title": "Umrechnungswerte bearbeiten",
+          "data": {
+            "item": "Umrechnungswerte"
+          }
+        },
+        "conversion_period_delete": {
+          "title": "Umrechnungswerte löschen",
+          "data": {
+            "item": "Umrechnungswerte"
+          }
+        },
+        "conversion_period": {
+          "title": "Umrechnungswerte",
+          "data": {
+            "valid_from": "Gültig ab",
+            "calorific_value": "Brennwert (kWh/m³)",
+            "z_number": "Zustandszahl",
+            "source_ref": "Quellenverweis"
+          },
+          "data_description": {
+            "source_ref": "Optionaler Verweis auf die Quelle in den eigenen Unterlagen, etwa ein Ordner- oder Dateiname. Keine Kunden-, Vertrags- oder Zählernummer."
+          }
+        },
+        "contracts": {
+          "title": "Verträge",
+          "description": "Die Verträge der Versorgung folgen aufeinander und dürfen sich nicht überschneiden. Ein Anbieterwechsel ist ein neuer Vertrag.",
+          "menu_options": {
+            "contract_add": "Vertrag hinzufügen",
+            "contract_edit": "Vertrag bearbeiten",
+            "contract_delete": "Vertrag löschen",
+            "reconfigure": "Zurück"
+          }
+        },
+        "contract_edit": {
+          "title": "Vertrag bearbeiten",
+          "data": {
+            "item": "Vertrag"
+          }
+        },
+        "contract_delete": {
+          "title": "Vertrag löschen",
+          "description": "Der Vertrag wird mit seinen Preiszeiträumen, Preisänderungsmitteilungen und Fristen gelöscht.",
+          "data": {
+            "item": "Vertrag"
+          }
+        },
+        "contract": {
+          "title": "Vertrag",
+          "description": "Entweder die Mindestlaufzeit in Monaten oder das Datum des ersten Laufzeitendes angeben. Die Verlängerung „um feste Zeiträume“ braucht die Verlängerung in Monaten und eine Kündigungsfrist.",
+          "data": {
+            "supplier": "Anbieter",
+            "tariff": "Tarif",
+            "start": "Beginn",
+            "end": "Ende",
+            "renewal": "Verlängerung",
+            "minimum_term": "Mindestlaufzeit",
+            "first_term_end": "Erstes Laufzeitende",
+            "notice_period": "Kündigungsfrist",
+            "notice_period_unit": "Einheit der Kündigungsfrist",
+            "renewal_months": "Verlängerung um",
+            "renewal_notice": "Kündigungsfrist nach der Laufzeit",
+            "renewal_notice_unit": "Einheit der Kündigungsfrist nach der Laufzeit",
+            "source_ref": "Quellenverweis"
+          },
+          "data_description": {
+            "start": "Erster Tag der Lieferung oder Leistung.",
+            "end": "Letzter Tag, falls bekannt: festes Ende, Kündigung oder Wechsel. Spätere Preiszeiträume werden inaktiv.",
+            "minimum_term": "Erstlaufzeit in Monaten.",
+            "first_term_end": "Statt der Mindestlaufzeit: das Datum des ersten Laufzeitendes.",
+            "notice_period": "Zeit vor einem Laufzeitende, bis zu der eine Kündigung zugehen muss.",
+            "renewal_months": "Bei Verlängerung um feste Zeiträume: Monate je Verlängerung.",
+            "renewal_notice": "Bei unbefristeter Fortsetzung; leer bedeutet 1 Monat.",
+            "source_ref": "Optionaler Verweis auf die Quelle in den eigenen Unterlagen, etwa ein Ordner- oder Dateiname. Keine Kunden-, Vertrags- oder Zählernummer."
+          }
+        },
+        "contract_more": {
+          "title": "Preisgarantie und Sonderkündigung",
+          "description": "Die Vorgabe leer lassen, um die der Kategorie zu verwenden: {default_preset}. Vorlaufzeiten ersetzen für diesen Vertrag die Werte des Haushalts.",
+          "data": {
+            "guarantee_type": "Preisgarantie",
+            "guarantee_until": "Preisgarantie bis",
+            "special_preset": "Sonderkündigung",
+            "special_window": "Frist für eine Sonderkündigung",
+            "special_window_unit": "Einheit der Frist",
+            "lead_cancel_by": "Vorlaufzeit: Kündigung",
+            "lead_special_cancel_by": "Vorlaufzeit: Sonderkündigung",
+            "lead_price_guarantee_end": "Vorlaufzeit: Ende der Preisgarantie",
+            "lead_term_end": "Vorlaufzeit: Vertragsende"
+          },
+          "data_description": {
+            "guarantee_until": "Letzter Tag der Preisgarantie.",
+            "special_window": "Bei „Frist ab Zugang“: Zeit nach Zugang einer Mitteilung."
+          }
+        },
+        "price_periods": {
+          "title": "Vertrag auswählen",
+          "data": {
+            "contract": "Vertrag"
+          }
+        },
+        "notices": {
+          "title": "Vertrag auswählen",
+          "data": {
+            "contract": "Vertrag"
+          }
+        },
+        "price_period_menu": {
+          "title": "Preiszeiträume",
+          "description": "Vertrag {contract}.",
+          "menu_options": {
+            "price_period_add": "Preiszeitraum hinzufügen",
+            "price_period_edit": "Preiszeitraum bearbeiten",
+            "price_period_delete": "Preiszeitraum löschen",
+            "reconfigure": "Zurück"
+          }
+        },
+        "price_period_edit": {
+          "title": "Preiszeitraum bearbeiten",
+          "data": {
+            "item": "Preiszeitraum"
+          }
+        },
+        "price_period_delete": {
+          "title": "Preiszeitraum löschen",
+          "data": {
+            "item": "Preiszeitraum"
+          }
+        },
+        "price_period": {
+          "title": "Preiszeitraum",
+          "description": "Daten des Zeitraums; die Preisbestandteile folgen. Ohne Ende gilt der Zeitraum bis zum nächsten Zeitraum oder zum Vertragsende.",
+          "data": {
+            "valid_from": "Gültig ab",
+            "valid_to": "Gültig bis",
+            "source_ref": "Quellenverweis"
+          },
+          "data_description": {
+            "valid_to": "Letzter Tag, optional.",
+            "source_ref": "Optionaler Verweis auf die Quelle in den eigenen Unterlagen, etwa ein Ordner- oder Dateiname. Keine Kunden-, Vertrags- oder Zählernummer."
+          }
+        },
+        "components": {
+          "title": "Preisbestandteile",
+          "description": "Preiszeitraum {period}:\n\n{components}",
+          "menu_options": {
+            "component_add": "Bestandteil hinzufügen",
+            "component_edit": "Bestandteil bearbeiten",
+            "component_delete": "Bestandteil entfernen",
+            "price_period_save": "Preiszeitraum prüfen und speichern"
+          }
+        },
+        "component_edit": {
+          "title": "Bestandteil bearbeiten",
+          "data": {
+            "item": "Bestandteil"
+          }
+        },
+        "component_delete": {
+          "title": "Bestandteil entfernen",
+          "data": {
+            "item": "Bestandteil"
+          }
+        },
+        "component": {
+          "title": "Preisbestandteil",
+          "description": "Steuersatz am {valid_from}: {rate}. Mit „Betrag enthält Steuer“ wird der Betrag mit diesem Satz in netto umgerechnet. Eine Netzentgeltreduzierung wird als negativer Betrag eingetragen.",
+          "data": {
+            "kind": "Art",
+            "amount": "Betrag",
+            "basis": "Je",
+            "taxed": "Steuerpflichtig",
+            "amounts_include_tax": "Betrag enthält Steuer",
+            "label": "Bezeichnung"
+          },
+          "data_description": {
+            "amount": "Arbeitspreise je kWh (Wasser: je m³); höchstens 6 Nachkommastellen.",
+            "basis": "Bei Arbeitspreisen ohne Bedeutung.",
+            "label": "Für sonstige feste Entgelte."
+          }
+        },
+        "notice_menu": {
+          "title": "Preisänderungsmitteilungen",
+          "description": "Vertrag {contract}.",
+          "menu_options": {
+            "notice_add": "Preisänderungsmitteilung hinzufügen",
+            "notice_edit": "Preisänderungsmitteilung bearbeiten",
+            "notice_delete": "Preisänderungsmitteilung löschen",
+            "reconfigure": "Zurück"
+          }
+        },
+        "notice_edit": {
+          "title": "Preisänderungsmitteilung bearbeiten",
+          "data": {
+            "item": "Preisänderungsmitteilung"
+          }
+        },
+        "notice_delete": {
+          "title": "Preisänderungsmitteilung löschen",
+          "data": {
+            "item": "Preisänderungsmitteilung"
+          }
+        },
+        "notice": {
+          "title": "Preisänderungsmitteilung",
+          "description": "Ein Schreiben, das eine Preis- oder Bedingungsänderung ankündigt. Standardmäßig eröffnen eine Erhöhung und eine Bedingungsänderung eine Sonderkündigung, eine Senkung nicht.",
+          "data": {
+            "received": "Zugegangen am",
+            "effective": "Wirksam ab",
+            "kind": "Art",
+            "special_cancellation": "Sonderkündigung",
+            "period_id": "Neuer Preiszeitraum",
+            "source_ref": "Quellenverweis"
+          },
+          "data_description": {
+            "effective": "Tag, ab dem die Änderung gilt.",
+            "period_id": "Optional: der angekündigte Preiszeitraum.",
+            "source_ref": "Optionaler Verweis auf die Quelle in den eigenen Unterlagen, etwa ein Ordner- oder Dateiname. Keine Kunden-, Vertrags- oder Zählernummer."
+          }
+        },
+        "confirm": {
+          "title": "Änderung bestätigen",
+          "description": "{details}\n\n**Neue Fristen**\n{added}\n\n**Geänderte Fristen** (bisheriges Datum in Klammern)\n{changed}\n\n**Entfallende Fristen**\n{removed}\n\nAbsenden, um zu speichern."
+        }
+      },
+      "error": {
+        "required": "Erforderlich.",
+        "invalid_value": "Ungültiger Wert.",
+        "date_out_of_range": "Daten müssen zwischen 2000-01-01 und 2099-12-31 liegen.",
+        "text_too_long": "Text zu lang: Namen und Bezeichnungen bis 100 Zeichen, Verweise bis 200.",
+        "too_many_decimals": "Höchstens 6 Nachkommastellen.",
+        "duplicate_id": "Eine Kennung kommt in der Versorgung doppelt vor.",
+        "duplicate_date": "Es gibt bereits einen Eintrag mit diesem Datum.",
+        "rate_out_of_range": "Der Satz muss zwischen 0 und 100 liegen.",
+        "not_positive": "Der Wert ist zu klein.",
+        "end_before_start": "Das Ende liegt vor dem Beginn.",
+        "contract_overlap": "Der Vertrag überschneidet sich mit einem anderen Vertrag der Versorgung.",
+        "period_overlap": "Der Preiszeitraum überschneidet sich mit einem anderen Preiszeitraum des Vertrags.",
+        "period_before_contract": "Ein Preiszeitraum beginnt vor seinem Vertrag.",
+        "components_required": "Ein Preiszeitraum braucht mindestens einen Bestandteil.",
+        "unit_price_not_allowed": "Diese Kategorie hat keine Arbeitspreise.",
+        "basis_invalid": "Diese Bezugsgröße passt nicht zum Bestandteil.",
+        "grid_reduction_not_negative": "Eine Netzentgeltreduzierung muss negativ sein.",
+        "no_tax_period": "Ein steuerpflichtiger Preis gilt an einem Tag ohne Steuersatz. Zuerst einen Steuersatz anlegen.",
+        "no_conversion_period": "Ein Arbeitspreis gilt an einem Tag ohne Gas-Umrechnungswerte. Zuerst Umrechnungswerte anlegen.",
+        "term_conflict": "Entweder die Mindestlaufzeit oder das erste Laufzeitende angeben, nicht beides.",
+        "term_required": "Diese Verlängerung braucht eine Mindestlaufzeit oder ein erstes Laufzeitende oder ein Ende.",
+        "renewal_months_required": "Die Verlängerung um feste Zeiträume braucht die Verlängerung in Monaten.",
+        "notice_period_required": "Dieser Vertrag braucht eine Kündigungsfrist.",
+        "special_window_required": "Die Vorgabe „Frist ab Zugang“ braucht eine Frist.",
+        "gas_unit_required": "Gas braucht die Einheit des Gaszählers.",
+        "gas_unit_not_allowed": "Nur Gas hat eine Einheit des Gaszählers.",
+        "item_gone": "Der Eintrag wurde inzwischen geändert oder gelöscht."
+      },
+      "abort": {
+        "hub_not_loaded": "Der Haushalt ist nicht geladen. Zuerst aktivieren oder reparieren.",
+        "finished": "Alle bestätigten Änderungen sind gespeichert.",
+        "item_gone": "Der Eintrag wurde inzwischen geändert oder gelöscht."
+      }
     }
   }
 }

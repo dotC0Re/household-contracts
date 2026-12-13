@@ -34,6 +34,437 @@
         "price_guarantee_end": "End of the price guarantee",
         "term_end": "End of the contract"
       }
+    },
+    "category": {
+      "options": {
+        "electricity": "Electricity",
+        "electricity_feed_in": "Electricity feed-in",
+        "gas": "Gas",
+        "heat": "District heating",
+        "water": "Water",
+        "internet": "Internet",
+        "mobile": "Mobile",
+        "insurance": "Insurance",
+        "other": "Other"
+      }
+    },
+    "duration_unit": {
+      "options": {
+        "days": "Days",
+        "weeks": "Weeks",
+        "months": "Months"
+      }
+    },
+    "renewal": {
+      "options": {
+        "indefinite": "Continues open-ended",
+        "fixed": "Extended by fixed periods",
+        "none": "Ends at the term end"
+      }
+    },
+    "guarantee_type": {
+      "options": {
+        "full": "Full (everything except value-added tax)",
+        "restricted": "Restricted (taxes, levies and surcharges may change)",
+        "energy_only": "Energy price only",
+        "fixed_price": "Statutory fixed-price contract"
+      }
+    },
+    "special_preset": {
+      "options": {
+        "energy_de": "Energy (Germany): until the day before the change",
+        "telecom_de": "Telecommunications (Germany): 3 months after receipt",
+        "window": "Window after receipt",
+        "none": "No special cancellation"
+      }
+    },
+    "component_kind": {
+      "options": {
+        "unit_price": "Unit price",
+        "base_fee": "Base fee",
+        "metering": "Metering charge",
+        "grid_reduction": "Grid-fee reduction",
+        "other_fixed": "Other fixed charge"
+      }
+    },
+    "basis": {
+      "options": {
+        "per_unit": "per unit",
+        "per_day": "per day",
+        "per_month": "per month",
+        "per_year": "per year"
+      }
+    },
+    "notice_kind": {
+      "options": {
+        "increase": "Price increase",
+        "decrease": "Price decrease",
+        "terms": "Change of terms"
+      }
+    },
+    "special_cancellation": {
+      "options": {
+        "default": "Default for the kind",
+        "yes": "Opens a special cancellation",
+        "no": "No special cancellation"
+      }
+    },
+    "flow_label": {
+      "options": {
+        "reminder": "reminder",
+        "net": "net",
+        "gross": "gross",
+        "inactive": "inactive",
+        "received": "received"
+      }
+    }
+  },
+  "config_subentries": {
+    "service": {
+      "entry_type": "Service",
+      "initiate_flow": {
+        "user": "Add service",
+        "reconfigure": "Reconfigure"
+      },
+      "step": {
+        "user": {
+          "title": "Add service",
+          "description": "A service is one supply or subscription, such as electricity or car insurance. Its contracts, prices and tax rates are added afterwards with \"Reconfigure\". The category cannot be changed later.",
+          "data": {
+            "name": "Name",
+            "category": "Category"
+          }
+        },
+        "gas_unit": {
+          "title": "Gas meter unit",
+          "description": "What the gas meter counts. For m³ the conversion values (calorific value and z-number) are entered later.",
+          "data": {
+            "gas_unit": "Unit"
+          }
+        },
+        "reconfigure": {
+          "title": "{service}",
+          "description": "Choose what to change. Every change is checked and confirmed on its own and saved at once.",
+          "menu_options": {
+            "rename": "Rename service",
+            "tax_periods": "Tax rates",
+            "conversion_periods": "Gas conversion values",
+            "contracts": "Contracts",
+            "price_periods": "Price periods of a contract",
+            "notices": "Price notices of a contract",
+            "finish": "Done"
+          }
+        },
+        "rename": {
+          "title": "Rename service",
+          "description": "The new name is used for the device, the entities' display names and the deadline titles. Identifiers do not change.",
+          "data": {
+            "name": "Name"
+          }
+        },
+        "tax_periods": {
+          "title": "Tax rates",
+          "description": "Value-added tax rates by date. A rate applies from its date until the next one. A tax change is not a price change.",
+          "menu_options": {
+            "tax_period_add": "Add tax rate",
+            "tax_period_edit": "Edit tax rate",
+            "tax_period_delete": "Delete tax rate",
+            "reconfigure": "Back"
+          }
+        },
+        "tax_period_edit": {
+          "title": "Edit tax rate",
+          "data": {
+            "item": "Tax rate"
+          }
+        },
+        "tax_period_delete": {
+          "title": "Delete tax rate",
+          "data": {
+            "item": "Tax rate"
+          }
+        },
+        "tax_period": {
+          "title": "Tax rate",
+          "data": {
+            "valid_from": "Valid from",
+            "rate": "Rate in percent",
+            "source_ref": "Source reference"
+          },
+          "data_description": {
+            "rate": "Between 0 and 100.",
+            "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number."
+          }
+        },
+        "conversion_periods": {
+          "title": "Gas conversion values",
+          "description": "Calorific value and z-number by date, from the grid operator. kWh = m³ × calorific value × z-number.",
+          "menu_options": {
+            "conversion_period_add": "Add conversion values",
+            "conversion_period_edit": "Edit conversion values",
+            "conversion_period_delete": "Delete conversion values",
+            "reconfigure": "Back"
+          }
+        },
+        "conversion_period_edit": {
+          "title": "Edit conversion values",
+          "data": {
+            "item": "Conversion values"
+          }
+        },
+        "conversion_period_delete": {
+          "title": "Delete conversion values",
+          "data": {
+            "item": "Conversion values"
+          }
+        },
+        "conversion_period": {
+          "title": "Conversion values",
+          "data": {
+            "valid_from": "Valid from",
+            "calorific_value": "Calorific value (kWh/m³)",
+            "z_number": "Z-number",
+            "source_ref": "Source reference"
+          },
+          "data_description": {
+            "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number."
+          }
+        },
+        "contracts": {
+          "title": "Contracts",
+          "description": "The contracts of the service follow each other and must not overlap. A supplier switch is a new contract.",
+          "menu_options": {
+            "contract_add": "Add contract",
+            "contract_edit": "Edit contract",
+            "contract_delete": "Delete contract",
+            "reconfigure": "Back"
+          }
+        },
+        "contract_edit": {
+          "title": "Edit contract",
+          "data": {
+            "item": "Contract"
+          }
+        },
+        "contract_delete": {
+          "title": "Delete contract",
+          "description": "The contract is deleted with its price periods, price notices and deadlines.",
+          "data": {
+            "item": "Contract"
+          }
+        },
+        "contract": {
+          "title": "Contract",
+          "description": "Give either the minimum term in months or the date of the first term end. Renewal \"extended by fixed periods\" needs the extension in months and a notice period.",
+          "data": {
+            "supplier": "Supplier",
+            "tariff": "Tariff",
+            "start": "Start",
+            "end": "End",
+            "renewal": "Renewal",
+            "minimum_term": "Minimum term",
+            "first_term_end": "First term end",
+            "notice_period": "Notice period",
+            "notice_period_unit": "Unit of the notice period",
+            "renewal_months": "Extension",
+            "renewal_notice": "Notice period after the term",
+            "renewal_notice_unit": "Unit of the notice period after the term",
+            "source_ref": "Source reference"
+          },
+          "data_description": {
+            "start": "First day of supply or service.",
+            "end": "Last day, if known: fixed end, cancellation or switch. Later price periods become inactive.",
+            "minimum_term": "Initial term in months.",
+            "first_term_end": "Instead of the minimum term: the date of the first term end.",
+            "notice_period": "Time before a term end by which a cancellation must arrive.",
+            "renewal_months": "For renewal by fixed periods: months per extension.",
+            "renewal_notice": "For open-ended contracts; 1 month if empty.",
+            "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number."
+          }
+        },
+        "contract_more": {
+          "title": "Price guarantee and special cancellation",
+          "description": "Leave the preset empty to use the category's default: {default_preset}. Lead days override the household's defaults for this contract.",
+          "data": {
+            "guarantee_type": "Price guarantee",
+            "guarantee_until": "Price guarantee until",
+            "special_preset": "Special cancellation",
+            "special_window": "Window for a special cancellation",
+            "special_window_unit": "Unit of the window",
+            "lead_cancel_by": "Lead days: cancellation",
+            "lead_special_cancel_by": "Lead days: special cancellation",
+            "lead_price_guarantee_end": "Lead days: end of the price guarantee",
+            "lead_term_end": "Lead days: end of the contract"
+          },
+          "data_description": {
+            "guarantee_until": "Last day of the price guarantee.",
+            "special_window": "For \"window after receipt\": time after receiving a notice."
+          }
+        },
+        "price_periods": {
+          "title": "Choose contract",
+          "data": {
+            "contract": "Contract"
+          }
+        },
+        "notices": {
+          "title": "Choose contract",
+          "data": {
+            "contract": "Contract"
+          }
+        },
+        "price_period_menu": {
+          "title": "Price periods",
+          "description": "Contract {contract}.",
+          "menu_options": {
+            "price_period_add": "Add price period",
+            "price_period_edit": "Edit price period",
+            "price_period_delete": "Delete price period",
+            "reconfigure": "Back"
+          }
+        },
+        "price_period_edit": {
+          "title": "Edit price period",
+          "data": {
+            "item": "Price period"
+          }
+        },
+        "price_period_delete": {
+          "title": "Delete price period",
+          "data": {
+            "item": "Price period"
+          }
+        },
+        "price_period": {
+          "title": "Price period",
+          "description": "Dates of the period; its price components follow. Without an end the period runs until the next period or the contract's end.",
+          "data": {
+            "valid_from": "Valid from",
+            "valid_to": "Valid until",
+            "source_ref": "Source reference"
+          },
+          "data_description": {
+            "valid_to": "Last day, optional.",
+            "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number."
+          }
+        },
+        "components": {
+          "title": "Price components",
+          "description": "Price period {period}:\n\n{components}",
+          "menu_options": {
+            "component_add": "Add component",
+            "component_edit": "Edit component",
+            "component_delete": "Remove component",
+            "price_period_save": "Check and save the price period"
+          }
+        },
+        "component_edit": {
+          "title": "Edit component",
+          "data": {
+            "item": "Component"
+          }
+        },
+        "component_delete": {
+          "title": "Remove component",
+          "data": {
+            "item": "Component"
+          }
+        },
+        "component": {
+          "title": "Price component",
+          "description": "Tax rate on {valid_from}: {rate}. With \"Amount includes tax\" the amount is converted to net with this rate. A grid-fee reduction is entered as a negative amount.",
+          "data": {
+            "kind": "Kind",
+            "amount": "Amount",
+            "basis": "Per",
+            "taxed": "Subject to tax",
+            "amounts_include_tax": "Amount includes tax",
+            "label": "Label"
+          },
+          "data_description": {
+            "amount": "Unit prices per kWh (water: per m³); at most 6 decimal places.",
+            "basis": "Not used for unit prices.",
+            "label": "For other fixed charges."
+          }
+        },
+        "notice_menu": {
+          "title": "Price notices",
+          "description": "Contract {contract}.",
+          "menu_options": {
+            "notice_add": "Add price notice",
+            "notice_edit": "Edit price notice",
+            "notice_delete": "Delete price notice",
+            "reconfigure": "Back"
+          }
+        },
+        "notice_edit": {
+          "title": "Edit price notice",
+          "data": {
+            "item": "Price notice"
+          }
+        },
+        "notice_delete": {
+          "title": "Delete price notice",
+          "data": {
+            "item": "Price notice"
+          }
+        },
+        "notice": {
+          "title": "Price notice",
+          "description": "A letter announcing a price or terms change. By default an increase or a terms change opens a special cancellation, a decrease does not.",
+          "data": {
+            "received": "Received",
+            "effective": "Takes effect",
+            "kind": "Kind",
+            "special_cancellation": "Special cancellation",
+            "period_id": "New price period",
+            "source_ref": "Source reference"
+          },
+          "data_description": {
+            "effective": "Date the change takes effect.",
+            "period_id": "Optional: the price period the notice announces.",
+            "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number."
+          }
+        },
+        "confirm": {
+          "title": "Confirm change",
+          "description": "{details}\n\n**Deadlines added**\n{added}\n\n**Deadlines changed** (previous date in brackets)\n{changed}\n\n**Deadlines removed**\n{removed}\n\nSubmit to save."
+        }
+      },
+      "error": {
+        "required": "Required.",
+        "invalid_value": "Invalid value.",
+        "date_out_of_range": "Dates must lie between 2000-01-01 and 2099-12-31.",
+        "text_too_long": "Text too long: names and labels up to 100 characters, references up to 200.",
+        "too_many_decimals": "At most 6 decimal places.",
+        "duplicate_id": "An identifier occurs twice in the service.",
+        "duplicate_date": "There is already an entry with this date.",
+        "rate_out_of_range": "The rate must lie between 0 and 100.",
+        "not_positive": "The value is too small.",
+        "end_before_start": "The end lies before the start.",
+        "contract_overlap": "The contract overlaps another contract of the service.",
+        "period_overlap": "The price period overlaps another price period of the contract.",
+        "period_before_contract": "A price period starts before its contract.",
+        "components_required": "A price period needs at least one component.",
+        "unit_price_not_allowed": "This category has no unit prices.",
+        "basis_invalid": "This basis does not fit the component.",
+        "grid_reduction_not_negative": "A grid-fee reduction must be negative.",
+        "no_tax_period": "A taxed price applies on a day without a tax rate. Add a tax rate first.",
+        "no_conversion_period": "A unit price applies on a day without gas conversion values. Add conversion values first.",
+        "term_conflict": "Give either the minimum term or the first term end, not both.",
+        "term_required": "This renewal needs a minimum term or a first term end, or an end.",
+        "renewal_months_required": "Renewal by fixed periods needs the extension in months.",
+        "notice_period_required": "This contract needs a notice period.",
+        "special_window_required": "The preset \"window after receipt\" needs a window.",
+        "gas_unit_required": "Gas needs the unit of the gas meter.",
+        "gas_unit_not_allowed": "Only gas has a gas meter unit.",
+        "item_gone": "The entry was changed or deleted in the meantime."
+      },
+      "abort": {
+        "hub_not_loaded": "The household is not loaded. Enable or repair it first.",
+        "finished": "All confirmed changes are saved.",
+        "item_gone": "The entry was changed or deleted in the meantime."
+      }
     }
   }
 }
