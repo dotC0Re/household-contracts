@@ -44,10 +44,13 @@ for the statistics card.
 ## Deadlines and the event
 
 A deadline is a last day to act: `cancel_by`, `special_cancel_by` (after a
-price or terms notice), `price_guarantee_end` or `term_end`. Each has a
-stable key that never changes when its dates change, such as
+price or terms notice), `price_guarantee_end`, `term_end` or `bonus_check`
+(check on the expected day that a bonus of the contract was received). Each
+has a stable key that never changes when its dates change, such as
 `electricity_1.cancel_by.1`, `electricity_1.special_cancel_by.1a2b3c4d`,
-`gas_2.price_guarantee_end` or `gas_2.term_end`.
+`gas_2.price_guarantee_end`, `gas_2.term_end` or
+`electricity_1.bonus_check.5e6f7a8b`. Consumers must accept kinds they do
+not know yet.
 
 Every change fires the event `household_contracts_deadline` with
 `{"change": …, "deadline": <record>, "interface_version": 1}` (and
@@ -58,8 +61,8 @@ started, so automations receive them.
 
 The record holds `key`, `kind`, `title` ("<service>: <kind> (<supplier>)"
 in the system language), `date`, `remind_on`, `effective`, `service`,
-`service_id`, `contract`, `contract_key`, `contract_id`, `guarantee_type`
-or `notice_id` where they apply, `source_ref` if set, and the flags `due`
+`service_id`, `contract`, `contract_key`, `contract_id`, `guarantee_type`,
+`notice_id` or `bonus_id` where they apply, `source_ref` if set, and the flags `due`
 and `overdue`. Dates are `YYYY-MM-DD`; records never contain amounts.
 
 A task list can create one task per record with `key` as task key, `title`
@@ -77,15 +80,16 @@ and `remind_on`, and call `complete_deadline` when the task is ticked.
 `switched` and `cancelled` set the contract's end (by default the term end,
 or the day before a price change takes effect) and outcome; a later price
 period becomes inactive, not deleted. Completing the same key again with the
-same decision returns the stored result. `reopen_deadline` undoes a
-completion, including the end it set. `service` is the service's device (or
+same decision returns the stored result. A `bonus_check` is completed with
+`keep` only, which records the bonus as received today. `reopen_deadline`
+undoes a completion, including the end or the receipt it set. `service` is the service's device (or
 its `service_id`).
 
 ## History import and export
 
 `export_history` returns one service's tax periods, conversion periods and
-contracts with their price periods, components, notices, `outcome` and
-deadline states:
+contracts with their price periods, components, notices, bonuses, `outcome`
+and deadline states:
 
 ```yaml
 format_version: 1
