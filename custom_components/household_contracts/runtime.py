@@ -4,11 +4,17 @@ It holds the store and its content, knows the service subentries it was set up
 with, runs the daily tick (ARC-06) and offers one recomputation entry point
 (ARC-02). A change of the store recomputes directly; a change of the
 subentries reloads the hub entry.
+
+The recomputation evaluates the deadlines (DLN-06), fires their events
+(IFC-02), updates the fixed-cost statistics (ENE-04, ENE-05) and the repair
+issues (IFC-07), then calls the entities. Events wait until Home Assistant has
+started (`async_at_started`), so automations have armed their triggers.
 """
 
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -17,18 +23,62 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_CORE_CONFIG_UPDATE
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.start import async_at_started
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
+from .calculator import CalculationError, UnitPrice, unit_price_on
 from .const import (
+    CHANGE_ADDED,
+    CHANGE_COMPLETED,
+    CHANGE_DUE,
+    CHANGE_REMOVED,
+    CHANGE_UPDATED,
+    CONF_CURRENCY,
     CONF_SERVICE_ID,
     DEFAULT_LEAD_DAYS,
+    DOMAIN,
+    EVENT_DEADLINE,
+    INTERFACE_VERSION,
+    ISSUE_CURRENCY_CHANGED,
+    ISSUE_NO_PRICE,
     LEAD_PREFIX,
     SUBENTRY_TYPE_SERVICE,
 )
-from .store import HouseholdStore, ServiceRecord, StoreData, reconcile_services
+from .deadlines import (
+    Deadline,
+    DeadlineError,
+    apply_skips,
+    deadline_record,
+    evaluate_service,
+    parse_key,
+    resolve_deadline,
+)
+from .domain_const import CATEGORY_OTHER
+from .model import DataError, Service, find_gaps
+from .store import (
+    SERVICES,
+    HouseholdStore,
+    ServiceRecord,
+    StoreData,
+    reconcile_services,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+# `hass.data` key: the fired records of each hub entry, kept over a reload.
+DATA_FIRED_RECORDS = f"{DOMAIN}_fired_records"
 
 type HouseholdConfigEntry = ConfigEntry[HouseholdRuntime]
+type DeadlineRecord = dict[str, Any]
+
+# Fields whose change gives an `updated` event (IFC-02).
+_UPDATE_FIELDS = ("date", "remind_on", "effective", "title")
+# Core configuration changes that need a recomputation: midnight moves with the
+# time zone, titles follow the language, and the currency issue the currency.
+_CONFIG_FIELDS = ("time_zone", "language", "currency")
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,11 +105,27 @@ def service_subentries(entry: ConfigEntry) -> dict[str, ServiceInfo]:
     }
 
 
+def service_model(info: ServiceInfo, record: Mapping[str, Any] | None) -> Service:
+    """The domain model of a service: subentry master data and store record.
+
+    The subentry title is the service name (DAT-02). Raises `DataError` if the
+    record is malformed.
+    """
+    return Service.from_parts({**info.data, "name": info.name}, record)
+
+
+def sort_records(records: list[DeadlineRecord]) -> list[DeadlineRecord]:
+    """Deadline records ordered by `date`, then `key` (IFC-01)."""
+    return sorted(records, key=lambda record: (record["date"], record["key"]))
+
+
 class HouseholdRuntime:
     """State and behaviour of a loaded hub.
 
     `data` is the content of the store. Writers change it in place, after
-    validating, and then await `async_save_and_recompute`.
+    validating, and then await `async_save_and_recompute`. After each
+    recomputation `models` holds the domain model of every service that could
+    be read and `deadlines` the listed deadline records (DLN-02).
     """
 
     def __init__(
@@ -75,10 +141,22 @@ class HouseholdRuntime:
         self.store = store
         self.data = data
         self.services = service_subentries(entry)
+        self.models: dict[str, Service] = {}
+        self.deadlines: list[DeadlineRecord] = []
         self._listeners: list[CALLBACK_TYPE] = []
         self._lock = asyncio.Lock()
         self._unsub_tick: CALLBACK_TYPE | None = None
         self._unsub_config: CALLBACK_TYPE | None = None
+        self._unsub_started: CALLBACK_TYPE | None = None
+        # Events are fired only after Home Assistant has started (DLN-06).
+        self._started = False
+        # Records of the last evaluation that fired events, by key. Kept in
+        # `hass.data` over a reload, so a renamed service gives `updated`.
+        self._fired_records: dict[str, DeadlineRecord] = hass.data.setdefault(
+            DATA_FIRED_RECORDS, {}
+        ).setdefault(entry.entry_id, {})
+        # `removed` events of deleted services waiting for the start.
+        self._pending_events: list[dict[str, Any]] = []
 
     @property
     def lead_days(self) -> dict[str, int]:
@@ -88,6 +166,11 @@ class HouseholdRuntime:
             for option, default in DEFAULT_LEAD_DAYS.items()
         }
 
+    @property
+    def currency(self) -> str:
+        """The household currency stored at setup (DAT-01)."""
+        return self.entry.data.get(CONF_CURRENCY) or self.hass.config.currency
+
     def today(self) -> date:
         """The local date in the Home Assistant time zone (ARC-06)."""
         return dt_util.now().date()
@@ -95,6 +178,34 @@ class HouseholdRuntime:
     def subentries_changed(self) -> bool:
         """Whether the services differ from those of this setup."""
         return service_subentries(self.entry) != self.services
+
+    def service_deadlines(self, service_id: str) -> list[DeadlineRecord]:
+        """The listed deadline records of one service, sorted (IFC-01)."""
+        return [r for r in self.deadlines if r["service_id"] == service_id]
+
+    def price_today(self, service_id: str) -> UnitPrice | None:
+        """The unit price in force today (CAL-04, CAL-05), or None."""
+        service = self.models.get(service_id)
+        if service is None or not service.has_price_entity:
+            return None
+        return _unit_price(service, self.today())
+
+    def find_contract(self, contract_key: str) -> tuple[Service, Any] | None:
+        """The service and contract with this `contract_key`, or None."""
+        for service in self.models.values():
+            contract = service.contract_by_key(contract_key)
+            if contract is not None:
+                return service, contract
+        return None
+
+    def write_back(self, service: Service) -> None:
+        """Put a changed service model into the store content (STO-02).
+
+        The record is updated, not replaced, so keys unknown to this release
+        survive.
+        """
+        records: dict[str, ServiceRecord] = self.data.setdefault(SERVICES, {})
+        records.setdefault(service.service_id, {}).update(service.record_dict())
 
     @callback
     def async_add_listener(self, update: CALLBACK_TYPE) -> CALLBACK_TYPE:
@@ -111,13 +222,38 @@ class HouseholdRuntime:
         """The single recomputation entry point (ARC-02, DLN-06).
 
         Runs at setup, after every store change, after a change of the hub
-        options or the time zone, and at the daily tick. Runs one at a time, so
-        nothing called from here may await this method again.
+        options or the core configuration, and at the daily tick. Runs one at
+        a time, so nothing called from here may await this method again.
         """
         async with self._lock:
-            # WAVE 2 HOOK: deadlines and their events (DLN-06, IFC-02; events
-            # through `async_at_started`), statistics (ENE-04, ENE-05) and
-            # repair issues (IFC-07) are computed here, before the listeners.
+            today = self.today()
+            labels = await self.async_kind_labels()
+            self._build_models()
+            changed: set[str] = set()
+            listed: dict[str, tuple[Service, Deadline]] = {}
+            for service_id, service in self.models.items():
+                evaluation = evaluate_service(service, today, self.lead_days)
+                if apply_skips(service, evaluation):
+                    changed.add(service_id)
+                for deadline in evaluation.listed:
+                    listed[deadline.key] = (service, deadline)
+            records = {
+                key: deadline_record(
+                    service, deadline, labels.get(deadline.kind, deadline.kind), today
+                )
+                for key, (service, deadline) in listed.items()
+            }
+            if self._started:
+                changed |= self._fire_deadline_events(listed, records, labels, today)
+                self._fired_records.clear()
+                self._fired_records.update(records)
+            self.deadlines = sort_records(list(records.values()))
+            if changed:
+                for service_id in changed:
+                    self.write_back(self.models[service_id])
+                await self.store.async_save(self.data)
+            await self._async_update_statistics()
+            self._update_issues(today)
             for update in list(self._listeners):
                 update()
 
@@ -135,28 +271,252 @@ class HouseholdRuntime:
         for service_id, record in removed.items():
             # Unknown if the subentry was removed while the hub was not loaded.
             service = self.services.get(service_id)
-            await self._async_remove_deadlines(record, service)
+            await self._async_remove_deadlines(record, service, service_id=service_id)
             await self._async_clear_statistic(service_id)
 
-    async def _async_remove_deadlines(
-        self, record: ServiceRecord, service: ServiceInfo | None
+    # --- Models and deadlines ---------------------------------------------------------
+
+    def _build_models(self) -> None:
+        """Read every service from its subentry and store record."""
+        records: Mapping[str, ServiceRecord] = self.data.get(SERVICES, {})
+        models: dict[str, Service] = {}
+        for service_id, info in self.services.items():
+            try:
+                models[service_id] = service_model(info, records.get(service_id))
+            except DataError as err:
+                # Codes and field paths only (SEC-03).
+                _LOGGER.warning(
+                    "Service %s has malformed stored data and is skipped: %s",
+                    service_id,
+                    err,
+                )
+        self.models = models
+
+    async def async_kind_labels(self) -> dict[str, str]:
+        """Deadline kind labels in the system language (DLN-02)."""
+        translations = await async_get_translations(
+            self.hass, self.hass.config.language, "selector", {DOMAIN}
+        )
+        prefix = f"component.{DOMAIN}.selector.deadline_kind.options."
+        return {
+            key.removeprefix(prefix): text
+            for key, text in translations.items()
+            if key.startswith(prefix)
+        }
+
+    def _fire_deadline_events(
+        self,
+        listed: dict[str, tuple[Service, Deadline]],
+        records: dict[str, DeadlineRecord],
+        labels: Mapping[str, str],
+        today: date,
+    ) -> set[str]:
+        """Fire the events of this evaluation (IFC-02, DLN-05, DLN-06).
+
+        A stored `first_listed` marks a key whose `added` event was fired. A
+        key that has one but is no longer listed was completed or removed; its
+        `first_listed` is cleared when that event is fired, so a reopened or
+        returning key gets `added` again. Returns the changed services.
+        """
+        changed: set[str] = set()
+        ended: set[str] = set()
+        for service_id, service in self.models.items():
+            for contract in service.contracts:
+                for key, state in contract.deadline_states.items():
+                    if state.first_listed is None or key in listed:
+                        continue
+                    record = self._fired_records.get(key) or _gone_record(
+                        service, key, labels, today, self.lead_days
+                    )
+                    if state.is_completed:
+                        self._fire(CHANGE_COMPLETED, record, state.decision)
+                    else:
+                        self._fire(CHANGE_REMOVED, record)
+                    state.first_listed = None
+                    ended.add(key)
+                    changed.add(service_id)
+        # Keys whose state went with their contract.
+        for key, record in self._fired_records.items():
+            if key not in listed and key not in ended:
+                self._fire(CHANGE_REMOVED, record)
+        for record in sort_records(list(records.values())):
+            key = record["key"]
+            service, deadline = listed[key]
+            contract = service.contract(deadline.contract_id)
+            if contract is None:
+                continue
+            state = contract.ensure_state(key)
+            previous = self._fired_records.get(key)
+            if state.first_listed is None:
+                self._fire(CHANGE_ADDED, record)
+                state.first_listed = today
+                changed.add(service.service_id)
+            elif previous is not None and any(
+                previous.get(name) != record.get(name) for name in _UPDATE_FIELDS
+            ):
+                self._fire(CHANGE_UPDATED, record)
+            if record["due"] and state.due_fired is None:
+                self._fire(CHANGE_DUE, record)
+                state.due_fired = today
+                changed.add(service.service_id)
+        return changed
+
+    @callback
+    def _fire(
+        self, change: str, record: DeadlineRecord, decision: str | None = None
     ) -> None:
-        """WAVE 2 HOOK: `removed` events of a deleted service (STO-04, DLN-04).
+        """Fire one deadline event (IFC-02); it carries no amounts."""
+        data: dict[str, Any] = {
+            "change": change,
+            "deadline": record,
+            "interface_version": INTERFACE_VERSION,
+        }
+        if change == CHANGE_COMPLETED:
+            data["decision"] = decision
+        _LOGGER.debug("Deadline %s: %s", record["key"], change)
+        self.hass.bus.async_fire(EVENT_DEADLINE, data)
+
+    async def _async_remove_deadlines(
+        self,
+        record: ServiceRecord,
+        service: ServiceInfo | None,
+        *,
+        service_id: str | None = None,
+    ) -> None:
+        """`removed` events of a deleted service (STO-04, DLN-04).
 
         `record` is the deleted store record with the deadline states of its
         contracts; `service` is the subentry snapshot, if this runtime had it.
+        Without it the records have no service name. Events wait for the start.
         """
+        if service_id is None and service is not None:
+            service_id = service.service_id
+        if service_id is None:
+            return
+        info = service or ServiceInfo(
+            service_id,
+            "",
+            "",
+            {CONF_SERVICE_ID: service_id, "category": CATEGORY_OTHER},
+        )
+        records: dict[str, DeadlineRecord] = {
+            key: value
+            for key, value in self._fired_records.items()
+            if value.get("service_id") == service_id
+        }
+        try:
+            model = service_model(info, record)
+        except DataError:
+            model = None
+        if model is not None:
+            labels = await self.async_kind_labels()
+            today = self.today()
+            for contract in model.contracts:
+                for key, state in contract.deadline_states.items():
+                    if state.first_listed is not None and key not in records:
+                        records[key] = _gone_record(
+                            model, key, labels, today, self.lead_days
+                        )
+        for key in sorted(records):
+            self._fired_records.pop(key, None)
+            if self._started:
+                self._fire(CHANGE_REMOVED, records[key])
+            else:
+                self._pending_events.append(records[key])
+
+    # --- Repair issues (IFC-07) -------------------------------------------------------
+
+    def _update_issues(self, today: date) -> None:
+        """Raise the current issues; those whose cause is gone are deleted."""
+        entry_id = self.entry.entry_id
+        with ir.async_refresh_issues(self.hass, DOMAIN, config_entry_id=entry_id):
+            stored = self.entry.data.get(CONF_CURRENCY)
+            current = self.hass.config.currency
+            if stored and stored != current:
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    ISSUE_CURRENCY_CHANGED,
+                    config_entry_id=entry_id,
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key=ISSUE_CURRENCY_CHANGED,
+                    translation_placeholders={"stored": stored, "current": current},
+                )
+            for service_id, service in self.models.items():
+                subentry_id = self.services[service_id].subentry_id
+                if service.has_price_entity and _unit_price(service, today) is None:
+                    self._service_issue(
+                        ISSUE_NO_PRICE,
+                        service,
+                        subentry_id,
+                        {"date": today.isoformat()},
+                    )
+                gaps: dict[str, list[str]] = {}
+                for gap in find_gaps(service):
+                    last = gap.last.isoformat() if gap.last else "…"
+                    gaps.setdefault(gap.kind, []).append(
+                        f"{gap.first.isoformat()} – {last}"
+                    )
+                for kind, spans in gaps.items():
+                    self._service_issue(
+                        kind, service, subentry_id, {"gaps": ", ".join(spans)}
+                    )
+
+    @callback
+    def _service_issue(
+        self,
+        kind: str,
+        service: Service,
+        subentry_id: str,
+        placeholders: dict[str, str],
+    ) -> None:
+        """Raise an issue of a service, linked to its subentry."""
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            f"{kind}_{service.service_id}",
+            config_entry_id=self.entry.entry_id,
+            config_subentry_id=subentry_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=kind,
+            translation_placeholders={"service": service.name, **placeholders},
+        )
+
+    # --- Statistics (ENE-02 to ENE-06) ------------------------------------------------
+
+    async def _async_update_statistics(self) -> None:
+        """Write or rewrite the fixed-cost statistics (ENE-04, ENE-05)."""
+        try:
+            from .statistics import async_update_statistics
+        except ImportError:  # until statistics.py is on main
+            return
+        try:
+            await async_update_statistics(self)
+        except Exception as err:
+            # A statistics fault must not stop deadlines and entities; the
+            # error class only (SEC-03).
+            _LOGGER.error("Updating the fixed-cost statistics failed: %s", type(err))
 
     async def _async_clear_statistic(self, service_id: str) -> None:
-        """WAVE 2 HOOK: clear the fixed-cost statistic of a service (ENE-06)."""
+        """Clear the fixed-cost statistic of a removed service (ENE-06)."""
+        try:
+            from .statistics import async_clear_statistic
+        except ImportError:  # until statistics.py is on main
+            return
+        await async_clear_statistic(self.hass, service_id)
+
+    # --- Start, tick and configuration changes ----------------------------------------
 
     @callback
     def async_start(self) -> None:
-        """Start the daily tick; `async_stop` ends it."""
+        """Start the daily tick and the events; `async_stop` ends them."""
         self._async_track_tick()
         self._unsub_config = self.hass.bus.async_listen(
             EVENT_CORE_CONFIG_UPDATE, self._async_core_config_updated
         )
+        self._unsub_started = async_at_started(self.hass, self._async_started)
 
     @callback
     def async_stop(self) -> None:
@@ -167,6 +527,20 @@ class HouseholdRuntime:
         if self._unsub_config:
             self._unsub_config()
             self._unsub_config = None
+        if self._unsub_started:
+            self._unsub_started()
+            self._unsub_started = None
+
+    async def _async_started(self, hass: HomeAssistant) -> None:
+        """Home Assistant has started: fire the events from now on (DLN-06)."""
+        self._unsub_started = None
+        if self._unsub_tick is None:
+            return  # unloaded meanwhile
+        self._started = True
+        pending, self._pending_events = self._pending_events, []
+        for record in pending:
+            self._fire(CHANGE_REMOVED, record)
+        await self.async_recompute()
 
     @callback
     def _async_track_tick(self) -> None:
@@ -180,18 +554,71 @@ class HouseholdRuntime:
         await self.async_recompute()
 
     async def _async_core_config_updated(self, event: Event) -> None:
-        """A new time zone moves midnight and may change today's date."""
-        if "time_zone" not in event.data or self._unsub_tick is None:
+        """React to a new time zone, language or currency."""
+        if self._unsub_tick is None or not any(
+            name in event.data for name in _CONFIG_FIELDS
+        ):
             return
-        # The pending tick was scheduled for midnight of the old time zone.
-        self._unsub_tick()
-        self._async_track_tick()
+        if "time_zone" in event.data:
+            # The pending tick was scheduled for midnight of the old time zone.
+            self._unsub_tick()
+            self._async_track_tick()
+            # Rows start at local midnight: rewrite them all (ENE-05).
+            await async_clear_all_statistics(self.hass)
         await self.async_recompute()
 
 
-async def async_clear_all_statistics(hass: HomeAssistant) -> None:
-    """WAVE 2 HOOK: clear all statistics when the hub is removed (STO-04).
+def _unit_price(service: Service, day: date) -> UnitPrice | None:
+    """`unit_price_on`, None where it cannot be computed."""
+    try:
+        return unit_price_on(service, day)
+    except CalculationError:
+        return None
 
-    Runs after the unload, so there is no runtime object; the statistic IDs
-    come from the recorder (source `household_contracts`).
+
+def _gone_record(
+    service: Service,
+    key: str,
+    labels: Mapping[str, str],
+    today: date,
+    lead_days: Mapping[str, int],
+) -> DeadlineRecord:
+    """The record of a key no longer listed, for its last event.
+
+    Computed from its basis if that still exists; otherwise the identifying
+    fields only (the basis, such as a notice, was deleted).
     """
+    try:
+        deadline = resolve_deadline(service, key, lead_days)
+        kind = parse_key(key).kind
+    except DeadlineError:
+        deadline, kind = None, ""
+    if deadline is not None:
+        return deadline_record(service, deadline, labels.get(kind, kind), today)
+    contract_key = key.split(".", 1)[0]
+    contract = service.contract_by_key(contract_key)
+    record: DeadlineRecord = {
+        "key": key,
+        "kind": kind,
+        "service": service.name,
+        "service_id": service.service_id,
+        "contract_key": contract_key,
+    }
+    if contract is not None:
+        record["contract"] = contract.label
+        record["contract_id"] = contract.contract_id
+    return record
+
+
+async def async_clear_all_statistics(hass: HomeAssistant) -> None:
+    """Clear all statistics of the integration (STO-04, ENE-05).
+
+    Runs after the unload when the hub is removed, so it needs no runtime.
+    """
+    try:
+        from .statistics import (
+            async_clear_all_statistics as clear_all,
+        )
+    except ImportError:  # until statistics.py is on main
+        return
+    await clear_all(hass)

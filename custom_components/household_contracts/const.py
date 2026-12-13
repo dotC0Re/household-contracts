@@ -40,3 +40,47 @@ MAX_LEAD_DAYS: Final = 3650
 STORAGE_KEY: Final = DOMAIN
 STORAGE_VERSION: Final = 1
 STORAGE_MINOR_VERSION: Final = 1
+
+# Interface version of deadline records, event data and action fields (IFC-05).
+INTERFACE_VERSION: Final = 1
+
+# Event fired on every deadline change (IFC-02).
+EVENT_DEADLINE: Final = "household_contracts_deadline"
+CHANGE_ADDED: Final = "added"
+CHANGE_DUE: Final = "due"
+CHANGE_UPDATED: Final = "updated"
+CHANGE_COMPLETED: Final = "completed"
+CHANGE_REMOVED: Final = "removed"
+
+# Fixed entity ID of the open-deadlines entity in every language (IFC-01, D-16).
+OPEN_DEADLINES_ENTITY_ID: Final = "sensor.household_contracts_open_deadlines"
+
+# Entity keys: suffix of the unique ID and translation key (ARC-05, IFC-01).
+KEY_OPEN_DEADLINES: Final = "open_deadlines"
+KEY_PRICE: Final = "price"
+KEY_CONTRACT: Final = "contract"
+KEY_NEXT_DEADLINE: Final = "next_deadline"
+
+# Translation key of the "fixed costs" text in the statistic name (ENE-02):
+# `component.household_contracts.entity.sensor.fixed_costs.name`, category
+# "entity". No such entity exists; the entity section holds the text.
+KEY_FIXED_COSTS: Final = "fixed_costs"
+
+# Actions (IFC-03).
+SERVICE_COMPLETE_DEADLINE: Final = "complete_deadline"
+SERVICE_REOPEN_DEADLINE: Final = "reopen_deadline"
+SERVICE_IMPORT_HISTORY: Final = "import_history"
+SERVICE_EXPORT_HISTORY: Final = "export_history"
+ATTR_KEY: Final = "key"
+ATTR_DECISION: Final = "decision"
+ATTR_END: Final = "end"
+ATTR_SERVICE: Final = "service"
+ATTR_DATA: Final = "data"
+ATTR_DRY_RUN: Final = "dry_run"
+
+# Format version of `export_history` and `import_history` (IFC-06).
+HISTORY_FORMAT_VERSION: Final = 1
+
+# Repair issues (IFC-07): translation keys; issue IDs add the service ID.
+ISSUE_CURRENCY_CHANGED: Final = "currency_changed"
+ISSUE_NO_PRICE: Final = "no_price"

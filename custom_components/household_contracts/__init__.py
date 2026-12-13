@@ -1,17 +1,37 @@
 """Household Contracts: supply and service contracts with prices and deadlines.
 
-The hub entry (ARC-01) owns the store (STO-01) and a runtime object (ARC-02).
-Entities, actions and the service flows are not part of this package yet.
+The hub entry (ARC-01) owns the store (STO-01) and a runtime object (ARC-02)
+with the sensor platform (IFC-01); the actions (IFC-03) are registered once in
+`async_setup`.
 """
 
 from __future__ import annotations
 
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError, UnsupportedStorageVersionError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN
-from .runtime import HouseholdConfigEntry, HouseholdRuntime, async_clear_all_statistics
+from .runtime import (
+    DATA_FIRED_RECORDS,
+    HouseholdConfigEntry,
+    HouseholdRuntime,
+    async_clear_all_statistics,
+)
+from .services import async_setup_services
 from .store import HouseholdStore, empty_data
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+PLATFORMS: list[Platform] = [Platform.SENSOR]
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the actions, also while the hub is not loaded (IFC-03)."""
+    async_setup_services(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: HouseholdConfigEntry) -> bool:
@@ -32,6 +52,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HouseholdConfigEntry) ->
     await runtime.async_reconcile()
     entry.runtime_data = runtime
     await runtime.async_recompute()
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     runtime.async_start()
     entry.async_on_unload(runtime.async_stop)
     entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
@@ -57,11 +78,12 @@ async def _async_entry_updated(
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: HouseholdConfigEntry) -> bool:
-    """The hub has no platforms; the callbacks of setup end the runtime."""
-    return True
+    """Unload the platforms; the callbacks of setup end the runtime."""
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: HouseholdConfigEntry) -> None:
     """Removing the hub deletes the store file and all statistics (STO-04)."""
+    hass.data.get(DATA_FIRED_RECORDS, {}).pop(entry.entry_id, None)
     await HouseholdStore(hass).async_remove()
     await async_clear_all_statistics(hass)
