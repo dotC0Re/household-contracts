@@ -1,0 +1,68 @@
+"""Hub config flow (CFG-01, ARC-01)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+
+from custom_components.household_contracts.const import CONF_CURRENCY, DOMAIN, TITLE
+
+from .conftest import CURRENCY, setup_hub
+
+pytestmark = pytest.mark.usefixtures("recorder_mock")
+
+
+async def test_hub_flow_creates_household(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """One step shows the currency; submitting creates "Household" with it."""
+    hass.config.currency = CURRENCY
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "user"
+    assert result["description_placeholders"] == {CONF_CURRENCY: CURRENCY}
+    assert result["data_schema"] is None
+    assert DOMAIN not in hass_storage
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == TITLE
+    assert result["data"] == {CONF_CURRENCY: CURRENCY}
+    assert result["options"] == {}
+    entry = result["result"]
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    assert hass_storage[DOMAIN]["data"] == {"services": {}}
+
+
+async def test_second_hub_refused(hass: HomeAssistant) -> None:
+    """With a hub in place a second hub flow aborts at once."""
+    await setup_hub(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "single_instance_allowed"
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+
+
+async def test_parallel_hub_flows_create_one_hub(hass: HomeAssistant) -> None:
+    """Two flows started together end with exactly one hub."""
+    first = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    second = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(first["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert second["flow_id"] != first["flow_id"]
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
