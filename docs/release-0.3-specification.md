@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Version** | 0.1 draft (document version) |
+| **Version** | 0.2 (document version) |
 | **Date** | 2026-12-13 |
-| **Status** | Draft. It extends `docs/specification.md` version 0.4, whose conventions, identifiers and rules apply unless this document says otherwise. Owner decisions F-31 to F-35 are proposed and still open (chapter 9), and nothing of this release is built before they are taken. Once release 0.3 is built, this document is merged into `docs/specification.md` as version 0.5 and removed. |
+| **Status** | Specified; owner decisions F-31 to F-35 taken on 2026-12-13 (chapter 9). Binding for building release 0.3. It extends `docs/specification.md` version 0.4, whose conventions, identifiers and rules apply unless this document says otherwise. Once release 0.3 is built, this document is merged into `docs/specification.md` as version 0.5 and removed. |
 | **Target platform** | Home Assistant Core 2026.12.x, minimum 2026.12.0 (unchanged) |
 
 **Contents:** 1 Scope · 2 Data model · 3 Calculation · 4 Deadlines · 5 Interface · 6 Configuration UI · 7 Storage, privacy, parameters · 8 Tests · 9 Decisions · 10 Facts and risks · 11 Change history
@@ -168,9 +168,11 @@ All tests run in place P with synthetic data unless a REF part is named.
 
 ## 9 Decisions
 
-### 9.1 Owner decisions (proposed, open)
+### 9.1 Owner decisions
 
-| ID | Question | Recommendation | Reason | Consequence |
+F-31 to F-35 were decided by the owner on 2026-12-13, each presented on its own with a recommendation; every recommendation was accepted.
+
+| ID | Question | Decision | Reason | Consequence |
 |---|---|---|---|---|
 | F-31 | Planned schedule or actual payments? | Planned schedule only | The bank records are authoritative (F-04); suppliers collect the planned amounts; a payment ledger would duplicate them | DAT-15 |
 | F-32 | Projection method | Same calendar days of the previous year, falling back to the average of the last 365 days | Best result in the backtest on REF, robust from the first day of a period; scaling variants were unstable | CAL-13 |
@@ -203,3 +205,4 @@ All tests run in place P with synthetic data unless a REF part is named.
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-13 | Draft, checked against REF; owner decisions F-31 to F-35 proposed |
+| 0.2 | 2026-12-13 | Owner decisions F-31 to F-35 taken as recommended |
