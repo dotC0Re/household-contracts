@@ -13,7 +13,7 @@ where the project stands and what comes next; it repeats no requirements.
 | First installation on REF | Only with the owner's approval (QAS-05); the owner enters or imports the real data | Installed and real data imported on 2026-12-13; all REF test parts passed; T-QAS-02 in own operation **next** |
 | Own operation | At least two months, including a month change and a real deadline event (T-QAS-02) | Planned |
 | 0.2 Costs from meters | See below; implementation specification first | Specified on 2026-12-13 (specification 0.4, owner decisions F-26 to F-30); built on 2026-12-13, parallel to own operation; installed on REF on 2026-12-13, meters bound, all REF test parts of 0.2 passed; own operation continues with 0.2 (T-QAS-02 **next**) |
-| 0.3 Advance payments and forecast | See below, optional; implementation specification first | Specified on 2026-12-13 ([`release-0.3-specification.md`](release-0.3-specification.md), owner decisions F-31 to F-35); not built |
+| 0.3 Advance payments and forecast | See below, optional; implementation specification first | Specified on 2026-12-13 ([`release-0.3-specification.md`](release-0.3-specification.md), owner decisions F-31 to F-35); build started on 2026-12-13, parallel to own operation |
 | 1.0 | One year of own operation without manual correction (T-QAS-03) | Later |
 
 ## Phase 0 result (2026-12-13)
@@ -183,3 +183,4 @@ The review's findings and their disposition are in
 | 2026-12-12 | The tax rate is a dated series per service, not a field of each price period as worded in F-05 (D-03) | A statutory tax change is not a price change and happened inside price periods; the purpose of F-05, representing a tax change, is met |
 | 2026-12-13 | Meter binding moved from 0.1 to 0.2 (F-22) | Not needed for prices and fixed costs; it serves only consumption costs |
 | 2026-12-13 | Release 0.2 is built during own operation instead of after it | Owner's decision on 2026-12-13: building changes nothing on REF; own operation and T-QAS-02 continue with 0.1, and installing 0.2 on REF still needs the owner's approval (QAS-05) |
+| 2026-12-13 | Release 0.3 is built during own operation as well | Owner's decision on 2026-12-13, as for 0.2; installing it on REF needs the owner's approval (QAS-05) |
