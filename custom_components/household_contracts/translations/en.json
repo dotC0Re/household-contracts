@@ -24,6 +24,123 @@
   "exceptions": {
     "unsupported_store_version": {
       "message": "The stored data was written by a newer release of Household Contracts. Update the integration again, or restore the backup taken before the update. The data has not been changed."
+    },
+    "hub_not_loaded": {
+      "message": "The household is not loaded. Set it up or enable it, then try again."
+    },
+    "unknown_service": {
+      "message": "No service of Household Contracts matches \"{key}\"."
+    },
+    "unknown_key": {
+      "message": "There is no deadline with the key \"{key}\"."
+    },
+    "not_listed": {
+      "message": "The deadline \"{key}\" is not open, so it cannot be completed."
+    },
+    "decision_conflict": {
+      "message": "The deadline \"{key}\" was already completed with another decision. An administrator can reopen it."
+    },
+    "keep_not_allowed": {
+      "message": "The contract ends with the deadline \"{key}\": choose \"switched\" or \"cancelled\"."
+    },
+    "end_not_allowed": {
+      "message": "The deadline \"{key}\" takes no end date with this decision."
+    },
+    "end_required": {
+      "message": "The end of a price guarantee gives no right to terminate: give the contract's last day for \"{key}\"."
+    },
+    "not_completed": {
+      "message": "The deadline \"{key}\" is not completed, so it cannot be reopened."
+    },
+    "unsupported_format_version": {
+      "message": "The data has no supported format_version (field {field})."
+    },
+    "category_mismatch": {
+      "message": "The data belongs to a service of another category (field {field})."
+    },
+    "contract_key_changed": {
+      "message": "A contract key cannot be changed (field {field})."
+    },
+    "import_limit": {
+      "message": "Too many entries in {field} for one service."
+    },
+    "required": {
+      "message": "A value is required: {field}."
+    },
+    "invalid_value": {
+      "message": "The value is not valid: {field}."
+    },
+    "date_out_of_range": {
+      "message": "The date must lie between 2000-01-01 and 2099-12-31: {field}."
+    },
+    "text_too_long": {
+      "message": "The text is too long: {field}."
+    },
+    "too_many_decimals": {
+      "message": "The amount has too many decimal places: {field}."
+    },
+    "duplicate_id": {
+      "message": "The ID or key is used twice: {field}."
+    },
+    "duplicate_date": {
+      "message": "Two entries have the same date: {field}."
+    },
+    "rate_out_of_range": {
+      "message": "The tax rate must lie between 0 and 100 percent: {field}."
+    },
+    "not_positive": {
+      "message": "The number must be positive: {field}."
+    },
+    "end_before_start": {
+      "message": "The end lies before the start: {field}."
+    },
+    "contract_overlap": {
+      "message": "Contracts of the service overlap: {field}."
+    },
+    "period_overlap": {
+      "message": "Price periods of the contract overlap: {field}."
+    },
+    "period_before_contract": {
+      "message": "The price period starts before its contract: {field}."
+    },
+    "components_required": {
+      "message": "A price period needs at least one component: {field}."
+    },
+    "unit_price_not_allowed": {
+      "message": "This category has no unit prices: {field}."
+    },
+    "basis_invalid": {
+      "message": "The basis does not fit the component: {field}."
+    },
+    "grid_reduction_not_negative": {
+      "message": "A grid-fee reduction must be negative: {field}."
+    },
+    "no_tax_period": {
+      "message": "A taxed amount applies on a day without a tax rate: {field}."
+    },
+    "no_conversion_period": {
+      "message": "A gas price applies on a day without conversion values: {field}."
+    },
+    "term_conflict": {
+      "message": "Give either the minimum term or the first term end, not both: {field}."
+    },
+    "term_required": {
+      "message": "This renewal needs a minimum term, a first term end or an end: {field}."
+    },
+    "renewal_months_required": {
+      "message": "A fixed renewal needs the renewal months: {field}."
+    },
+    "notice_period_required": {
+      "message": "A notice period is required: {field}."
+    },
+    "special_window_required": {
+      "message": "The window preset needs a window: {field}."
+    },
+    "gas_unit_required": {
+      "message": "A gas service needs the gas unit: {field}."
+    },
+    "gas_unit_not_allowed": {
+      "message": "Only a gas service has a gas unit: {field}."
     }
   },
   "selector": {
@@ -116,6 +233,13 @@
         "gross": "gross",
         "inactive": "inactive",
         "received": "received"
+      }
+    },
+    "decision": {
+      "options": {
+        "keep": "Keep",
+        "switched": "Switched",
+        "cancelled": "Cancelled"
       }
     }
   },
@@ -465,6 +589,101 @@
         "finished": "All confirmed changes are saved.",
         "item_gone": "The entry was changed or deleted in the meantime."
       }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "open_deadlines": {
+        "name": "Open deadlines"
+      },
+      "price": {
+        "name": "Price"
+      },
+      "contract": {
+        "name": "Contract"
+      },
+      "next_deadline": {
+        "name": "Next deadline"
+      },
+      "fixed_costs": {
+        "name": "Fixed costs"
+      }
+    }
+  },
+  "services": {
+    "complete_deadline": {
+      "name": "Complete deadline",
+      "description": "Marks an open deadline as done with the decision taken. For a switch or cancellation it sets the contract's last day.",
+      "fields": {
+        "key": {
+          "name": "Key",
+          "description": "Key of the deadline, as in the deadline record."
+        },
+        "decision": {
+          "name": "Decision",
+          "description": "Keep the contract, or it was switched or cancelled."
+        },
+        "end": {
+          "name": "End",
+          "description": "Last day of the contract after a switch or cancellation. Leave empty for the default."
+        }
+      }
+    },
+    "reopen_deadline": {
+      "name": "Reopen deadline",
+      "description": "Undoes the completion of a deadline and restores the contract end it changed. Administrators only.",
+      "fields": {
+        "key": {
+          "name": "Key",
+          "description": "Key of the completed deadline."
+        }
+      }
+    },
+    "import_history": {
+      "name": "Import history",
+      "description": "Replaces the tax periods, conversion periods and contracts of a service with the given data, in the format of the export. Administrators only.",
+      "fields": {
+        "service": {
+          "name": "Service",
+          "description": "The service's device."
+        },
+        "data": {
+          "name": "Data",
+          "description": "History with format_version, as export_history returns it."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Only check the data and list the findings and changes; nothing is stored."
+        }
+      }
+    },
+    "export_history": {
+      "name": "Export history",
+      "description": "Returns the tax periods, conversion periods and contracts of a service with their deadline states. Administrators only.",
+      "fields": {
+        "service": {
+          "name": "Service",
+          "description": "The service's device."
+        }
+      }
+    }
+  },
+  "issues": {
+    "currency_changed": {
+      "title": "Currency changed",
+      "description": "Home Assistant now uses {current}, but the household's amounts are in {stored}. Household Contracts keeps {stored}. Change the currency back, or remove and set up the household again."
+    },
+    "no_price": {
+      "title": "{service}: no price today",
+      "description": "{service} has no unit price in force on {date}, so its price entity is unknown and the Energy dashboard prices consumption only from the next price on. Add a contract or price period that covers today."
+    },
+    "period_gap": {
+      "title": "{service}: days without prices",
+      "description": "A contract of {service} has days without a price period: {gaps}. Add or extend a price period in the service's settings."
+    },
+    "contract_gap": {
+      "title": "{service}: days without a contract",
+      "description": "{service} has days between two contracts: {gaps}. The price entity is unknown on these days. Adjust the contract dates if the supply continued."
     }
   }
 }

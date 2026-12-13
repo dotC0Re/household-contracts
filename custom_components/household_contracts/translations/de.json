@@ -24,6 +24,123 @@
   "exceptions": {
     "unsupported_store_version": {
       "message": "Die gespeicherten Daten wurden von einer neueren Version von Household Contracts geschrieben. Die Integration erneut aktualisieren oder die vor der Aktualisierung erstellte Sicherung wiederherstellen. Die Daten wurden nicht verändert."
+    },
+    "hub_not_loaded": {
+      "message": "Der Haushalt ist nicht geladen. Richte ihn ein oder aktiviere ihn und versuche es erneut."
+    },
+    "unknown_service": {
+      "message": "Kein Dienst von Household Contracts passt zu „{key}“."
+    },
+    "unknown_key": {
+      "message": "Es gibt keine Frist mit dem Schlüssel „{key}“."
+    },
+    "not_listed": {
+      "message": "Die Frist „{key}“ ist nicht offen und kann daher nicht erledigt werden."
+    },
+    "decision_conflict": {
+      "message": "Die Frist „{key}“ wurde bereits mit einer anderen Entscheidung erledigt. Ein Administrator kann sie wieder öffnen."
+    },
+    "keep_not_allowed": {
+      "message": "Der Vertrag endet mit der Frist „{key}“: Wähle „gewechselt“ oder „gekündigt“."
+    },
+    "end_not_allowed": {
+      "message": "Die Frist „{key}“ nimmt bei dieser Entscheidung kein Enddatum an."
+    },
+    "end_required": {
+      "message": "Das Ende einer Preisgarantie gibt kein Kündigungsrecht: Gib für „{key}“ den letzten Vertragstag an."
+    },
+    "not_completed": {
+      "message": "Die Frist „{key}“ ist nicht erledigt und kann daher nicht wieder geöffnet werden."
+    },
+    "unsupported_format_version": {
+      "message": "Die Daten haben keine unterstützte format_version (Feld {field})."
+    },
+    "category_mismatch": {
+      "message": "Die Daten gehören zu einem Dienst einer anderen Kategorie (Feld {field})."
+    },
+    "contract_key_changed": {
+      "message": "Ein Vertragsschlüssel kann nicht geändert werden (Feld {field})."
+    },
+    "import_limit": {
+      "message": "Zu viele Einträge in {field} für einen Dienst."
+    },
+    "required": {
+      "message": "Ein Wert ist erforderlich: {field}."
+    },
+    "invalid_value": {
+      "message": "Der Wert ist ungültig: {field}."
+    },
+    "date_out_of_range": {
+      "message": "Das Datum muss zwischen 2000-01-01 und 2099-12-31 liegen: {field}."
+    },
+    "text_too_long": {
+      "message": "Der Text ist zu lang: {field}."
+    },
+    "too_many_decimals": {
+      "message": "Der Betrag hat zu viele Nachkommastellen: {field}."
+    },
+    "duplicate_id": {
+      "message": "Die ID oder der Schlüssel ist doppelt vergeben: {field}."
+    },
+    "duplicate_date": {
+      "message": "Zwei Einträge haben dasselbe Datum: {field}."
+    },
+    "rate_out_of_range": {
+      "message": "Der Steuersatz muss zwischen 0 und 100 Prozent liegen: {field}."
+    },
+    "not_positive": {
+      "message": "Die Zahl muss positiv sein: {field}."
+    },
+    "end_before_start": {
+      "message": "Das Ende liegt vor dem Beginn: {field}."
+    },
+    "contract_overlap": {
+      "message": "Verträge des Dienstes überschneiden sich: {field}."
+    },
+    "period_overlap": {
+      "message": "Preiszeiträume des Vertrags überschneiden sich: {field}."
+    },
+    "period_before_contract": {
+      "message": "Der Preiszeitraum beginnt vor seinem Vertrag: {field}."
+    },
+    "components_required": {
+      "message": "Ein Preiszeitraum braucht mindestens einen Bestandteil: {field}."
+    },
+    "unit_price_not_allowed": {
+      "message": "Diese Kategorie hat keine Arbeitspreise: {field}."
+    },
+    "basis_invalid": {
+      "message": "Die Bezugsgröße passt nicht zum Bestandteil: {field}."
+    },
+    "grid_reduction_not_negative": {
+      "message": "Eine Netzentgeltreduzierung muss negativ sein: {field}."
+    },
+    "no_tax_period": {
+      "message": "Ein steuerpflichtiger Betrag gilt an einem Tag ohne Steuersatz: {field}."
+    },
+    "no_conversion_period": {
+      "message": "Ein Gaspreis gilt an einem Tag ohne Umrechnungswerte: {field}."
+    },
+    "term_conflict": {
+      "message": "Gib entweder die Mindestlaufzeit oder das erste Laufzeitende an, nicht beides: {field}."
+    },
+    "term_required": {
+      "message": "Diese Verlängerung braucht eine Mindestlaufzeit, ein erstes Laufzeitende oder ein Ende: {field}."
+    },
+    "renewal_months_required": {
+      "message": "Eine feste Verlängerung braucht die Verlängerungsmonate: {field}."
+    },
+    "notice_period_required": {
+      "message": "Eine Kündigungsfrist ist erforderlich: {field}."
+    },
+    "special_window_required": {
+      "message": "Diese Sonderkündigungsvorgabe braucht eine Frist: {field}."
+    },
+    "gas_unit_required": {
+      "message": "Ein Gasdienst braucht die Gaseinheit: {field}."
+    },
+    "gas_unit_not_allowed": {
+      "message": "Nur ein Gasdienst hat eine Gaseinheit: {field}."
     }
   },
   "selector": {
@@ -116,6 +233,13 @@
         "gross": "brutto",
         "inactive": "inaktiv",
         "received": "zugegangen"
+      }
+    },
+    "decision": {
+      "options": {
+        "keep": "Behalten",
+        "switched": "Gewechselt",
+        "cancelled": "Gekündigt"
       }
     }
   },
@@ -465,6 +589,101 @@
         "finished": "Alle bestätigten Änderungen sind gespeichert.",
         "item_gone": "Der Eintrag wurde inzwischen geändert oder gelöscht."
       }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "open_deadlines": {
+        "name": "Offene Fristen"
+      },
+      "price": {
+        "name": "Preis"
+      },
+      "contract": {
+        "name": "Vertrag"
+      },
+      "next_deadline": {
+        "name": "Nächste Frist"
+      },
+      "fixed_costs": {
+        "name": "Fixkosten"
+      }
+    }
+  },
+  "services": {
+    "complete_deadline": {
+      "name": "Frist erledigen",
+      "description": "Markiert eine offene Frist mit der getroffenen Entscheidung als erledigt. Bei Wechsel oder Kündigung setzt sie den letzten Vertragstag.",
+      "fields": {
+        "key": {
+          "name": "Schlüssel",
+          "description": "Schlüssel der Frist, wie im Fristeneintrag."
+        },
+        "decision": {
+          "name": "Entscheidung",
+          "description": "Vertrag behalten, oder er wurde gewechselt oder gekündigt."
+        },
+        "end": {
+          "name": "Ende",
+          "description": "Letzter Vertragstag nach Wechsel oder Kündigung. Leer lassen für den Standard."
+        }
+      }
+    },
+    "reopen_deadline": {
+      "name": "Frist wieder öffnen",
+      "description": "Macht die Erledigung einer Frist rückgängig und stellt das dabei geänderte Vertragsende wieder her. Nur für Administratoren.",
+      "fields": {
+        "key": {
+          "name": "Schlüssel",
+          "description": "Schlüssel der erledigten Frist."
+        }
+      }
+    },
+    "import_history": {
+      "name": "Verlauf importieren",
+      "description": "Ersetzt Steuerzeiträume, Umrechnungszeiträume und Verträge eines Dienstes durch die angegebenen Daten im Format des Exports. Nur für Administratoren.",
+      "fields": {
+        "service": {
+          "name": "Dienst",
+          "description": "Das Gerät des Dienstes."
+        },
+        "data": {
+          "name": "Daten",
+          "description": "Verlauf mit format_version, wie export_history ihn liefert."
+        },
+        "dry_run": {
+          "name": "Probelauf",
+          "description": "Nur prüfen und Befunde und Änderungen auflisten; nichts wird gespeichert."
+        }
+      }
+    },
+    "export_history": {
+      "name": "Verlauf exportieren",
+      "description": "Liefert Steuerzeiträume, Umrechnungszeiträume und Verträge eines Dienstes mit ihren Fristzuständen. Nur für Administratoren.",
+      "fields": {
+        "service": {
+          "name": "Dienst",
+          "description": "Das Gerät des Dienstes."
+        }
+      }
+    }
+  },
+  "issues": {
+    "currency_changed": {
+      "title": "Währung geändert",
+      "description": "Home Assistant verwendet jetzt {current}, die Beträge des Haushalts sind aber in {stored}. Household Contracts behält {stored}. Stelle die Währung zurück oder entferne den Haushalt und richte ihn neu ein."
+    },
+    "no_price": {
+      "title": "{service}: heute kein Preis",
+      "description": "{service} hat am {date} keinen gültigen Arbeitspreis. Die Preis-Entität ist daher unbekannt, und das Energie-Dashboard bewertet den Verbrauch erst mit dem nächsten Preis. Lege einen Vertrag oder Preiszeitraum an, der heute abdeckt."
+    },
+    "period_gap": {
+      "title": "{service}: Tage ohne Preise",
+      "description": "Ein Vertrag von {service} hat Tage ohne Preiszeitraum: {gaps}. Lege in den Einstellungen des Dienstes einen Preiszeitraum an oder verlängere einen."
+    },
+    "contract_gap": {
+      "title": "{service}: Tage ohne Vertrag",
+      "description": "{service} hat Tage zwischen zwei Verträgen: {gaps}. An diesen Tagen ist die Preis-Entität unbekannt. Passe die Vertragsdaten an, falls die Versorgung weiterlief."
     }
   }
 }

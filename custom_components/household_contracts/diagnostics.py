@@ -1,0 +1,108 @@
+"""Diagnostics of the hub (SEC-02, SEC-03, D-13).
+
+Diagnostics are attached to public issues, so they hold only IDs (UUIDs,
+`contract_key`s, deadline keys), counts, categories, kinds and states: no
+amounts, names, labels, references or dates of the user's contracts.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
+
+from .const import DOMAIN, INTERFACE_VERSION, STORAGE_MINOR_VERSION, STORAGE_VERSION
+from .model import Contract, Service
+from .runtime import HouseholdConfigEntry
+
+
+def _state(state: Any) -> dict[str, Any]:
+    """A deadline state without its dates."""
+    if state.is_completed:
+        name = "completed"
+    elif state.skipped:
+        name = "skipped"
+    elif state.first_listed is not None:
+        name = "listed"
+    else:
+        name = "new"
+    return {
+        "state": name,
+        "decision": state.decision,
+        "due_fired": state.due_fired is not None,
+        "changed_contract": state.changed_contract,
+    }
+
+
+def _contract(contract: Contract) -> dict[str, Any]:
+    return {
+        "contract_id": contract.contract_id,
+        "contract_key": contract.contract_key,
+        "renewal": contract.renewal,
+        "has_end": contract.end is not None,
+        "has_term": contract.minimum_term is not None
+        or contract.first_term_end is not None,
+        "has_notice_period": contract.notice_period is not None,
+        "guarantee_type": contract.guarantee_type,
+        "special_preset": contract.special_preset,
+        "lead_day_overrides": sorted(contract.lead_days),
+        "outcome": contract.outcome,
+        "price_periods": len(contract.price_periods),
+        "components": sorted(
+            component.kind
+            for period in contract.price_periods
+            for component in period.components
+        ),
+        "notices": sorted(notice.kind for notice in contract.notices),
+        "deadline_states": {
+            key: _state(state) for key, state in contract.deadline_states.items()
+        },
+    }
+
+
+def _service(service: Service) -> dict[str, Any]:
+    return {
+        "service_id": service.service_id,
+        "category": service.category,
+        "gas_unit": service.gas_unit,
+        "tax_periods": len(service.tax_periods),
+        "conversion_periods": len(service.conversion_periods),
+        "contracts": [_contract(c) for c in service.sorted_contracts()],
+    }
+
+
+async def async_get_config_entry_diagnostics(
+    hass: HomeAssistant, entry: HouseholdConfigEntry
+) -> dict[str, Any]:
+    """IDs, counts, categories, kinds and states of the household."""
+    runtime = entry.runtime_data
+    issues = [
+        issue_id
+        for (domain, issue_id), issue in ir.async_get(hass).issues.items()
+        if domain == DOMAIN and issue.config_entry_id == entry.entry_id
+    ]
+    return {
+        "interface_version": INTERFACE_VERSION,
+        "store_version": f"{STORAGE_VERSION}.{STORAGE_MINOR_VERSION}",
+        "lead_days": runtime.lead_days,
+        "services": [
+            {"service_id": service_id, "loaded": service_id in runtime.models}
+            | (
+                _service(runtime.models[service_id])
+                if service_id in runtime.models
+                else {}
+            )
+            for service_id in sorted(runtime.services)
+        ],
+        "open_deadlines": [
+            {
+                "key": record["key"],
+                "kind": record["kind"],
+                "due": record["due"],
+                "overdue": record["overdue"],
+            }
+            for record in runtime.deadlines
+        ],
+        "issues": sorted(issues),
+    }

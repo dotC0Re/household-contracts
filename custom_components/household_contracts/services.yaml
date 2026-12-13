@@ -1,0 +1,51 @@
+complete_deadline:
+  fields:
+    key:
+      required: true
+      example: "electricity_1.cancel_by.1"
+      selector:
+        text:
+    decision:
+      required: true
+      selector:
+        select:
+          translation_key: decision
+          options:
+            - keep
+            - switched
+            - cancelled
+    end:
+      selector:
+        date:
+
+reopen_deadline:
+  fields:
+    key:
+      required: true
+      example: "electricity_1.cancel_by.1"
+      selector:
+        text:
+
+import_history:
+  fields:
+    service:
+      required: true
+      selector:
+        device:
+          integration: household_contracts
+    data:
+      required: true
+      selector:
+        object:
+    dry_run:
+      default: false
+      selector:
+        boolean:
+
+export_history:
+  fields:
+    service:
+      required: true
+      selector:
+        device:
+          integration: household_contracts
