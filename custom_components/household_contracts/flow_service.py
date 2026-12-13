@@ -2,8 +2,8 @@
 
 Create asks for the master data only (F-18): name, category and, for gas,
 `gas_unit`. Reconfigure is a menu: rename the service, and add, edit or
-delete tax periods, conversion periods (gas in m³), contracts, price periods
-and price notices of a contract. Every change is validated on the whole
+delete tax periods, conversion periods (gas in m³), contracts, price periods,
+price notices and bonuses of a contract (CFG-06). Every change is validated on the whole
 service (DAT-12) and shown in a confirmation step with the deadlines it adds,
 changes and removes, then written to the store through
 `async_save_and_recompute` (ARC-02). A rename changes the subentry and ends
@@ -85,6 +85,7 @@ from .flow_forms import (
     whole,
 )
 from .model import (
+    Bonus,
     Component,
     Contract,
     ConversionPeriod,
@@ -139,6 +140,7 @@ NOTICE_FIELDS = (
     "period_id",
     "source_ref",
 )
+BONUS_FIELDS = ("label", "amount", "expected", "received", "source_ref")
 SPECIAL_DEFAULT = "default"
 SPECIAL_YES = "yes"
 SPECIAL_NO = "no"
@@ -246,7 +248,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
             options.append("conversion_periods")
         options.append("contracts")
         if service.contracts:
-            options += ["price_periods", "notices"]
+            options += ["price_periods", "notices", "bonuses"]
         options.append("finish")
         return self.async_show_menu(
             step_id="reconfigure",
@@ -752,6 +754,14 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
             "notices", user_input, self.async_step_notice_menu
         )
 
+    async def async_step_bonuses(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Choose the contract whose bonuses to change."""
+        return await self._choose_contract(
+            "bonuses", user_input, self.async_step_bonus_menu
+        )
+
     async def _choose_contract(
         self,
         step_id: str,
@@ -1206,6 +1216,154 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
                     return f"contracts[{ci}].notices[{index}]"
             contract.notices.append(PriceNotice(notice_id=notice_id, **values))
             return f"contracts[{ci}].notices[{len(contract.notices) - 1}]"
+
+        return apply
+
+    # --- Bonuses (DAT-14, CFG-06) -----------------------------------------------------
+
+    async def async_step_bonus_menu(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Add, edit or delete a bonus of the chosen contract."""
+        contract = self._chosen_contract()
+        if contract is None:
+            return self.async_abort(reason="item_gone")
+        return self._collection_menu(
+            "bonus_menu",
+            "bonus",
+            bool(contract.bonuses),
+            {"contract": _contract_label(contract)},
+        )
+
+    async def async_step_bonus_add(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """A new bonus."""
+        self._target = None
+        self._new_id = new_id()
+        return await self.async_step_bonus()
+
+    async def async_step_bonus_edit(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Choose the bonus to edit."""
+        contract = self._chosen_contract()
+        if contract is None:
+            return self.async_abort(reason="item_gone")
+        if user_input is not None:
+            self._target = user_input["item"]
+            return await self.async_step_bonus()
+        return self._select("bonus_edit", await self._bonus_options(contract))
+
+    async def async_step_bonus_delete(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Choose the bonus to delete; its bonus check goes with it."""
+        contract = self._chosen_contract()
+        if contract is None:
+            return self.async_abort(reason="item_gone")
+        if user_input is not None:
+            target = user_input["item"]
+            contract_id = contract.contract_id
+
+            def apply(service: Service, data: dict[str, Any]) -> str | None:
+                chosen = service.contract(contract_id)
+                if chosen is not None:
+                    chosen.bonuses = [b for b in chosen.bonuses if b.bonus_id != target]
+                return None
+
+            return await self._propose(Pending(apply))
+        return self._select("bonus_delete", await self._bonus_options(contract))
+
+    async def _bonus_options(self, contract: Contract) -> list[tuple[str, str]]:
+        """ "<expected> <label>: <amount>", with the date received if set."""
+        labels = await self._get_labels()
+        bonuses = sorted(contract.bonuses, key=lambda b: (b.expected, b.label))
+        options = []
+        for bonus in bonuses:
+            line = f"{bonus.expected.isoformat()} {bonus.label}: "
+            line += show_decimal(bonus.amount)
+            if bonus.received is not None:
+                received = labels.get("flow_label", "received")
+                line += f" ({received} {bonus.received.isoformat()})"
+            options.append((bonus.bonus_id, line))
+        return options
+
+    async def async_step_bonus(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Label, amount as paid, expected and received date of a bonus."""
+        contract = self._chosen_contract()
+        if contract is None:
+            return self.async_abort(reason="item_gone")
+        target = self._target
+        old = None if target is None else contract.bonus(target)
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                # As paid: no tax conversion (CFG-06).
+                values = {
+                    "label": opt_text(user_input, "label") or "",
+                    "amount": entered_decimal(user_input["amount"], "amount"),
+                    "expected": req_date(user_input, "expected"),
+                    "received": opt_date(user_input, "received"),
+                    "source_ref": opt_text(user_input, "source_ref"),
+                }
+            except EntryError as err:
+                errors = {err.field: err.code}
+            else:
+                apply = self._bonus_apply(values)
+                errors = self._check(apply, BONUS_FIELDS)
+                if not errors:
+                    return await self._propose(Pending(apply))
+        suggested: dict[str, Any] = {}
+        if old is not None:
+            suggested = drop_none(
+                {
+                    "label": old.label,
+                    "amount": float(old.amount),
+                    "expected": iso(old.expected),
+                    "received": iso(old.received),
+                    "source_ref": old.source_ref,
+                }
+            )
+        schema = probatio.Schema(
+            {
+                probatio.Required("label"): text(),
+                probatio.Required("amount"): amount(),
+                probatio.Required("expected"): day(),
+                probatio.Optional("received"): day(),
+                probatio.Optional("source_ref"): text(),
+            }
+        )
+        return self.async_show_form(
+            step_id="bonus",
+            data_schema=self.add_suggested_values_to_schema(
+                schema, user_input or suggested
+            ),
+            errors=errors,
+            description_placeholders={"contract": _contract_label(contract)},
+        )
+
+    def _bonus_apply(self, values: Mapping[str, Any]) -> Apply:
+        contract_id = self._contract_id
+        target = self._target
+        bonus_id = self._new_id
+
+        def apply(service: Service, data: dict[str, Any]) -> str | None:
+            contract = service.contract(contract_id or "")
+            if contract is None:
+                raise _Gone
+            ci = service.contracts.index(contract)
+            for index, bonus in enumerate(contract.bonuses):
+                if bonus.bonus_id == target:
+                    for name, value in values.items():
+                        setattr(bonus, name, value)
+                    return f"contracts[{ci}].bonuses[{index}]"
+            if target is not None:
+                raise _Gone
+            contract.bonuses.append(Bonus(bonus_id=bonus_id, **values))
+            return f"contracts[{ci}].bonuses[{len(contract.bonuses) - 1}]"
 
         return apply
 

@@ -762,6 +762,75 @@ async def test_notice_opens_special_cancellation(hass: HomeAssistant) -> None:
     assert record_of(entry, subentry_id)["contracts"][0]["notices"] == []
 
 
+async def test_bonuses_add_edit_delete(hass: HomeAssistant) -> None:
+    """Bonuses as paid, with field errors and the bonus check preview (CFG-06)."""
+    entry = await setup_hub(hass)
+    subentry_id = await create_service(hass, entry)
+    flow = await Flow.start(hass, entry, subentry_id)
+    await add_contract(flow, more={"lead_bonus_check": 7})
+    await flow.send()
+    assert "bonuses" in flow.result["menu_options"]
+    await flow.menu("bonuses")
+    # The only contract is chosen automatically.
+    assert flow.result["menu_options"] == ["bonus_add", "reconfigure"]
+    await flow.menu("bonus_add")
+    assert form_fields(flow.result) == set(flow_service.BONUS_FIELDS)
+
+    valid = {"label": "Welcome bonus", "amount": 100.5, "expected": "2027-09-01"}
+    for change, errors in (
+        ({"amount": 1.0000001}, {"amount": "too_many_decimals"}),
+        (
+            {"amount": 0, "expected": "2027-02-28"},
+            {"amount": "not_positive", "expected": "bonus_before_contract"},
+        ),
+        ({"received": "2026-08-30"}, {"received": "received_too_early"}),
+        ({"label": "L" * 101}, {"label": "text_too_long"}),
+        ({"label": " "}, {"label": "required"}),
+    ):
+        await flow.send(valid | change)
+        assert (flow.step, flow.errors) == ("bonus", errors)
+    assert record_of(entry, subentry_id)["contracts"][0]["bonuses"] == []
+
+    result = await flow.send(valid)
+    assert result["step_id"] == "confirm"
+    added = result["description_placeholders"]["added"]
+    assert (
+        "2027-09-01 Check that a bonus was received (electricity_1), "
+        "reminder 2027-08-25" in added
+    )
+    await flow.send()
+    (bonus,) = record_of(entry, subentry_id)["contracts"][0]["bonuses"]
+    # As paid: no tax conversion.
+    assert (bonus["label"], bonus["amount"], bonus["received"]) == (
+        "Welcome bonus",
+        "100.5",
+        None,
+    )
+    assert len(bonus["bonus_id"]) == 36
+
+    await flow.menu("bonuses")
+    await flow.menu("bonus_edit")
+    await flow.pick("Welcome bonus: 100.5")
+    suggested = {
+        key.schema: key.description["suggested_value"]
+        for key in flow.result["data_schema"].schema
+        if key.description
+    }
+    assert suggested == valid
+    result = await flow.send(suggested | {"received": "2027-08-28"})
+    removed = result["description_placeholders"]["removed"]
+    assert "Check that a bonus was received" in removed
+    await flow.send()
+    (edited,) = record_of(entry, subentry_id)["contracts"][0]["bonuses"]
+    assert edited == bonus | {"received": "2027-08-28"}
+
+    await flow.menu("bonuses")
+    await flow.menu("bonus_delete")
+    await flow.pick("received 2027-08-28")
+    await flow.send()
+    assert record_of(entry, subentry_id)["contracts"][0]["bonuses"] == []
+
+
 async def test_store_change_does_not_reload(hass: HomeAssistant) -> None:
     """A confirmed change recomputes without reloading the hub (ARC-02)."""
     entry = await setup_hub(hass)
@@ -798,6 +867,7 @@ def test_every_step_error_and_menu_option_has_texts() -> None:
             "contract",
             "price_period",
             "notice",
+            "bonus",
             "component",
         )
         for action in ("add", "edit", "delete")
@@ -813,6 +883,7 @@ def test_every_step_error_and_menu_option_has_texts() -> None:
         domain_const.ERR_END_NOT_ALLOWED,
         domain_const.ERR_END_REQUIRED,
         domain_const.ERR_NOT_COMPLETED,
+        domain_const.ERR_DECISION_NOT_ALLOWED,
     }
     assert codes <= set(service["error"])
     assert "not a customer" in service["step"]["contract"]["data_description"][
