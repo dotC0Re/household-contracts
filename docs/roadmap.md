@@ -61,7 +61,7 @@ data on REF (aggregated statements only), before it is built.
 
 Owner decisions are recorded with date, reason and consequence in the
 specification, chapter 17.1: F-01 to F-09 (handed over on 2026-12-12),
-F-10 to F-16 (2026-12-12) and F-17 to F-22 (2026-12-13, on the review).
+F-10 to F-16 (2026-12-12), F-17 to F-22 (2026-12-13, on the review) and F-23 to F-25 (2026-12-13, on the implementation).
 The review's findings and their disposition are in
 [`reviews/specification-0.1-review.md`](reviews/specification-0.1-review.md).
 
