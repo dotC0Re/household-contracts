@@ -257,7 +257,39 @@ FULL: dict[str, Any] = {
             ],
             "billing_first_end": "2027-12-31",
             "billing_months": 12,
+            "bills": [
+                {
+                    "bill_id": "00000010-0000-4000-8000-000000000010",
+                    "period_end": "2027-12-31",
+                    "billed_from": "2027-01-03",
+                    "billed_to": "2027-12-30",
+                    "issued": "2028-01-20",
+                    "consumption": "9876.5",
+                    "consumption_unit": "kWh",
+                    "total": "1234.56",
+                    "credits": "50",
+                    "advances": "1020.00",
+                    "balance": "-164.56",
+                    "new_advance": "102",
+                    "new_advance_from": "2028-02-02",
+                    "source_ref": "R-1",
+                    "w": "kept",
+                }
+            ],
             "deadline_states": {
+                "gas_1.advance_check.20271231": {
+                    "first_listed": "2027-06-01",
+                    "due_fired": None,
+                    "completed": None,
+                    "decision": None,
+                    "skipped": False,
+                    "changed_contract": False,
+                    "previous_end": None,
+                    "previous_outcome": None,
+                    "set_received": False,
+                    "raised": "2027-06-01",
+                    "balance_direction": "shortfall",
+                },
                 "gas_1.cancel_by.1": {
                     "first_listed": "2027-06-01",
                     "due_fired": None,
@@ -269,7 +301,7 @@ FULL: dict[str, Any] = {
                     "previous_outcome": None,
                     "set_received": False,
                     "u": 3,
-                }
+                },
             },
             "future_contract_key": "kept",
         }

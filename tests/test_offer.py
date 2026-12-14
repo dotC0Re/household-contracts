@@ -300,6 +300,7 @@ async def test_offer_as_follow_up_contract(
         "advances": [],
         "billing_first_end": None,
         "billing_months": 12,
+        "bills": [],
     }
 
 

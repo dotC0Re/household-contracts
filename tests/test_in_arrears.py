@@ -344,7 +344,7 @@ async def test_version_1_3_file_without_the_flag_loads(
         STORAGE_VERSION,
         STORAGE_MINOR_VERSION,
     )
-    assert STORAGE_MINOR_VERSION == 4
+    assert STORAGE_MINOR_VERSION == 5
     advances = saved["data"]["services"][h.service_id(1)]["contracts"][0]["advances"]
     assert [a.get("in_arrears", False) for a in advances] == [False, False]
     assert advances[0]["future_advance_key"] == "kept"

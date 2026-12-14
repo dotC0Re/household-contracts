@@ -571,8 +571,8 @@ async def test_version_1_2_file_is_migrated(
 
     await entry.runtime_data.async_save_and_recompute()
     saved = hass_storage[STORAGE_KEY]
-    assert (saved["version"], saved["minor_version"]) == (STORAGE_VERSION, 4)
-    assert STORAGE_MINOR_VERSION == 4
+    assert (saved["version"], saved["minor_version"]) == (STORAGE_VERSION, 5)
+    assert STORAGE_MINOR_VERSION == 5
     assert saved["data"] == content
 
 

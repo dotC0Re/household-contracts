@@ -1,5 +1,5 @@
-"""Deadlines (DLN-01 to DLN-05, DLN-07, DLN-09) and the effects of IFC-04 and
-IFC-08.
+"""Deadlines (DLN-01 to DLN-05, DLN-07, DLN-09, DLN-11) and the effects of
+IFC-04 and IFC-08.
 
 Pure Python without Home Assistant imports and without events: the
 evaluation returns the deadlines listed today; the caller compares it with
@@ -14,7 +14,12 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any
 
-from .billing import BillingPeriod, iter_billing_periods
+from .billing import (
+    BillingPeriod,
+    iter_billing_periods,
+    period_ending,
+    period_instalments,
+)
 from .calculator import (
     add_duration,
     add_months,
@@ -28,6 +33,7 @@ from .domain_const import (
     BILL_CHECK_DAYS_OTHER_KEY,
     BILL_CHECK_WEEKS,
     BILL_CHECK_WEEKS_MONTHLY,
+    DEADLINE_ADVANCE_CHECK,
     DEADLINE_BILL_CHECK,
     DEADLINE_BONUS_CHECK,
     DEADLINE_CANCEL_BY,
@@ -65,16 +71,19 @@ MAX_CYCLES = 1200
 # Kinds removed once their chance is gone (DLN-04); the others stay listed
 # until completed.
 _EXPIRING_KINDS = (DEADLINE_CANCEL_BY, DEADLINE_SPECIAL_CANCEL_BY)
-# Kinds whose key ends with a suffix (DLN-03, DLN-07, DLN-09).
+# Kinds whose key ends with a suffix (DLN-03, DLN-07, DLN-09, DLN-11).
 _SUFFIX_KINDS = (
     DEADLINE_CANCEL_BY,
     DEADLINE_SPECIAL_CANCEL_BY,
     DEADLINE_BONUS_CHECK,
     DEADLINE_BILL_CHECK,
+    DEADLINE_ADVANCE_CHECK,
 )
+# Kinds whose key suffix is a period end `YYYYMMDD` (DLN-09, DLN-11).
+_PERIOD_KINDS = (DEADLINE_BILL_CHECK, DEADLINE_ADVANCE_CHECK)
 # Kinds completed only with `keep`; `switched` and `cancelled` are rejected.
-_KEEP_ONLY_KINDS = (DEADLINE_BONUS_CHECK, DEADLINE_BILL_CHECK)
-# Format of the period end in a bill check key (DLN-09).
+_KEEP_ONLY_KINDS = (DEADLINE_BONUS_CHECK, DEADLINE_BILL_CHECK, DEADLINE_ADVANCE_CHECK)
+# Format of the period end in a bill or advance check key (DLN-09, DLN-11).
 _PERIOD_END_FORMAT = "%Y%m%d"
 
 
@@ -118,7 +127,7 @@ def parse_key(key: str) -> ParsedKey:
         raise DeadlineError(ERR_UNKNOWN_KEY, key)
     if kind == DEADLINE_CANCEL_BY and not (suffix or "").isdigit():
         raise DeadlineError(ERR_UNKNOWN_KEY, key)
-    if kind == DEADLINE_BILL_CHECK and _period_end(suffix or "") is None:
+    if kind in _PERIOD_KINDS and _period_end(suffix or "") is None:
         raise DeadlineError(ERR_UNKNOWN_KEY, key)
     return ParsedKey(parts[0], kind, suffix)
 
@@ -142,7 +151,8 @@ class Deadline:
 
     `cycle` is k for `cancel_by`; `notice_id` is set for `special_cancel_by`,
     `guarantee_type` for `price_guarantee_end`, `bonus_id` for
-    `bonus_check`; a `bill_check`'s `effective` is the period end.
+    `bonus_check`; a `bill_check`'s `effective` is the period end, as an
+    `advance_check`'s, which also carries `balance_direction` (DLN-11).
     `source_ref` is the notice's for `special_cancel_by` and the bonus's for
     `bonus_check` if set, else the contract's.
     """
@@ -160,6 +170,7 @@ class Deadline:
     guarantee_type: str | None = None
     bonus_id: str | None = None
     source_ref: str | None = None
+    balance_direction: str | None = None
 
     def is_due(self, today: date) -> bool:
         """`remind_on` ≤ today."""
@@ -238,6 +249,10 @@ class _Builder:
         remind_on = day - timedelta(days=lead_days(self.contract, kind, self.defaults))
         notice = extra.pop("notice", None)
         bonus = extra.pop("bonus", None)
+        raised = extra.pop("raised", None)
+        if raised is not None:
+            # Not before the day it was raised (DLN-05, DLN-11).
+            remind_on = max(remind_on, raised)
         source_ref = self.contract.source_ref
         if notice is not None:
             # Not before the notice was received (implementation note).
@@ -321,16 +336,45 @@ class _Builder:
     def bill_checks(self, today: date) -> list[Deadline]:
         """The bill checks of the billing periods started by `today`.
 
-        Only a contract with an advance or a `billing_first_end` has them.
+        Only a contract with an advance or a `billing_first_end` has them,
+        and only for periods without a matched bill (DLN-09, D-92).
         """
         if not self.contract.has_billing_data:
             return []
+        settled = {bill.period_end for bill in self.contract.bills}
         result: list[Deadline] = []
         for period in iter_billing_periods(self.contract):
             if period.start > today:
                 break
-            result.append(self.bill_check(period))
+            if period.end not in settled:
+                result.append(self.bill_check(period))
         return result
+
+    def advance_check(
+        self, period: BillingPeriod, raised: date, direction: str | None
+    ) -> Deadline:
+        """The advance check of a billing period raised on `raised` (DLN-11).
+
+        `date` = the due date of the period's first instalment (by attributed
+        day) due after `raised`, else the period end [D-91]; `effective` =
+        the period end; `remind_on` not before `raised`.
+        """
+        due = [
+            instalment.due
+            for instalment in period_instalments(
+                self.contract, period.start, period.end
+            )
+            if instalment.due > raised
+        ]
+        day = min(due) if due else period.end
+        return self._make(
+            DEADLINE_ADVANCE_CHECK,
+            period.end.strftime(_PERIOD_END_FORMAT),
+            day,
+            period.end,
+            raised=raised,
+            balance_direction=direction,
+        )
 
     def bonus(self, bonus: Bonus) -> Deadline:
         short = self.contract.bonus_short_ids()[bonus.bonus_id]
@@ -422,9 +466,55 @@ def resolve_deadline(
             if period.end >= end:
                 return build.bill_check(period) if period.end == end else None
         return None
+    if parsed.kind == DEADLINE_ADVANCE_CHECK:
+        return _advance_check(build, contract, key, parsed.suffix or "")
     if parsed.kind == DEADLINE_PRICE_GUARANTEE_END:
         return build.guarantee()
     return build.term_end()
+
+
+def _advance_check(
+    build: _Builder, contract: Contract, key: str, suffix: str
+) -> Deadline | None:
+    """The advance check of a key from its stored `raised` (DLN-11), or None
+    when it was never raised or its billing period is gone."""
+    state = contract.state(key)
+    end = _period_end(suffix)
+    if state is None or state.raised is None or end is None:
+        return None
+    period = period_ending(contract, end)
+    if period is None:
+        return None
+    return build.advance_check(period, state.raised, state.balance_direction)
+
+
+def advance_check_period(contract: Contract, key: str) -> BillingPeriod | None:
+    """The billing period of an advance check key, or None if it is gone."""
+    end = _period_end(key.rsplit(".", 1)[-1])
+    return None if end is None else period_ending(contract, end)
+
+
+def advance_check_key(contract: Contract, period: BillingPeriod) -> str:
+    """`<contract_key>.advance_check.<period end>` (DLN-03, DLN-11)."""
+    return deadline_key(
+        contract.contract_key,
+        DEADLINE_ADVANCE_CHECK,
+        period.end.strftime(_PERIOD_END_FORMAT),
+    )
+
+
+def build_advance_check(
+    service: Service,
+    contract: Contract,
+    period: BillingPeriod,
+    raised: date,
+    direction: str | None,
+    lead_defaults: Mapping[str, int] | None = None,
+) -> Deadline:
+    """The advance check of a period raised on `raised` (DLN-11)."""
+    return _Builder(service, contract, lead_defaults).advance_check(
+        period, raised, direction
+    )
 
 
 # --- Evaluation (DLN-04, DLN-06) ------------------------------------------------------
@@ -564,6 +654,9 @@ def deadline_record(
         record["notice_id"] = deadline.notice_id
     if deadline.kind == DEADLINE_BONUS_CHECK:
         record["bonus_id"] = deadline.bonus_id
+    if deadline.kind == DEADLINE_ADVANCE_CHECK:
+        # A direction, not an amount (SEC-11).
+        record["balance_direction"] = deadline.balance_direction
     if deadline.source_ref:
         record["source_ref"] = deadline.source_ref
     record["due"] = deadline.is_due(today)
@@ -630,8 +723,15 @@ def complete_deadline(
             state.changed_contract,
             repeated=True,
         )
-    listed = evaluate_contract(service, contract, today, lead_defaults).listed
-    deadline = next((d for d in listed if d.key == key), None)
+    if parsed.kind == DEADLINE_ADVANCE_CHECK:
+        # Listed while raised and not completed or skipped; the runtime
+        # keeps the state current (DLN-11).
+        deadline = None
+        if state is not None and not state.skipped:
+            deadline = resolve_deadline(service, key, lead_defaults)
+    else:
+        listed = evaluate_contract(service, contract, today, lead_defaults).listed
+        deadline = next((d for d in listed if d.key == key), None)
     if deadline is None:
         raise DeadlineError(ERR_NOT_LISTED, key)
 

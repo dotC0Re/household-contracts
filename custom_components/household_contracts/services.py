@@ -316,7 +316,7 @@ def import_plan(
 ) -> ImportPlan:
     """Check an import of `data` into `current` (IFC-06, DAT-12)."""
     others = [s for s in runtime.models.values() if s is not current]
-    return plan_import(current, data, others)
+    return plan_import(current, data, others, runtime.today())
 
 
 def planned_service(runtime: HouseholdRuntime, plan: ImportPlan) -> Service:

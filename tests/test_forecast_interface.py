@@ -167,6 +167,13 @@ async def test_entity_state_and_attributes(
         "recommended_advance": 22,
         "balance_neutral_advance": 22,
         "interval_months": 1,
+        # T-IFC-19: U = 200 days × 0.595 × 20 % = 23.80 around 3.39; the
+        # same 2 kWh every day: no drift; T = max(10 % of 264, 50).
+        "balance_low": pytest.approx(3.39 - 23.8),
+        "balance_high": pytest.approx(3.39 + 23.8),
+        "consumption_drift": 0.0,
+        "warning": None,
+        "warning_threshold": 50.0,
     }
     # No billing data: unknown.
     assert hass.states.get(OTHER_BALANCE).state == "unknown"

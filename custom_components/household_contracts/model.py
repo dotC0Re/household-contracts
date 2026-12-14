@@ -1,5 +1,5 @@
-"""Data model (DAT-01 to DAT-16): services, contracts, prices, notices, bonuses,
-advance payments and billing periods.
+"""Data model (DAT-01 to DAT-18): services, contracts, prices, notices, bonuses,
+advance payments, billing periods and bills.
 
 Pure Python without Home Assistant imports. `from_dict` and `to_dict` use
 the field names of chapter 3; keys they do not know are kept in `extra` and
@@ -26,6 +26,8 @@ from .calculator import (
 from .domain_const import (
     ADVANCE_INTERVALS,
     BASIS_PER_UNIT,
+    BILL_RANGE_MAX,
+    BILL_UNITS,
     BILLING_MONTHS_MAX,
     BILLING_MONTHS_MIN,
     BONUS_EARLY_DAYS_MAX,
@@ -43,6 +45,8 @@ from .domain_const import (
     DURATION_UNITS,
     ERR_ADVANCE_OUTSIDE_CONTRACT,
     ERR_BASIS_INVALID,
+    ERR_BILL_OUTSIDE_CONTRACT,
+    ERR_BILL_PERIOD_NOT_CLOSED,
     ERR_BONUS_BEFORE_CONTRACT,
     ERR_COMPONENTS_REQUIRED,
     ERR_CONTRACT_OVERLAP,
@@ -54,12 +58,14 @@ from .domain_const import (
     ERR_GAS_UNIT_REQUIRED,
     ERR_GRID_REDUCTION_NOT_NEGATIVE,
     ERR_INVALID_VALUE,
+    ERR_NEGATIVE,
     ERR_NO_CONVERSION_PERIOD,
     ERR_NO_TAX_PERIOD,
     ERR_NOT_POSITIVE,
     ERR_NOTICE_PERIOD_REQUIRED,
     ERR_PERIOD_BEFORE_CONTRACT,
     ERR_PERIOD_OVERLAP,
+    ERR_RANGE_TOO_LONG,
     ERR_RATE_OUT_OF_RANGE,
     ERR_RECEIVED_TOO_EARLY,
     ERR_RENEWAL_MONTHS_REQUIRED,
@@ -627,6 +633,107 @@ class Advance:
 
 
 @dataclass(slots=True)
+class Bill:
+    """The key figures of one bill of a billing period (DAT-18, 0.7.0).
+
+    Amounts are gross, as billed (D-62). `period_end` identifies the
+    billing period it settles; a bill whose contract has no billing period
+    ending then is kept as unmatched (D-93). `consumption_unit` is set only
+    for a gas service in m³: `m3` or `kWh`, as the bill states it [F-65].
+    `total` is the sum of the bill's cost lines before advances and credits
+    [F-67]; `balance` is signed as F-33.
+    """
+
+    KEYS = (
+        "bill_id",
+        "period_end",
+        "billed_from",
+        "billed_to",
+        "issued",
+        "consumption",
+        "consumption_unit",
+        "total",
+        "credits",
+        "advances",
+        "balance",
+        "new_advance",
+        "new_advance_from",
+        "source_ref",
+    )
+
+    bill_id: str
+    period_end: date
+    total: Decimal
+    billed_from: date | None = None
+    billed_to: date | None = None
+    issued: date | None = None
+    consumption: Decimal | None = None
+    consumption_unit: str | None = None
+    credits: Decimal | None = None
+    advances: Decimal | None = None
+    balance: Decimal | None = None
+    new_advance: Decimal | None = None
+    new_advance_from: date | None = None
+    source_ref: str | None = None
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def has_billed_dates(self) -> bool:
+        """Whether the bill states its own range (both dates)."""
+        return self.billed_from is not None and self.billed_to is not None
+
+    @classmethod
+    def from_dict(cls, value: Any, path: str = "") -> Bill:
+        """Read the stored mapping."""
+        data = _mapping(value, path)
+
+        def optional(name: str) -> Decimal | None:
+            return None if data.get(name) is None else _decimal(data, name, path)
+
+        return cls(
+            bill_id=_req_str(data, "bill_id", path),
+            period_end=_req_date(data, "period_end", path),
+            billed_from=_date(data, "billed_from", path),
+            billed_to=_date(data, "billed_to", path),
+            issued=_date(data, "issued", path),
+            consumption=optional("consumption"),
+            consumption_unit=_str(data, "consumption_unit", path),
+            total=_decimal(data, "total", path),
+            credits=optional("credits"),
+            advances=optional("advances"),
+            balance=optional("balance"),
+            new_advance=optional("new_advance"),
+            new_advance_from=_date(data, "new_advance_from", path),
+            source_ref=_str(data, "source_ref", path),
+            extra=_extra(data, cls.KEYS),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        """Stored mapping."""
+
+        def amount(value: Decimal | None) -> str | None:
+            return None if value is None else _dec(value)
+
+        return {
+            **self.extra,
+            "bill_id": self.bill_id,
+            "period_end": self.period_end.isoformat(),
+            "billed_from": _iso(self.billed_from),
+            "billed_to": _iso(self.billed_to),
+            "issued": _iso(self.issued),
+            "consumption": amount(self.consumption),
+            "consumption_unit": self.consumption_unit,
+            "total": _dec(self.total),
+            "credits": amount(self.credits),
+            "advances": amount(self.advances),
+            "balance": amount(self.balance),
+            "new_advance": amount(self.new_advance),
+            "new_advance_from": _iso(self.new_advance_from),
+            "source_ref": self.source_ref,
+        }
+
+
+@dataclass(slots=True)
 class DeadlineState:
     """Stored state of one deadline key (DAT-11, DLN-04, IFC-04, IFC-08).
 
@@ -636,6 +743,9 @@ class DeadlineState:
     the values before it, restored by `reopen_deadline`. `set_received`
     says whether the completion of a `bonus_check` set the bonus's
     `received`, which `reopen_deadline` clears again (DLN-07, IFC-08).
+    `raised` is the day an `advance_check` was raised and `balance_direction`
+    its direction; both are set while it is listed, kept when it is
+    completed and cleared when it is withdrawn (DAT-11, DLN-11).
     """
 
     KEYS = (
@@ -648,6 +758,8 @@ class DeadlineState:
         "previous_end",
         "previous_outcome",
         "set_received",
+        "raised",
+        "balance_direction",
     )
 
     first_listed: date | None = None
@@ -659,6 +771,8 @@ class DeadlineState:
     previous_end: date | None = None
     previous_outcome: str | None = None
     set_received: bool = False
+    raised: date | None = None
+    balance_direction: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -680,12 +794,14 @@ class DeadlineState:
             previous_end=_date(data, "previous_end", path),
             previous_outcome=_str(data, "previous_outcome", path),
             set_received=bool(_bool(data, "set_received", path)),
+            raised=_date(data, "raised", path),
+            balance_direction=_str(data, "balance_direction", path),
             extra=_extra(data, cls.KEYS),
         )
 
     def to_dict(self) -> dict[str, Any]:
         """Stored mapping."""
-        return {
+        result = {
             **self.extra,
             "first_listed": _iso(self.first_listed),
             "due_fired": _iso(self.due_fired),
@@ -697,6 +813,13 @@ class DeadlineState:
             "previous_outcome": self.previous_outcome,
             "set_received": self.set_received,
         }
+        # Written only while set, so a state without an advance check stays
+        # as release 0.6.0 wrote it.
+        if self.raised is not None:
+            result["raised"] = self.raised.isoformat()
+        if self.balance_direction is not None:
+            result["balance_direction"] = self.balance_direction
+        return result
 
 
 @dataclass(slots=True)
@@ -734,6 +857,7 @@ class Contract:
         "advances",
         "billing_first_end",
         "billing_months",
+        "bills",
         "deadline_states",
     )
 
@@ -762,6 +886,7 @@ class Contract:
     advances: list[Advance] = field(default_factory=list)
     billing_first_end: date | None = None
     billing_months: int = DEFAULT_BILLING_MONTHS
+    bills: list[Bill] = field(default_factory=list)
     deadline_states: dict[str, DeadlineState] = field(default_factory=dict)
     extra: dict[str, Any] = field(default_factory=dict)
 
@@ -803,6 +928,14 @@ class Contract:
     def advance(self, advance_id: str) -> Advance | None:
         """The advance payment entry with this ID, or None."""
         return next((a for a in self.advances if a.advance_id == advance_id), None)
+
+    def bill(self, bill_id: str) -> Bill | None:
+        """The bill with this ID, or None."""
+        return next((b for b in self.bills if b.bill_id == bill_id), None)
+
+    def bill_for(self, period_end: date) -> Bill | None:
+        """The bill with this `period_end`, or None (DAT-18)."""
+        return next((b for b in self.bills if b.period_end == period_end), None)
 
     @property
     def has_billing_data(self) -> bool:
@@ -883,6 +1016,10 @@ class Contract:
             billing_months=(
                 DEFAULT_BILLING_MONTHS if billing_months is None else billing_months
             ),
+            bills=[
+                Bill.from_dict(item, f"{_join(path, 'bills')}[{index}]")
+                for index, item in enumerate(_list(data, "bills", path))
+            ],
             deadline_states={
                 str(key): DeadlineState.from_dict(state, f"{states_path}.{key}")
                 for key, state in states.items()
@@ -923,6 +1060,7 @@ class Contract:
             "advances": [advance.to_dict() for advance in self.advances],
             "billing_first_end": _iso(self.billing_first_end),
             "billing_months": self.billing_months,
+            "bills": [bill.to_dict() for bill in self.bills],
             "deadline_states": {
                 key: state.to_dict() for key, state in self.deadline_states.items()
             },
@@ -1112,27 +1250,38 @@ class _Checker:
             self.add(ERR_INVALID_VALUE, path)
 
 
-def check_service(service: Service) -> list[Problem]:
+def check_service(service: Service, today: date | None = None) -> list[Problem]:
     """All rejection findings of DAT-12 for a service; empty if valid.
 
     Field checks run first; the relations between contracts, periods, tax
     and conversion periods are checked only when the fields are valid,
-    since they rely on them.
+    since they rely on them. With `today`, the bills' dates are also checked
+    against it (DAT-18: a bill settles a closed period); a writer passes it,
+    while stored data is checked without, since time only closes periods.
     """
     check = _Checker()
     _check_master(check, service)
     _check_dated(check, service)
     for index, contract in enumerate(service.contracts):
-        _check_contract(check, service, contract, f"contracts[{index}]")
+        path = f"contracts[{index}]"
+        _check_contract(check, service, contract, path)
+        seen: set[date] = set()
+        for b_index, bill in enumerate(contract.bills):
+            bill_path = f"{path}.bills[{b_index}]"
+            for problem in check_bill(service, contract, bill, bill_path, today):
+                check.problems.append(problem)
+            if bill.period_end in seen:
+                check.add(ERR_DUPLICATE_DATE, f"{bill_path}.period_end")
+            seen.add(bill.period_end)
     _check_ids(check, service)
     if not check.problems:
         _check_relations(check, service)
     return check.problems
 
 
-def validate_service(service: Service) -> None:
+def validate_service(service: Service, today: date | None = None) -> None:
     """Raise `ValidationError` with every finding if the service is invalid."""
-    problems = check_service(service)
+    problems = check_service(service, today)
     if problems:
         raise ValidationError(problems)
 
@@ -1260,6 +1409,71 @@ def _check_advance(
     check.text(advance.source_ref, SOURCE_REF_MAX, f"{path}.source_ref")
 
 
+def check_bill(
+    service: Service,
+    contract: Contract,
+    bill: Bill,
+    path: str,
+    today: date | None = None,
+) -> list[Problem]:
+    """The field findings of one bill (DAT-18), without the duplicate check.
+
+    `path` is the bill's path, for example `contracts[0].bills[1]` or
+    `bill`. Nothing depends on the billing periods: an unmatched bill is
+    valid (D-93). Dates are checked against `today` only when it is given.
+    """
+    check = _Checker()
+    check.date(bill.period_end, f"{path}.period_end")
+    if bill.period_end < contract.start:
+        check.add(ERR_BILL_OUTSIDE_CONTRACT, f"{path}.period_end")
+    if today is not None and bill.period_end >= today:
+        check.add(ERR_BILL_PERIOD_NOT_CLOSED, f"{path}.period_end")
+    for name in ("billed_from", "billed_to", "issued", "new_advance_from"):
+        check.date(getattr(bill, name), f"{path}.{name}")
+    if (bill.billed_from is None) != (bill.billed_to is None):
+        missing = "billed_to" if bill.billed_to is None else "billed_from"
+        check.add(ERR_REQUIRED, f"{path}.{missing}")
+    if bill.billed_from is not None and bill.billed_to is not None:
+        if bill.billed_to < bill.billed_from:
+            check.add(ERR_END_BEFORE_START, f"{path}.billed_to")
+        elif (bill.billed_to - bill.billed_from).days > BILL_RANGE_MAX:
+            check.add(ERR_RANGE_TOO_LONG, f"{path}.billed_to")
+        if today is not None and bill.billed_to >= today:
+            check.add(ERR_BILL_PERIOD_NOT_CLOSED, f"{path}.billed_to")
+    if bill.consumption is not None:
+        if not service.has_unit_prices:
+            check.add(ERR_INVALID_VALUE, f"{path}.consumption")
+        elif bill.consumption < 0:
+            check.add(ERR_NEGATIVE, f"{path}.consumption")
+        check.decimals(bill.consumption, DECIMALS_MAX, f"{path}.consumption")
+    if bill.consumption_unit is not None and (
+        bill.consumption_unit not in BILL_UNITS
+        or service.category != CATEGORY_GAS
+        or service.gas_unit != GAS_UNIT_M3
+    ):
+        check.add(ERR_INVALID_VALUE, f"{path}.consumption_unit")
+    for name in ("total", "credits", "advances"):
+        value = getattr(bill, name)
+        if value is None:
+            continue
+        if value < 0:
+            check.add(ERR_NEGATIVE, f"{path}.{name}")
+        check.decimals(value, DECIMALS_MAX, f"{path}.{name}")
+    if bill.balance is not None:
+        check.decimals(bill.balance, DECIMALS_MAX, f"{path}.balance")
+    if bill.new_advance is not None:
+        if bill.new_advance <= 0:
+            check.add(ERR_NOT_POSITIVE, f"{path}.new_advance")
+        check.decimals(bill.new_advance, DECIMALS_MAX, f"{path}.new_advance")
+    if (bill.new_advance is None) != (bill.new_advance_from is None):
+        missing = "new_advance" if bill.new_advance is None else "new_advance_from"
+        check.add(ERR_REQUIRED, f"{path}.{missing}")
+    if bill.new_advance_from is not None and bill.new_advance_from <= bill.period_end:
+        check.add(ERR_END_BEFORE_START, f"{path}.new_advance_from")
+    check.text(bill.source_ref, SOURCE_REF_MAX, f"{path}.source_ref")
+    return check.problems
+
+
 def _check_bonus(check: _Checker, contract: Contract, bonus: Bonus, path: str) -> None:
     """Fields of a bonus (DAT-14); it may lie after the contract end."""
     check.text(bonus.label, LABEL_MAX, f"{path}.label", required=True)
@@ -1353,6 +1567,7 @@ def _check_ids(check: _Checker, service: Service) -> None:
     seen_notices: set[str] = set()
     seen_bonuses: set[str] = set()
     seen_advances: set[str] = set()
+    seen_bills: set[str] = set()
     for index, contract in enumerate(service.contracts):
         path = f"contracts[{index}]"
         if contract.contract_id in seen_contracts:
@@ -1382,6 +1597,10 @@ def _check_ids(check: _Checker, service: Service) -> None:
             if advance.advance_id in seen_advances:
                 check.add(ERR_DUPLICATE_ID, f"{path}.advances[{a_index}].advance_id")
             seen_advances.add(advance.advance_id)
+        for b_index, bill in enumerate(contract.bills):
+            if bill.bill_id in seen_bills:
+                check.add(ERR_DUPLICATE_ID, f"{path}.bills[{b_index}].bill_id")
+            seen_bills.add(bill.bill_id)
 
 
 def _check_relations(check: _Checker, service: Service) -> None:

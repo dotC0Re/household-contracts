@@ -11,7 +11,7 @@
     "step": {
       "init": {
         "title": "Vorlaufzeiten",
-        "description": "Wie viele Tage vor dem letzten Handlungstag eine Frist erinnern soll. Ein Vertrag kann eigene Werte setzen. Die Rechnungsprüfung eines Vertrags ohne Arbeitspreis ist die angegebene Zahl an Tagen nach dem Ende des Abrechnungszeitraums fällig.",
+        "description": "Wie viele Tage vor dem letzten Handlungstag eine Frist erinnern soll. Ein Vertrag kann eigene Werte setzen. Die Rechnungsprüfung eines Vertrags ohne Arbeitspreis ist die angegebene Zahl an Tagen nach dem Ende des Abrechnungszeitraums fällig. Die Abschlagswarnung legt eine Abschlagsprüfung an, wenn die ganze Spanne des erwarteten Saldos jenseits der Schwelle liegt: des größeren Werts aus dem Prozentsatz der Abschläge des Zeitraums und dem Mindestbetrag.",
         "data": {
           "lead_cancel_by": "Kündigung",
           "lead_special_cancel_by": "Sonderkündigung nach einer Preis- oder Bedingungsänderung",
@@ -19,10 +19,17 @@
           "lead_term_end": "Vertragsende",
           "lead_bonus_check": "Prüfen, ob ein Bonus eingegangen ist",
           "lead_bill_check": "Rechnung prüfen",
-          "bill_check_days_other": "Tage bis zur Rechnungsprüfung ohne Arbeitspreis"
+          "lead_advance_check": "Abschlagsprüfung",
+          "bill_check_days_other": "Tage bis zur Rechnungsprüfung ohne Arbeitspreis",
+          "advance_warning": "Abschlagswarnung",
+          "advance_warning_percent": "Schwelle in Prozent der Abschläge",
+          "advance_warning_minimum": "Mindestschwelle"
         },
         "data_description": {
-          "bill_check_days_other": "Tage nach dem Ende eines Abrechnungszeitraums bis zur Rechnungsprüfung eines Vertrags ohne Arbeitspreis, etwa Internet oder Versicherung."
+          "bill_check_days_other": "Tage nach dem Ende eines Abrechnungszeitraums bis zur Rechnungsprüfung eines Vertrags ohne Arbeitspreis, etwa Internet oder Versicherung.",
+          "advance_warning": "Eine Abschlagsprüfung für das Aufgabensystem anlegen, wenn der erwartete Saldo eines Abrechnungszeitraums auf eine Nachzahlung oder Erstattung jenseits der Schwelle zuläuft. Es wird keine Benachrichtigung gesendet.",
+          "advance_warning_percent": "Prozent der Abschläge des Abrechnungszeitraums, 0 bis 100.",
+          "advance_warning_minimum": "Betrag in der Haushaltswährung, 0 bis 100.000. Die Schwelle ist nie kleiner."
         }
       }
     }
@@ -198,6 +205,18 @@
     },
     "offer_too_many_bonuses": {
       "message": "Ein Angebot kann höchstens 10 Boni haben: {field}."
+    },
+    "bill_outside_contract": {
+      "message": "Die Rechnung endet vor dem Vertragsbeginn: {field}."
+    },
+    "bill_period_not_closed": {
+      "message": "Eine Rechnung kann nur für einen Zeitraum erfasst werden, der vor heute geendet hat: {field}."
+    },
+    "negative": {
+      "message": "Der Betrag darf nicht negativ sein: {field}."
+    },
+    "unknown_contract": {
+      "message": "Kein Vertrag dieses Dienstes passt zu „{key}“. Speichere den Vertrag zuerst."
     }
   },
   "selector": {
@@ -208,7 +227,8 @@
         "price_guarantee_end": "Ende der Preisgarantie",
         "term_end": "Vertragsende",
         "bonus_check": "Prüfen, ob ein Bonus eingegangen ist",
-        "bill_check": "Rechnung prüfen"
+        "bill_check": "Rechnung prüfen",
+        "advance_check": "Abschlagsprüfung"
       }
     },
     "advance_interval": {
@@ -309,6 +329,12 @@
         "keep": "Behalten",
         "switched": "Gewechselt",
         "cancelled": "Gekündigt"
+      }
+    },
+    "balance_direction": {
+      "options": {
+        "shortfall": "Nachzahlung erwartet",
+        "surplus": "Erstattung erwartet"
       }
     }
   },
@@ -496,7 +522,8 @@
             "lead_price_guarantee_end": "Vorlaufzeit: Ende der Preisgarantie",
             "lead_term_end": "Vorlaufzeit: Vertragsende",
             "lead_bonus_check": "Vorlaufzeit: Bonusprüfung",
-            "lead_bill_check": "Vorlaufzeit: Rechnungsprüfung"
+            "lead_bill_check": "Vorlaufzeit: Rechnungsprüfung",
+            "lead_advance_check": "Vorlaufzeit: Abschlagsprüfung"
           },
           "data_description": {
             "guarantee_until": "Letzter Tag der Preisgarantie.",
@@ -776,7 +803,11 @@
         "item_gone": "Der Eintrag wurde inzwischen geändert oder gelöscht.",
         "meter_unknown": "Es gibt keine Statistik mit dieser Kennung.",
         "meter_no_sum": "Diese Statistik hat keine Summe. Einen Zählerstand auswählen.",
-        "meter_unit_class": "Die Einheit dieser Statistik passt nicht zur Versorgung: Energie für Strom, Einspeisung und Gas in kWh, Volumen für Gas in m³ und Wasser."
+        "meter_unit_class": "Die Einheit dieser Statistik passt nicht zur Versorgung: Energie für Strom, Einspeisung und Gas in kWh, Volumen für Gas in m³ und Wasser.",
+        "bill_outside_contract": "Die Rechnung kann nicht vor dem Vertragsbeginn enden.",
+        "bill_period_not_closed": "Eine Rechnung kann nur für einen beendeten Zeitraum erfasst werden.",
+        "negative": "Der Betrag darf nicht negativ sein.",
+        "range_too_long": "Der Zeitraum ist zu lang."
       },
       "abort": {
         "hub_not_loaded": "Der Haushalt ist nicht geladen. Zuerst aktivieren oder reparieren.",
@@ -814,7 +845,15 @@
         "name": "Einspeisevergütung"
       },
       "expected_balance": {
-        "name": "Erwarteter Saldo"
+        "name": "Erwarteter Saldo",
+        "state_attributes": {
+          "warning": {
+            "state": {
+              "shortfall": "Nachzahlung",
+              "surplus": "Erstattung"
+            }
+          }
+        }
       }
     }
   },

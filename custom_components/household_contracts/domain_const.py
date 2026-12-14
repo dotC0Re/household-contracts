@@ -7,6 +7,7 @@ specification).
 from __future__ import annotations
 
 from datetime import date
+from fractions import Fraction
 from typing import Final
 
 # Categories (DAT-03).
@@ -160,6 +161,8 @@ DEADLINE_TERM_END: Final = "term_end"
 DEADLINE_BONUS_CHECK: Final = "bonus_check"
 # Bill check (DLN-09, release 0.3).
 DEADLINE_BILL_CHECK: Final = "bill_check"
+# Advance check (DLN-11, release 0.7.0).
+DEADLINE_ADVANCE_CHECK: Final = "advance_check"
 DEADLINE_KINDS: Final = (
     DEADLINE_CANCEL_BY,
     DEADLINE_SPECIAL_CANCEL_BY,
@@ -167,6 +170,7 @@ DEADLINE_KINDS: Final = (
     DEADLINE_TERM_END,
     DEADLINE_BONUS_CHECK,
     DEADLINE_BILL_CHECK,
+    DEADLINE_ADVANCE_CHECK,
 )
 
 # Parameters (chapter 11).
@@ -179,6 +183,8 @@ LEAD_TERM_END: Final = 56
 LEAD_BONUS_CHECK: Final = 0
 # PAR-13: default lead days of `bill_check` (DLN-09).
 LEAD_BILL_CHECK: Final = 0
+# PAR-23: default lead days of `advance_check` (DLN-11).
+LEAD_ADVANCE_CHECK: Final = 31
 DEFAULT_LEAD_DAYS: Final = {
     DEADLINE_CANCEL_BY: LEAD_CANCEL_BY,
     DEADLINE_SPECIAL_CANCEL_BY: LEAD_SPECIAL_CANCEL_BY,
@@ -186,6 +192,7 @@ DEFAULT_LEAD_DAYS: Final = {
     DEADLINE_TERM_END: LEAD_TERM_END,
     DEADLINE_BONUS_CHECK: LEAD_BONUS_CHECK,
     DEADLINE_BILL_CHECK: LEAD_BILL_CHECK,
+    DEADLINE_ADVANCE_CHECK: LEAD_ADVANCE_CHECK,
 }
 # The bill is due 6 weeks after the end of the billing period, 3 weeks with
 # monthly billing (§ 40c Abs. 2 EnWG; DLN-09).
@@ -208,6 +215,8 @@ IMPORT_MAX_BONUSES: Final = 100
 # Import limit of advance payment entries per service, like bonuses (IFC-06;
 # not a PAR).
 IMPORT_MAX_ADVANCES: Final = 100
+# PAR-07 (0.7.0): bills per service (DAT-18, IFC-06).
+IMPORT_MAX_BILLS: Final = 100
 # PAR-08: maximum length of `source_ref`.
 SOURCE_REF_MAX: Final = 200
 # PAR-09: maximum length of names and labels.
@@ -217,6 +226,10 @@ DECIMALS_MAX: Final = 6
 # Stored net amounts converted from a gross entry are rounded half-even to
 # 10 decimal places (CFG-04, D-21), so stored amounts may have up to 10.
 STORED_DECIMALS_MAX: Final = 10
+
+# PAR-12: the longest range in days between two dates of a cost range, also
+# between a bill's `billed_from` and `billed_to` (DAT-18).
+BILL_RANGE_MAX: Final = 3660
 
 # Allowed dates (DAT-12).
 DATE_MIN: Final = date(2000, 1, 1)
@@ -233,6 +246,26 @@ DEFAULT_ADVANCE_INTERVAL: Final = 1
 BILLING_MONTHS_MIN: Final = 1
 BILLING_MONTHS_MAX: Final = 12
 DEFAULT_BILLING_MONTHS: Final = 12
+
+# PAR-22: a raised advance warning is resolved when the balance is back
+# within this share of the threshold on its side (CAL-24, DLN-11).
+ADVANCE_WARNING_RELEASE: Final = Fraction(50, 100)
+# PAR-24 and PAR-25: the share of projected consumption costs that makes the
+# balance range, per projection source (CAL-22).
+RANGE_SHARE_PREVIOUS_YEAR: Final = Fraction(20, 100)
+RANGE_SHARE_AVERAGE: Final = Fraction(100, 100)
+# The fewest paired days of a consumption drift (CAL-23).
+DRIFT_MIN_DAYS: Final = 30
+
+# Directions of an advance warning (CAL-24, DLN-11).
+DIRECTION_SHORTFALL: Final = "shortfall"
+DIRECTION_SURPLUS: Final = "surplus"
+DIRECTIONS: Final = (DIRECTION_SHORTFALL, DIRECTION_SURPLUS)
+
+# Unit of a bill's consumption for a gas service in m³ (DAT-18) [F-65].
+BILL_UNIT_M3: Final = "m3"
+BILL_UNIT_KWH: Final = "kWh"
+BILL_UNITS: Final = (BILL_UNIT_M3, BILL_UNIT_KWH)
 
 # Length of a notice or bonus short ID in hex digits before extension (ARC-05).
 NOTICE_SHORT_ID_LENGTH: Final = 8
@@ -268,6 +301,11 @@ ERR_GAS_UNIT_NOT_ALLOWED: Final = "gas_unit_not_allowed"
 ERR_BONUS_BEFORE_CONTRACT: Final = "bonus_before_contract"
 ERR_RECEIVED_TOO_EARLY: Final = "received_too_early"
 ERR_ADVANCE_OUTSIDE_CONTRACT: Final = "advance_outside_contract"
+# Bills (DAT-18, release 0.7.0).
+ERR_BILL_OUTSIDE_CONTRACT: Final = "bill_outside_contract"
+ERR_BILL_PERIOD_NOT_CLOSED: Final = "bill_period_not_closed"
+ERR_NEGATIVE: Final = "negative"
+ERR_RANGE_TOO_LONG: Final = "range_too_long"
 
 # Deadline action error codes (IFC-04, IFC-08).
 ERR_UNKNOWN_KEY: Final = "unknown_key"

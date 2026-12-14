@@ -5,10 +5,11 @@ with, runs the daily tick (ARC-06) and offers one recomputation entry point
 (ARC-02). A change of the store recomputes directly; a change of the
 subentries reloads the hub entry.
 
-The recomputation evaluates the deadlines (DLN-06), fires their events
-(IFC-02), updates the fixed-cost statistics (ENE-04, ENE-05), the consumption
-cost statistics (ENE-08), the repair issues (IFC-07, IFC-11) and the expected
-balances (CAL-12, IFC-12), then calls the entities. An hourly job at minute
+The recomputation computes the expected balances (CAL-12, IFC-12), then
+evaluates the deadlines with the advance checks of those balances (DLN-06,
+DLN-11) [D-89], fires their events (IFC-02), updates the fixed-cost
+statistics (ENE-04, ENE-05), the consumption cost statistics (ENE-08) and the
+repair issues (IFC-07, IFC-11), then calls the entities. An hourly job at minute
 15 updates the consumption cost statistics with late meter rows (ENE-08).
 Events wait until Home Assistant has started (`async_at_started`), so
 automations have armed their triggers.
@@ -34,17 +35,30 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
 from . import cost_statistics, statistics
-from .balance import Balance, BillingInputs, billing_inputs, expected_balance
-from .calculator import CalculationError, UnitPrice, unit_price_on
+from .advance_check import evaluate_advance_checks
+from .balance import (
+    Balance,
+    BillingInputs,
+    WarningSettings,
+    billing_inputs,
+    expected_balance,
+)
+from .calculator import CalculationError, UnitPrice, add_months, unit_price_on
 from .const import (
     CHANGE_ADDED,
     CHANGE_COMPLETED,
     CHANGE_DUE,
     CHANGE_REMOVED,
     CHANGE_UPDATED,
+    CONF_ADVANCE_WARNING,
+    CONF_ADVANCE_WARNING_MINIMUM,
+    CONF_ADVANCE_WARNING_PERCENT,
     CONF_BILL_CHECK_DAYS_OTHER,
     CONF_CURRENCY,
     CONF_SERVICE_ID,
+    DEFAULT_ADVANCE_WARNING,
+    DEFAULT_ADVANCE_WARNING_MINIMUM,
+    DEFAULT_ADVANCE_WARNING_PERCENT,
     DEFAULT_BILL_CHECK_DAYS_OTHER,
     DEFAULT_LEAD_DAYS,
     DOMAIN,
@@ -106,8 +120,9 @@ DATA_FIRED_RECORDS = f"{DOMAIN}_fired_records"
 type HouseholdConfigEntry = ConfigEntry[HouseholdRuntime]
 type DeadlineRecord = dict[str, Any]
 
-# Fields whose change gives an `updated` event (IFC-02).
-_UPDATE_FIELDS = ("date", "remind_on", "effective", "title")
+# Fields whose change gives an `updated` event (IFC-02); `balance_direction`
+# only an advance check has (DLN-11).
+_UPDATE_FIELDS = ("date", "remind_on", "effective", "title", "balance_direction")
 # Core configuration changes that need a recomputation: midnight moves with the
 # time zone, titles follow the language, and the currency issue the currency.
 _CONFIG_FIELDS = ("time_zone", "language", "currency")
@@ -196,8 +211,10 @@ class HouseholdRuntime:
             str, tuple[tuple[str, date], Fraction | None]
         ] = {}
         self._unsub_hourly: CALLBACK_TYPE | None = None
-        # Expected balance per service of the last recomputation (IFC-12).
+        # Expected balance per service of the last recomputation (IFC-12),
+        # and the services whose balance could not be computed.
         self.balances: dict[str, Balance | None] = {}
+        self.balance_failed: set[str] = set()
         # Bases of past years of the cost overview (IFC-19, PAR-16).
         self.costs_cache = YearCache()
         # Events of the deadline calendar of the last recomputation (IFC-22).
@@ -221,6 +238,37 @@ class HouseholdRuntime:
                 CONF_BILL_CHECK_DAYS_OTHER, DEFAULT_BILL_CHECK_DAYS_OTHER
             ),
         }
+
+    @property
+    def advance_warning(self) -> bool:
+        """Whether the hub option "Advance warning" is on (CFG-23)."""
+        return bool(
+            self.entry.options.get(CONF_ADVANCE_WARNING, DEFAULT_ADVANCE_WARNING)
+        )
+
+    @property
+    def warning_settings(self) -> WarningSettings | None:
+        """PAR-20 and PAR-21 from the hub options, None while the advance
+        warning is off (CAL-24)."""
+        if not self.advance_warning:
+            return None
+        options = self.entry.options
+        return WarningSettings(
+            percent=Fraction(
+                str(
+                    options.get(
+                        CONF_ADVANCE_WARNING_PERCENT, DEFAULT_ADVANCE_WARNING_PERCENT
+                    )
+                )
+            ),
+            minimum=Fraction(
+                str(
+                    options.get(
+                        CONF_ADVANCE_WARNING_MINIMUM, DEFAULT_ADVANCE_WARNING_MINIMUM
+                    )
+                )
+            ),
+        )
 
     @property
     def currency(self) -> str:
@@ -285,13 +333,26 @@ class HouseholdRuntime:
             today = self.today()
             labels = await self.async_kind_labels()
             self._build_models()
+            # The advance checks use the balances of this recomputation
+            # (DLN-06, D-89).
+            await self._async_update_balances(today)
             changed: set[str] = set()
             listed: dict[str, tuple[Service, Deadline]] = {}
             for service_id, service in self.models.items():
                 evaluation = evaluate_service(service, today, self.deadline_defaults)
                 if apply_skips(service, evaluation):
                     changed.add(service_id)
-                for deadline in evaluation.listed:
+                advance = evaluate_advance_checks(
+                    service,
+                    today,
+                    self.balances.get(service_id),
+                    failed=service_id in self.balance_failed,
+                    enabled=self.advance_warning,
+                    lead_defaults=self.deadline_defaults,
+                )
+                if advance.changed:
+                    changed.add(service_id)
+                for deadline in (*evaluation.listed, *advance.listed):
                     listed[deadline.key] = (service, deadline)
             records = {
                 key: deadline_record(
@@ -323,7 +384,6 @@ class HouseholdRuntime:
             await self._async_update_statistics()
             await self._async_update_consumption_costs()
             self._update_issues(today)
-            await self._async_update_balances(today)
             for update in list(self._listeners):
                 update()
 
@@ -403,8 +463,10 @@ class HouseholdRuntime:
         """The expected balance of the billing period containing `day`.
 
         None without a contract with billing data on `day`. The meter is read
-        once, the computation runs in the executor (D-45); only meter data
-        from before `day` is used. Raises `CalculationError`.
+        once, from one year before the period start for the drift (D-88),
+        the computation runs in the executor (D-45); only meter data from
+        before `day` is used. Carries the hub's warning settings (CAL-24).
+        Raises `CalculationError`.
         """
         inputs = billing_inputs(service, day)
         if inputs is None:
@@ -417,17 +479,18 @@ class HouseholdRuntime:
         )
         hours = None
         if meter is not None:
-            first = min(inputs.start, basis_window(day)[0])
+            first = min(add_months(inputs.start, -12), basis_window(day)[0])
             hours = await async_read_hours(
                 self.hass, meter, first_hour_of(first), first_hour_of(day)
             )
         return await self.hass.async_add_executor_job(
-            _balance_job, service, inputs, hours, day
+            _balance_job, service, inputs, hours, day, self.warning_settings
         )
 
     async def _async_update_balances(self, today: date) -> None:
         """Recompute the balance of every service (IFC-12)."""
         balances: dict[str, Balance | None] = {}
+        failed: set[str] = set()
         for service_id, service in self.models.items():
             try:
                 balances[service_id] = await self.async_balance(service, today)
@@ -439,7 +502,9 @@ class HouseholdRuntime:
                     type(err).__name__,
                 )
                 balances[service_id] = None
+                failed.add(service_id)
         self.balances = balances
+        self.balance_failed = failed
 
     async def async_save_and_recompute(self) -> None:
         """Save the store immediately (STO-01) and recompute (ARC-02)."""
@@ -810,6 +875,7 @@ def _balance_job(
     inputs: BillingInputs,
     hours: list[MeterHour] | None,
     day: date,
+    settings: WarningSettings | None,
 ) -> Balance:
     """Price the meter hours and compute the balance, in the executor."""
     meter_days = None if hours is None else daily_totals(price_hours(service, hours))
@@ -821,6 +887,7 @@ def _balance_job(
         inputs.interval_months,
         meter_days,
         day,
+        settings,
     )
 
 

@@ -47,6 +47,7 @@ async def test_runtime_object(hass: HomeAssistant) -> None:
         "term_end": 56,
         "bonus_check": 0,
         "bill_check": 0,
+        "advance_check": 31,
     }
     assert runtime.deadline_defaults == {
         **runtime.lead_days,

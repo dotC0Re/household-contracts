@@ -3,7 +3,7 @@
 The export is the service's store record with `format_version`, its
 `service_id` and `category`, in the field names of chapter 3. The import
 replaces the tax periods, conversion periods and contracts (with their price
-periods, notices, bonuses and advance payments) of a service as a whole after
+periods, notices, bonuses, advance payments and bills) of a service as a whole after
 full validation (DAT-12): entries with IDs keep them and their deadline
 states, entries without get new ones. Pure Python apart from the store
 content it reads.
@@ -23,6 +23,7 @@ from .domain_const import (
     ERR_DUPLICATE_ID,
     ERR_INVALID_VALUE,
     IMPORT_MAX_ADVANCES,
+    IMPORT_MAX_BILLS,
     IMPORT_MAX_BONUSES,
     IMPORT_MAX_CONTRACTS,
     IMPORT_MAX_NOTICES,
@@ -83,11 +84,13 @@ def plan_import(
     current: Service,
     payload: Mapping[str, Any],
     other_services: list[Service],
+    today: date | None = None,
 ) -> ImportPlan:
     """Check an import into `current` without changing anything.
 
     `other_services` are the other services of the installation: contract IDs
-    and keys must stay unique across them (ARC-05).
+    and keys must stay unique across them (ARC-05). With `today`, bills must
+    settle closed periods (DAT-18).
     """
     findings: list[Problem] = []
     if payload.get(FORMAT_KEY) != FORMAT_VERSION:
@@ -110,12 +113,14 @@ def plan_import(
     advances = sum(
         len(_items(c.get("advances"))) for c in contracts if isinstance(c, dict)
     )
+    bills = sum(len(_items(c.get("bills"))) for c in contracts if isinstance(c, dict))
     for count, limit, path in (
         (len(contracts), IMPORT_MAX_CONTRACTS, "contracts"),
         (periods, IMPORT_MAX_PRICE_PERIODS, "price_periods"),
         (notices, IMPORT_MAX_NOTICES, "notices"),
         (bonuses, IMPORT_MAX_BONUSES, "bonuses"),
         (advances, IMPORT_MAX_ADVANCES, "advances"),
+        (bills, IMPORT_MAX_BILLS, "bills"),
     ):
         if count > limit:
             findings.append(Problem(ERR_IMPORT_LIMIT, path))
@@ -128,7 +133,7 @@ def plan_import(
         service = Service.from_parts(current.master_dict(), record)
     except DataError as err:
         return ImportPlan(None, [*findings, *err.problems])
-    findings.extend(check_service(service))
+    findings.extend(check_service(service, today))
     findings.extend(_unique_across(service, other_services))
     return ImportPlan(service, findings, allocate)
 
@@ -172,6 +177,7 @@ def _assign_ids(
             ("notices", "notice_id"),
             ("bonuses", "bonus_id"),
             ("advances", "advance_id"),
+            ("bills", "bill_id"),
         ):
             for item in _items(contract.get(name)):
                 if isinstance(item, dict) and item.get(id_key) is None:
@@ -242,8 +248,8 @@ def changes(old: Service, new: Service) -> list[dict[str, Any]]:
     """What the import adds, changes and removes, by entry ID.
 
     Tax and conversion periods are identified by `valid_from`; contracts by
-    `contract_key`; price periods, notices, bonuses and advance payments by
-    their IDs, with the key of their contract.
+    `contract_key`; price periods, notices, bonuses, advance payments and
+    bills by their IDs, with the key of their contract.
     """
     result: list[dict[str, Any]] = []
 
@@ -287,7 +293,7 @@ def changes(old: Service, new: Service) -> list[dict[str, Any]]:
 
     def own(contract: Any) -> dict[str, Any]:
         data = contract.to_dict()
-        for name in ("price_periods", "notices", "bonuses", "advances"):
+        for name in ("price_periods", "notices", "bonuses", "advances", "bills"):
             data.pop(name)
         return data
 
@@ -317,6 +323,7 @@ def changes(old: Service, new: Service) -> list[dict[str, Any]]:
         ("notice", "notices", "notice_id"),
         ("bonus", "bonuses", "bonus_id"),
         ("advance", "advances", "advance_id"),
+        ("bill", "bills", "bill_id"),
     ):
         before, before_owners = children(old, name, id_key)
         after, after_owners = children(new, name, id_key)

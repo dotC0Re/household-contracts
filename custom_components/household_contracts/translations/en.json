@@ -11,7 +11,7 @@
     "step": {
       "init": {
         "title": "Lead days",
-        "description": "How many days before the last day to act a deadline shall remind. A contract can set its own values. Bill checks of contracts without unit prices are due the given number of days after the end of the billing period.",
+        "description": "How many days before the last day to act a deadline shall remind. A contract can set its own values. Bill checks of contracts without unit prices are due the given number of days after the end of the billing period. The advance warning raises an advance check when the whole range of the expected balance lies beyond the threshold: the larger of the percentage of the period's advances and the minimum amount.",
         "data": {
           "lead_cancel_by": "Cancellation",
           "lead_special_cancel_by": "Special cancellation after a price or terms change",
@@ -19,10 +19,17 @@
           "lead_term_end": "End of a contract",
           "lead_bonus_check": "Check that a bonus was received",
           "lead_bill_check": "Check a bill",
-          "bill_check_days_other": "Days to a bill check without unit prices"
+          "lead_advance_check": "Advance check",
+          "bill_check_days_other": "Days to a bill check without unit prices",
+          "advance_warning": "Advance warning",
+          "advance_warning_percent": "Threshold in percent of the advances",
+          "advance_warning_minimum": "Minimum threshold"
         },
         "data_description": {
-          "bill_check_days_other": "Days after the end of a billing period until the bill check of a contract without unit prices, such as internet or insurance."
+          "bill_check_days_other": "Days after the end of a billing period until the bill check of a contract without unit prices, such as internet or insurance.",
+          "advance_warning": "Raise an advance check for the task system when the expected balance of a billing period heads for a back-payment or a refund beyond the threshold. No notification is sent.",
+          "advance_warning_percent": "Percent of the billing period's advance payments, 0 to 100.",
+          "advance_warning_minimum": "Amount in the household currency, 0 to 100,000. The threshold is never smaller."
         }
       }
     }
@@ -198,6 +205,18 @@
     },
     "offer_too_many_bonuses": {
       "message": "An offer can have at most 10 bonuses: {field}."
+    },
+    "bill_outside_contract": {
+      "message": "The bill ends before the contract starts: {field}."
+    },
+    "bill_period_not_closed": {
+      "message": "A bill can be recorded only for a period that has ended before today: {field}."
+    },
+    "negative": {
+      "message": "The amount must not be negative: {field}."
+    },
+    "unknown_contract": {
+      "message": "No contract of this service matches \"{key}\". Save the contract first."
     }
   },
   "selector": {
@@ -208,7 +227,8 @@
         "price_guarantee_end": "End of the price guarantee",
         "term_end": "End of the contract",
         "bonus_check": "Check that a bonus was received",
-        "bill_check": "Check the bill"
+        "bill_check": "Check the bill",
+        "advance_check": "Advance check"
       }
     },
     "advance_interval": {
@@ -309,6 +329,12 @@
         "keep": "Keep",
         "switched": "Switched",
         "cancelled": "Cancelled"
+      }
+    },
+    "balance_direction": {
+      "options": {
+        "shortfall": "Back-payment expected",
+        "surplus": "Refund expected"
       }
     }
   },
@@ -496,7 +522,8 @@
             "lead_price_guarantee_end": "Lead days: end of the price guarantee",
             "lead_term_end": "Lead days: end of the contract",
             "lead_bonus_check": "Lead days: bonus check",
-            "lead_bill_check": "Lead days: bill check"
+            "lead_bill_check": "Lead days: bill check",
+            "lead_advance_check": "Lead days: advance check"
           },
           "data_description": {
             "guarantee_until": "Last day of the price guarantee.",
@@ -776,7 +803,11 @@
         "item_gone": "The entry was changed or deleted in the meantime.",
         "meter_unknown": "No statistic with this ID exists.",
         "meter_no_sum": "This statistic has no sum. Choose a meter total.",
-        "meter_unit_class": "The unit of this statistic does not fit the service: energy for electricity, feed-in and gas in kWh, volume for gas in m³ and water."
+        "meter_unit_class": "The unit of this statistic does not fit the service: energy for electricity, feed-in and gas in kWh, volume for gas in m³ and water.",
+        "bill_outside_contract": "The bill cannot end before the contract start.",
+        "bill_period_not_closed": "A bill can be recorded only for a period that has ended.",
+        "negative": "The amount must not be negative.",
+        "range_too_long": "The range is too long."
       },
       "abort": {
         "hub_not_loaded": "The household is not loaded. Enable or repair it first.",
@@ -814,7 +845,15 @@
         "name": "feed-in revenue"
       },
       "expected_balance": {
-        "name": "Expected balance"
+        "name": "Expected balance",
+        "state_attributes": {
+          "warning": {
+            "state": {
+              "shortfall": "Shortfall",
+              "surplus": "Surplus"
+            }
+          }
+        }
       }
     }
   },

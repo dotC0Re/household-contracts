@@ -13,8 +13,8 @@ from custom_components.household_contracts.const import CONF_CURRENCY, DOMAIN, T
 
 from .conftest import CURRENCY, setup_hub
 
-# PAR-01 to PAR-04, PAR-11, PAR-13 and PAR-14, written out so that a changed
-# default is noticed.
+# PAR-01 to PAR-04, PAR-11, PAR-13, PAR-14, PAR-23, the advance warning and
+# PAR-20 and PAR-21 (CFG-23), written out so that a changed default is noticed.
 DEFAULTS = {
     "lead_cancel_by": 42,
     "lead_special_cancel_by": 14,
@@ -22,7 +22,11 @@ DEFAULTS = {
     "lead_term_end": 56,
     "lead_bonus_check": 0,
     "lead_bill_check": 0,
+    "lead_advance_check": 31,
     "bill_check_days_other": 42,
+    "advance_warning": True,
+    "advance_warning_percent": 10,
+    "advance_warning_minimum": 50,
 }
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
@@ -98,7 +102,11 @@ async def test_hub_options(hass: HomeAssistant) -> None:
     assert result["type"] is FlowResultType.CREATE_ENTRY
     expected = DEFAULTS | {"lead_cancel_by": 30, "lead_term_end": 0}
     assert dict(entry.options) == expected
-    assert all(type(value) is int for value in entry.options.values())
+    assert all(
+        type(value) is int
+        for key, value in entry.options.items()
+        if key != "advance_warning"
+    )
     assert entry.runtime_data is runtime
     assert runtime.lead_days["cancel_by"] == 30
     assert runtime.deadline_defaults["bill_check_days_other"] == 42
@@ -122,5 +130,56 @@ async def test_hub_options_refuse_invalid_lead_days(
     with pytest.raises(InvalidData):
         await hass.config_entries.options.async_configure(
             result["flow_id"], {"lead_cancel_by": value}
+        )
+    assert dict(entry.options) == {}
+
+
+async def test_advance_warning_options(hass: HomeAssistant) -> None:
+    """T-CFG-11: the switch, PAR-20, PAR-21 and PAR-23 are stored and used."""
+    entry = await setup_hub(hass)
+    runtime = entry.runtime_data
+    settings = runtime.warning_settings
+    assert settings is not None
+    assert (settings.percent, settings.minimum) == (10, 50)
+    assert runtime.lead_days["advance_check"] == 31
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            "advance_warning": False,
+            "advance_warning_percent": 100.0,
+            "advance_warning_minimum": 100000.0,
+            "lead_advance_check": 3650.0,
+        },
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options["advance_warning"] is False
+    assert entry.options["advance_warning_percent"] == 100
+    assert entry.options["advance_warning_minimum"] == 100000
+    assert runtime.warning_settings is None
+    assert runtime.lead_days["advance_check"] == 3650
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("advance_warning_percent", -1),
+        ("advance_warning_percent", 101),
+        ("advance_warning_minimum", -1),
+        ("advance_warning_minimum", 100001),
+        ("lead_advance_check", 3651),
+    ],
+)
+async def test_advance_warning_option_limits(
+    hass: HomeAssistant, field: str, value: int
+) -> None:
+    """T-CFG-11: values outside 0 to 100, 0 to 100,000 and 0 to 3650 are refused."""
+    entry = await setup_hub(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], {field: value}
         )
     assert dict(entry.options) == {}

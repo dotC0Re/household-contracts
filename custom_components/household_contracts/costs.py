@@ -392,12 +392,16 @@ def range_costs(
     start: date,
     end: date,
     meter_days: Mapping[date, DayConsumption] | None,
+    scale: Fraction | None = None,
 ) -> RangeCosts:
     """The gross costs of `start` through `end`, day by day as `cost_report`.
 
-    Raises `CalculationError` where the data cannot be computed.
+    `scale` multiplies each day's consumption for its costs, as in
+    `cost_report`; `consumption` stays the meter total. Raises
+    `CalculationError` where the data cannot be computed.
     """
-    totals, _ = _accumulate(service, start, end, meter_days, Fraction(1))
+    factor = Fraction(1) if scale is None else scale
+    totals, _ = _accumulate(service, start, end, meter_days, factor)
     return RangeCosts(
         days=totals.days,
         days_without_contract=totals.days_without_contract,

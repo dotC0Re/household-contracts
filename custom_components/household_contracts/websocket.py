@@ -1,4 +1,4 @@
-"""Websocket commands of the management panel (ARC-09, IFC-14 to IFC-20).
+"""Websocket commands of the management panel (ARC-09, IFC-14 to IFC-20, IFC-25).
 
 Registered once in `async_setup`; for administrators only (F-38). They read
 through the runtime and write through the import path of IFC-06
@@ -30,6 +30,7 @@ from homeassistant.helpers.dispatcher import (
 )
 from homeassistant.helpers.translation import async_get_translations
 
+from .bills import closed_periods, compare_bill, read_range
 from .calculator import (
     CalculationError,
     active_period,
@@ -59,7 +60,7 @@ from .domain_const import (
 )
 from .flow_forms import EntryError, entered_decimal, gross_of, gross_to_net, show
 from .history import changes, export_history, gap_findings
-from .model import DataError, Problem, Service, TaxPeriod
+from .model import Bill, DataError, Problem, Service, TaxPeriod, check_bill
 from .offer import (
     ERR_CALCULATION_FAILED,
     ERR_METER_UNREADABLE,
@@ -96,12 +97,14 @@ SIGNAL_STORE_CHANGED = f"{DOMAIN}_store_changed"
 ERR_NOT_LOADED = "not_loaded"
 ERR_STALE = "stale"
 ERR_UNKNOWN_SERVICE = "unknown_service"
+ERR_UNKNOWN_CONTRACT = "unknown_contract"
 ERR_YEAR_OUT_OF_RANGE = "year_out_of_range"
 # Translation keys of those errors (`exceptions`).
 _ERROR_KEYS = {
     ERR_NOT_LOADED: "hub_not_loaded",
     ERR_STALE: "stale",
     ERR_UNKNOWN_SERVICE: "unknown_service",
+    ERR_UNKNOWN_CONTRACT: "unknown_contract",
     ERR_YEAR_OUT_OF_RANGE: "year_out_of_range",
     ERR_OFFER_NOT_POSSIBLE: ERR_OFFER_NOT_POSSIBLE,
     ERR_METER_UNREADABLE: ERR_METER_UNREADABLE,
@@ -112,6 +115,7 @@ _ERROR_TEXTS = {
     ERR_NOT_LOADED: "The household is not loaded.",
     ERR_STALE: "The service was changed elsewhere; reload it.",
     ERR_UNKNOWN_SERVICE: "No such service.",
+    ERR_UNKNOWN_CONTRACT: "No such contract.",
     ERR_YEAR_OUT_OF_RANGE: "No cost overview for this year.",
     ERR_OFFER_NOT_POSSIBLE: "No offer can be compared for this service.",
     ERR_METER_UNREADABLE: "The meter cannot be read.",
@@ -137,7 +141,7 @@ _CONSUMPTION = probatio.Any(None, int, float, cv.string)
 
 @callback
 def async_setup_websocket(hass: HomeAssistant) -> None:
-    """Register the commands of IFC-14 to IFC-20."""
+    """Register the commands of IFC-14 to IFC-20 and IFC-25."""
     for command in (
         ws_overview,
         ws_service,
@@ -146,6 +150,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
         ws_subscribe,
         ws_costs,
         ws_compare_offer,
+        ws_compare_bill,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -588,6 +593,7 @@ async def ws_service(
             "revision": revision(runtime, service.service_id),
             "data": _with_gross(service),
             "deadlines": _all_deadlines(runtime, service, labels),
+            "billing_periods": closed_periods(service, runtime.today()),
             "tax_rates": [
                 {"valid_from": p.valid_from.isoformat(), "rate": format(p.rate, "f")}
                 for p in sorted(service.tax_periods, key=lambda p: p.valid_from)
@@ -1086,5 +1092,150 @@ async def ws_compare_offer(
     if error is not None:
         subject = "consumption" if error == ERR_SCALE_NOT_POSSIBLE else "offer"
         _send_error(connection, msg["id"], error, subject)
+        return
+    connection.send_result(msg["id"], result)
+
+
+# --- Bill comparison (IFC-25, CAL-25, CAL-26) -----------------------------------------
+
+# Amount fields of a bill that may come as JSON numbers (DAT-18).
+_BILL_AMOUNTS = (
+    "consumption",
+    "total",
+    "credits",
+    "advances",
+    "balance",
+    "new_advance",
+)
+
+
+def read_bill(value: Mapping[str, Any]) -> tuple[Bill | None, list[Problem]]:
+    """A bill from the panel: amounts as numbers or strings, `bill_id`
+    optional. Returns the bill or the findings, with paths `bill.…`."""
+    data = dict(value)
+    for name in _BILL_AMOUNTS:
+        amount = data.get(name)
+        if isinstance(amount, float):
+            # The number as written, not its binary float.
+            data[name] = repr(amount)
+    if data.get("bill_id") is None:
+        data["bill_id"] = ""
+    try:
+        return Bill.from_dict(data, "bill"), []
+    except DataError as err:
+        return None, err.problems
+
+
+async def async_compare_bill(
+    hass: HomeAssistant,
+    runtime: HouseholdRuntime,
+    service: Service,
+    contract: Any,
+    msg: Mapping[str, Any],
+) -> tuple[dict[str, Any] | None, str | None]:
+    """The IFC-25 result of a bill, or the error code.
+
+    The bill is checked first (DAT-18); a valid one is compared in the
+    executor (ARC-03) with one reading of the meter for its range. Nothing
+    is stored or cached (D-94).
+    """
+    today = runtime.today()
+    bill, findings = read_bill(msg["bill"])
+    if bill is not None:
+        findings = check_bill(service, contract, bill, "bill", today)
+    if bill is None or findings:
+        language = msg.get("language") or hass.config.language
+        _LOGGER.debug(
+            "Bill for service %s, contract %s is invalid: %d findings %s",
+            service.service_id,
+            contract.contract_id,
+            len(findings),
+            sorted({p.code for p in findings}),
+        )
+        texts = await _finding_texts(hass, language)
+        return {
+            "valid": False,
+            "service_id": service.service_id,
+            "contract_id": contract.contract_id,
+            "findings": _findings(findings, texts),
+        }, None
+    info = runtime.services.get(service.service_id)
+    meter = (
+        service_meter(info.data)
+        if info is not None and service.has_unit_prices
+        else None
+    )
+    meter_days = None
+    span = read_range(contract, bill)
+    if meter is not None and span is not None:
+        try:
+            meter_days = await async_daily_consumption(
+                hass, service, meter, span[0], span[1]
+            )
+        except Exception as err:
+            # The error class only (SEC-11). Cancellation is not an Exception.
+            _LOGGER.warning(
+                "No meter read for a bill of service %s: %s",
+                service.service_id,
+                type(err).__name__,
+            )
+            return None, ERR_METER_UNREADABLE
+    try:
+        result = await hass.async_add_executor_job(
+            compare_bill, service, contract, bill, meter_days
+        )
+    except (CalculationError, ArithmeticError, ValueError) as err:
+        _LOGGER.warning(
+            "No bill comparison for service %s: %s",
+            service.service_id,
+            type(err).__name__,
+        )
+        return None, ERR_CALCULATION_FAILED
+    _LOGGER.debug(
+        "Compared a bill for service %s, contract %s: matched %s, %d meter days",
+        service.service_id,
+        contract.contract_id,
+        result["period"]["matched"],
+        0 if meter_days is None else len(meter_days),
+    )
+    return {
+        "valid": True,
+        "service_id": service.service_id,
+        "today": today.isoformat(),
+        "currency": runtime.currency,
+        "unit": offer_unit(service),
+        **result,
+    }, None
+
+
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{PREFIX}compare_bill",
+        probatio.Required("service_id"): _SERVICE_ID,
+        probatio.Required("contract_id"): _SERVICE_ID,
+        probatio.Required("bill"): dict,
+        probatio.Optional("language"): _LANGUAGE,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_compare_bill(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Compare a bill with the integration's own figures (IFC-25)."""
+    found = _service_or_error(hass, connection, msg)
+    if found is None:
+        return
+    runtime, service = found
+    contract = service.contract(msg["contract_id"])
+    if contract is None:
+        _LOGGER.debug("Bill for service %s: unknown contract", service.service_id)
+        _send_error(connection, msg["id"], ERR_UNKNOWN_CONTRACT, msg["contract_id"])
+        return
+    result, error = await async_compare_bill(hass, runtime, service, contract, msg)
+    if error is not None:
+        _send_error(connection, msg["id"], error, "bill")
         return
     connection.send_result(msg["id"], result)

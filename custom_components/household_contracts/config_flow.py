@@ -3,7 +3,8 @@
 One step shows the currency of the Home Assistant configuration and creates
 the hub entry "Household". A second hub is refused by Home Assistant itself,
 because the manifest sets `single_config_entry` (ARC-01). The options hold the
-default lead days per deadline kind (DAT-01). Services are subentries of type
+default lead days per deadline kind (DAT-01) and, from release 0.7.0, the
+advance warning (CFG-23). Services are subentries of type
 `service` with their own flow (`flow_service.py`, CFG-02 to CFG-05).
 """
 
@@ -21,17 +22,26 @@ from homeassistant.config_entries import (
 )
 from homeassistant.core import callback
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
 )
 
 from .const import (
+    CONF_ADVANCE_WARNING,
+    CONF_ADVANCE_WARNING_MINIMUM,
+    CONF_ADVANCE_WARNING_PERCENT,
     CONF_BILL_CHECK_DAYS_OTHER,
     CONF_CURRENCY,
+    DEFAULT_ADVANCE_WARNING,
+    DEFAULT_ADVANCE_WARNING_MINIMUM,
+    DEFAULT_ADVANCE_WARNING_PERCENT,
     DEFAULT_BILL_CHECK_DAYS_OTHER,
     DEFAULT_LEAD_DAYS,
     DOMAIN,
+    MAX_ADVANCE_WARNING_MINIMUM,
+    MAX_ADVANCE_WARNING_PERCENT,
     MAX_LEAD_DAYS,
     SUBENTRY_TYPE_SERVICE,
     TITLE,
@@ -51,6 +61,21 @@ _LEAD_DAYS = probatio.All(
     probatio.Coerce(int),
 )
 
+
+def _whole(maximum: int, unit: str | None = None) -> Any:
+    """A whole number from 0 to `maximum` in a box."""
+    config = NumberSelectorConfig(
+        min=0, max=maximum, step=1, mode=NumberSelectorMode.BOX
+    )
+    if unit is not None:
+        config["unit_of_measurement"] = unit
+    return probatio.All(
+        NumberSelector(config),
+        probatio.Coerce(int),
+        probatio.Range(min=0, max=maximum),
+    )
+
+
 OPTIONS_SCHEMA = probatio.Schema(
     {
         probatio.Required(option, default=default): _LEAD_DAYS
@@ -59,7 +84,17 @@ OPTIONS_SCHEMA = probatio.Schema(
     | {
         probatio.Required(
             CONF_BILL_CHECK_DAYS_OTHER, default=DEFAULT_BILL_CHECK_DAYS_OTHER
-        ): _LEAD_DAYS
+        ): _LEAD_DAYS,
+        # CFG-23: the advance warning, PAR-20 and PAR-21.
+        probatio.Required(
+            CONF_ADVANCE_WARNING, default=DEFAULT_ADVANCE_WARNING
+        ): BooleanSelector(),
+        probatio.Required(
+            CONF_ADVANCE_WARNING_PERCENT, default=DEFAULT_ADVANCE_WARNING_PERCENT
+        ): _whole(MAX_ADVANCE_WARNING_PERCENT, "%"),
+        probatio.Required(
+            CONF_ADVANCE_WARNING_MINIMUM, default=DEFAULT_ADVANCE_WARNING_MINIMUM
+        ): _whole(MAX_ADVANCE_WARNING_MINIMUM),
     }
 )
 
@@ -100,8 +135,9 @@ class HouseholdContractsConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class HouseholdContractsOptionsFlow(OptionsFlow):
-    """Default lead days per deadline kind (PAR-01 to PAR-04, PAR-11, PAR-13)
-    and the days of a bill check without unit prices (PAR-14)."""
+    """Default lead days per deadline kind (PAR-01 to PAR-04, PAR-11, PAR-13,
+    PAR-23), the days of a bill check without unit prices (PAR-14) and the
+    advance warning with PAR-20 and PAR-21 (CFG-23)."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None

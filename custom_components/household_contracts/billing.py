@@ -1,4 +1,5 @@
-"""Advance payments and billing periods (DAT-15, DAT-16, release 0.3).
+"""Advance payments and billing periods (DAT-15, DAT-16, release 0.3), and
+which billing period a bill settles (DAT-18, release 0.7.0).
 
 Pure Python without Home Assistant imports. The instalments of a contract's
 advance payment schedule and its billing periods are derived from the stored
@@ -17,7 +18,7 @@ from typing import TYPE_CHECKING
 from .calculator import add_months, contract_last_day, days_in_month, is_month_end
 
 if TYPE_CHECKING:
-    from .model import Advance, Contract
+    from .model import Advance, Bill, Contract
 
 ONE_DAY = timedelta(days=1)
 # Safety bound of the derivations (100 years of monthly entries); dates are
@@ -236,3 +237,24 @@ def billing_period_on(contract: Contract, day: date) -> BillingPeriod | None:
         if day <= period.end:
             return period
     return None
+
+
+def period_ending(contract: Contract, end: date) -> BillingPeriod | None:
+    """The billing period of a contract with billing data that ends on `end`,
+    or None (DLN-09, DAT-18)."""
+    if not contract.has_billing_data:
+        return None
+    for period in iter_billing_periods(contract):
+        if period.end >= end:
+            return period if period.end == end else None
+    return None
+
+
+def is_matched(contract: Contract, bill: Bill) -> bool:
+    """Whether a bill settles a billing period of its contract (DAT-18).
+
+    A bill is matched when its contract has billing data and one of its
+    billing periods ends on the bill's `period_end`; otherwise it is kept as
+    unmatched [D-93].
+    """
+    return period_ending(contract, bill.period_end) is not None

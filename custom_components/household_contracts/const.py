@@ -27,6 +27,7 @@ CONF_LEAD_PRICE_GUARANTEE_END: Final = "lead_price_guarantee_end"
 CONF_LEAD_TERM_END: Final = "lead_term_end"
 CONF_LEAD_BONUS_CHECK: Final = "lead_bonus_check"
 CONF_LEAD_BILL_CHECK: Final = "lead_bill_check"
+CONF_LEAD_ADVANCE_CHECK: Final = "lead_advance_check"
 LEAD_PREFIX: Final = "lead_"
 DEFAULT_LEAD_DAYS: Final[Mapping[str, int]] = MappingProxyType(
     {
@@ -36,12 +37,24 @@ DEFAULT_LEAD_DAYS: Final[Mapping[str, int]] = MappingProxyType(
         CONF_LEAD_TERM_END: 56,
         CONF_LEAD_BONUS_CHECK: 0,
         CONF_LEAD_BILL_CHECK: 0,
+        CONF_LEAD_ADVANCE_CHECK: 31,
     }
 )
 # Hub option PAR-14: days after the period end of a bill check for
 # categories without unit prices (DLN-09).
 CONF_BILL_CHECK_DAYS_OTHER: Final = "bill_check_days_other"
 DEFAULT_BILL_CHECK_DAYS_OTHER: Final = 42
+# Hub options of the advance warning (CFG-23, CAL-24): the switch, PAR-20
+# (percent of the period's advances, 0 to 100) and PAR-21 (minimum in the
+# household currency, 0 to 100,000).
+CONF_ADVANCE_WARNING: Final = "advance_warning"
+CONF_ADVANCE_WARNING_PERCENT: Final = "advance_warning_percent"
+CONF_ADVANCE_WARNING_MINIMUM: Final = "advance_warning_minimum"
+DEFAULT_ADVANCE_WARNING: Final = True
+DEFAULT_ADVANCE_WARNING_PERCENT: Final = 10
+DEFAULT_ADVANCE_WARNING_MINIMUM: Final = 50
+MAX_ADVANCE_WARNING_PERCENT: Final = 100
+MAX_ADVANCE_WARNING_MINIMUM: Final = 100_000
 # Upper bound of the input, so that date arithmetic cannot overflow.
 MAX_LEAD_DAYS: Final = 3650
 
@@ -52,7 +65,9 @@ STORAGE_VERSION: Final = 1
 # 1.3 (release 0.3): contracts gain `advances`, `billing_first_end` and
 # `billing_months` (STO-06).
 # 1.4 (release 0.3.1): advance payment entries gain `in_arrears` (STO-07).
-STORAGE_MINOR_VERSION: Final = 4
+# 1.5 (release 0.7.0): contracts gain `bills`, deadline states `raised`
+# (STO-08).
+STORAGE_MINOR_VERSION: Final = 5
 
 # Interface version of deadline records, event data and action fields (IFC-05).
 INTERFACE_VERSION: Final = 1
