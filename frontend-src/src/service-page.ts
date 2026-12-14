@@ -84,7 +84,7 @@ import type {
 } from "./types.ts";
 import { DebouncedValidator } from "./validator.ts";
 import "./bill-view.ts";
-import "./dialog.ts";
+import { confirmDialog } from "./ui/dialog.ts";
 import "./item-form.ts";
 import "./offer-view.ts";
 import "./timeline-view.ts";
@@ -1332,15 +1332,16 @@ export class HcService extends LitElement {
         const lines = Object.entries(deps)
           .filter(([, count]) => (count ?? 0) > 0)
           .map(([name, count]) => t(`delete.with.${name}`, { count: count ?? 0 }));
-        return html`<household-contracts-dialog open .heading=${t("delete.title")} @hc-dialog-cancel=${this.closeDialog}>
-          <p>${t("delete.question", { item: this.describeRef(dialog.ref) })}</p>
-          ${lines.length ? html`<p>${t("delete.with_it")}</p><ul>${lines.map((line) => html`<li>${line}</li>`)}</ul>` : nothing}
-          <p class="muted">${t("dialog.draft_hint")}</p>
-          <div class="buttons">
-            <button @click=${this.closeDialog}>${t("action.cancel")}</button>
-            <button class="primary" @click=${() => this.confirmDelete(dialog.ref)}>${t("action.delete")}</button>
-          </div>
-        </household-contracts-dialog>`;
+        return confirmDialog({
+          heading: t("delete.title"),
+          body: html`<p>${t("delete.question", { item: this.describeRef(dialog.ref) })}</p>
+            ${lines.length ? html`<p>${t("delete.with_it")}</p><ul>${lines.map((line) => html`<li>${line}</li>`)}</ul>` : nothing}
+            <p class="muted">${t("dialog.draft_hint")}</p>`,
+          cancel: t("action.cancel"),
+          confirm: t("action.delete"),
+          onCancel: () => this.closeDialog(),
+          onConfirm: () => this.confirmDelete(dialog.ref),
+        });
       }
       case "follow_up":
         return this.renderDateDialog(
@@ -1383,21 +1384,23 @@ export class HcService extends LitElement {
       case "preview":
         return this.renderPreview(dialog.result, dialog.error);
       case "discard":
-        return html`<household-contracts-dialog open .heading=${t("discard.title")} @hc-dialog-cancel=${this.closeDialog}>
-          <p>${t("discard.question")}</p>
-          <div class="buttons">
-            <button @click=${this.closeDialog}>${t("action.keep_editing")}</button>
-            <button class="primary" @click=${this.discard}>${t("action.discard")}</button>
-          </div>
-        </household-contracts-dialog>`;
+        return confirmDialog({
+          heading: t("discard.title"),
+          body: html`<p>${t("discard.question")}</p>`,
+          cancel: t("action.keep_editing"),
+          confirm: t("action.discard"),
+          onCancel: () => this.closeDialog(),
+          onConfirm: () => this.discard(),
+        });
       case "reload":
-        return html`<household-contracts-dialog open .heading=${t("reload.title")} @hc-dialog-cancel=${this.closeDialog}>
-          <p>${t("reload.question")}</p>
-          <div class="buttons">
-            <button @click=${this.closeDialog}>${t("action.cancel")}</button>
-            <button class="primary" @click=${() => this.load()}>${t("action.reload")}</button>
-          </div>
-        </household-contracts-dialog>`;
+        return confirmDialog({
+          heading: t("reload.title"),
+          body: html`<p>${t("reload.question")}</p>`,
+          cancel: t("action.cancel"),
+          confirm: t("action.reload"),
+          onCancel: () => this.closeDialog(),
+          onConfirm: () => void this.load(),
+        });
     }
   }
 

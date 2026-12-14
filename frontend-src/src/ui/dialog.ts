@@ -1,12 +1,13 @@
 /**
- * `household-contracts-dialog`: a modal dialog on the native `<dialog>` element, which keeps
- * the focus inside and closes on Escape (CFG-08 keyboard use).
+ * The panel's one place for dialogs: `household-contracts-dialog`, a modal on the native
+ * `<dialog>` element, which keeps the focus inside and reports Escape (CFG-08 keyboard
+ * use), and `confirmDialog` for the questions answered with two buttons (U-13).
  */
 
-import { css, html, LitElement, type PropertyValues } from "lit";
+import { css, html, LitElement, type PropertyValues, type TemplateResult } from "lit";
 
-import { define } from "./define.ts";
-import { baseStyles } from "./styles.ts";
+import { define } from "../define.ts";
+import { baseStyles } from "../styles.ts";
 
 export class HcDialog extends LitElement {
   static override properties = {
@@ -82,10 +83,33 @@ export class HcDialog extends LitElement {
   }
 
   private onCancel(event: Event): void {
-    // Escape: the owner decides, e.g. it may ask before dropping input.
+    // Escape (and Android's back gesture) would close the native dialog at once; the
+    // element that opened it closes it instead, so it can keep or drop what it holds.
     event.preventDefault();
     this.dispatchEvent(new CustomEvent("hc-dialog-cancel", { bubbles: true, composed: true }));
   }
 }
 
 define("household-contracts-dialog", HcDialog);
+
+/** A question answered with "cancel" or a confirming action. */
+export interface Confirm {
+  heading: string;
+  /** The question and anything it lists. */
+  body: TemplateResult;
+  cancel: string;
+  confirm: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+/** A modal question; Escape and the cancel button both call `onCancel`. */
+export function confirmDialog(confirm: Confirm): TemplateResult {
+  return html`<household-contracts-dialog open .heading=${confirm.heading} @hc-dialog-cancel=${confirm.onCancel}>
+    ${confirm.body}
+    <div class="buttons">
+      <button @click=${confirm.onCancel}>${confirm.cancel}</button>
+      <button class="primary" @click=${confirm.onConfirm}>${confirm.confirm}</button>
+    </div>
+  </household-contracts-dialog>`;
+}

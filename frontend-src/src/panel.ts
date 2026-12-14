@@ -15,7 +15,7 @@ import { localeOf } from "./format.ts";
 import { guardsLink, guardsRoute } from "./guard.ts";
 import { baseStyles } from "./styles.ts";
 import "./costs-view.ts";
-import "./dialog.ts";
+import { confirmDialog } from "./ui/dialog.ts";
 import "./overview.ts";
 import "./service-page.ts";
 
@@ -344,13 +344,14 @@ export class HouseholdContractsPanel extends LitElement {
           : this.renderStart(locale)}
       </main>
       ${this.pendingPath
-        ? html`<household-contracts-dialog open .heading=${t("leave.title")} @hc-dialog-cancel=${() => (this.pendingPath = null)}>
-            <p>${t("leave.question")}</p>
-            <div class="buttons">
-              <button @click=${() => (this.pendingPath = null)}>${t("action.keep_editing")}</button>
-              <button class="primary" @click=${this.leave}>${t("action.leave")}</button>
-            </div>
-          </household-contracts-dialog>`
+        ? confirmDialog({
+            heading: t("leave.title"),
+            body: html`<p>${t("leave.question")}</p>`,
+            cancel: t("action.keep_editing"),
+            confirm: t("action.leave"),
+            onCancel: () => (this.pendingPath = null),
+            onConfirm: () => this.leave(),
+          })
         : nothing}
     `;
   }
