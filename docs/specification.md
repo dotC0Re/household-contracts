@@ -2,15 +2,15 @@
 
 | | |
 |---|---|
-| **Version** | 0.7 (document version, independent of the software version) |
+| **Version** | 0.8 (document version, independent of the software version) |
 | **Date** | 2026-12-14 |
-| **Status** | Binding specification for releases 0.1 to 0.3. Releases 0.1 to 0.3.1 are built and installed (18.2). Version 0.5 merges the release 0.3 specification (owner decisions F-31 to F-35, developer decisions D-44, D-45) and adds the decisions taken while building 0.3 (D-46 to D-51). Version 0.6 adds owner decision F-36 (advance payments collected in arrears) for release 0.3.1. Home Assistant facts are checked against Core 2026.12.2 (18.1). |
+| **Status** | Binding specification for releases 0.1 to 0.4.0. Releases 0.1 to 0.3.1 are built and installed; release 0.4.0 is built and awaits its installation (18.2). Version 0.8 merges the release 0.4.0 specification (owner decisions F-37 to F-42, developer decisions D-52 to D-54) and adds the decisions taken while building 0.4.0 (D-55 to D-64). Home Assistant facts are checked against Core 2026.12.2 and, for the panel, frontend 20261125.5 (18.1). |
 | **Integration domain** | `household_contracts` |
-| **Target platform** | Home Assistant Core 2026.12.x, minimum 2026.12.0 [F-11] |
+| **Target platform** | Home Assistant Core 2026.12.x, minimum 2026.12.0 [F-11]; for the panel, frontend 20261125.5 as pinned by Core 2026.12.2 |
 | **Scope of use** | Private households; one household per Home Assistant installation |
 | **Language** | Everything in the repository is English. The user interface is English with a German localization. |
 
-**Contents:** 0 Conventions · 1 Foundations · **Part A – Releases 0.1 to 0.3:** 2 Architecture · 3 Data model · 4 Calculation · 5 Deadlines · 6 Interface · 7 Energy dashboard and statistics · 8 Configuration UI · 9 Storage · 10 Privacy and security · 11 Parameters · 12 Quality assurance · **Part B – Outlook:** 13 Later releases · 14 Removed identifiers · **Part C – Release and evidence:** 15 Required tests per release · 16 Test catalogue · 17 Decisions · 18 Status and risks · 19 Glossary · 20 References · 21 Change history
+**Contents:** 0 Conventions · 1 Foundations · **Part A – Releases 0.1 to 0.4.0:** 2 Architecture · 3 Data model · 4 Calculation · 5 Deadlines · 6 Interface · 7 Energy dashboard and statistics · 8 Configuration UI · 9 Storage · 10 Privacy and security · 11 Parameters · 12 Quality assurance · **Part B – Outlook:** 13 Later releases · 14 Removed identifiers · **Part C – Release and evidence:** 15 Required tests per release · 16 Test catalogue · 17 Decisions · 18 Status and risks · 19 Glossary · 20 References · 21 Change history
 
 ---
 
@@ -27,7 +27,7 @@ Identifiers are never reused; removed ones are listed in chapter 14.
 
 **Release names [F-43]:** From 2026-12-14 on, releases are named with three parts, MAJOR.MINOR.PATCH, equal to the version in `manifest.json` and the tag (for example 0.4.0), so that a fix release (for example 0.4.1) has its own name. Earlier names with two parts mean the release with patch 0, so 0.1 is 0.1.0; the marks of earlier releases stay as written, and marks of release 0.4.0 and later have three parts.
 
-**Releases:** Requirements without a mark belong to release 0.1. Requirements added in release 0.2 or 0.3 carry "(0.2)" or "(0.3)" after their name; additions of a later release to an earlier requirement are marked with that release where they appear.
+**Releases:** Requirements without a mark belong to release 0.1. Requirements added in release 0.2, 0.3 or 0.4.0 carry "(0.2)", "(0.3)" or "(0.4.0)" after their name; additions of a later release to an earlier requirement are marked with that release where they appear.
 
 **Obligation:** Requirements are binding (MUST) unless marked *SHOULD*, *MAY* or *informative*. Every requirement of chapters 1 to 10 is named in at least one "Covers" cell of chapter 16; this is checked whenever the specification changes.
 
@@ -45,9 +45,9 @@ Identifiers are never reused; removed ones are listed in chapter 14.
 
 ### 1.1 Product goal
 
-Household Contracts is a custom integration for Home Assistant, distributed through the Marketplace (HACS), that keeps the household's supply and service contracts – electricity, gas, water, district heating, internet, mobile, insurance and similar – with a dated price history. It exposes the price in force to the Energy dashboard, books the fixed costs into the long-term statistics, prices the consumption of the household's meters (from release 0.2), forecasts the balance of a billing period against the advance payments (from release 0.3), and reports the deadlines that need a decision: end of a price guarantee, last day to cancel, special cancellation after a price change, and the end of a contract without a follow-up. Deadlines are offered through a generic interface (entity, event, actions) for any task system or automation [F-08]. Own public repository, MIT licence, local data only [F-02].
+Household Contracts is a custom integration for Home Assistant, distributed through the Marketplace (HACS), that keeps the household's supply and service contracts – electricity, gas, water, district heating, internet, mobile, insurance and similar – with a dated price history. It exposes the price in force to the Energy dashboard, books the fixed costs into the long-term statistics, prices the consumption of the household's meters (from release 0.2), forecasts the balance of a billing period against the advance payments (from release 0.3), and reports the deadlines that need a decision: end of a price guarantee, last day to cancel, special cancellation after a price change, and the end of a contract without a follow-up. Deadlines are offered through a generic interface (entity, event, actions) for any task system or automation [F-08]. From release 0.4.0, a sidebar panel shows the contract data of all services and edits it in forms. Own public repository, MIT licence, local data only [F-02].
 
-### 1.2 Scope of releases 0.1 to 0.3
+### 1.2 Scope of releases 0.1 to 0.4.0
 
 Release 0.1:
 
@@ -77,6 +77,14 @@ Release 0.3 (advance payments and forecast) adds:
 - A deadline to check the bill after a billing period ends (DLN-09).
 - Feed-in works the same way with the signs reversed: the remuneration earned against the advances received.
 
+Release 0.4.0 (management panel) adds a sidebar panel "Contracts" for administrators [F-38], so that the contract data no longer has to be entered one item at a time through the reconfigure menus or as import JSON:
+
+- An overview of all services: the current contract, the next deadline, the price today and the expected balance (CFG-09).
+- A service page with a timeline of the contract chain and its gaps, and tables of contracts, price periods, notices, bonuses, advance payments, tax periods and conversion periods (CFG-10).
+- Forms for adding, editing and deleting each of these items, with a "follow-up contract" shortcut that pre-fills the contract after the selected one (CFG-11).
+- A draft per service: findings shown while editing, and a preview of the deadline changes before one save (CFG-12) [F-39].
+- Websocket commands that reuse the import path of IFC-06, so the panel validates exactly as flows and actions do (IFC-14 to IFC-18, ARC-09).
+
 ### 1.3 Out of scope
 
 - A second record of the household's documents: no copies of contracts, invoices or letters, no customer, contract, meter or market location numbers, no bank details. The owner's records stay authoritative [F-04].
@@ -87,6 +95,7 @@ Release 0.3 (advance payments and forecast) adds:
 - Legal advice: presets only fill defaults, every computed input is editable.
 - Changing the Energy dashboard's own cost calculation (R-01); release 0.2 offers a cost statistic to choose instead (ENE-09).
 - Several households or currencies per installation; a separate development instance [F-10]; own backup and restore (data is in the configuration directory and in Home Assistant backups).
+- In the panel (0.4.0): creating, renaming and deleting services, binding the meter and the hub options, which stay on Home Assistant's integration page, to which the panel links [F-40]; completing or reopening deadlines, which stays with the task system and the actions of IFC-04 and IFC-08 [F-42]; charts of costs or consumption (the Energy dashboard and the statistics cover them); document uploads. The reconfigure menus are not removed; they stay unchanged as the fallback [F-41].
 
 ### 1.4 Principles
 
@@ -98,7 +107,7 @@ Release 0.3 (advance payments and forecast) adds:
 
 ---
 
-# Part A – Releases 0.1 to 0.3
+# Part A – Releases 0.1 to 0.4.0
 
 ## 2 Architecture
 
@@ -106,6 +115,8 @@ Release 0.3 (advance payments and forecast) adds:
 flowchart LR
   U[Config and subentry flows] --> S[(.storage/household_contracts)]
   A[Actions] --> S
+  P[Contracts panel, 0.4.0] -->|websocket: validate, save through the import path| S
+  S -->|websocket: overview, service, subscribe| P
   S --> C[Calculator: prices, fixed costs, consumption costs, forecast, deadlines]
   M[Recorder: meter statistics, 0.2] --> C
   C --> E[Entities]
@@ -126,8 +137,8 @@ flowchart LR
 
 **ARC-04 Package and distribution [D-15]**
 
-- No external Python dependencies; schemas use `probatio` (18.1).
-- `manifest.json`: `domain`, `name` "Household Contracts", `config_flow: true`, `integration_type: "hub"`, `single_config_entry: true`, `iot_class: "calculated"`, `dependencies: ["recorder"]`, `categories: ["energy.energy_prices", "finance"]`, `codeowners`, `documentation`, `issue_tracker`, `version` equal to the release tag (SemVer, tag `v<version>`).
+- No external Python dependencies; schemas use `probatio` (18.1). The panel's build-time dependencies are in `frontend-src/` (ARC-08, 0.4.0).
+- `manifest.json`: `domain`, `name` "Household Contracts", `config_flow: true`, `integration_type: "hub"`, `single_config_entry: true`, `iot_class: "calculated"`, `dependencies: ["recorder"]` (from 0.4.0 `["frontend", "http", "panel_custom", "recorder"]`, ARC-07), `categories: ["energy.energy_prices", "finance"]`, `codeowners`, `documentation`, `issue_tracker`, `version` equal to the release tag (SemVer, tag `v<version>`).
 - Brand assets `brand/icon.png` (256 × 256) and `brand/icon@2x.png` (512 × 512).
 - Texts in `translations/en.json` and `translations/de.json` with equal key sets; no `strings.json` (18.1).
 - `hacs.json` with `name` and `homeassistant: "2026.12.0"` [F-11]. The repository has a description, topics, issues enabled and the licence, as the Marketplace validation requires. Installation as a custom repository in the Marketplace.
@@ -135,6 +146,30 @@ flowchart LR
 **ARC-05 Stable identifiers [D-16]:** Services, contracts, price periods, notices, bonuses (0.2) and advance payment entries (0.3) get a UUID once. Entity unique IDs are `<service_uuid>_<entity_key>` (hub entities: `<entry_id>_<entity_key>`). Each contract gets a `contract_key` `<category>_<n>` with a running number per category and installation, assigned at creation, never changed and never reused, also after a deletion (STO-01). A notice's short ID is the first 8 hex digits of its UUID, extended by further digits on a collision within the contract; a bonus's short ID follows the same rule (0.2). Keys and short IDs are identifiers, not labels (SEC-03).
 
 **ARC-06 Dates and time:** Contract data uses calendar dates in the Home Assistant time zone. "Today" is the local date. A dated change takes effect at local midnight at the start of its date. The daily tick runs at 00:00:00 local time; the hourly job of the consumption cost statistic at minute 15 (ENE-08, 0.2).
+
+**ARC-07 Panel registration (0.4.0):**
+
+- The integration serves the directory `custom_components/household_contracts/frontend/` at `/household_contracts_static/`, without cache headers [D-62]. It is registered once per Home Assistant run, guarded by the flag `household_contracts_static_registered` in `hass.data`, because a static route cannot be removed and registering it twice fails or duplicates it (18.1).
+- At the end of the hub's setup, so that a failed setup leaves no panel, it registers the panel through `panel_custom.async_register_panel`, unless a panel with that URL path exists already, with:
+  - URL path `household-contracts`;
+  - element `household-contracts-panel`;
+  - `module_url` `/household_contracts_static/panel.js?v=<manifest version>` (cache busting across versions);
+  - sidebar title "Contracts", the same for every user and language [D-61];
+  - icon `mdi:file-document-multiple-outline`;
+  - `require_admin` true [F-38];
+  - `config_panel_domain` = the domain, which adds an "Open" button on the integration page.
+- Unloading the hub removes the panel (`frontend.async_remove_panel`, without a warning when absent).
+- `manifest.json` `dependencies` become `frontend`, `http`, `panel_custom` and `recorder` (ARC-04; hassfest requires `http` for `StaticPathConfig`, 18.1).
+
+**ARC-08 Frontend build (0.4.0) [F-37]:**
+
+- The panel is a set of web components in TypeScript with Lit 3, bundled by esbuild into one minified ES module `frontend/panel.js` with a banner pointing to `frontend/panel.js.LICENSE.txt`, which holds the licence texts of the bundled packages. The build is deterministic and has no source map. The bundle is committed, so installation through the marketplace needs no build.
+- Sources and their unit tests live in `frontend-src/`, outside the integration package. `package.json` pins the tool versions exactly and `package-lock.json` locks them. `npm test` type-checks the sources and runs the unit tests with Node's own test runner [D-64]; `npm run build` writes the bundle.
+- Element names: `household-contracts-panel` (ARC-07) and the internal `household-contracts-overview`, `-service`, `-item-form`, `-timeline` and `-dialog`. Every definition is guarded, so a second load of the module does not fail.
+- The panel uses none of Home Assistant's internal frontend elements (`ha-form`, `ha-data-table` and similar). They are loaded lazily and can only be reached through private names, which changed in frontend 20261125.5 (18.1). It brings its own small form, table, timeline and dialog elements, styled only with the theme's CSS variables.
+- No new Python dependency. Lit is a build-time dependency of the frontend only and is justified here (AGENTS.md, R-15).
+
+**ARC-09 Data path (0.4.0):** The panel holds no data of its own. It reads a service through IFC-15, edits a draft in the browser and sends the whole draft to IFC-16 for validation and to IFC-17 for saving. IFC-17 applies the draft through the same code as `import_history` without `dry_run` (IFC-06): one validation (DAT-12), one atomic replacement, one store write, recomputation (ARC-02) and the deadline events (IFC-02). A change made by the panel therefore has exactly the effects of the same change made by import.
 
 ## 3 Data model
 
@@ -427,7 +462,7 @@ Only contracts with at least one advance payment entry or a `billing_first_end` 
 
 `switched` and `cancelled` set `outcome`, `keep` leaves it unchanged; a given `end` must not lie before the contract start. After the change, deadlines are recomputed: those that no longer exist are removed, and a `term_end` appears if no following contract exists [F-20]. A repeated call with the same decision returns the stored result; another decision for a completed key is rejected. The response contains the completed deadline and the contract's `end` and `outcome`.
 
-**IFC-05 Interface version:** Deadline record, event data and action fields form interface version 1. Adding fields and adding deadline kinds are compatible; consumers must accept deadline kinds they do not know [D-31]. Any other change raises `interface_version`.
+**IFC-05 Interface version:** Deadline record, event data and action fields form interface version 1. Adding fields and adding deadline kinds are compatible; consumers must accept deadline kinds they do not know [D-31]. Any other change raises `interface_version`. The websocket commands of the panel (IFC-14 to IFC-18, 0.4.0) are not part of interface version 1 and may change with the panel [D-54].
 
 **IFC-06 Import and export [D-10]:** `export_history` returns a service's tax periods, conversion periods and contracts with periods, components, notices, bonuses (0.2, an additive key that release 0.1 keeps as unknown), advance payment entries, `billing_first_end` and `billing_months` (0.3, additive keys that earlier releases keep as unknown), `in_arrears` of an advance payment entry (0.3.1, additive; a missing key is false, release 0.3.0 keeps it as unknown), `outcome` and deadline states, in a mapping with `format_version` (1), `service_id`, `category` and the field names of chapter 3, unknown keys included. `import_history` (with `dry_run`) replaces that data of a service as a whole after full validation (DAT-12); `format_version` must be 1, a given `category` must match, `service_id`, `name` and `gas_unit` are ignored and the meter (DAT-13) is neither exported nor imported [D-33]; entries with IDs keep them and their deadline states (taken from the store if left out), a known contract keeps its `contract_key`, entries without get new ones; past deadlines are skipped (DLN-04). An export imported unchanged leaves the store unchanged. The response has `dry_run` and `changes`; a dry run adds `valid`, all `findings` [D-26], `gaps` and the `deadlines` listed and skipped. Limits PAR-07.
 
@@ -477,6 +512,51 @@ Only contracts with at least one advance payment entry or a `billing_first_end` 
 - The meter is read once per call and the result computed in the executor [D-45].
 
 *Consumer example (informative):* a template macro reads `state_attr('sensor.household_contracts_open_deadlines', 'deadlines')` and creates one task per record with `key` as task key, `title` and `remind_on` as task date; ticking the task calls `complete_deadline`. Neither side imports the other's code.
+
+**Websocket commands of the panel (0.4.0):** All commands are websocket commands of type `household_contracts/<name>`, for administrators only (`require_admin`, error `unauthorized`) [F-38]. An unloaded hub gives the error `not_loaded` (translation key `hub_not_loaded`, the text of the actions), an unknown `service_id` or a service whose stored data cannot be read gives `unknown_service`. Errors carry the translation domain `household_contracts`, a translation key and the placeholders `key` and `field`. Inputs are bounded by PAR-07 to PAR-10 and PAR-12, as for the actions. The commands serve the panel only and are not part of interface version 1 [D-54]; the actions, events, entities and interface version 1 are unchanged.
+
+**IFC-14 `household_contracts/overview` (0.4.0):** Returns `currency`, `today` (the local date), `entry_id` and `services`, sorted by category, then name. For each service:
+
+- `service_id`, `name`, `category`, `gas_unit`;
+- `meter`: whether a meter is bound (no statistic ID, SEC-06);
+- `readable`: false when the stored data of the service cannot be read (D-29); then `contract` and `price` are null;
+- `revision` (IFC-15);
+- `contract`: the contract today (`contract_key`, `contract_id`, `supplier`, `tariff`, `start`, `end`, `next_possible_end`, `guarantee_type`, `guarantee_until`, `outcome`), or null;
+- `price`: null without a contract or period today; otherwise `unit`, `gross_per_unit`, `net_per_unit`, `tax_rate`, `valid_from` and `contract_key` as the price entity (null for categories without a price entity), `factor` for gas in m³, and `fixed_per_year`: the gross fixed components of today's period per year by their basis (`per_day` × days of the year, `per_month` × 12, `per_year` × 1), null when a taxed component has no tax rate [D-59];
+- `next_deadline`: the service's earliest open deadline (DLN-02 record), or null, and `open_deadlines`, their count;
+- `balance`: null, or the IFC-12 state as `balance` with the IFC-12 attributes;
+- `gaps` (as in the dry run of IFC-06, each `{kind, contract_id, first, last}`) and `issues` (the translation keys of the service's active repair issues, IFC-07, IFC-11);
+- `link`: `entry_id`, `subentry_id` and `url`, the integration page of the hub entry [D-60].
+
+**IFC-15 `household_contracts/service` (0.4.0):** field `service_id`. Returns `service_id`, `name`, `category`, `gas_unit`, `meter`, `currency`, `today`, `link` (as IFC-14) and:
+
+- `data`: the `export_history` mapping of the service (IFC-06). Every price component carries `gross` next to `net`: a string with up to PAR-10 decimal places, computed with the tax rate on the period's `valid_from`, equal to `net` for an untaxed component, and null without a tax rate. `gross` is for display only [D-57].
+- `revision`: the first 32 hexadecimal digits of SHA-256 over the canonical JSON of the service's store record, deadline states included [D-58].
+- `deadlines`: all deadline records of the service with `state` `open` (the listed DLN-02 records, with `annual_cost_change` where available, DLN-08), `completed` or `skipped` (with `completed` and `decision`), sorted by `date`, then `key`. A completed or skipped key whose basis is gone carries only the identifying fields of IFC-02 and `date` null, sorted last. Titles are in the system language, as for the entities.
+- `tax_rates`: the tax periods (`valid_from`, `rate`), so the form can show gross and net while typing.
+
+**IFC-16 `household_contracts/validate` (0.4.0):** fields `service_id`, `data` (a draft in the export format) and optional `language` [D-56]. It runs the dry run of `import_history` and returns:
+
+- `valid`;
+- `findings`, each with `path`, `code` and `message`. `path` uses the draft's list indexes and field names, for example `contracts[2].price_periods[0].valid_from` or `tax_periods[1].rate`; import-level findings name the import field (`format_version`, `category`, `contracts`, …). `message` is the domain's error text for `code` (`exceptions.<code>.message`, as in the flows, CFG-13) in `language`, default the system language, with the path as the field;
+- `gaps`, also for an invalid draft once the draft could be read;
+- `changes`;
+- `deadlines` with the lists `added`, `changed` and `removed` (past ones excluded as in CFG-03); a changed record carries `previous` with its old `date`, `remind_on` and `effective`.
+
+Draft rules:
+
+- An entry without its ID (`contract_id`, `period_id`, `notice_id`, `bonus_id`, `advance_id`) is new, and a new contract without `contract_key` gets the next key on save. IDs handed out by a validation are for display only; the save hands out its own.
+- A price component counts its `gross` only together with `includes_tax` true: the server then takes `gross` (≤ PAR-10 decimal places) and replaces `net`, for a taxed component with gross ÷ (1 + rate/100), the rate on `valid_from` from the draft's tax periods, rounded half-even to 10 decimal places, for an untaxed one with gross itself. Gross entry therefore behaves exactly as in the flows (CFG-04) [D-52]. Without `includes_tax`, `gross` is ignored, so a component sent back unchanged keeps its stored net; neither key is stored [D-57].
+- A gross entry that fails (`required`, `invalid_value`, `too_many_decimals`, `no_tax_period`) is reported at the path ending in `.gross`; the component is checked further with a stand-in net, whose own findings are dropped, so the other findings of the draft are still reported.
+- As in `import_history`, a malformed field (a wrong type or an unparsable date) stops reading the draft; only that finding is reported.
+
+**IFC-17 `household_contracts/save` (0.4.0):** fields `service_id`, `data`, `revision` and optional `language` [D-56].
+
+- If `revision` no longer matches the stored service, because a flow, an action, an import, the deadline evaluation or another browser changed it meanwhile, the save is rejected with the error `stale` and nothing changes [D-53, D-58].
+- An invalid draft is not stored. The result is successful and carries `saved` false with the whole IFC-16 payload [D-55].
+- Otherwise the draft is applied as IFC-16 validated it (ARC-09), and the result carries `saved` true, `changes` and the new `revision`, taken after the recomputation. An unchanged draft stores nothing and returns `changes` empty and the same revision.
+
+**IFC-18 `household_contracts/subscribe` (0.4.0):** without fields. After every store change, from any source, it sends `{service_id, revision}` for each changed service; `revision` is null when the service was removed. After the panel's own save, the message carries the revision that the save returned, so the panel can tell its own save from a change elsewhere [D-53]. It needs a loaded hub only to start and survives a reload of the hub; it ends with the standard `unsubscribe_events` or when the connection closes.
 
 ## 7 Energy dashboard and statistics
 
@@ -530,7 +610,7 @@ One row for each hour with a meter row, from local midnight of the first contrac
 
 **CFG-02 Service create flow [F-18]:** Name, category and, for gas, `gas_unit`. It creates only the subentry with this master data; everything else is added through "Reconfigure".
 
-**CFG-03 Service reconfigure menu:** A menu with: rename service; add, edit, delete tax periods (the first pre-filled per DAT-03); conversion periods (gas in m³); contracts; price periods of a contract; price notices of a contract; from 0.2 the meter and the bonuses of a contract (CFG-06); from 0.3 the advance payments of a contract (CFG-07). Contracts and periods are chosen by key and dates. Each step validates the whole service (DAT-12) and shows the deadlines that will be added, changed or removed (past ones, which would be skipped, are not shown). Setting a contract `end` marks later periods as inactive (DAT-08). Reconfigure needs the loaded hub; flow shape [D-27].
+**CFG-03 Service reconfigure menu:** A menu with: rename service; add, edit, delete tax periods (the first pre-filled per DAT-03); conversion periods (gas in m³); contracts; price periods of a contract; price notices of a contract; from 0.2 the meter and the bonuses of a contract (CFG-06); from 0.3 the advance payments of a contract (CFG-07). Contracts and periods are chosen by key and dates. Each step validates the whole service (DAT-12) and shows the deadlines that will be added, changed or removed (past ones, which would be skipped, are not shown). Setting a contract `end` marks later periods as inactive (DAT-08). Reconfigure needs the loaded hub; flow shape [D-27]. From 0.4.0 the panel (CFG-08) edits the same data; the menu stays unchanged as the fallback [F-41].
 
 **CFG-04 Amount entry [D-21]:** Number selectors (box mode, step `any`), converted with `Decimal(repr(value))`, at most PAR-10 decimal places. With "amounts include tax" (per component, default on, no effect for untaxed components) a gross entry is converted to net with the tax rate on `valid_from`, rounded half-even to 10 decimal places, so the gross shown afterwards equals the entry at display precision; without a tax rate on `valid_from` the entry is refused. Editing shows the stored net as gross; an unchanged amount keeps the stored net. The confirmation step shows net and gross with up to PAR-10 decimal places.
 
@@ -549,6 +629,52 @@ One row for each hour with a meter row, from local midnight of the first contrac
 - The contract step gains `billing_first_end` and `billing_months` (default 12), and its lead-day overrides gain `bill_check`.
 - Hub options gain PAR-13 and PAR-14.
 - The texts of CFG-05 cover the new steps, fields, errors (`advance_outside_contract`), the kind label `bill_check`, the entity "Expected balance" and the action `forecast_balance` with its errors.
+
+**CFG-08 Panel basics (0.4.0):**
+
+- The panel opens at `/household-contracts`, from the sidebar entry "Contracts" (ARC-07) or the "Open" button on the integration page.
+- In the narrow layout (phones), a menu button opens the sidebar (event `hass-toggle-menu`); tables scroll horizontally.
+- Texts come from the category `config_panel` of `translations/en.json` and `de.json`, loaded with `hass.loadBackendTranslation`. They are shown in the user's language; dates and amounts are formatted with the user's locale and the household currency.
+- Colours follow the theme (light and dark).
+- Every control can be reached and operated with the keyboard, and has a label. Dialogs are native `<dialog>` elements, which keep the focus inside.
+
+**CFG-09 Overview (0.4.0):** one card per service, grouped by category, with the data of IFC-14:
+
+- Services without a contract today are marked "no contract".
+- A service with a gap of DAT-12 is marked with the number of gaps, one with another repair issue with "repair issues", and one whose stored data cannot be read with "stored data unreadable".
+- Opening a card opens the service page.
+- The page has a link to add a service on the integration page [F-40].
+
+**CFG-10 Service page (0.4.0):**
+
+- **Header:** the service name, its category, and a link to the integration page of the hub for rename, meter and deletion (IFC-14 `link`) [F-40].
+- **Timeline:** each contract is a bar from start to end, or to today plus 12 months when it is open-ended. It is labelled with supplier and tariff and coloured by `outcome`. Gaps between contracts are marked. The guarantee end and the deadlines are shown as marks. Selecting a bar selects the contract.
+- **Sections** for the selected contract:
+  - price periods, as a table with the components gross and net;
+  - price notices;
+  - bonuses;
+  - advance payments, marked "in arrears" and "inactive" (DAT-15);
+  - billing.
+- **Sections** for the service: tax periods; conversion periods (gas in m³); deadlines, read-only, with state and decision; "–" for a deadline whose date is gone (IFC-15) [F-42].
+- Entries after a contract's end are shown as inactive (DAT-08, DAT-15).
+
+**CFG-11 Forms (0.4.0):**
+
+- Each item has a dialog form with the fields of chapter 3, the same limits as the flows, and native date inputs. When a contract form is applied, fields hidden by the choices are cleared: `renewal_notice` unless the renewal is `indefinite`, `renewal_months` unless it is `fixed`, `special_window` unless the preset is `window`.
+- Amount entry follows CFG-04. Price components can be entered gross or net (per component, default gross). The other value is shown while typing, using the tax rate on `valid_from` from `tax_rates`. A component whose amount was typed gross is sent as `gross` with `includes_tax` true; every other component is sent with its `net` only, so an untouched amount keeps its stored net, also when `valid_from` moves to another tax rate (IFC-16). Bonus and advance payment amounts are entered as paid.
+- **Follow-up contract:** creates a contract starting the day after the selected contract's end and opens it in its form. When that contract has no end yet, it asks for it first, as completing a switch does; this sets only `end`, not `outcome`. Supplier, tariff, `minimum_term`, `notice_period`, `renewal`, `renewal_notice`, `renewal_months`, `special_preset` and `special_window` are copied; `first_term_end`, the guarantee, billing fields, lead days and `outcome` are not, and the price periods are left empty.
+- **Copy price period:** asks for a new `valid_from` and creates a period with the components of the selected one; `valid_to` and `source_ref` stay empty. It opens in its form.
+- Deleting asks for confirmation and names what is deleted with it. For example, a contract is deleted with its periods, notices, bonuses and advances, and a price period with its components, while the notices linked to it lose their `period_id`.
+
+**CFG-12 Draft, validation and save (0.4.0) [F-39]:**
+
+- Changes go to a draft of the open service. Nothing is stored until "Save".
+- While editing, a changed draft is validated through IFC-16 at most once per PAR-15, also while a form is open: the form's entry is then validated in a candidate draft, and cancelling the form drops it. The findings appear at their fields (by `path`; a component's `.net` and `.gross` findings at its amount), as marks on table rows and in a list at the top, from which each entry's form can be opened.
+- "Save" shows a preview: what changes (`changes`), the deadlines added, changed and removed, and the gaps. "Confirm" calls IFC-17. After a save the service is read again, because new entries get their IDs and keys there; with `saved` false the findings are shown and nothing is stored.
+- "Discard" drops the draft. Leaving the service with unsaved changes asks first: through the page's back arrow and links, through a route change of Home Assistant (browser back, navigation), which is reverted until answered, through any link of the same origin, the sidebar included, and through closing or reloading the tab (`beforeunload`).
+- On `stale`, or when IFC-18 reports another revision of the open service, a removed service included, the page offers to reload. The draft is not merged [D-53].
+
+**CFG-13 Texts (0.4.0):** All panel texts, field labels, confirmations and finding messages in English and German (CFG-05), in the category `config_panel` with equal keys and placeholders in both languages; every key the panel uses exists. Finding messages are the `message` of IFC-16, which reuses the error texts of the flows, in the user's language (`language` = the user's language) [D-56].
 
 ## 9 Storage
 
@@ -578,6 +704,13 @@ One row for each hour with a meter row, from local midnight of the first contrac
 
 **SEC-07 Outputs of release 0.3:** Advance amounts, balances, projections and recommendations follow SEC-03. They never appear in logs, diagnostics or events. Diagnostics may count the advance payment entries per contract and report per service whether a balance is available and its `projection` value. A `bill_check` record carries its period end as `effective`, also in events, like the dates of every other deadline record (IFC-02); diagnostics and logs never contain it (SEC-03).
 
+**SEC-08 Panel (0.4.0):**
+
+- The commands are for administrators only, like the flows. Non-admin users do not see the panel [F-38].
+- The bundle loads nothing from outside Home Assistant: no CDN, fonts, icons or analytics (the two icons it draws are inlined), and it sends no request besides the websocket commands.
+- Contract data reaches only the browser of the signed-in administrator. The panel keeps no copy after it is closed: no local or session storage; the draft lives in memory only.
+- Logs and diagnostics follow SEC-03. Commands log neither drafts nor findings with values, only counts and error codes.
+
 ## 11 Parameters
 
 | ID | Name | Initial value | Used in |
@@ -594,16 +727,17 @@ One row for each hour with a meter row, from local midnight of the first contrac
 | PAR-12 | `cost_range_max` (0.2) | 3660 days | IFC-10 |
 | PAR-13 | `lead_bill_check` (0.3) | 0 days | DLN-09 |
 | PAR-14 | `bill_check_days_other` (0.3) | 42 days (hub option, 0 to 3650) | DLN-09 |
+| PAR-15 | `panel_validate_delay` (0.4.0) | 500 ms after the last change | CFG-12 |
 
 ## 12 Quality assurance
 
-**QAS-01 Tools:** pytest with `homeassistant` and `pytest-homeassistant` pinned to the same target version, and Ruff (lint, format). A local script runs Ruff, the private-data checks and pytest in a throwaway `python:3.14` container (Core 2026.12 needs Python ≥ 3.14.2). GitHub Actions on push, pull request, weekly and on demand: hassfest, Marketplace (HACS) validation, generic private-data check, Ruff, pytest; on a release tag also the tag-equals-manifest check. Actions are pinned to commit SHAs. No coverage quota.
+**QAS-01 Tools:** pytest with `homeassistant` and `pytest-homeassistant` pinned to the same target version, and Ruff (lint, format). A local script runs Ruff, the private-data checks and pytest in a throwaway `python:3.14` container (Core 2026.12 needs Python ≥ 3.14.2). GitHub Actions on push, pull request, weekly and on demand: hassfest, Marketplace (HACS) validation, generic private-data check, Ruff, pytest; on a release tag also the tag-equals-manifest check. Actions are pinned to commit SHAs. No coverage quota. From 0.4.0, a CI job installs the locked frontend packages, runs `npm test` and `npm run build`, and fails when the built bundle differs from the committed one; the local script does the same in a throwaway `node:26` container without writing to the working tree. Place P tests set up the `frontend` dependency with a stand-in for the `hass_frontend` package [D-63].
 
 **QAS-02 Test strategy [F-10]:** No separate instance. Place P tests run against the real state machine, recorder (in-memory SQLite), registries, flow managers and the energy integration of the target version, with synthetic data. Calculation tests are table-driven, each expected value computed independently by hand. REF is observation only, after an approved installation.
 
 **QAS-03 New Home Assistant version:** Pin both packages to the new version and run the local script and CI. `hacs.json` moves only when support for an older minor version ends.
 
-**QAS-05 Deployment to REF:** The first installation follows only after all 0.1 tests of place P have passed; an installation of release 0.2 or 0.3 only after all tests of place P of that release have passed. Every installation, update and restart requires the owner's approval each time. Real data is entered by the owner, or imported with the owner's approval, and never enters the repository. Rollback: reinstall the previous release; across a store major version, restore the backup taken before the update.
+**QAS-05 Deployment to REF:** The first installation follows only after all 0.1 tests of place P have passed; an installation of release 0.2, 0.3 or 0.4.0 only after all tests of place P (from 0.4.0 also CI) of that release have passed. Every installation, update and restart requires the owner's approval each time. Real data is entered by the owner, or imported with the owner's approval, and never enters the repository. Rollback: reinstall the previous release; across a store major version, restore the backup taken before the update.
 
 ---
 
@@ -613,7 +747,9 @@ One row for each hour with a meter row, from local midnight of the first contrac
 
 Release 0.3 (advance payments and forecast) was specified in its own implementation specification and merged into this document in version 0.5, as release 0.2 was in version 0.4; it is part of Part A.
 
-Release 0.4.0 (management panel) is outlined in `docs/roadmap.md` (owner's decision on 2026-12-13): a sidebar panel of the integration that shows all services with the chain of their contracts, edits contracts, price periods, notices, bonuses and advance payments in forms, and previews the deadlines before saving, backed by websocket commands that reuse the validation of DAT-12. It is specified in its own implementation specification before it is built and then merged into this document.
+Release 0.4.0 (management panel, owner's decision on 2026-12-13) was specified in its own implementation specification (owner decisions F-37 to F-42) and merged into this document in version 0.8 after it was built; it is part of Part A.
+
+No further release is planned. Own operation continues (T-QAS-02), and release 1.0.0 follows one year without manual correction (T-QAS-03). A further release is outlined in `docs/roadmap.md` and specified before it is built.
 
 Items of the 0.2 outline that are not in release 0.2 [F-30]:
 
@@ -624,6 +760,8 @@ Items of the 0.2 outline that are not in release 0.2 [F-30]:
 | Advance payments, forecast | Release 0.3 (built) |
 
 Not in release 0.3: actual payments, bank matching and reminders for missing payments [F-31]; tariff comparison and price forecasts beyond the price periods entered (chapter 1.3).
+
+Not in release 0.4.0: service, meter and hub settings in the panel [F-40], removing the reconfigure menus [F-41], completing deadlines in the panel [F-42], charts and document uploads (chapter 1.3).
 
 ## 14 Removed identifiers
 
@@ -658,11 +796,13 @@ Phases and their status are kept in `docs/roadmap.md`.
 | 0.3 | All tests of 16.3 in place P, and all tests of 16.1 and 16.2 in places P and CI still passing |
 | Installation of 0.3 on REF | REF parts of T-SEC-05, T-CAL-13 |
 | 0.3.1 | All tests of 16.3 as amended for F-36 in place P, and all tests of 16.1 and 16.2 in places P and CI still passing |
-| 1.0 | T-QAS-03 |
+| 0.4.0 | All tests of 16.4 in places P and CI, and all tests of 16.1 to 16.3 in places P and CI still passing |
+| Installation of 0.4.0 on REF | T-CFG-05, REF part of T-SEC-06 |
+| 1.0.0 | T-QAS-03 |
 
 ## 16 Test catalogue
 
-The place P and CI tests of 16.1 passed on 2026-12-13, their REF parts on the same day after the first installation; the state of 16.2 and 16.3 is in 18.2; 16.4 is open. Test data is synthetic.
+The place P and CI tests of 16.1 passed on 2026-12-13, their REF parts on the same day after the first installation; the state of 16.2 to 16.4 is in 18.2; 16.5 is open. Test data is synthetic.
 
 ### 16.1 Release 0.1
 
@@ -741,7 +881,21 @@ All in place P with synthetic data unless a REF part is named; REF parts after a
 | T-SEC-05 | SEC-07 | P, REF | Diagnostics and debug logs with advances and balances; events with a bill check; REF: downloaded diagnostics | No amount, date or label in diagnostics and logs; no amount in events |
 | T-CAL-13 | CAL-12, CAL-13 | REF | `forecast_balance` with a past date inside a closed billing period, compared with the actual bill | Error within that of the backtest (18.1); aggregated statement only |
 
-### 16.4 Later
+### 16.4 Release 0.4.0
+
+All with synthetic data in the places named; place P includes the frontend unit tests, and CI runs every place P test. REF parts after an approved installation of 0.4.0 (QAS-05).
+
+| ID | Covers | Place | Check | Expectation |
+|---|---|---|---|---|
+| T-ARC-05 | ARC-07, ARC-08, ARC-04 | P, CI | Setup registers the static path once and the panel; the bundle served over HTTP; reload and unload of the hub, setup again; removing an absent panel; the panel list for an admin and a non-admin; manifest dependencies; CI builds the bundle from `frontend-src/` and compares it with the committed `panel.js` | Panel present after setup and reload with the values of ARC-07, absent after unload; no further static route and no warning; hidden for non-admins; built bundle equals committed bundle |
+| T-IFC-12 | IFC-14, IFC-15, SEC-08 | P | Overview and service read for all categories, with and without contract, meter and balance; unknown service; non-admin call; unloaded hub | Data as specified; `unknown_service`; `unauthorized` for non-admins; `not_loaded` |
+| T-IFC-13 | IFC-16, IFC-17, ARC-09 | P | Validate and save of drafts that add, edit and delete each item kind; findings in English and German; gross entry, also failing; an invalid draft; a stale revision; save compared with the same change through `import_history` | Findings with paths and translated messages; preview as for the import dry run; invalid draft not stored (`saved` false); stale rejected without change; identical store and events as import |
+| T-IFC-14 | IFC-18 | P | Subscription receives changes from the panel, a flow and an action; unsubscribes on close | One message per change with the new revision |
+| T-CFG-04 | CFG-08 to CFG-13 | P (frontend unit tests), CI | Draft handling, gross/net display, follow-up contract and copy, finding placement by path, unsaved-changes guard, own save against a change elsewhere, texts of both languages (equal keys and placeholders, every used key present) | As specified |
+| T-CFG-05 | CFG-08 to CFG-12 | REF | On REF, in the browser at 1920×1200 and in the narrow layout, light and dark: open the overview, edit a real price period and save, cancel a draft, leave a dirty draft through the sidebar, provoke a stale save from a second tab | Works as specified; the store change equals the edit; no log entry |
+| T-SEC-06 | SEC-08 | P, REF | P: command logs with debug on. REF: the browser's network log while using the panel | No values in logs; no request leaves Home Assistant |
+
+### 16.5 Later
 
 | ID | Place | Expectation |
 |---|---|---|
@@ -752,7 +906,7 @@ All in place P with synthetic data unless a REF part is named; REF parts after a
 
 ### 17.1 Owner decisions
 
-F-01 to F-09 were decided on 2026-12-12 in the planning of the owner's Home Assistant configuration and handed over in the first version of the roadmap (commit `03e8a13`). F-10 to F-16 were decided on 2026-12-12, F-17 to F-22 on 2026-12-13 on the open questions of the review. F-26 to F-30 were decided on 2026-12-13 for release 0.2, and F-31 to F-35 on the same day for release 0.3, each presented on its own with a recommendation; every recommendation was accepted. F-36 was decided on 2026-12-13 after release 0.3 had been installed, for release 0.3.1.
+F-01 to F-09 were decided on 2026-12-12 in the planning of the owner's Home Assistant configuration and handed over in the first version of the roadmap (commit `03e8a13`). F-10 to F-16 were decided on 2026-12-12, F-17 to F-22 on 2026-12-13 on the open questions of the review. F-26 to F-30 were decided on 2026-12-13 for release 0.2, and F-31 to F-35 on the same day for release 0.3, each presented on its own with a recommendation; every recommendation was accepted. F-36 was decided on 2026-12-13 after release 0.3 had been installed, for release 0.3.1. F-37 to F-42 were decided on 2026-12-14 for release 0.4.0, each presented on its own with a recommendation; every recommendation was accepted. F-43 was decided on the same day on the naming of releases.
 
 | ID | Question | Decision | Reason | Consequence |
 |---|---|---|---|---|
@@ -792,11 +946,17 @@ F-01 to F-09 were decided on 2026-12-12 in the planning of the owner's Home Assi
 | F-34 | Recommended advance (release 0.3) | Projected 12 months after the current period ÷ instalments, rounded to whole currency, plus the balance-neutral value for the current period | Suppliers set the new advance with the annual bill; the balance-neutral value answers "what to change now" | CAL-14 |
 | F-35 | Bill-check deadline (release 0.3) | Yes: period end + 6 weeks, 3 weeks for monthly billing (§ 40c Abs. 2 EnWG) | Turns the bill reconciliation of 0.2 (`compute_costs`) into a task at the right time | DLN-09 |
 | F-36 | Advance payments collected in arrears (release 0.3.1) | A flag `in_arrears` per advance payment entry, default false; an instalment of such an entry, due on d, is attributed to d − `interval_months` months, and that day assigns it to a billing period, while the listed due dates stay real; the contract end limits such instalments by the attributed day, the next entry by the due date | Real bills of a supplier collecting in arrears count the instalment due after the period end | DAT-15 `in_arrears`, CAL-12 assignment by the attributed day; CAL-14, IFC-13 `covers`, CFG-07, STO-07 |
-| F-43 | How are releases named? | Three parts (MAJOR.MINOR.PATCH), equal to version and tag, from release 0.4.0 on | Leaves room for fix releases such as 0.3.1 in names, plans and requirement marks | Chapter 0; roadmap phases and the release 0.4.0 specification use three parts |
+| F-37 | Frontend technology (release 0.4.0) | TypeScript with Lit 3, bundled into one committed file; own elements, no Home Assistant internals | Lit is what Home Assistant's frontend uses, small (about 20 kB), and the build is only needed by the developer; HA's internal elements can only be loaded through private names that already changed in 20261125.5. Plain JavaScript without a build would avoid the toolchain but needs far more hand-written code | ARC-08, Node in CI, R-15 |
+| F-38 | Who may use the panel? (release 0.4.0) | Administrators only | The flows that edit the same data are admin-only; contract data is household-private | ARC-07, IFC-14 to IFC-18, SEC-08 |
+| F-39 | Editing model (release 0.4.0) | A draft per service, validated while typing, saved once with a deadline preview | One consistent validation of the whole service (DAT-12), one store write and one set of deadline events per save, just like import; a save per item would trip over interim states (for example, a new contract overlapping the old one until its end is set) | CFG-12, IFC-16, IFC-17 |
+| F-40 | What does the panel edit? (release 0.4.0) | Contract data of existing services; creating, renaming and deleting services, the meter and the hub options stay in Home Assistant's integration page | These are subentry and entry operations, which Home Assistant owns; the meter needs Home Assistant's statistic picker, an internal element | Chapters 1.3 and 13, CFG-09, CFG-10 |
+| F-41 | Reconfigure menus (release 0.4.0) | Keep unchanged as the fallback | They work without the panel, for example from the mobile app's settings, and are tested; removing them gains nothing now | CFG-03, CFG-06, CFG-07 unchanged |
+| F-42 | Deadlines in the panel (release 0.4.0) | Read-only list with state and decision | Completing is the task system's job (IFC-04); two places to complete would confuse | CFG-10 |
+| F-43 | How are releases named? | Three parts (MAJOR.MINOR.PATCH), equal to version and tag, from release 0.4.0 on | Leaves room for fix releases such as 0.3.1 in names, plans and requirement marks | Chapter 0; roadmap phases and the marks of release 0.4.0 use three parts |
 
 ### 17.2 Developer decisions
 
-D-26 to D-30 were taken on 2026-12-13 while implementing release 0.1, D-31 to D-34 on 2026-12-13 in the specification of release 0.2, D-35 to D-43 on 2026-12-13 while building release 0.2, D-44 and D-45 on 2026-12-13 in the specification of release 0.3, D-46 to D-51 on 2026-12-13 while building release 0.3 (D-46 by the coordinating session); from D-26 on the affected IDs follow each decision.
+D-26 to D-30 were taken on 2026-12-13 while implementing release 0.1, D-31 to D-34 on 2026-12-13 in the specification of release 0.2, D-35 to D-43 on 2026-12-13 while building release 0.2, D-44 and D-45 on 2026-12-13 in the specification of release 0.3, D-46 to D-51 on 2026-12-13 while building release 0.3 (D-46 by the coordinating session), D-52 to D-54 on 2026-12-14 in the specification of release 0.4.0, D-55 to D-64 on 2026-12-14 while building release 0.4.0; from D-26 on the affected IDs follow each decision.
 
 | ID | Decision | Reason |
 |---|---|---|
@@ -851,6 +1011,19 @@ D-26 to D-30 were taken on 2026-12-13 while implementing release 0.1, D-31 to D-
 | D-49 | The balance is available only for a contract with an advance payment entry or a `billing_first_end` (CAL-12, IFC-12, IFC-13), as DLN-09 | Otherwise every insurance or internet contract would show the negated total of its costs as a "balance" |
 | D-50 | The entity "Expected balance" exists for every service, `unknown` without a contract with billing data (IFC-12) | Contracts and billing data are added without a reload (ARC-02), so the entity must exist before they are entered |
 | D-51 | `forecast_balance` rejects a `date` after today (`date_in_future`, IFC-13) | The actual costs between today and that date would be missing, so the figures would mix projection and gaps |
+| D-52 | Gross entry of a price component is converted on the server (IFC-16, CFG-11) | One implementation of CFG-04; the browser only displays |
+| D-53 | Optimistic concurrency by a revision hash of the service data, no locking; changes from elsewhere are announced, never merged (IFC-15, IFC-17, IFC-18, CFG-12) | Single household, rare conflicts; a lock could stay behind in a closed browser |
+| D-54 | Panel commands are not part of interface version 1 (IFC-05, IFC-14 to IFC-18) | They serve the panel only; external consumers use actions and events |
+| D-55 | Saving an invalid draft is a successful result with `saved` false and the IFC-16 payload, not an error; `stale` stays an error (IFC-17) | Websocket errors carry no structured data, and the panel needs the findings with their paths |
+| D-56 | Validate and save take an optional `language` for the finding messages, default the system language; the panel passes the user's language (IFC-16, IFC-17, CFG-13) | A websocket connection has no language of its own, and a user's language can differ from the system language |
+| D-57 | A component's `gross` counts only with `includes_tax` true and then replaces `net`; otherwise it is ignored, and neither key is stored (IFC-15, IFC-16, CFG-11) | The service read sends `gross` for display; sending it back unchanged must neither change data nor add unknown keys, and an untouched amount keeps its stored net (CFG-04) |
+| D-58 | The revision is the first 32 hexadecimal digits of SHA-256 over the canonical JSON of the service's store record, deadline states included (IFC-15, IFC-17, IFC-18) | Stable, cheap and independent of the model code. Consequence: the daily tick and deadline events, which write deadline states, change it too, so a draft open across them is reported as changed elsewhere |
+| D-59 | The overview's `fixed_per_year` annualises the gross fixed components of today's period by their basis (`per_day` × days of the year, `per_month` × 12, `per_year` × 1), not prorated by days of the month (IFC-14) | IFC-14 asks for a price per year, also for categories without unit prices; a year of today's prices, not a sum of differing months |
+| D-60 | The link to a service is the integration page of the hub entry, with `entry_id` and `subentry_id` beside it (IFC-14, IFC-15, CFG-09, CFG-10) | Home Assistant has no stable deep link to one subentry; with the IDs the panel can build its own |
+| D-61 | The sidebar title is a fixed English "Contracts"; the panel's own texts follow the user's language (ARC-07, CFG-08) | `async_register_panel` takes one title for all users, Home Assistant translates only the titles of its own panels, and the system language would be wrong for other users (18.1). Consequence: German users see "Contracts" in the sidebar and "Verträge" in the panel |
+| D-62 | The static path is served without cache headers; the version query `?v=` busts caches across versions (ARC-07) | A reinstalled bundle of the same version loads at once; the browser revalidates a bundle of about 28 kB compressed |
+| D-63 | Place P tests replace the `hass_frontend` package with a stand-in module instead of installing `home-assistant-frontend` (QAS-01, T-ARC-05) | The wheel is about 119 MB, and only the panel registry and static routes are needed; no change to the test requirements or CI |
+| D-64 | Frontend unit tests run with Node's built-in test runner and type stripping; the sources use erasable TypeScript only (ARC-08, T-CFG-04) | No test framework as a further npm dependency (R-15) |
 
 ## 18 Status and risks
 
@@ -887,6 +1060,18 @@ D-26 to D-30 were taken on 2026-12-13 while implementing release 0.1, D-31 to D-
 
 **Home Assistant frontend** (branch `dev`, read on 2026-12-13, informative): the gas editor offers the cost statistic through a statistic picker restricted only to statistics with a sum. The branch also has editors for a heat source and for fixed costs in the Energy dashboard, which are not part of Core 2026.12 (R-11).
 
+**Home Assistant Core 2026.12.2 and frontend 20261125.5, for release 0.4.0** (read on 2026-12-14; frontend 20261125.5 is the version Core 2026.12.2 pins):
+
+| Fact | Where |
+|---|---|
+| `panel_custom.async_register_panel` takes `require_admin` and `config_panel_domain`, and one `sidebar_title` for all users; the frontend translates only the titles of its own panels (D-61). Registering a panel path twice raises an error; `frontend.async_remove_panel` removes a panel; with `require_admin` the panel list omits the panel for non-admin users | `HA/components/panel_custom/`, `HA/components/frontend/` |
+| `hass.http.async_register_static_paths` cannot be undone. Registering the same path again raises an error or adds a duplicate route, depending on the router state; integrations guard it with a flag in `hass.data`. `StaticPathConfig` sets cache headers per path (D-62) | `HA/components/http/` |
+| A custom panel element receives `hass`, `narrow`, `route` and `panel`; `hass.callWS`, `hass.connection.subscribeMessage`, `hass.loadBackendTranslation` and `hass.localize` are available | Frontend 20261125.5 |
+| Home Assistant's frontend elements are loaded lazily by route. The known ways to reach them use private names; one of them, used by a widely used custom integration, no longer works with 20261125.5 (ARC-08) | Frontend 20261125.5 |
+| hassfest allows free-form translation keys only in the category `config_panel`, which the frontend can load for a custom integration (CFG-08) | `script/hassfest/translations.py` |
+| Websocket commands: `@websocket_command`, `@require_admin` (error `unauthorized`) and `@async_response`; schemas use `probatio`. hassfest requires `http` in `dependencies` when `StaticPathConfig` is imported. The marketplace checks do not limit JavaScript files | `HA/components/websocket_api/`, `script/hassfest/` |
+| The `frontend` integration needs the `hass_frontend` package (the `home-assistant-frontend` wheel, about 119 MB) to set up (D-63) | `HA/components/frontend/` |
+
 **Reference installation for release 0.2** (checked on 2026-12-13, aggregated statements only): the meters the categories of DAT-13 need are recorder statistics with a sum. Their daily values cover the whole contract history without gaps; hourly rows in older, imported years are sparse. Two comparisons with bills show that the meter statistics are good enough to price consumption. For gas over eight months, HA and the bill differ by 0.2 % in total and by up to 1.7 % per quarter; the supplier split the consumption between price periods differently. For electricity over one year the difference is 1.5 %; the household's statistics come from a different meter than the billing meter (R-12).
 
 **Reference installation for release 0.3** (checked on 2026-12-13, aggregated statements only): the owner's documents show monthly advances on a fixed day of the month. A plan states the advances as gross amounts; when the tax rate changed, the plan changed the net amount and kept the gross amount (hence DAT-15 stores gross). Billing periods are annual and follow the contract year; one feed-in billing period follows the calendar year, with monthly advances from the grid operator, and one period was split by an interim bill (D-44).
@@ -914,6 +1099,11 @@ Release 0.3.1 is built (2026-12-14): owner decision F-36 (advance payments colle
 - **T-SEC-05 (REF part) passed:** the downloaded diagnostics with advance payments entered contain no amount, label or contract date; only the advance count, the `projection` value and the statistics' last write time.
 - **T-CAL-13 passed:** `forecast_balance` for days inside the closed period 2025/26, compared with the actual bills (bonuses left out, F-28). Gas, a year without a structural change: the projected period costs were within 8 % of the actual costs from the first month on and within 4 % from the sixth month on, as in the backtest of 18.1. Electricity, a year with a structural change in consumption: 32 % too low after two months, 11 % after six months and 7 % after eight, as in the backtest for such years (R-14). With the date on the period's last day, the computed costs were within 0.3 % (electricity) and 2.3 % (gas) of the bills, and the recommended advance was within 8 % of the one the suppliers set.
 
+Release 0.4.0 is built (2026-12-14), during own operation: the websocket commands and the panel registration in three commits, the panel sources, texts, bundle, CI job and developer notes in five. All place P and CI tests of 16.4 are in place: the check passes with 620 pytest tests and 56 frontend unit tests, the built bundle equals the committed one, and CI is green. The panel was also tried in a browser with a stand-in for `hass` and synthetic data, not yet against a real Home Assistant. Remaining:
+
+- Version `0.4.0` in `manifest.json` and `pyproject.toml` (still `0.3.1`) and the tag `v0.4.0`, set with the release, and the installation on REF, each with the owner's approval (QAS-05).
+- After that installation, the REF parts T-CFG-05 and T-SEC-06. T-CFG-05 includes the leave guard through the sidebar, which relies on catching link clicks before Home Assistant's own handler and is not yet verified against the real sidebar.
+
 ### 18.3 Risks
 
 | ID | Risk | Handling | Status |
@@ -932,6 +1122,8 @@ Release 0.3.1 is built (2026-12-14): owner decision F-36 (advance payments colle
 | R-12 | The household's meter differs from the billing meter (REF: about 1.5 % for electricity, 18.1) | `compute_costs` accepts the billed consumption and scales the profile (CAL-11); the deviation is documented | Accepted |
 | R-13 | A long hourly history makes the first write large (about 9,000 rows per year and service) | Chunked imports (ENE-08); the full rewrite only when the setup comparison fails, on a meter change, a change of the first contract start or a time zone change | Accepted |
 | R-14 | A structural change in the household (new generator, heat pump, vehicle) makes every history-based projection wrong for up to a year (18.1) | Documented, with the method and basis reported in each result (CAL-13); the balance-neutral advance updates daily as actual consumption arrives (CAL-14) | Accepted |
+| R-15 | A JavaScript toolchain enters a Python repository (Node, npm packages with their own updates and advisories) (0.4.0) | Exact pins and a lock file, build only in CI and by the developer, bundle committed and compared in CI (T-ARC-05), no test framework (D-64); no runtime dependency | Accepted |
+| R-16 | Own form and table elements look and feel slightly different from Home Assistant's (0.4.0) | Theme variables only, simple layout, REF review in both themes (T-CFG-05) | Accepted |
 
 ## 19 Glossary
 
@@ -957,10 +1149,16 @@ Release 0.3.1 is built (2026-12-14): owner decision F-36 (advance payments colle
 | Paid in arrears | Nachträglich abgebucht | An advance payment whose instalment pays for the interval before its due date; attributed to the start of that interval (DAT-15) |
 | Billing period | Abrechnungszeitraum | Period settled by one bill (DAT-16) |
 | Expected balance | Erwarteter Saldo | Advances minus the costs of a billing period, projected to its end; positive is a refund (CAL-12) |
+| Panel | Panel "Verträge" | The sidebar page "Contracts" for viewing and editing the contract data (CFG-08) |
+| Draft | Entwurf | The unsaved edits of one service in the panel, validated as a whole and saved at once (CFG-12) |
+| Revision | Revision | A hash of a service's stored data; a save with an outdated one is rejected as stale (IFC-15, IFC-17) |
+| Follow-up contract | Folgevertrag | The contract after the selected one, starting the day after its end (CFG-11) |
 
 ## 20 References
 
 - Home Assistant Core, tag `2026.12.2`: files named in 18.1.
+- Home Assistant frontend, version `20261125.5` (18.1).
+- Lit: https://lit.dev/ (ARC-08).
 - Statutes: https://www.gesetze-im-internet.de/ (EnWG, TKG, BGB, EGBGB, UStG, VVG).
 - Review of version 0.1: `docs/reviews/specification-0.1-review.md`.
 - Tariffy wiki (ideas only): https://github.com/weskona/tariffy/wiki
@@ -976,3 +1174,4 @@ Release 0.3.1 is built (2026-12-14): owner decision F-36 (advance payments colle
 | 0.5 | 2026-12-13 | Release 0.3 merged from its own specification (document versions 0.1 and 0.2 of 2026-12-13, now removed): DAT-15, DAT-16, CAL-12 to CAL-14, DLN-09, IFC-12, IFC-13, CFG-07, STO-06, SEC-07, PAR-13, PAR-14, tests of 16.3 (T-CFG-03 added for CFG-07); owner decisions F-31 to F-35; developer decisions D-44, D-45 and, from the build of 0.3, D-46 to D-51; clarifications from the build in DAT-15 (error codes, advances after the end inactive), DAT-16 (month ends, `billing_first_end` after the end, period length), CAL-12 (`costs_so_far`, feed-in fixed components), CAL-13 (counterparts beyond a year, 29 February, all-or-nothing `unavailable`, assumed price, weakest source), CAL-14 (current interval, windows, balance-neutral formula), DLN-09 (periods started by today, title, rejected `end`), IFC-12, IFC-13 (error codes `date_in_future`, `no_billing_period`, `calculation_failed`; response details), CFG-07, STO-06 (0.2 downgrade), SEC-07 (period end in events) and PAR-07 (advances); 0.3 additions to ARC-03, ARC-05, DAT-01, DAT-06, DAT-12, DLN-01, DLN-03, DLN-05, IFC-01, IFC-03, IFC-04, IFC-06, IFC-09, CFG-01, CFG-03, STO-01, QAS-05; Part A renamed to releases 0.1 to 0.3; risk R-14; chapters 1, 13 (release 0.4 management panel as outlook), 15, 16 (16.3 Release 0.3, later tests now 16.4), 18 and 19 updated; release 0.3 built |
 | 0.6 | 2026-12-14 | Owner decision F-36 of 2026-12-13 (advance payments collected in arrears, release 0.3.1): DAT-15 (`in_arrears`, attributed day, contract end by attributed day, activity), CAL-12 (assignment by the attributed day), CAL-14 (instalments still due of the period), IFC-06 (additive key), IFC-13 (`covers`), CFG-07 ("Paid in arrears"), STO-01 and new STO-07 (store 1.4); tests T-DAT-04, T-CAL-10, T-CAL-12, T-IFC-11, T-STO-04 and T-CFG-03 amended; chapters 15, 17.1, 18.2 and 19 updated; release 0.3.1 built |
 | 0.7 | 2026-12-14 | Release names with three parts from 0.4.0 on (F-43, chapter 0) |
+| 0.8 | 2026-12-14 | Release 0.4.0 merged from its own specification (document versions 0.1 to 0.3 of 2026-12-14, now removed): ARC-07 to ARC-09, IFC-14 to IFC-18 with the common rules of the websocket commands, CFG-08 to CFG-13, SEC-08, PAR-15, tests of 16.4; owner decisions F-37 to F-42; developer decisions D-52 to D-54 and, from the build of 0.4.0, D-55 to D-64; clarifications from the build in ARC-07 (setup order, existing panel, static path flag), ARC-08 (esbuild, licence file, element names, `npm test`), ARC-09 (one code path with the import), IFC-14 (field list, sorting, `readable`, `gaps`, `issues`, `fixed_per_year`), IFC-15 (field list, `gross`, deadline states, sorting), IFC-16 (draft rules, finding paths and messages, failed gross entry, malformed fields), IFC-17 (result shape, unchanged draft), IFC-18 (no fields, removed service, reload), CFG-08 to CFG-12 (narrow layout, badges, hidden contract fields, follow-up fields, copy, delete, validation while a form is open, leave guard) and SEC-08 (no other requests, no session storage); 0.4.0 additions to ARC-04 (dependencies), IFC-05 (commands outside interface version 1), CFG-03 (menus kept), QAS-01 (frontend job, stand-in package) and QAS-05; T-CFG-05 checks the leave guard through the sidebar, T-ARC-05 covers ARC-04; risks R-15 and R-16; Part A renamed to releases 0.1 to 0.4.0; chapters 1, 13 (no further release planned), 15 (0.4.0, its installation, 1.0.0), 16 (16.4 Release 0.4.0, later tests now 16.5), 18 and 19 updated; release 0.4.0 built |
