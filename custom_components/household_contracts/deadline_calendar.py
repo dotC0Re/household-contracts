@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any, Final
 
+from .core.constants import STATE_COMPLETED, STATE_OPEN
 from .deadlines import DeadlineError, deadline_record, resolve_deadline
 from .model import Service
 
@@ -31,9 +32,6 @@ LABELS: Final = (
     LABEL_DECISION,
     LABEL_COMPLETED,
 )
-
-STATE_OPEN: Final = "open"
-STATE_COMPLETED: Final = "completed"
 
 
 @dataclass(frozen=True, slots=True)

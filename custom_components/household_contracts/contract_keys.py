@@ -12,18 +12,18 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from .core.constants import SERVICES
 from .model import make_contract_key
 
 # Top-level store key: highest number handed out per category.
 CONTRACT_NUMBERS = "contract_numbers"
-_SERVICES = "services"
 
 
 def _highest_in_records(data: Mapping[str, Any], category: str) -> int:
     """Highest number of `<category>_<n>` keys found in the service records."""
     prefix = f"{category}_"
     highest = 0
-    services = data.get(_SERVICES)
+    services = data.get(SERVICES)
     if not isinstance(services, Mapping):
         return 0
     for record in services.values():

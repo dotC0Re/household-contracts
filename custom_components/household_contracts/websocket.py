@@ -41,6 +41,32 @@ from .calculator import (
 )
 from .const import DOMAIN
 from .consumption import async_daily_consumption, meter_unit, service_meter
+from .core.constants import (
+    BASIS_PER_DAY,
+    BASIS_PER_MONTH,
+    BASIS_PER_YEAR,
+    KIND_UNIT_PRICE,
+    LABEL_MAX,
+    STATE_COMPLETED,
+    STATE_OPEN,
+    STATE_SKIPPED,
+)
+from .core.errors import (
+    ERR_CALCULATION_FAILED,
+    ERR_HUB_NOT_LOADED,
+    ERR_INVALID_VALUE,
+    ERR_METER_UNREADABLE,
+    ERR_NO_TAX_PERIOD,
+    ERR_NOT_LOADED,
+    ERR_OFFER_NOT_POSSIBLE,
+    ERR_REQUIRED,
+    ERR_SCALE_NOT_POSSIBLE,
+    ERR_STALE,
+    ERR_UNKNOWN_CONTRACT,
+    ERR_UNKNOWN_SERVICE,
+    ERR_UNREADABLE,
+    ERR_YEAR_OUT_OF_RANGE,
+)
 from .deadlines import (
     Deadline,
     DeadlineError,
@@ -48,16 +74,6 @@ from .deadlines import (
     evaluate_service,
     parse_key,
     resolve_deadline,
-)
-from .domain_const import (
-    BASIS_PER_DAY,
-    BASIS_PER_MONTH,
-    BASIS_PER_YEAR,
-    ERR_INVALID_VALUE,
-    ERR_NO_TAX_PERIOD,
-    ERR_REQUIRED,
-    KIND_UNIT_PRICE,
-    LABEL_MAX,
 )
 from .flow_forms import EntryError, entered_decimal, gross_of, gross_to_net, show
 from .history import (
@@ -77,10 +93,6 @@ from .model import (
     check_bill,
 )
 from .offer import (
-    ERR_CALCULATION_FAILED,
-    ERR_METER_UNREADABLE,
-    ERR_OFFER_NOT_POSSIBLE,
-    ERR_SCALE_NOT_POSSIBLE,
     OFFER_CATEGORIES,
     ScaleError,
     basis_read_window,
@@ -107,15 +119,10 @@ PREFIX = f"{DOMAIN}/"
 # Dispatcher signal: the store content may have changed (IFC-18).
 SIGNAL_STORE_CHANGED = f"{DOMAIN}_store_changed"
 
-# Error codes of the commands; `unauthorized` comes from Home Assistant.
-ERR_NOT_LOADED = "not_loaded"
-ERR_STALE = "stale"
-ERR_UNKNOWN_SERVICE = "unknown_service"
-ERR_UNKNOWN_CONTRACT = "unknown_contract"
-ERR_YEAR_OUT_OF_RANGE = "year_out_of_range"
-# Translation keys of those errors (`exceptions`).
+# Translation keys (`exceptions`) of the command errors; `unauthorized` comes
+# from Home Assistant.
 _ERROR_KEYS = {
-    ERR_NOT_LOADED: "hub_not_loaded",
+    ERR_NOT_LOADED: ERR_HUB_NOT_LOADED,
     ERR_STALE: "stale",
     ERR_UNKNOWN_SERVICE: "unknown_service",
     ERR_UNKNOWN_CONTRACT: "unknown_contract",
@@ -136,16 +143,6 @@ _ERROR_TEXTS = {
     ERR_SCALE_NOT_POSSIBLE: "The consumption cannot be distributed.",
     ERR_CALCULATION_FAILED: "The costs cannot be computed.",
 }
-# Codes of services left out of the cost overview (IFC-19).
-COSTS_UNREADABLE = "unreadable"
-COSTS_CALCULATION_FAILED = "calculation_failed"
-COSTS_METER_UNREADABLE = "meter_unreadable"
-
-# Deadline states in the service read (IFC-15).
-STATE_OPEN = "open"
-STATE_COMPLETED = "completed"
-STATE_SKIPPED = "skipped"
-
 _SERVICE_ID = probatio.All(cv.string, probatio.Length(min=1, max=2 * LABEL_MAX))
 _REVISION = probatio.All(cv.string, probatio.Length(min=1, max=128))
 _LANGUAGE = probatio.All(cv.string, probatio.Length(min=1, max=35))
@@ -899,7 +896,7 @@ async def async_cost_overview(
         service = runtime.models.get(service_id)
         if service is None:
             errors.append(
-                {"service_id": service_id, "name": info.name, "code": COSTS_UNREADABLE}
+                {"service_id": service_id, "name": info.name, "code": ERR_UNREADABLE}
             )
             continue
         found = revisions[service_id] = revision(runtime, service_id)
@@ -928,7 +925,7 @@ async def async_cost_overview(
                     {
                         "service_id": service_id,
                         "name": service.name,
-                        "code": COSTS_METER_UNREADABLE,
+                        "code": ERR_METER_UNREADABLE,
                     }
                 )
                 continue
@@ -951,7 +948,7 @@ async def async_cost_overview(
                 {
                     "service_id": service_id,
                     "name": entry.service.name,
-                    "code": COSTS_CALCULATION_FAILED,
+                    "code": ERR_CALCULATION_FAILED,
                 }
             )
             continue

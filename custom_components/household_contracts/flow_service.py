@@ -41,8 +41,7 @@ from .consumption import (
     meter_unit,
 )
 from .contract_keys import next_contract_key
-from .deadlines import evaluate_service
-from .domain_const import (
+from .core.constants import (
     ADVANCE_INTERVALS,
     BASIS_PER_MONTH,
     BASIS_PER_UNIT,
@@ -54,9 +53,6 @@ from .domain_const import (
     DEFAULT_ADVANCE_INTERVAL,
     DEFAULT_BILLING_MONTHS,
     DEFAULT_PRESET,
-    ERR_INVALID_VALUE,
-    ERR_NO_TAX_PERIOD,
-    ERR_REQUIRED,
     FIXED_BASES,
     GAS_UNIT_M3,
     GAS_UNITS,
@@ -67,9 +63,16 @@ from .domain_const import (
     PRESET_NONE,
     PRESETS,
     RENEWALS,
+    SERVICES,
     TAX_PREFILL_DE,
     UNIT_MONTHS,
 )
+from .core.errors import (
+    ERR_INVALID_VALUE,
+    ERR_NO_TAX_PERIOD,
+    ERR_REQUIRED,
+)
+from .deadlines import evaluate_service
 from .flow_forms import (
     BASE,
     NONE_TEXT,
@@ -120,8 +123,6 @@ from .model import (
 
 if TYPE_CHECKING:
     from .runtime import HouseholdRuntime
-
-SERVICES = "services"
 
 # A change applied to a service and the store content (for the contract key);
 # returns the path of the changed item, or None for a deletion.

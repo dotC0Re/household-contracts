@@ -7,7 +7,7 @@ written as an exact fraction. All data is synthetic.
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from fractions import Fraction as F
 
@@ -19,15 +19,12 @@ from custom_components.household_contracts.calculator import (
     active_period,
     add_duration,
     add_months,
-    cancel_by_date,
     component_day_net,
     contract_last_day,
     contract_on,
     conversion_factor_on,
-    cumulative_fixed_costs,
     days_in_month,
     days_in_year,
-    earliest_end,
     first_contract_start,
     fixed_cost_on,
     fixed_cost_series,
@@ -43,11 +40,34 @@ from custom_components.household_contracts.calculator import (
     term_end,
     unit_price_on,
 )
-from custom_components.household_contracts.model import Duration
+from custom_components.household_contracts.model import Contract, Duration, Service
 
 from .test_model import comp, contract, d, months, period, service
 
 UNTAXED = ()
+
+
+# Reference forms of the rules that the integration only uses combined; kept
+# here so that the rules stay tested one by one (CAL-06, DLN-01).
+def earliest_end(notice_day: date, duration: Duration) -> date:
+    """Earliest end reached by notice given on `notice_day`: t + N (CAL-06)."""
+    return add_duration(notice_day, duration)
+
+
+def cancel_by_date(item: Contract, k: int) -> date | None:
+    """Last day to give `notice_period` before Eₖ (DLN-01), or None."""
+    end = term_end(item, k)
+    if end is None or item.notice_period is None:
+        return None
+    return last_notice_day(end, item.notice_period)
+
+
+def cumulative_fixed_costs(svc: Service, through: date) -> F:
+    """Gross fixed costs from the first contract start through `through`."""
+    total = F(0)
+    for entry in fixed_cost_series(svc, through):
+        total = entry.cumulative
+    return total
 
 
 def weeks(n: int) -> Duration:

@@ -48,7 +48,25 @@ from .const import (
     SERVICE_REOPEN_DEADLINE,
 )
 from .consumption import async_daily_consumption, meter_unit, service_meter
-from .costs import COST_RANGE_MAX, cost_report
+from .core.constants import (
+    DECISIONS,
+    LABEL_MAX,
+    RANGE_MAX_DAYS,
+)
+from .core.errors import (
+    ERR_CALCULATION_FAILED,
+    ERR_CONSUMPTION_WITHOUT_METER,
+    ERR_DATE_IN_FUTURE,
+    ERR_END_BEFORE_START,
+    ERR_HUB_NOT_LOADED,
+    ERR_INVALID_VALUE,
+    ERR_NO_BILLING_PERIOD,
+    ERR_RANGE_TOO_LONG,
+    ERR_SCALE_NOT_POSSIBLE,
+    ERR_UNKNOWN_KEY,
+    ERR_UNKNOWN_SERVICE,
+)
+from .costs import cost_report
 from .deadlines import (
     Completion,
     DeadlineError,
@@ -57,13 +75,6 @@ from .deadlines import (
     deadline_record,
     parse_key,
     reopen_deadline,
-)
-from .domain_const import (
-    DECISIONS,
-    ERR_END_BEFORE_START,
-    ERR_INVALID_VALUE,
-    ERR_UNKNOWN_KEY,
-    LABEL_MAX,
 )
 from .history import (
     ImportPlan,
@@ -114,15 +125,6 @@ FORECAST_SCHEMA = probatio.Schema(
         probatio.Optional(ATTR_DATE): cv.date,
     }
 )
-
-ERR_HUB_NOT_LOADED = "hub_not_loaded"
-ERR_UNKNOWN_SERVICE = "unknown_service"
-ERR_RANGE_TOO_LONG = "range_too_long"
-ERR_CONSUMPTION_WITHOUT_METER = "consumption_without_meter"
-ERR_SCALE_NOT_POSSIBLE = "scale_not_possible"
-ERR_CALCULATION_FAILED = "calculation_failed"
-ERR_NO_BILLING_PERIOD = "no_billing_period"
-ERR_DATE_IN_FUTURE = "date_in_future"
 
 
 @callback
@@ -391,7 +393,7 @@ async def _async_compute_costs(call: ServiceCall) -> ServiceResponse:
     end = call.data[ATTR_END]
     if end < start:
         raise _error(ERR_END_BEFORE_START, ATTR_END)
-    if (end - start).days > COST_RANGE_MAX:
+    if (end - start).days > RANGE_MAX_DAYS:
         raise _error(ERR_RANGE_TOO_LONG, ATTR_END)
     info = runtime.services[service.service_id]
     meter = service_meter(info.data)

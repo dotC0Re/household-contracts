@@ -26,8 +26,7 @@ from fractions import Fraction
 from typing import TYPE_CHECKING, Any, Final
 
 from .calculator import ONE_DAY, CalculationError, contract_last_day
-from .costs import RangeCosts, range_costs
-from .domain_const import (
+from .core.constants import (
     CATEGORY_ELECTRICITY,
     CATEGORY_ELECTRICITY_FEED_IN,
     CATEGORY_GAS,
@@ -37,6 +36,7 @@ from .domain_const import (
     CATEGORY_MOBILE,
     CATEGORY_WATER,
 )
+from .costs import RangeCosts, range_costs
 from .forecast import (
     PROJECTION_AVERAGE,
     PROJECTION_FIXED_ONLY,

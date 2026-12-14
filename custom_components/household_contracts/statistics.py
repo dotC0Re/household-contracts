@@ -41,7 +41,8 @@ from .calculator import (
     fixed_cost_series,
     has_fixed_components,
 )
-from .const import CONF_CURRENCY, DOMAIN
+from .const import CONF_CURRENCY, DOMAIN, KEY_FIXED_COSTS
+from .core.constants import SERVICES
 from .model import Service
 
 if TYPE_CHECKING:
@@ -51,7 +52,7 @@ _LOGGER = logging.getLogger(__name__)
 
 # Translation of "fixed costs" in the statistic name (ENE-02).
 LABEL_CATEGORY = "entity"
-LABEL_KEY = f"component.{DOMAIN}.{LABEL_CATEGORY}.sensor.fixed_costs.name"
+LABEL_KEY = f"component.{DOMAIN}.{LABEL_CATEGORY}.sensor.{KEY_FIXED_COSTS}.name"
 LABEL_FALLBACK = "fixed costs"
 
 # Lower bound of a ranged clear: before any row (the recorder wants both bounds).
@@ -184,9 +185,7 @@ def _async_update_service(
     stat_id = statistic_id(info.service_id)
     time_zone = hass.config.time_zone
     previous = written.get(info.service_id)
-    service = Service.from_parts(
-        info.data, runtime.data["services"].get(info.service_id)
-    )
+    service = Service.from_parts(info.data, runtime.data[SERVICES].get(info.service_id))
     today = runtime.today()
     first = first_contract_start(service)
 

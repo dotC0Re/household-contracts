@@ -38,7 +38,7 @@ from .calculator import (
     tax_rate_on,
     term_end,
 )
-from .domain_const import (
+from .core.constants import (
     CATEGORY_ELECTRICITY,
     CATEGORY_GAS,
     CATEGORY_HEAT,
@@ -47,16 +47,23 @@ from .domain_const import (
     CATEGORY_MOBILE,
     CATEGORY_OTHER,
     DEADLINE_SPECIAL_CANCEL_BY,
-    ERR_NO_TAX_PERIOD,
-    ERR_NOT_POSITIVE,
-    ERR_REQUIRED,
-    ERR_TERM_REQUIRED,
     GAS_UNIT_M3,
     KIND_UNIT_PRICE,
     RENEWAL_FIXED,
     RENEWAL_INDEFINITE,
     RENEWAL_NONE,
     UNIT_MONTHS,
+    YEAR_MONTHS,
+)
+from .core.errors import (
+    ERR_NO_TAX_PERIOD,
+    ERR_NOT_POSITIVE,
+    ERR_OFFER_BONUSES,
+    ERR_OFFER_MONTHS,
+    ERR_OFFER_START,
+    ERR_REQUIRED,
+    ERR_TERM_REQUIRED,
+    ScaleError,
 )
 from .flow_forms import EntryError, entered_decimal, gross_of, gross_to_net, show
 from .forecast import (
@@ -93,7 +100,6 @@ OFFER_MONTHS_MAX: Final = 60
 # PAR-19: the most bonuses of one offer.
 OFFER_BONUSES_MAX: Final = 10
 # The first comparison year and the shortest term (CAL-21).
-YEAR_MONTHS: Final = 12
 
 # Categories an offer can be compared for (DAT-17): water cannot be switched
 # and feed-in is income.
@@ -114,21 +120,10 @@ BASIS_TYPED: Final = "typed"
 
 # Error codes of IFC-20 beyond the common ones, and finding codes of DAT-17;
 # all are translation keys (`exceptions`).
-ERR_OFFER_NOT_POSSIBLE: Final = "offer_not_possible"
-ERR_METER_UNREADABLE: Final = "meter_unreadable"
-ERR_SCALE_NOT_POSSIBLE: Final = "scale_not_possible"
-ERR_CALCULATION_FAILED: Final = "calculation_failed"
-ERR_OFFER_START: Final = "offer_start_out_of_range"
-ERR_OFFER_MONTHS: Final = "offer_months_out_of_range"
-ERR_OFFER_BONUSES: Final = "offer_too_many_bonuses"
 
 OFFER = "offer"
 _CONTRACT_ID = "offer"
 _PERIOD_ID = "offer-period"
-
-
-class ScaleError(ValueError):
-    """The profile's total is not positive, so Q cannot be distributed."""
 
 
 # --- Reading the offer (DAT-17) -------------------------------------------------------

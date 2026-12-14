@@ -15,11 +15,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
 from .const import STORAGE_KEY, STORAGE_MINOR_VERSION, STORAGE_VERSION
+from .core.constants import SERVICES
 
 type ServiceRecord = dict[str, Any]
 type StoreData = dict[str, Any]
-
-SERVICES = "services"
 
 
 class HouseholdStore(Store[StoreData]):

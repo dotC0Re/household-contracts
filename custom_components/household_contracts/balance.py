@@ -28,7 +28,7 @@ from .billing import (
     sorted_advances,
 )
 from .calculator import ONE_DAY, contract_last_day, contract_on, fixed_cost_on
-from .domain_const import (
+from .core.constants import (
     ADVANCE_WARNING_RELEASE,
     CATEGORY_ELECTRICITY_FEED_IN,
     DEFAULT_ADVANCE_INTERVAL,
@@ -37,6 +37,7 @@ from .domain_const import (
     DRIFT_MIN_DAYS,
     RANGE_SHARE_AVERAGE,
     RANGE_SHARE_PREVIOUS_YEAR,
+    YEAR_MONTHS,
 )
 from .forecast import (
     PROJECTION_AVERAGE,
@@ -53,7 +54,6 @@ if TYPE_CHECKING:
     from .model import Service
 
 # Months in the year a recommended advance covers (CAL-14).
-YEAR_MONTHS: Final = 12
 
 
 class InstalmentLike(Protocol):

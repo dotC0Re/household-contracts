@@ -34,16 +34,18 @@ from homeassistant.helpers.translation import async_get_translations
 
 from .calculator import gross
 from .const import DOMAIN
-from .deadlines import Deadline
-from .domain_const import (
-    DEADLINE_KINDS,
+from .core.constants import (
     DECIMALS_MAX,
     DURATION_UNITS,
-    ERR_INVALID_VALUE,
-    ERR_TOO_MANY_DECIMALS,
     LEAD_DAYS_MAX,
     UNIT_MONTHS,
 )
+from .core.errors import (
+    ERR_INVALID_VALUE,
+    ERR_TOO_MANY_DECIMALS,
+    EntryError,
+)
+from .deadlines import Deadline
 from .model import Duration, Problem, decimal_places, within_bound
 
 # Stored net amounts converted from a gross entry (CFG-04, D-21).
@@ -57,7 +59,6 @@ NONE_TEXT = "–"
 
 # Form fields holding the number of a duration, and their unit fields.
 DURATION_FIELDS = ("notice_period", "renewal_notice", "special_window")
-LEAD_FIELDS = tuple(f"lead_{kind}" for kind in DEADLINE_KINDS)
 
 
 # --- Selectors ------------------------------------------------------------------------
@@ -125,16 +126,6 @@ def boolean() -> BooleanSelector:
 
 
 # --- Values ---------------------------------------------------------------------------
-
-
-class EntryError(ValueError):
-    """An entered value cannot be used; `field` and `code` go to the form."""
-
-    def __init__(self, field: str, code: str) -> None:
-        """Keep field and code."""
-        self.field = field
-        self.code = code
-        super().__init__(f"{field}: {code}")
 
 
 def entered_decimal(value: Any, field: str) -> Decimal:

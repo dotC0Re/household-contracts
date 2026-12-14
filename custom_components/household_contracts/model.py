@@ -23,11 +23,10 @@ from .calculator import (
     period_spans,
     sorted_contracts,
 )
-from .domain_const import (
+from .core.constants import (
     ADVANCE_INTERVALS,
     AMOUNT_MAX_DIGITS,
     BASIS_PER_UNIT,
-    BILL_RANGE_MAX,
     BILL_UNITS,
     BILLING_MONTHS_MAX,
     BILLING_MONTHS_MIN,
@@ -44,6 +43,36 @@ from .domain_const import (
     DEFAULT_PRESET,
     DEFAULT_SPECIAL_WINDOW,
     DURATION_UNITS,
+    FIXED_BASES,
+    GAP_CONTRACT,
+    GAP_PERIOD,
+    GAS_UNIT_M3,
+    GAS_UNITS,
+    GUARANTEE_FIXED_PRICE,
+    GUARANTEE_TYPES,
+    KIND_GRID_REDUCTION,
+    KIND_UNIT_PRICE,
+    LABEL_MAX,
+    LEAD_DAYS_MAX,
+    NOTICE_DECREASE,
+    NOTICE_INCREASE,
+    NOTICE_KINDS,
+    NOTICE_SHORT_ID_LENGTH,
+    OUTCOMES,
+    PRESET_NONE,
+    PRESET_WINDOW,
+    PRESETS,
+    PRICE_ENTITY_CATEGORIES,
+    RANGE_MAX_DAYS,
+    RENEWAL_FIXED,
+    RENEWAL_INDEFINITE,
+    RENEWAL_NONE,
+    RENEWALS,
+    SOURCE_REF_MAX,
+    STORED_DECIMALS_MAX,
+    UNIT_PRICE_CATEGORIES,
+)
+from .core.errors import (
     ERR_ADVANCE_OUTSIDE_CONTRACT,
     ERR_BASIS_INVALID,
     ERR_BILL_OUTSIDE_CONTRACT,
@@ -77,33 +106,9 @@ from .domain_const import (
     ERR_TEXT_TOO_LONG,
     ERR_TOO_MANY_DECIMALS,
     ERR_UNIT_PRICE_NOT_ALLOWED,
-    FIXED_BASES,
-    GAP_CONTRACT,
-    GAP_PERIOD,
-    GAS_UNIT_M3,
-    GAS_UNITS,
-    GUARANTEE_FIXED_PRICE,
-    GUARANTEE_TYPES,
-    KIND_GRID_REDUCTION,
-    KIND_UNIT_PRICE,
-    LABEL_MAX,
-    LEAD_DAYS_MAX,
-    NOTICE_DECREASE,
-    NOTICE_INCREASE,
-    NOTICE_KINDS,
-    NOTICE_SHORT_ID_LENGTH,
-    OUTCOMES,
-    PRESET_NONE,
-    PRESET_WINDOW,
-    PRESETS,
-    PRICE_ENTITY_CATEGORIES,
-    RENEWAL_FIXED,
-    RENEWAL_INDEFINITE,
-    RENEWAL_NONE,
-    RENEWALS,
-    SOURCE_REF_MAX,
-    STORED_DECIMALS_MAX,
-    UNIT_PRICE_CATEGORIES,
+    DataError,
+    Problem,
+    ValidationError,
 )
 
 # Keys of the service master data held by the subentry (DAT-02).
@@ -119,44 +124,6 @@ def new_id() -> str:
 def make_contract_key(category: str, number: int) -> str:
     """`<category>_<n>` with the installation's running number (ARC-05)."""
     return f"{category}_{number}"
-
-
-# --- Problems -------------------------------------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class Problem:
-    """One validation finding: an error code and the path of the field.
-
-    `path` uses the chapter 3 field names with list indexes, for example
-    `contracts[0].price_periods[1].components[0].net`; `field` is its last
-    field name, which the flows map to the form field.
-    """
-
-    code: str
-    path: str
-
-    @property
-    def field(self) -> str:
-        """Last field name of the path, without an index."""
-        return self.path.rsplit(".", 1)[-1].split("[", 1)[0]
-
-
-class ValidationError(ValueError):
-    """A service failed validation (DAT-12); `problems` lists every finding."""
-
-    def __init__(self, problems: list[Problem]) -> None:
-        """Keep the problems; the message holds codes and paths only."""
-        self.problems = problems
-        super().__init__(", ".join(f"{p.path}: {p.code}" for p in problems))
-
-
-class DataError(ValidationError):
-    """A stored or imported mapping is malformed and cannot be read."""
-
-    def __init__(self, code: str, path: str) -> None:
-        """One problem for the field that could not be read."""
-        super().__init__([Problem(code, path)])
 
 
 # --- Parsing helpers ------------------------------------------------------------------
@@ -1452,7 +1419,7 @@ def check_bill(
     if bill.billed_from is not None and bill.billed_to is not None:
         if bill.billed_to < bill.billed_from:
             check.add(ERR_END_BEFORE_START, f"{path}.billed_to")
-        elif (bill.billed_to - bill.billed_from).days > BILL_RANGE_MAX:
+        elif (bill.billed_to - bill.billed_from).days > RANGE_MAX_DAYS:
             check.add(ERR_RANGE_TOO_LONG, f"{path}.billed_to")
         if today is not None and bill.billed_to >= today:
             check.add(ERR_BILL_PERIOD_NOT_CLOSED, f"{path}.billed_to")

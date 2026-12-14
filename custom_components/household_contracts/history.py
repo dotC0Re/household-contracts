@@ -19,10 +19,7 @@ from datetime import date
 from typing import Any
 
 from .contract_keys import next_contract_key
-from .deadlines import apply_skips, evaluate_service
-from .domain_const import (
-    ERR_DUPLICATE_ID,
-    ERR_INVALID_VALUE,
+from .core.constants import (
     IMPORT_MAX_ADVANCES,
     IMPORT_MAX_BILLS,
     IMPORT_MAX_BONUSES,
@@ -34,18 +31,21 @@ from .domain_const import (
     IMPORT_MAX_PRICE_PERIODS,
     IMPORT_MAX_TAX_PERIODS,
 )
+from .core.errors import (
+    ERR_CATEGORY_MISMATCH,
+    ERR_CONTRACT_KEY_CHANGED,
+    ERR_DUPLICATE_ID,
+    ERR_FORMAT_VERSION,
+    ERR_IMPORT_LIMIT,
+    ERR_INVALID_VALUE,
+)
+from .deadlines import apply_skips, evaluate_service
 from .model import DataError, Problem, Service, check_service, find_gaps, new_id
 
 FORMAT_VERSION = 1
 FORMAT_KEY = "format_version"
 # Keys of the export that are not part of the store record.
 _HEADER_KEYS = (FORMAT_KEY, "service_id", "category", "name", "gas_unit")
-
-# Finding codes of the import beyond those of DAT-12; translation keys.
-ERR_FORMAT_VERSION = "unsupported_format_version"
-ERR_CATEGORY_MISMATCH = "category_mismatch"
-ERR_CONTRACT_KEY_CHANGED = "contract_key_changed"
-ERR_IMPORT_LIMIT = "import_limit"
 
 CHANGE_ADDED = "added"
 CHANGE_CHANGED = "changed"

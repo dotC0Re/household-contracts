@@ -18,6 +18,9 @@ from typing import TYPE_CHECKING
 
 from .billing import BillingPeriod, billing_period_on
 from .calculator import contract_on
+from .core.constants import (
+    DEADLINE_ADVANCE_CHECK,
+)
 from .deadlines import (
     Deadline,
     DeadlineError,
@@ -26,7 +29,6 @@ from .deadlines import (
     build_advance_check,
     parse_key,
 )
-from .domain_const import DEADLINE_ADVANCE_CHECK
 
 if TYPE_CHECKING:
     from .balance import Balance

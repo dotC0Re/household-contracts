@@ -18,8 +18,11 @@ from .billing import BillingPeriod, iter_billing_periods, period_ending
 from .billing import period_instalments as instalments_of
 from .calculator import ONE_DAY, conversion_factor_on
 from .consumption import DayConsumption
+from .core.constants import (
+    BILL_UNIT_KWH,
+    CATEGORY_ELECTRICITY_FEED_IN,
+)
 from .costs import range_costs
-from .domain_const import BILL_UNIT_KWH, CATEGORY_ELECTRICITY_FEED_IN
 from .model import Bill, Contract, Service
 
 # --- Billing periods (IFC-15) ---------------------------------------------------------

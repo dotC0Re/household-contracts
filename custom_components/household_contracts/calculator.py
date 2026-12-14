@@ -15,7 +15,7 @@ from decimal import Decimal
 from fractions import Fraction
 from typing import TYPE_CHECKING, Protocol
 
-from .domain_const import (
+from .core.constants import (
     BASIS_PER_DAY,
     BASIS_PER_MONTH,
     BASIS_PER_YEAR,
@@ -30,15 +30,12 @@ from .domain_const import (
     UNIT_MONTHS,
     UNIT_WEEKS,
 )
+from .core.errors import CalculationError
 
 if TYPE_CHECKING:
     from .model import Component, Contract, PricePeriod, Service
 
 ONE_DAY = timedelta(days=1)
-
-
-class CalculationError(ValueError):
-    """Stored data does not allow the calculation (validation prevents it)."""
 
 
 class DurationLike(Protocol):
@@ -87,11 +84,6 @@ def add_duration(day: date, duration: DurationLike) -> date:
     if duration.unit == UNIT_MONTHS:
         return add_months(day, duration.number)
     raise CalculationError(f"unknown duration unit {duration.unit!r}")
-
-
-def earliest_end(notice_day: date, duration: DurationLike) -> date:
-    """Earliest end reached by notice given on `notice_day`: t + N (CAL-06)."""
-    return add_duration(notice_day, duration)
 
 
 def last_notice_day(end: date, duration: DurationLike) -> date:
@@ -163,14 +155,6 @@ def contract_last_day(contract: Contract) -> date | None:
     if contract.renewal == RENEWAL_NONE:
         return term_end(contract, 1)
     return None
-
-
-def cancel_by_date(contract: Contract, k: int) -> date | None:
-    """Last day to give `notice_period` before Eₖ (DLN-01), or None."""
-    end = term_end(contract, k)
-    if end is None or contract.notice_period is None:
-        return None
-    return last_notice_day(end, contract.notice_period)
 
 
 def renewal_notice(contract: Contract) -> DurationLike:
@@ -493,11 +477,3 @@ def fixed_cost_series(
         if since is None or day >= since:
             yield DailyCost(day, cost, cumulative)
         day += ONE_DAY
-
-
-def cumulative_fixed_costs(service: Service, through: date) -> Fraction:
-    """Gross fixed costs from the first contract start through `through`."""
-    total = Fraction(0)
-    for entry in fixed_cost_series(service, through):
-        total = entry.cumulative
-    return total

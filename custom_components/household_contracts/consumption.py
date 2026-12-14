@@ -40,7 +40,7 @@ from .calculator import (
     period_spans,
     unit_price_on,
 )
-from .domain_const import (
+from .core.constants import (
     CATEGORY_ELECTRICITY,
     CATEGORY_ELECTRICITY_FEED_IN,
     CATEGORY_GAS,
@@ -48,6 +48,7 @@ from .domain_const import (
     GAS_UNIT_KWH,
     GAS_UNIT_M3,
 )
+from .core.errors import ERR_METER_NO_SUM, ERR_METER_UNIT_CLASS, ERR_METER_UNKNOWN
 from .model import Service
 from .statistics import async_wait_for_queue
 
@@ -63,9 +64,6 @@ UNIT_CLASS_ENERGY: Final = "energy"
 UNIT_CLASS_VOLUME: Final = "volume"
 
 # Problems of a meter binding (DAT-13); flow errors and repair causes.
-ERR_METER_UNKNOWN: Final = "meter_unknown"
-ERR_METER_NO_SUM: Final = "meter_no_sum"
-ERR_METER_UNIT_CLASS: Final = "meter_unit_class"
 
 # Before any row: the lower bound of a read of the whole history.
 _BEFORE_ALL_ROWS = datetime(1970, 1, 1, tzinfo=UTC)

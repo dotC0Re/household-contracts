@@ -82,6 +82,11 @@ from .consumption import (
     price_hours,
     service_meter,
 )
+from .core.constants import (
+    BILL_CHECK_DAYS_OTHER_KEY,
+    CATEGORY_OTHER,
+    DEADLINE_SPECIAL_CANCEL_BY,
+)
 from .costs import annual_cost_change, consumption_window
 from .deadline_calendar import (
     LABELS,
@@ -97,11 +102,6 @@ from .deadlines import (
     evaluate_service,
     parse_key,
     resolve_deadline,
-)
-from .domain_const import (
-    BILL_CHECK_DAYS_OTHER_KEY,
-    CATEGORY_OTHER,
-    DEADLINE_SPECIAL_CANCEL_BY,
 )
 from .forecast import basis_window
 from .model import DataError, DeadlineState, Service, find_gaps

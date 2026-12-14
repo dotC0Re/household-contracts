@@ -32,7 +32,11 @@ from .const import (
     KEY_PRICE,
     OPEN_DEADLINES_ENTITY_ID,
 )
-from .domain_const import CATEGORY_GAS, GAS_UNIT_KWH, GAS_UNIT_M3
+from .core.constants import (
+    CATEGORY_GAS,
+    GAS_UNIT_KWH,
+    GAS_UNIT_M3,
+)
 from .model import Duration, Service
 from .runtime import HouseholdConfigEntry, HouseholdRuntime, ServiceInfo
 

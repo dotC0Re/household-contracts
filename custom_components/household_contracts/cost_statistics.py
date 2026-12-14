@@ -54,7 +54,9 @@ from .consumption import (
     price_segments,
     service_meter,
 )
-from .domain_const import CATEGORY_ELECTRICITY_FEED_IN
+from .core.constants import (
+    CATEGORY_ELECTRICITY_FEED_IN,
+)
 from .model import Service
 from .statistics import async_read_stored
 

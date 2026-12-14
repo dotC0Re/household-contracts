@@ -28,7 +28,7 @@ from .calculator import (
     last_notice_day,
     term_end,
 )
-from .domain_const import (
+from .core.constants import (
     BILL_CHECK_DAYS_OTHER,
     BILL_CHECK_DAYS_OTHER_KEY,
     BILL_CHECK_WEEKS,
@@ -44,6 +44,14 @@ from .domain_const import (
     DECISION_KEEP,
     DECISIONS,
     DEFAULT_LEAD_DAYS,
+    PRESET_ENERGY_DE,
+    PRESET_TELECOM_DE,
+    PRESET_WINDOW,
+    RENEWAL_FIXED,
+    RENEWAL_INDEFINITE,
+    TELECOM_WINDOW_MONTHS,
+)
+from .core.errors import (
     ERR_DECISION_CONFLICT,
     ERR_DECISION_NOT_ALLOWED,
     ERR_END_BEFORE_START,
@@ -54,12 +62,7 @@ from .domain_const import (
     ERR_NOT_COMPLETED,
     ERR_NOT_LISTED,
     ERR_UNKNOWN_KEY,
-    PRESET_ENERGY_DE,
-    PRESET_TELECOM_DE,
-    PRESET_WINDOW,
-    RENEWAL_FIXED,
-    RENEWAL_INDEFINITE,
-    TELECOM_WINDOW_MONTHS,
+    DeadlineError,
 )
 from .model import Bonus, Contract, PriceNotice, Service, validate_service
 
@@ -85,16 +88,6 @@ _PERIOD_KINDS = (DEADLINE_BILL_CHECK, DEADLINE_ADVANCE_CHECK)
 _KEEP_ONLY_KINDS = (DEADLINE_BONUS_CHECK, DEADLINE_BILL_CHECK, DEADLINE_ADVANCE_CHECK)
 # Format of the period end in a bill or advance check key (DLN-09, DLN-11).
 _PERIOD_END_FORMAT = "%Y%m%d"
-
-
-class DeadlineError(ValueError):
-    """A deadline action was rejected; `code` is the translation key."""
-
-    def __init__(self, code: str, key: str | None = None) -> None:
-        """Keep the code; the message names the code and the key only."""
-        self.code = code
-        self.key = key
-        super().__init__(code if key is None else f"{code}: {key}")
 
 
 # --- Keys (DLN-03) --------------------------------------------------------------------

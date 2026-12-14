@@ -26,14 +26,15 @@ from .calculator import (
     sorted_contracts,
     tax_rate_on,
 )
-from .domain_const import GAS_UNIT_M3, KIND_UNIT_PRICE
+from .core.constants import (
+    GAS_UNIT_M3,
+    KIND_UNIT_PRICE,
+)
 
 if TYPE_CHECKING:
     from .consumption import DayConsumption
     from .model import Bonus, Contract, PriceNotice, PricePeriod, Service
 
-# PAR-12: the longest range of `compute_costs`, in days between start and end.
-COST_RANGE_MAX: Final = 3660
 # CAL-10: the consumption window and the year of the fixed part, in days.
 YEAR_DAYS: Final = 365
 

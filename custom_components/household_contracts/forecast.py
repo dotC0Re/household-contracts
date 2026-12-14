@@ -37,7 +37,9 @@ from .calculator import (
     period_spans,
     unit_price_on,
 )
-from .domain_const import KIND_UNIT_PRICE
+from .core.constants import (
+    KIND_UNIT_PRICE,
+)
 
 if TYPE_CHECKING:
     from .model import Service
@@ -47,12 +49,6 @@ PROJECTION_PREVIOUS_YEAR: Final = "previous_year"
 PROJECTION_AVERAGE: Final = "average"
 PROJECTION_FIXED_ONLY: Final = "fixed_only"
 PROJECTION_UNAVAILABLE: Final = "unavailable"
-PROJECTIONS: Final = (
-    PROJECTION_PREVIOUS_YEAR,
-    PROJECTION_AVERAGE,
-    PROJECTION_FIXED_ONLY,
-    PROJECTION_UNAVAILABLE,
-)
 # The sources counted in `basis_days`.
 SOURCES: Final = (PROJECTION_PREVIOUS_YEAR, PROJECTION_AVERAGE)
 
