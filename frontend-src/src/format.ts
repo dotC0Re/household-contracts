@@ -1,29 +1,12 @@
 /**
- * Texts and formats in the user's language (CFG-08, CFG-13).
+ * Dates, amounts, decimals and labels in the user's language (CFG-08,
+ * CFG-13). The texts themselves are translated in `core/i18n.ts`.
  */
 
 import { MONEY_TOLERANCE } from "./core/domain.ts";
 
-/** Prefix of the panel's keys in Home Assistant's translations. */
-export const KEY_PREFIX = "component.household_contracts.config_panel.";
-
-export type LocalizeFunc = (key: string, values?: Record<string, string | number>) => string;
-
-/**
- * A translator for the panel's keys. Missing keys show the key itself, so a
- * missing text is visible instead of empty.
- */
-export function makeTranslator(localize: LocalizeFunc | null): (key: string, values?: Record<string, string | number>) => string {
-  return (key, values) => {
-    const text = localize ? localize(KEY_PREFIX + key, values) : "";
-    return text || key;
-  };
-}
-
-/** Whether the texts must be loaded (again) for `language`. */
-export function needsTranslations(loaded: string | null, language: string | undefined): boolean {
-  return Boolean(language) && loaded !== language;
-}
+// The translator stays importable from here until the tests move (step 9).
+export { KEY_PREFIX, type LocalizeFunc, makeTranslator, needsTranslations, type Translate } from "./core/i18n.ts";
 
 /** The locale for Intl formats from Home Assistant's settings. */
 export function localeOf(hass: { locale?: { language?: string }; language?: string } | undefined): string {
@@ -63,6 +46,21 @@ export function formatMoney(
   }
 }
 
+/** The decimal sign of the user's language: "." or ",". */
+export function decimalSign(locale: string): string {
+  return new Intl.NumberFormat(locale).formatToParts(1.5).find((p) => p.type === "decimal")?.value ?? ".";
+}
+
+/** An amount on a chart axis: whole amounts without their ",00". */
+export function formatAxisMoney(value: number, currency: string | undefined, locale: string): string {
+  return formatMoney(value, currency, locale, 0).replace(/[.,]00(?=\D*$)/, "");
+}
+
+/** A contract as the user names it: supplier and tariff, "–" without either. */
+export function contractLabel(supplier: string | null | undefined, tariff: string | null | undefined): string {
+  return [supplier, tariff].filter(Boolean).join(" ") || "–";
+}
+
 /** A decimal string in the user's language, all its places kept. */
 export function formatDecimal(value: string | null | undefined, locale: string): string {
   if (value === null || value === undefined || value === "") return "–";
@@ -75,7 +73,7 @@ export function formatDecimal(value: string | null | undefined, locale: string):
   return `${match[1] ? "−" : ""}${whole}${match[3] ? decimal + match[3] : ""}`;
 }
 
-/** Short month names in the user's language. */
+/** The month names in the user's language, short ("Dec") or long ("December"). */
 export function monthNames(locale: string, style: "short" | "long" = "short"): string[] {
   const format = new Intl.DateTimeFormat(locale, { month: style, timeZone: "UTC" });
   return Array.from({ length: 12 }, (_, index) => format.format(new Date(Date.UTC(2024, index, 1))));

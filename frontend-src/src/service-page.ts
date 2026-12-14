@@ -4,6 +4,7 @@
  */
 
 import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
+import type { Translate } from "./core/i18n.ts";
 
 import { define } from "./define.ts";
 import {
@@ -60,7 +61,7 @@ import {
 import { emptyItem } from "./forms.ts";
 import { applyOffer, canCompare, currentIndex, defaultEnd, offerNeedsEnd, serviceUnit } from "./offer.ts";
 import type { OfferTake } from "./offer-view.ts";
-import { formatDate, formatDecimal, formatDelta, formatMoney, formatPercent } from "./format.ts";
+import { contractLabel, decimalSign, formatDate, formatDecimal, formatDelta, formatMoney, formatPercent } from "./format.ts";
 import { RevisionTracker } from "./guard.ts";
 import type { FormContext } from "./item-form.ts";
 import { findingsByField, hasFindings, locate, type PlacedFindings, placeFindings } from "./paths.ts";
@@ -87,8 +88,6 @@ import "./dialog.ts";
 import "./item-form.ts";
 import "./offer-view.ts";
 import "./timeline-view.ts";
-
-type Translate = (key: string, values?: Record<string, string | number>) => string;
 
 type DialogState =
   | { type: "item"; ref: ItemRef; item: Item; isNew: boolean }
@@ -746,7 +745,7 @@ export class HcService extends LitElement {
       <div class="title">
         <h1 style="font-size:22px">${name}</h1>
         <div class="actions">
-          <span class="badge">${t(`category.${result.category ?? draft_category(this.draft)}`)}</span>
+          <span class="badge">${t(`category.${result.category ?? draftCategory(this.draft)}`)}</span>
           ${result.link?.url ? html`<a href=${result.link.url}>${t("service.manage_link")}</a>` : nothing}
         </div>
       </div>
@@ -811,7 +810,7 @@ export class HcService extends LitElement {
     if (!item) return kind;
     switch (ref.kind) {
       case "contract":
-        return `${kind} ${contractLabel(item as Contract)}`;
+        return `${kind} ${contractName(item as Contract)}`;
       case "tax_period":
       case "conversion_period":
       case "price_period":
@@ -860,7 +859,7 @@ export class HcService extends LitElement {
     return html`<section class="card section contract-grid" aria-labelledby="contract-h">
       <div class="section-head">
         <div>
-          <h2 id="contract-h">${contractLabel(contract)}</h2>
+          <h2 id="contract-h">${contractName(contract)}</h2>
           <span class="muted">${contract.contract_key ?? t("contract.new_key")}</span>
           ${hasFindings(placed, ref) ? html` <span class="badge error">${t("findings.badge")}</span>` : nothing}
           ${contract.outcome ? html` <span class="badge">${t(`outcome.${contract.outcome}`)}</span>` : nothing}
@@ -872,14 +871,14 @@ export class HcService extends LitElement {
         </div>
       </div>
       <dl class="terms">
-        ${term_(t("field.start"), formatDate(contract.start, loc))}
-        ${term_(t("field.end"), contract.end ? formatDate(contract.end, loc) : t("contract.open_ended"))}
-        ${term_(t("field.renewal"), t(`option.renewal.${contract.renewal}`))}
-        ${term_(t("contract.term"), term)}
-        ${term_(t("field.notice_period"), duration(contract.notice_period))}
-        ${contract.renewal === "indefinite" ? term_(t("field.renewal_notice"), duration(contract.renewal_notice)) : nothing}
-        ${contract.renewal === "fixed" ? term_(t("field.renewal_months"), String(contract.renewal_months ?? "–")) : nothing}
-        ${term_(
+        ${termItem(t("field.start"), formatDate(contract.start, loc))}
+        ${termItem(t("field.end"), contract.end ? formatDate(contract.end, loc) : t("contract.open_ended"))}
+        ${termItem(t("field.renewal"), t(`option.renewal.${contract.renewal}`))}
+        ${termItem(t("contract.term"), term)}
+        ${termItem(t("field.notice_period"), duration(contract.notice_period))}
+        ${contract.renewal === "indefinite" ? termItem(t("field.renewal_notice"), duration(contract.renewal_notice)) : nothing}
+        ${contract.renewal === "fixed" ? termItem(t("field.renewal_months"), String(contract.renewal_months ?? "–")) : nothing}
+        ${termItem(
           t("contract.guarantee"),
           contract.guarantee_until
             ? `${contract.guarantee_type ? t(`option.guarantee_type.${contract.guarantee_type}`) + ", " : ""}${t("common.until_date", {
@@ -887,8 +886,8 @@ export class HcService extends LitElement {
               })}`
             : "–",
         )}
-        ${term_(t("field.special_preset"), contract.special_preset ? t(`option.special_preset.${contract.special_preset}`) : t("option.category_default"))}
-        ${contract.source_ref ? term_(t("field.source_ref"), contract.source_ref) : nothing}
+        ${termItem(t("field.special_preset"), contract.special_preset ? t(`option.special_preset.${contract.special_preset}`) : t("option.category_default"))}
+        ${contract.source_ref ? termItem(t("field.source_ref"), contract.source_ref) : nothing}
       </dl>
       ${this.renderPricePeriods(contract, index, placed)} ${this.renderNotices(contract, index, placed)}
       ${this.renderBonuses(contract, index, placed)} ${this.renderAdvances(contract, index, placed)}
@@ -1025,9 +1024,9 @@ export class HcService extends LitElement {
     return html`<div class="section" role="region" aria-labelledby="bi-h">
       ${this.sectionHead("bi-h", t("section.billing"))}
       <dl class="terms">
-        ${term_(t("field.billing_first_end"), contract.billing_first_end ? formatDate(contract.billing_first_end, this.locale) : t("billing.from_start"))}
-        ${term_(t("field.billing_months"), String(contract.billing_months ?? BILLING_MONTHS_DEFAULT))}
-        ${term_(t("billing.last_day"), lastDay(contract) ? formatDate(lastDay(contract), this.locale) : t("contract.open_ended"))}
+        ${termItem(t("field.billing_first_end"), contract.billing_first_end ? formatDate(contract.billing_first_end, this.locale) : t("billing.from_start"))}
+        ${termItem(t("field.billing_months"), String(contract.billing_months ?? BILLING_MONTHS_DEFAULT))}
+        ${termItem(t("billing.last_day"), lastDay(contract) ? formatDate(lastDay(contract), this.locale) : t("contract.open_ended"))}
       </dl>
       <div><button class="small" @click=${() => this.openItem({ kind: "contract", index })}>${t("action.edit_billing")}</button></div>
       ${inForce && this.balance ? this.renderBalance(this.balance) : nothing}
@@ -1048,18 +1047,18 @@ export class HcService extends LitElement {
         ${view.warning ? html`<span class="badge warning">${t(`billing.warning.${view.warning}`)}</span>` : nothing}
       </div>
       <dl class="terms">
-        ${term_(t("billing.balance.expected"), `${formatDelta(view.balance, currency, loc)}${direction ? ` (${t(`billing.direction.${direction}`)})` : ""}`)}
-        ${term_(
+        ${termItem(t("billing.balance.expected"), `${formatDelta(view.balance, currency, loc)}${direction ? ` (${t(`billing.direction.${direction}`)})` : ""}`)}
+        ${termItem(
           t("billing.balance.range"),
           view.low !== null && view.high !== null
             ? t("billing.balance.between", { low: formatDelta(view.low, currency, loc), high: formatDelta(view.high, currency, loc) })
             : t("billing.balance.no_range"),
         )}
-        ${term_(t("billing.balance.period"), `${formatDate(view.periodStart, loc)} – ${formatDate(view.periodEnd, loc)}`)}
-        ${term_(t("billing.balance.advances"), formatMoney(view.advances, currency, loc))}
-        ${term_(t("billing.balance.threshold"), view.threshold === null ? t("billing.balance.warning_off") : formatMoney(view.threshold, currency, loc))}
-        ${term_(t("billing.balance.drift"), view.drift === null ? t("billing.balance.no_drift") : formatPercent(view.drift, loc) || "0 %")}
-        ${term_(
+        ${termItem(t("billing.balance.period"), `${formatDate(view.periodStart, loc)} – ${formatDate(view.periodEnd, loc)}`)}
+        ${termItem(t("billing.balance.advances"), formatMoney(view.advances, currency, loc))}
+        ${termItem(t("billing.balance.threshold"), view.threshold === null ? t("billing.balance.warning_off") : formatMoney(view.threshold, currency, loc))}
+        ${termItem(t("billing.balance.drift"), view.drift === null ? t("billing.balance.no_drift") : formatPercent(view.drift, loc) || "0 %")}
+        ${termItem(
           t("billing.balance.projection"),
           `${t(`billing.projection.${view.projection ?? "unavailable"}`)}${view.assumedPrices ? `, ${t("billing.projection.assumed_prices")}` : ""}`,
         )}
@@ -1289,14 +1288,13 @@ export class HcService extends LitElement {
 
   private formContext(ref: ItemRef): FormContext {
     const draft = this.draft as ServiceData;
-    const decimalSign =
-      new Intl.NumberFormat(this.locale).formatToParts(1.5).find((p) => p.type === "decimal")?.value ?? ".";
+    const sign = decimalSign(this.locale);
     return {
       category: draft.category,
       taxPeriods: draft.tax_periods,
       periods: ref.contract !== undefined ? draft.contracts[ref.contract]?.price_periods : undefined,
       locale: this.locale,
-      decimalSign,
+      decimalSign: sign,
     };
   }
 
@@ -1347,7 +1345,7 @@ export class HcService extends LitElement {
       case "follow_up":
         return this.renderDateDialog(
           t("follow_up.title"),
-          t("follow_up.question", { contract: contractLabel(this.draft.contracts[dialog.contract]) }),
+          t("follow_up.question", { contract: contractName(this.draft.contracts[dialog.contract]) }),
           t("follow_up.end"),
           this.draft.contracts[dialog.contract].start,
           (value) => {
@@ -1371,7 +1369,7 @@ export class HcService extends LitElement {
       case "offer_end":
         return this.renderDateDialog(
           t("offer.end.title"),
-          t("offer.end.question", { contract: contractLabel(this.draft.contracts[dialog.contract]) }),
+          t("offer.end.question", { contract: contractName(this.draft.contracts[dialog.contract]) }),
           t("follow_up.end"),
           this.draft.contracts[dialog.contract].start,
           (value) => {
@@ -1541,11 +1539,11 @@ export class HcService extends LitElement {
   }
 }
 
-function contractLabel(contract: Contract): string {
-  return contract.tariff ? `${contract.supplier} ${contract.tariff}` : contract.supplier || "–";
+function contractName(contract: Contract): string {
+  return contractLabel(contract.supplier, contract.tariff);
 }
 
-function draft_category(draft: ServiceData | null): string {
+function draftCategory(draft: ServiceData | null): string {
   return draft?.category ?? "other";
 }
 
@@ -1561,7 +1559,7 @@ function deadlineState(deadline: Deadline): string {
   return "open";
 }
 
-function term_(label: string, value: string): TemplateResult {
+function termItem(label: string, value: string): TemplateResult {
   return html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
 }
 

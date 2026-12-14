@@ -10,7 +10,8 @@ import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 
 import { DOMAIN, type Hass } from "./api.ts";
 import { define } from "./define.ts";
-import { localeOf, type LocalizeFunc, makeTranslator, needsTranslations } from "./format.ts";
+import { type LocalizeFunc, makeTranslator, needsTranslations } from "./core/i18n.ts";
+import { localeOf } from "./format.ts";
 import { guardsLink, guardsRoute } from "./guard.ts";
 import { baseStyles } from "./styles.ts";
 import "./costs-view.ts";

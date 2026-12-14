@@ -6,6 +6,7 @@
  */
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
+import { counted, type Translate } from "./core/i18n.ts";
 
 import { describeError, fetchCosts, type Hass } from "./api.ts";
 import { chartStyles, renderChart } from "./costs-chart.ts";
@@ -21,7 +22,6 @@ import {
   chartMonths,
   compare,
   costsCsv,
-  counted,
   csvFileName,
   missingText,
   normalizeCosts,
@@ -34,7 +34,6 @@ import { define } from "./define.ts";
 import { formatDate, formatDelta, formatMoney, formatPercent, formatQuantity, monthNames } from "./format.ts";
 import { baseStyles } from "./styles.ts";
 
-type Translate = (key: string, values?: Record<string, string | number>) => string;
 type Column = "fixed" | "consumption_costs" | "bonuses" | "total";
 
 const COLUMNS: Column[] = ["fixed", "consumption_costs", "bonuses", "total"];

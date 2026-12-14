@@ -8,6 +8,8 @@
  */
 
 import { hasUnitPrices, MONEY_TOLERANCE, TELECOMMUNICATION_CATEGORIES } from "./core/domain.ts";
+import { counted, type Translate } from "./core/i18n.ts";
+import { decimalSign } from "./format.ts";
 import { count, num } from "./core/read.ts";
 import {
   CHART_WIDTH,
@@ -21,6 +23,7 @@ import {
 
 // The chart helpers stay importable from here until the tests move (step 9).
 export { linePath, niceStep } from "./ui/chart.ts";
+export { counted } from "./core/i18n.ts";
 
 /** Category groups in table order (CAL-15); income follows them (CAL-18). */
 export const GROUPS = ["energy_water", "telecommunication", "insurance", "other"] as const;
@@ -447,19 +450,6 @@ export function yearRange(firstYear: number, currentYear: number): number[] {
 
 // ---------------------------------------------------------------- marks
 
-type Translate = (key: string, values?: Record<string, string | number>) => string;
-
-/** A text with a count, from `<key>` or, for one, `<key>_one`. */
-export function counted(t: Translate, key: string, value: number): string {
-  if (value === 1) {
-    const dot = key.lastIndexOf(".");
-    const one = `${key.slice(0, dot)}_one${key.slice(dot)}`;
-    const text = t(one, { count: value });
-    if (text !== one) return text;
-  }
-  return t(key, { count: value });
-}
-
 /**
  * The tooltip of an incomplete value: the missing days ("no price on 12
  * days"), else the incomplete months, else a general note (CFG-14).
@@ -650,7 +640,7 @@ export function csvFileName(year: number): string {
  * locales expect. Lines end with CRLF (RFC 4180).
  */
 export function costsCsv(result: CostsResult, locale: string): string {
-  const decimal = new Intl.NumberFormat(locale).formatToParts(1.5).find((p) => p.type === "decimal")?.value ?? ".";
+  const decimal = decimalSign(locale);
   const separator = decimal === "," ? ";" : ",";
   const field = (value: unknown): string => {
     if (value === null || value === undefined) return "";

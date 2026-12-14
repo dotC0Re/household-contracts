@@ -3,16 +3,15 @@
  */
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
+import type { Translate } from "./core/i18n.ts";
 
 import { define } from "./define.ts";
 import { describeError, fetchOverview, type Hass } from "./api.ts";
 import { readBalance } from "./core/balance.ts";
-import { formatDate, formatMoney } from "./format.ts";
+import { contractLabel, formatDate, formatMoney } from "./format.ts";
 import { CATEGORIES } from "./forms.ts";
 import { baseStyles } from "./styles.ts";
 import type { OverviewResult, OverviewService } from "./types.ts";
-
-type Translate = (key: string, values?: Record<string, string | number>) => string;
 
 /** The integration page, where services are added (F-40). */
 export const INTEGRATION_PAGE = "/config/integrations/integration/household_contracts";
@@ -180,7 +179,7 @@ export class HcOverview extends LitElement {
       <dl>
         ${contract
           ? html`<dt>${t("overview.contract")}</dt>
-              <dd>${contract.tariff ? `${contract.supplier} ${contract.tariff}` : contract.supplier}</dd>
+              <dd>${contractLabel(contract.supplier, contract.tariff)}</dd>
               <dt>${t("overview.runs")}</dt>
               <dd>${formatDate(contract.start, loc)} – ${contract.end ? formatDate(contract.end, loc) : t("contract.open_ended")}</dd>
               ${contract.next_possible_end

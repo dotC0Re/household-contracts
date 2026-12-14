@@ -5,6 +5,7 @@
  */
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
+import type { Translate } from "./core/i18n.ts";
 
 import { compareBill, describeError, errorTexts, type Hass } from "./api.ts";
 import {
@@ -31,8 +32,6 @@ import type { LocalProblem } from "./forms.ts";
 import { baseStyles } from "./styles.ts";
 import type { Bill, Finding } from "./types.ts";
 import { DebouncedValidator } from "./validator.ts";
-
-type Translate = (key: string, values?: Record<string, string | number>) => string;
 
 /** Error codes of IFC-25 with their own text. */
 export const BILL_ERRORS = ["unknown_contract", "meter_unreadable", "calculation_failed", "unknown_service", "not_loaded"];

@@ -3,6 +3,7 @@
  * websocket. The panel talks to nothing else (SEC-08 to SEC-11).
  */
 
+import type { Translate } from "./core/i18n.ts";
 import type { CostsResult } from "./costs.ts";
 import type {
   ChangeMessage,
@@ -91,7 +92,7 @@ export function errorTexts(prefix: string, codes: readonly string[]): ErrorTexts
  */
 export function describeError(
   error: unknown,
-  t: (key: string, values?: Record<string, string | number>) => string,
+  t: Translate,
   own: ErrorTexts = {},
 ): string {
   const code = errorCode(error);

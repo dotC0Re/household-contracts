@@ -5,12 +5,11 @@
  */
 
 import { css, html, nothing, svg, type TemplateResult } from "lit";
+import type { Translate } from "./core/i18n.ts";
 
 import { type ChartMonth, chartLayout } from "./costs.ts";
 import { linePath } from "./ui/chart.ts";
-import { formatMoney, monthNames } from "./format.ts";
-
-type Translate = (key: string, values?: Record<string, string | number>) => string;
+import { formatAxisMoney, formatMoney, monthNames } from "./format.ts";
 
 export const chartStyles = css`
   figure {
@@ -121,7 +120,7 @@ export function renderChart(options: ChartOptions): TemplateResult {
   const names = monthNames(locale);
   const longNames = monthNames(locale, "long");
   const money = (value: number | null) => formatMoney(value, currency, locale);
-  const axisMoney = (value: number) => formatMoney(value, currency, locale, 0).replace(/[.,]00(?=\D*$)/, "");
+  const axisMoney = (value: number) => formatAxisMoney(value, currency, locale);
   const hasPrevious = months.some((m) => m.previous !== null);
   const hasProjected = months.some((m) => m.kind !== "actual");
   const right = layout.left + layout.plotWidth;

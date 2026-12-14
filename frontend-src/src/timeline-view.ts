@@ -4,13 +4,12 @@
  */
 
 import { css, html, LitElement, nothing } from "lit";
+import type { Translate } from "./core/i18n.ts";
 
 import { define } from "./define.ts";
-import { formatDate } from "./format.ts";
+import { contractLabel, formatDate } from "./format.ts";
 import { baseStyles } from "./styles.ts";
 import type { Timeline } from "./timeline.ts";
-
-type Translate = (key: string, values?: Record<string, string | number>) => string;
 
 export class HcTimeline extends LitElement {
   static override properties = {
@@ -158,7 +157,7 @@ export class HcTimeline extends LitElement {
             ></div>`,
           )}
           ${timeline.bars.map((bar) => {
-            const label = bar.tariff ? `${bar.supplier} ${bar.tariff}` : bar.supplier;
+            const label = contractLabel(bar.supplier, bar.tariff);
             const range = `${formatDate(bar.start, this.locale)} – ${
               bar.openEnded ? t("timeline.open_ended") : formatDate(bar.end, this.locale)
             }`;

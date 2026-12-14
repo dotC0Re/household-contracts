@@ -5,6 +5,7 @@
  */
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
+import type { Translate } from "./core/i18n.ts";
 
 import { define } from "./define.ts";
 import { componentAmounts, componentFromEntry, entryText, type EntryMode, type Item, type ItemKind, rateOn } from "./draft.ts";
@@ -30,8 +31,6 @@ import {
 } from "./forms.ts";
 import { baseStyles } from "./styles.ts";
 import type { Component, Finding, PricePeriod, TaxPeriod } from "./types.ts";
-
-type Translate = (key: string, values?: Record<string, string | number>) => string;
 
 export interface FormContext {
   category: string;

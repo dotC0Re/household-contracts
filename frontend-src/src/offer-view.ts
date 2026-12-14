@@ -6,6 +6,7 @@
  */
 
 import { css, html, LitElement, nothing, svg, type TemplateResult } from "lit";
+import type { Translate } from "./core/i18n.ts";
 
 import { compareOffer, describeError, errorTexts, type Hass } from "./api.ts";
 import { addDays, localToday } from "./dates.ts";
@@ -13,7 +14,16 @@ import { displayDec, parseAmount } from "./decimal.ts";
 import { define } from "./define.ts";
 import { linePath } from "./ui/chart.ts";
 import { componentAmounts, rateOn } from "./draft.ts";
-import { formatDate, formatDecimal, formatDelta, formatMoney, formatQuantity } from "./format.ts";
+import {
+  contractLabel,
+  decimalSign,
+  formatAxisMoney,
+  formatDate,
+  formatDecimal,
+  formatDelta,
+  formatMoney,
+  formatQuantity,
+} from "./format.ts";
 import { basesFor, componentKindsFor, DURATION_UNITS, GUARANTEE_TYPES, hasUnitPrices, LABEL_MAX, RENEWALS } from "./core/domain.ts";
 import type { LocalProblem } from "./forms.ts";
 import {
@@ -40,8 +50,6 @@ import {
 import { baseStyles } from "./styles.ts";
 import type { Component, Contract, Finding, TaxPeriod } from "./types.ts";
 import { DebouncedValidator } from "./validator.ts";
-
-type Translate = (key: string, values?: Record<string, string | number>) => string;
 
 interface Request {
   key: string;
@@ -618,7 +626,7 @@ export class HcOffer extends LitElement {
               @change=${(e: Event) => {
                 const mode = (e.target as HTMLSelectElement).value as ComponentEntry["mode"];
                 // Show the same amount in the other mode, so switching changes nothing.
-                const text = other === null ? row.text : displayDec(other).replace(".", this.decimalSign());
+                const text = other === null ? row.text : displayDec(other).replace(".", decimalSign(this.locale));
                 this.setComponent(index, { mode, text });
               }}
             >
@@ -711,10 +719,6 @@ export class HcOffer extends LitElement {
     </fieldset>`;
   }
 
-  private decimalSign(): string {
-    return new Intl.NumberFormat(this.locale).formatToParts(1.5).find((p) => p.type === "decimal")?.value ?? ".";
-  }
-
   // --- Result ----------------------------------------------------------------------
 
   private status(local: LocalProblem[]): string {
@@ -796,9 +800,9 @@ export class HcOffer extends LitElement {
             <tr>
               <th scope="col"><span class="visually-hidden">${t("offer.column.item")}</span></th>
               <th scope="col" class="num">
-                ${t("offer.column.current")}${current ? html`<br /><span class="hint">${contractName(current.supplier, current.tariff)}</span>` : nothing}
+                ${t("offer.column.current")}${current ? html`<br /><span class="hint">${contractLabel(current.supplier, current.tariff)}</span>` : nothing}
               </th>
-              <th scope="col" class="num">${t("offer.column.offer")}<br /><span class="hint">${contractName(this.form.supplier.trim(), this.form.tariff.trim() || null)}</span></th>
+              <th scope="col" class="num">${t("offer.column.offer")}<br /><span class="hint">${contractLabel(this.form.supplier.trim(), this.form.tariff.trim())}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -855,7 +859,7 @@ export class HcOffer extends LitElement {
     const t = this.t;
     const chart = savingChart(view);
     const currency = view.currency ?? this.currency;
-    const axisMoney = (value: number) => formatMoney(value, currency, this.locale, 0).replace(/[.,]00(?=\D*$)/, "");
+    const axisMoney = (value: number) => formatAxisMoney(value, currency, this.locale);
     const right = chart.left + chart.plotWidth;
     const bottom = chart.top + chart.plotHeight;
     return html`<figure class="chart">
@@ -935,8 +939,5 @@ export class HcOffer extends LitElement {
   }
 }
 
-function contractName(supplier: string, tariff: string | null): string {
-  return [supplier, tariff].filter(Boolean).join(" ") || "–";
-}
 
 define("household-contracts-offer", HcOffer);
