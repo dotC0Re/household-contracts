@@ -1159,147 +1159,31 @@ class ServiceSubentryFlow(CollectionEditor):
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Add, edit or delete a bonus of the chosen contract."""
-        contract = self._chosen_contract()
-        if contract is None:
-            return self.async_abort(reason="item_gone")
-        return self._collection_menu(
-            "bonus_menu",
-            "bonus",
-            bool(contract.bonuses),
-            {"contract": contract_label(contract)},
-        )
+        return await self._collection_menu_step(BONUSES)
 
     async def async_step_bonus_add(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """A new bonus."""
-        self._target = None
-        self._new_id = new_id()
-        return await self.async_step_bonus()
+        return await self._collection_add_step(BONUSES)
 
     async def async_step_bonus_edit(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Choose the bonus to edit."""
-        contract = self._chosen_contract()
-        if contract is None:
-            return self.async_abort(reason="item_gone")
-        if user_input is not None:
-            self._target = user_input["item"]
-            return await self.async_step_bonus()
-        return self._select("bonus_edit", await self._bonus_options(contract))
+        return await self._collection_edit_step(BONUSES, user_input)
 
     async def async_step_bonus_delete(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Choose the bonus to delete; its bonus check goes with it."""
-        contract = self._chosen_contract()
-        if contract is None:
-            return self.async_abort(reason="item_gone")
-        if user_input is not None:
-            target = user_input["item"]
-            contract_id = contract.contract_id
-
-            def apply(service: Service, data: dict[str, Any]) -> str | None:
-                chosen = service.contract(contract_id)
-                if chosen is not None:
-                    chosen.bonuses = [b for b in chosen.bonuses if b.bonus_id != target]
-                return None
-
-            return await self._propose(Pending(apply))
-        return self._select("bonus_delete", await self._bonus_options(contract))
-
-    async def _bonus_options(self, contract: Contract) -> list[tuple[str, str]]:
-        """ "<expected> <label>: <amount>", with the date received if set."""
-        labels = await self._get_labels()
-        bonuses = sorted(contract.bonuses, key=lambda b: (b.expected, b.label))
-        options = []
-        for bonus in bonuses:
-            line = f"{bonus.expected.isoformat()} {bonus.label}: "
-            line += show_decimal(bonus.amount)
-            if bonus.received is not None:
-                received = labels.get("flow_label", "received")
-                line += f" ({received} {bonus.received.isoformat()})"
-            options.append((bonus.bonus_id, line))
-        return options
+        return await self._collection_delete_step(BONUSES, user_input)
 
     async def async_step_bonus(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Label, amount as paid, expected and received date of a bonus."""
-        contract = self._chosen_contract()
-        if contract is None:
-            return self.async_abort(reason="item_gone")
-        target = self._target
-        old = None if target is None else contract.bonus(target)
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            try:
-                # As paid: no tax conversion (CFG-06).
-                values = {
-                    "label": opt_text(user_input, "label") or "",
-                    "amount": entered_decimal(user_input["amount"], "amount"),
-                    "expected": req_date(user_input, "expected"),
-                    "received": opt_date(user_input, "received"),
-                    "source_ref": opt_text(user_input, "source_ref"),
-                }
-            except EntryError as err:
-                errors = {err.field: err.code}
-            else:
-                apply = self._bonus_apply(values)
-                errors = self._check(apply, BONUS_FIELDS)
-                if not errors:
-                    return await self._propose(Pending(apply))
-        suggested: dict[str, Any] = {}
-        if old is not None:
-            suggested = drop_none(
-                {
-                    "label": old.label,
-                    "amount": float(old.amount),
-                    "expected": iso(old.expected),
-                    "received": iso(old.received),
-                    "source_ref": old.source_ref,
-                }
-            )
-        schema = probatio.Schema(
-            {
-                probatio.Required("label"): text(),
-                probatio.Required("amount"): amount(),
-                probatio.Required("expected"): day(),
-                probatio.Optional("received"): day(),
-                probatio.Optional("source_ref"): text(),
-            }
-        )
-        return self.async_show_form(
-            step_id="bonus",
-            data_schema=self.add_suggested_values_to_schema(
-                schema, user_input or suggested
-            ),
-            errors=errors,
-            description_placeholders={"contract": contract_label(contract)},
-        )
-
-    def _bonus_apply(self, values: Mapping[str, Any]) -> Apply:
-        contract_id = self._contract_id
-        target = self._target
-        bonus_id = self._new_id
-
-        def apply(service: Service, data: dict[str, Any]) -> str | None:
-            contract = service.contract(contract_id or "")
-            if contract is None:
-                raise Gone
-            ci = service.contracts.index(contract)
-            for index, bonus in enumerate(contract.bonuses):
-                if bonus.bonus_id == target:
-                    for name, value in values.items():
-                        setattr(bonus, name, value)
-                    return f"contracts[{ci}].bonuses[{index}]"
-            if target is not None:
-                raise Gone
-            contract.bonuses.append(Bonus(bonus_id=bonus_id, **values))
-            return f"contracts[{ci}].bonuses[{len(contract.bonuses) - 1}]"
-
-        return apply
+        return await self._collection_item_step(BONUSES, user_input)
 
     # --- Advance payments (DAT-15, CFG-07) --------------------------------------------
 
@@ -1307,153 +1191,32 @@ class ServiceSubentryFlow(CollectionEditor):
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Add, edit or delete an advance payment of the chosen contract."""
-        contract = self._chosen_contract()
-        if contract is None:
-            return self.async_abort(reason="item_gone")
-        return self._collection_menu(
-            "advance_menu",
-            "advance",
-            bool(contract.advances),
-            {"contract": contract_label(contract)},
-        )
+        return await self._collection_menu_step(ADVANCES)
 
     async def async_step_advance_add(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """A new advance payment entry."""
-        self._target = None
-        self._new_id = new_id()
-        return await self.async_step_advance()
+        return await self._collection_add_step(ADVANCES)
 
     async def async_step_advance_edit(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Choose the advance payment entry to edit."""
-        contract = self._chosen_contract()
-        if contract is None:
-            return self.async_abort(reason="item_gone")
-        if user_input is not None:
-            self._target = user_input["item"]
-            return await self.async_step_advance()
-        return self._select("advance_edit", await self._advance_options(contract))
+        return await self._collection_edit_step(ADVANCES, user_input)
 
     async def async_step_advance_delete(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Choose the advance payment entry to delete."""
-        contract = self._chosen_contract()
-        if contract is None:
-            return self.async_abort(reason="item_gone")
-        if user_input is not None:
-            target = user_input["item"]
-            contract_id = contract.contract_id
-
-            def apply(service: Service, data: dict[str, Any]) -> str | None:
-                chosen = service.contract(contract_id)
-                if chosen is not None:
-                    chosen.advances = [
-                        a for a in chosen.advances if a.advance_id != target
-                    ]
-                return None
-
-            return await self._propose(Pending(apply))
-        return self._select("advance_delete", await self._advance_options(contract))
-
-    async def _advance_options(self, contract: Contract) -> list[tuple[str, str]]:
-        """ "<valid_from>: <amount> (<interval>)", ordered by date; an entry
-        after the contract end is marked inactive."""
-        labels = await self._get_labels()
-        inactive = labels.get("flow_label", "inactive")
-        options = []
-        for advance in sorted(contract.advances, key=lambda a: a.valid_from):
-            line = _advance_label(advance, labels)
-            if not is_advance_active(contract, advance):
-                line = f"{line} ({inactive})"
-            options.append((advance.advance_id, line))
-        return options
+        return await self._collection_delete_step(ADVANCES, user_input)
 
     async def async_step_advance(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """First instalment, gross amount and interval of an advance payment,
         and whether it is collected in arrears [F-36]."""
-        contract = self._chosen_contract()
-        if contract is None:
-            return self.async_abort(reason="item_gone")
-        target = self._target
-        old = None if target is None else contract.advance(target)
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            try:
-                # Gross as paid: no tax conversion (DAT-15).
-                values = {
-                    "valid_from": req_date(user_input, "valid_from"),
-                    "amount": entered_decimal(user_input["amount"], "amount"),
-                    "interval_months": int(
-                        user_input.get("interval_months") or DEFAULT_ADVANCE_INTERVAL
-                    ),
-                    "in_arrears": bool(user_input.get("in_arrears", False)),
-                    "source_ref": opt_text(user_input, "source_ref"),
-                }
-            except EntryError as err:
-                errors = {err.field: err.code}
-            else:
-                apply = self._advance_apply(values)
-                errors = self._check(apply, ADVANCE_FIELDS)
-                if not errors:
-                    return await self._propose(Pending(apply))
-        suggested: dict[str, Any] = {}
-        if old is not None:
-            suggested = drop_none(
-                {
-                    "valid_from": iso(old.valid_from),
-                    "amount": float(old.amount),
-                    "interval_months": str(old.interval_months),
-                    "in_arrears": old.in_arrears,
-                    "source_ref": old.source_ref,
-                }
-            )
-        schema = probatio.Schema(
-            {
-                probatio.Required("valid_from"): day(),
-                probatio.Required("amount"): amount(),
-                probatio.Required(
-                    "interval_months", default=str(DEFAULT_ADVANCE_INTERVAL)
-                ): choice((str(n) for n in ADVANCE_INTERVALS), "advance_interval"),
-                probatio.Optional("in_arrears", default=False): boolean(),
-                probatio.Optional("source_ref"): text(),
-            }
-        )
-        return self.async_show_form(
-            step_id="advance",
-            data_schema=self.add_suggested_values_to_schema(
-                schema, user_input or suggested
-            ),
-            errors=errors,
-            description_placeholders={"contract": contract_label(contract)},
-        )
-
-    def _advance_apply(self, values: Mapping[str, Any]) -> Apply:
-        contract_id = self._contract_id
-        target = self._target
-        advance_id = self._new_id
-
-        def apply(service: Service, data: dict[str, Any]) -> str | None:
-            contract = service.contract(contract_id or "")
-            if contract is None:
-                raise Gone
-            ci = service.contracts.index(contract)
-            for index, advance in enumerate(contract.advances):
-                if advance.advance_id == target:
-                    for name, value in values.items():
-                        setattr(advance, name, value)
-                    return f"contracts[{ci}].advances[{index}]"
-            if target is not None:
-                raise Gone
-            contract.advances.append(Advance(advance_id=advance_id, **values))
-            return f"contracts[{ci}].advances[{len(contract.advances) - 1}]"
-
-        return apply
+        return await self._collection_item_step(ADVANCES, user_input)
 
     # --- Confirmation and writing -----------------------------------------------------
 
@@ -1843,4 +1606,98 @@ CONVERSION_PERIODS: Collection[ConversionPeriod] = Collection(
         }
     ),
     create=lambda _, values: ConversionPeriod(**values),
+)
+
+
+def _bonus_option(bonus: Bonus, contract: Contract, labels: Labels) -> str:
+    """ "<expected> <label>: <amount>", with the date received if set."""
+    line = f"{bonus.expected.isoformat()} {bonus.label}: {show_decimal(bonus.amount)}"
+    if bonus.received is not None:
+        received = labels.get("flow_label", "received")
+        line += f" ({received} {bonus.received.isoformat()})"
+    return line
+
+
+BONUSES: Collection[Bonus] = Collection(
+    step_id="bonus",
+    menu_step_id="bonus_menu",
+    attribute="bonuses",
+    in_contract=True,
+    fields=BONUS_FIELDS,
+    key=lambda b: b.bonus_id,
+    order=lambda b: (b.expected, b.label),
+    option=_bonus_option,
+    # As paid: no tax conversion (CFG-06).
+    read=lambda form: {
+        "label": opt_text(form, "label") or "",
+        "amount": entered_decimal(form["amount"], "amount"),
+        "expected": req_date(form, "expected"),
+        "received": opt_date(form, "received"),
+        "source_ref": opt_text(form, "source_ref"),
+    },
+    values=lambda b: {
+        "label": b.label,
+        "amount": float(b.amount),
+        "expected": iso(b.expected),
+        "received": iso(b.received),
+        "source_ref": b.source_ref,
+    },
+    schema=lambda: probatio.Schema(
+        {
+            probatio.Required("label"): text(),
+            probatio.Required("amount"): amount(),
+            probatio.Required("expected"): day(),
+            probatio.Optional("received"): day(),
+            probatio.Optional("source_ref"): text(),
+        }
+    ),
+    create=lambda bonus_id, values: Bonus(bonus_id=bonus_id, **values),
+)
+
+
+def _advance_option(advance: Advance, contract: Contract, labels: Labels) -> str:
+    """ "<valid_from>: <amount> (<interval>)"; an entry after the contract end
+    is marked inactive."""
+    line = _advance_label(advance, labels)
+    if not is_advance_active(contract, advance):
+        line = f"{line} ({labels.get('flow_label', 'inactive')})"
+    return line
+
+
+ADVANCES: Collection[Advance] = Collection(
+    step_id="advance",
+    menu_step_id="advance_menu",
+    attribute="advances",
+    in_contract=True,
+    fields=ADVANCE_FIELDS,
+    key=lambda a: a.advance_id,
+    order=lambda a: a.valid_from,
+    option=_advance_option,
+    # Gross as paid: no tax conversion (DAT-15).
+    read=lambda form: {
+        "valid_from": req_date(form, "valid_from"),
+        "amount": entered_decimal(form["amount"], "amount"),
+        "interval_months": int(form.get("interval_months") or DEFAULT_ADVANCE_INTERVAL),
+        "in_arrears": bool(form.get("in_arrears", False)),
+        "source_ref": opt_text(form, "source_ref"),
+    },
+    values=lambda a: {
+        "valid_from": iso(a.valid_from),
+        "amount": float(a.amount),
+        "interval_months": str(a.interval_months),
+        "in_arrears": a.in_arrears,
+        "source_ref": a.source_ref,
+    },
+    schema=lambda: probatio.Schema(
+        {
+            probatio.Required("valid_from"): day(),
+            probatio.Required("amount"): amount(),
+            probatio.Required(
+                "interval_months", default=str(DEFAULT_ADVANCE_INTERVAL)
+            ): choice((str(n) for n in ADVANCE_INTERVALS), "advance_interval"),
+            probatio.Optional("in_arrears", default=False): boolean(),
+            probatio.Optional("source_ref"): text(),
+        }
+    ),
+    create=lambda advance_id, values: Advance(advance_id=advance_id, **values),
 )
