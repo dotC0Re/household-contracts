@@ -20,10 +20,6 @@ import {
   STEP_TOLERANCE,
 } from "../../ui/chart.ts";
 
-// The chart helpers stay importable from here until the tests move (step 9).
-export { linePath, niceStep } from "../../ui/chart.ts";
-export { counted } from "../../core/i18n.ts";
-
 /** Category groups in table order (CAL-15); income follows them (CAL-18). */
 export const GROUPS = ["energy_water", "telecommunication", "insurance", "other"] as const;
 export const INCOME_CATEGORY = "electricity_feed_in";

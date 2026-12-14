@@ -34,8 +34,6 @@ import { LatestRequest } from "../../draft/latest-request.ts";
 import "./bill-comparison.ts";
 
 /** Error codes of IFC-25 with their own text. */
-// The error codes stay importable from here until the tests move (step 9).
-export { BILL_ERRORS } from "./billing.ts";
 
 /** Fields with a help text `billing.help.<name>`. */
 const HELP = new Set(["period_end", "billed_to", "consumption", "total", "credits", "advances", "balance", "new_advance_from"]);

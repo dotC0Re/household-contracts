@@ -19,28 +19,14 @@ import {
   SOURCE_REF_MAX,
 } from "../core/domain.ts";
 import { clone, type Item, type ItemKind } from "../draft/draft.ts";
-import { decimalText, type Parsed, parseAmountField, parseDateField, parseIntegerField, parseTextField } from "./parse.ts";
-
-// The domain values stay importable from here until the tests move (step 9).
-export {
-  ADVANCE_INTERVALS,
-  basesFor,
-  CATEGORIES,
-  COMPONENT_KINDS,
-  componentKindsFor,
-  DEADLINE_KINDS,
-  DURATION_UNITS,
-  FIXED_BASES,
-  GUARANTEE_TYPES,
-  LABEL_MAX,
-  LEAD_DAYS_MAX,
-  NOTICE_KINDS,
-  OUTCOMES,
-  PRESETS,
-  RENEWALS,
-  SOURCE_REF_MAX,
-  UNIT_PRICE_CATEGORIES,
-} from "../core/domain.ts";
+import {
+  decimalText,
+  type Parsed,
+  parseAmountField,
+  parseDateField,
+  parseIntegerField,
+  parseTextField,
+} from "./parse.ts";
 
 export type FieldType =
   | "text"

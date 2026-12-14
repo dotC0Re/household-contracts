@@ -10,15 +10,15 @@ import {
   DEADLINE_KINDS,
   DURATION_UNITS,
   FIXED_BASES,
-  FORMS,
   GUARANTEE_TYPES,
   NOTICE_KINDS,
   OUTCOMES,
   PRESETS,
   RENEWALS,
-} from "../src/forms/field-specs.ts";
+} from "../src/core/domain.ts";
+import { FORMS } from "../src/forms/field-specs.ts";
 import { COMMAND_ERRORS } from "../src/core/api.ts";
-import { BILL_ERRORS } from "../src/features/billing/bill-form.ts";
+import { BILL_ERRORS } from "../src/features/billing/billing.ts";
 import { GROUPS } from "../src/features/costs/costs.ts";
 import { BASIS_SOURCES, OFFER_ERRORS } from "../src/features/offer/offer.ts";
 import { TABS } from "../src/panel.ts";

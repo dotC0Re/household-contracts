@@ -24,9 +24,6 @@ import { parsePath } from "../../draft/findings.ts";
 import { num, obj, type Raw, str } from "../../core/read.ts";
 import type { Advance, Bill, BillingPeriod, Contract, Deadline, Finding, ServiceData } from "../../core/types.ts";
 
-// The balance reader stays importable from here until the tests move (step 9).
-export { type BalanceView, readBalance } from "../../core/balance.ts";
-
 /** Whether a contract has billing data: an advance payment entry or `billing_first_end` (DLN-09). */
 export function hasBillingData(contract: Contract): boolean {
   return (contract.advances ?? []).length > 0 || Boolean(contract.billing_first_end);

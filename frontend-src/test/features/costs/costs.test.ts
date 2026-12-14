@@ -5,28 +5,20 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import { linePath, niceStep } from "../../../src/ui/chart.ts";
 import {
   chartLayout,
   chartMonths,
   compare,
-  counted,
   groupOf,
-  linePath,
   missingText,
   monthNumber,
-  niceStep,
   normalizeCosts,
   totalOf,
   yearRange,
 } from "../../../src/features/costs/costs.ts";
-import {
-  formatDelta,
-  formatPercent,
-  formatQuantity,
-  KEY_PREFIX,
-  makeTranslator,
-  monthNames,
-} from "../../../src/core/format.ts";
+import { KEY_PREFIX, makeTranslator, counted } from "../../../src/core/i18n.ts";
+import { formatDelta, formatPercent, formatQuantity, monthNames } from "../../../src/core/format.ts";
 import { sourceFiles } from "../../helpers/sources.ts";
 import { currentYear, month, pastYear } from "../../fixtures/costs.ts";
 

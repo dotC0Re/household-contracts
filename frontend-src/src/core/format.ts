@@ -5,9 +5,6 @@
 
 import { MONEY_TOLERANCE } from "./domain.ts";
 
-// The translator stays importable from here until the tests move (step 9).
-export { KEY_PREFIX, type LocalizeFunc, makeTranslator, needsTranslations, type Translate } from "./i18n.ts";
-
 /** The locale for Intl formats from Home Assistant's settings. */
 export function localeOf(hass: { locale?: { language?: string }; language?: string } | undefined): string {
   return hass?.locale?.language || hass?.language || "en";

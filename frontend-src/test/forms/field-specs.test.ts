@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { createDraft } from "../../src/draft/draft.ts";
-import { basesFor, componentKindsFor, emptyItem, fromFormValues, toFormValues } from "../../src/forms/field-specs.ts";
+import { emptyItem, fromFormValues, toFormValues } from "../../src/forms/field-specs.ts";
 import type { Advance, Contract, Notice } from "../../src/core/types.ts";
 import { electricity } from "../fixtures/service.ts";
 
@@ -78,11 +78,4 @@ test("tri-state special cancellation and an empty select", () => {
   assert.deepEqual(problems, []);
   assert.equal((item as Notice).special_cancellation, false);
   assert.equal((item as Notice).period_id, null);
-});
-
-test("component kinds and bases follow the category (DAT-03, DAT-09)", () => {
-  assert.ok(componentKindsFor("electricity").includes("unit_price"));
-  assert.ok(!componentKindsFor("internet").includes("unit_price"));
-  assert.deepEqual(basesFor("unit_price"), ["per_unit"]);
-  assert.deepEqual(basesFor("base_fee"), ["per_day", "per_month", "per_year"]);
 });

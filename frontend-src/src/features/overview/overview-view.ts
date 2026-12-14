@@ -9,7 +9,7 @@ import { define } from "../../core/define.ts";
 import { describeError, fetchOverview, type Hass } from "../../core/api.ts";
 import { readBalance } from "../../core/balance.ts";
 import { contractLabel, formatDate, formatMoney } from "../../core/format.ts";
-import { CATEGORIES } from "../../forms/field-specs.ts";
+import { CATEGORIES } from "../../core/domain.ts";
 import { baseStyles } from "../../ui/styles/base.ts";
 import { layoutStyles } from "../../ui/styles/layout.ts";
 import type { OverviewResult, OverviewService } from "../../core/types.ts";
