@@ -142,6 +142,111 @@ def _spread(values: Mapping[date, Fraction]) -> dict[date, DayConsumption]:
     }
 
 
+@dataclass(frozen=True, slots=True)
+class _AtBilled:
+    """The costs at the billed consumption and how they were reached."""
+
+    costs: Fraction | None = None
+    billed_in_unit: Fraction | None = None
+    scale: Fraction | None = None
+    consumption_kwh: Fraction | None = None
+    refused: bool = False
+
+
+def _metered(
+    service: Service,
+    first: date,
+    last: date,
+    meter_days: Mapping[date, DayConsumption],
+    total: Fraction,
+    billed: Fraction,
+    factors: Mapping[date, Fraction | None] | None,
+) -> _AtBilled:
+    """The meter's profile scaled to the billed consumption (CAL-25).
+
+    `factors` are the gas factors per day for a bill in kWh, else None;
+    refused when the meter shows no positive consumption.
+    """
+    consumption_kwh = None
+    base = total
+    if factors is not None:
+        consumption_kwh = sum(
+            (
+                value.consumption * (factors[day] or 0)
+                for day, value in meter_days.items()
+            ),
+            Fraction(0),
+        )
+        base = consumption_kwh
+    if base <= 0:
+        return _AtBilled(consumption_kwh=consumption_kwh, refused=True)
+    scale = billed / base
+    return _AtBilled(
+        costs=range_costs(service, first, last, meter_days, scale).total,
+        billed_in_unit=total * scale,
+        scale=scale,
+        consumption_kwh=consumption_kwh,
+    )
+
+
+def _spread_evenly(
+    service: Service,
+    first: date,
+    last: date,
+    days: list[date],
+    billed: Fraction,
+    factors: Mapping[date, Fraction | None] | None,
+) -> _AtBilled:
+    """Without a meter the billed consumption is spread evenly over the days
+    of R and priced day by day [D-95]."""
+    share = billed / len(days)
+    spread = {
+        day: share / (factors[day] or 1) if factors is not None else share
+        for day in days
+    }
+    return _AtBilled(
+        costs=range_costs(service, first, last, _spread(spread)).total,
+        billed_in_unit=sum(spread.values(), Fraction(0)),
+    )
+
+
+def _at_billed(
+    service: Service,
+    bill: Bill,
+    first: date,
+    last: date,
+    meter_days: Mapping[date, DayConsumption] | None,
+    total: Fraction | None,
+) -> _AtBilled:
+    """The costs at the bill's consumption, refused where a gas factor of a
+    day is missing for a bill in kWh (CAL-25)."""
+    if bill.consumption is None:
+        return _AtBilled()
+    billed = Fraction(bill.consumption)
+    days = _days(first, last)
+    factors = None
+    if bill.consumption_unit == BILL_UNIT_KWH:
+        factors = {day: conversion_factor_on(service, day) for day in days}
+        if any(factor is None for factor in factors.values()):
+            return _AtBilled(refused=True)
+    if meter_days is not None and total is not None:
+        return _metered(service, first, last, meter_days, total, billed, factors)
+    return _spread_evenly(service, first, last, days, billed, factors)
+
+
+def _credits(service: Service, first: date, last: date) -> Fraction:
+    """Bonuses of any contract received within R."""
+    return sum(
+        (
+            Fraction(bonus.amount)
+            for other in service.contracts
+            for bonus in other.bonuses
+            if bonus.received is not None and first <= bonus.received <= last
+        ),
+        Fraction(0),
+    )
+
+
 def own_figures(
     service: Service,
     contract: Contract,
@@ -161,72 +266,25 @@ def own_figures(
         meter_days = {d: v for d, v in meter_days.items() if first <= d <= last}
     costs = range_costs(service, first, last, meter_days)
     consumption = None if meter_days is None else costs.consumption
-    billed = None if bill.consumption is None else Fraction(bill.consumption)
-    kwh = bill.consumption_unit == BILL_UNIT_KWH
-    costs_at = billed_in_unit = scale = consumption_kwh = None
-    refused = False
-    if billed is not None:
-        days = _days(first, last)
-        factors: dict[date, Fraction | None] = (
-            {day: conversion_factor_on(service, day) for day in days} if kwh else {}
-        )
-        if kwh and any(factor is None for factor in factors.values()):
-            refused = True
-        elif meter_days is not None:
-            total = costs.consumption
-            if kwh:
-                consumption_kwh = sum(
-                    (
-                        value.consumption * (factors[day] or 0)
-                        for day, value in meter_days.items()
-                    ),
-                    Fraction(0),
-                )
-                base = consumption_kwh
-            else:
-                base = total
-            if base <= 0:
-                refused = True
-            else:
-                scale = billed / base
-                billed_in_unit = total * scale
-                costs_at = range_costs(service, first, last, meter_days, scale).total
-        else:
-            # Without a meter the billed consumption is spread evenly over
-            # the days of R and priced day by day [D-95].
-            share = billed / len(days)
-            spread = {
-                day: share / (factors[day] or 1) if kwh else share for day in days
-            }
-            billed_in_unit = sum(spread.values(), Fraction(0))
-            costs_at = range_costs(service, first, last, _spread(spread)).total
+    at_billed = _at_billed(service, bill, first, last, meter_days, consumption)
     advances = count = None
     if period is not None:
         due = instalments_of(contract, period.start, period.end)
         advances = sum((Fraction(i.amount) for i in due), Fraction(0))
         count = len(due)
-    credits = sum(
-        (
-            Fraction(bonus.amount)
-            for other in service.contracts
-            for bonus in other.bonuses
-            if bonus.received is not None and first <= bonus.received <= last
-        ),
-        Fraction(0),
-    )
     return OwnFigures(
         first=first,
         last=last,
         consumption=consumption,
-        consumption_kwh=consumption_kwh,
+        consumption_kwh=at_billed.consumption_kwh,
         costs=costs.total,
-        costs_at_billed=costs_at,
-        billed_in_unit=billed_in_unit,
-        scale=scale,
-        scale_refused=refused,
+        costs_at_billed=at_billed.costs,
+        billed_in_unit=at_billed.billed_in_unit,
+        scale=at_billed.scale,
+        scale_refused=at_billed.refused,
         advances=advances,
         instalments=count,
-        credits=credits,
+        credits=_credits(service, first, last),
         days=costs.days,
         days_without_price=costs.days_without_price,
         days_without_meter=None if meter_days is None else costs.days_without_meter,
