@@ -1,9 +1,11 @@
-"""Entities of the hub and its services (IFC-01, ENE-01, IFC-12).
+"""Entities of the hub and its services.
 
 The hub device has the open-deadlines entity; every service device has a
 contract entity, a next-deadline entity, an expected-balance entity and, for
-categories with a price entity (DAT-03), the price entity. All read the
+categories with a price entity, the price entity. All read the
 runtime after each recomputation.
+
+Spec: IFC-01, ENE-01, IFC-12, DAT-03.
 """
 
 from __future__ import annotations
@@ -75,7 +77,7 @@ class HouseholdEntity(SensorEntity):
     _attr_should_poll = False
 
     def __init__(self, runtime: HouseholdRuntime, key: str) -> None:
-        """Bind the entity to the runtime; `key` names it (ARC-05, IFC-01)."""
+        """Bind the entity to the runtime; `key` names it. Spec: ARC-05, IFC-01."""
         self.runtime = runtime
         self._attr_translation_key = key
 
@@ -89,14 +91,14 @@ class HouseholdEntity(SensorEntity):
 
 
 class OpenDeadlinesSensor(HouseholdEntity):
-    """Number of listed deadlines with their records (IFC-01)."""
+    """Number of listed deadlines with their records. Spec: IFC-01."""
 
     # The records have no history value and may exceed the recorder's
     # attribute limit (D-12).
     _unrecorded_attributes = frozenset({"deadlines"})
 
     def __init__(self, runtime: HouseholdRuntime) -> None:
-        """Hub entity with the fixed entity ID in every language (D-16)."""
+        """Hub entity with the fixed entity ID in every language. Spec: D-16."""
         super().__init__(runtime, KEY_OPEN_DEADLINES)
         entry = runtime.entry
         self.entity_id = OPEN_DEADLINES_ENTITY_ID
@@ -125,7 +127,7 @@ class ServiceEntity(HouseholdEntity):
     """An entity of a service device."""
 
     def __init__(self, runtime: HouseholdRuntime, info: ServiceInfo, key: str) -> None:
-        """The service device carries the service name (IFC-01)."""
+        """The service device carries the service name. Spec: IFC-01."""
         super().__init__(runtime, key)
         self.service_id = info.service_id
         self._attr_unique_id = f"{info.service_id}_{key}"
@@ -142,13 +144,13 @@ class ServiceEntity(HouseholdEntity):
 
 
 class PriceSensor(ServiceEntity):
-    """Gross unit price in force today (IFC-01, ENE-01, CAL-04, CAL-05)."""
+    """Gross unit price in force today. Spec: IFC-01, ENE-01, CAL-04, CAL-05."""
 
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_suggested_display_precision = 4
 
     def __init__(self, runtime: HouseholdRuntime, info: ServiceInfo) -> None:
-        """Unit `<currency>/<unit>` (DAT-03)."""
+        """Unit `<currency>/<unit>`. Spec: DAT-03."""
         super().__init__(runtime, info, KEY_PRICE)
         unit = consumption_unit(
             info.data.get("category"), info.data.get("gas_unit") or GAS_UNIT_KWH
@@ -157,7 +159,7 @@ class PriceSensor(ServiceEntity):
 
     @property
     def native_value(self) -> float | None:
-        """Gross price, converted from the exact value (CAL-01)."""
+        """Gross price, converted from the exact value. Spec: CAL-01."""
         price = self.runtime.price_today(self.service_id)
         return None if price is None else float(price.gross)
 
@@ -179,7 +181,7 @@ class PriceSensor(ServiceEntity):
 
 
 class ContractSensor(ServiceEntity):
-    """Supplier and tariff of the contract in force today (IFC-01)."""
+    """Supplier and tariff of the contract in force today. Spec: IFC-01."""
 
     def __init__(self, runtime: HouseholdRuntime, info: ServiceInfo) -> None:
         """Contract entity of a service."""
@@ -217,7 +219,7 @@ class ContractSensor(ServiceEntity):
 
 
 class NextDeadlineSensor(ServiceEntity):
-    """Date of the service's earliest listed deadline (IFC-01)."""
+    """Date of the service's earliest listed deadline. Spec: IFC-01."""
 
     _attr_device_class = SensorDeviceClass.DATE
 
@@ -243,11 +245,13 @@ class NextDeadlineSensor(ServiceEntity):
 
 
 class ExpectedBalanceSensor(ServiceEntity):
-    """Expected balance of the current billing period (IFC-12, CAL-12).
+    """Expected balance of the current billing period.
 
-    Positive is money for the household [F-33]. Unknown without a contract
+    Positive is money for the household. Unknown without a contract
     with billing data today. No attribute is recorded, so no daily history
-    of amounts builds up (D-12, SEC-07).
+    of amounts builds up.
+
+    Spec: IFC-12, CAL-12, F-33, D-12, SEC-07.
     """
 
     _attr_device_class = SensorDeviceClass.MONETARY
@@ -256,13 +260,13 @@ class ExpectedBalanceSensor(ServiceEntity):
     _unrecorded_attributes = frozenset({MATCH_ALL})
 
     def __init__(self, runtime: HouseholdRuntime, info: ServiceInfo) -> None:
-        """In the household currency (DAT-01)."""
+        """In the household currency. Spec: DAT-01."""
         super().__init__(runtime, info, KEY_EXPECTED_BALANCE)
         self._attr_native_unit_of_measurement = runtime.currency
 
     @property
     def native_value(self) -> float | None:
-        """The balance, converted from the exact value (CAL-01)."""
+        """The balance, converted from the exact value. Spec: CAL-01."""
         balance = self.runtime.balances.get(self.service_id)
         return None if balance is None else float(balance.balance)
 

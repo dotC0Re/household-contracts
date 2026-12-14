@@ -1,15 +1,17 @@
-"""Expected balance of a billing period and recommended advance (CAL-12, CAL-14),
+"""Expected balance of a billing period and recommended advance,
 with its range, the consumption drift and the advance warning (CAL-22 to
 CAL-24, release 0.7.0).
 
 Pure Python without Home Assistant imports. Amounts are exact `Fraction`s
-(CAL-01) and floats only in `attributes` and `response`; nothing here logs
-them (SEC-07). The billing period and its instalments (DAT-15, DAT-16) and
+and floats only in `attributes` and `response`; nothing here logs
+them. The billing period and its instalments and
 the meter's daily consumption are passed in.
 
-Signs [F-33]: a positive balance is money for the household. For
+Signs: a positive balance is money for the household. For
 consumption, `balance` = advances − (costs so far + projected costs); for
 feed-in, `balance` = (revenue so far + projected revenue) − advances.
+
+Spec: CAL-12, CAL-14, CAL-01, SEC-07, DAT-15, DAT-16, F-33.
 """
 
 from __future__ import annotations
@@ -57,7 +59,10 @@ if TYPE_CHECKING:
 
 class InstalmentLike(Protocol):
     """An instalment of an advance schedule: due date, attributed day and
-    gross amount (DAT-15)."""
+    gross amount.
+
+    Spec: DAT-15.
+    """
 
     @property
     def due(self) -> date: ...
@@ -91,7 +96,10 @@ class Month:
 @dataclass(frozen=True, slots=True)
 class PeriodInstalment:
     """An instalment of the billing period: real due date, the attributed day
-    that assigns it to the period (DAT-15) [F-36] and the gross amount."""
+    that assigns it to the period and the gross amount.
+
+    Spec: DAT-15, F-36.
+    """
 
     due: date
     covers: date
@@ -100,9 +108,12 @@ class PeriodInstalment:
 
 @dataclass(frozen=True, slots=True)
 class WarningSettings:
-    """The hub options of the advance warning while it is on (CFG-23):
+    """The hub options of the advance warning while it is on:
     PAR-20 in percent of the period's advances and PAR-21 in the household
-    currency."""
+    currency.
+
+    Spec: CFG-23.
+    """
 
     percent: Fraction
     minimum: Fraction
@@ -114,10 +125,12 @@ class Balance:
 
     `so_far` and `projected` are costs, or revenue for feed-in.
     `recommended_advance` and `balance_neutral_advance` are whole currency
-    units, or None where not available (CAL-14). `uncertainty` is U of
+    units, or None where not available. `uncertainty` is U of
     CAL-22 (None: no range), `consumption_drift` the drift of CAL-23 in
     percent, and `warning_settings` the hub options of CAL-24 (None while
     the advance warning is off).
+
+    Spec: CAL-14.
     """
 
     as_of: date
@@ -155,7 +168,7 @@ class Balance:
 
     @property
     def balance(self) -> Fraction:
-        """Positive: money for the household [F-33]."""
+        """Positive: money for the household. Spec: F-33."""
         total = self.so_far + self.projected
         if self.feed_in:
             return total - self.advances
@@ -163,12 +176,12 @@ class Balance:
 
     @property
     def balance_low(self) -> Fraction | None:
-        """The unfavourable end of the range (CAL-22), or None."""
+        """The unfavourable end of the range, or None. Spec: CAL-22."""
         return None if self.uncertainty is None else self.balance - self.uncertainty
 
     @property
     def balance_high(self) -> Fraction | None:
-        """The favourable end of the range (CAL-22), or None."""
+        """The favourable end of the range, or None. Spec: CAL-22."""
         return None if self.uncertainty is None else self.balance + self.uncertainty
 
     @property
@@ -182,8 +195,11 @@ class Balance:
 
     @property
     def warning(self) -> str | None:
-        """`shortfall`, `surplus` or None (CAL-24): the whole range lies
-        beyond the threshold. None without a range or while it is off."""
+        """`shortfall`, `surplus` or None: the whole range lies
+        beyond the threshold. None without a range or while it is off.
+
+        Spec: CAL-24.
+        """
         threshold = self.warning_threshold
         low, high = self.balance_low, self.balance_high
         if threshold is None or low is None or high is None:
@@ -196,8 +212,11 @@ class Balance:
 
     def resolved(self, direction: str) -> bool:
         """Whether a warning raised in `direction` is resolved: the balance is
-        back within PAR-22 % of the threshold on its side (CAL-24) [D-90].
-        Always true while the advance warning is off."""
+        back within PAR-22 % of the threshold on its side.
+        Always true while the advance warning is off.
+
+        Spec: CAL-24, D-90.
+        """
         threshold = self.warning_threshold
         if threshold is None:
             return True
@@ -207,7 +226,7 @@ class Balance:
         return self.balance <= level
 
     def attributes(self) -> dict[str, Any]:
-        """The attributes of the entity "Expected balance" (IFC-12)."""
+        """The attributes of the entity "Expected balance". Spec: IFC-12."""
         so_far, projected = (
             ("revenue_so_far", "revenue_projected")
             if self.feed_in
@@ -234,7 +253,7 @@ class Balance:
         }
 
     def response(self) -> dict[str, Any]:
-        """The figures of `forecast_balance` (IFC-13), without envelope."""
+        """The figures of `forecast_balance`, without envelope. Spec: IFC-13."""
         return {
             "date": self.as_of.isoformat(),
             "balance": float(self.balance),
@@ -300,7 +319,7 @@ def billing_inputs(service: Service, day: date) -> BillingInputs | None:
 
 
 def whole(amount: Fraction, feed_in: bool) -> int:
-    """Rounded to a whole currency unit: up, for feed-in down (CAL-14)."""
+    """Rounded to a whole currency unit: up, for feed-in down. Spec: CAL-14."""
     return math.floor(amount) if feed_in else math.ceil(amount)
 
 
@@ -312,7 +331,7 @@ def instalments_per_year(interval_months: int) -> int:
 def actual_day_cost(
     service: Service, day: date, meter_days: Mapping[date, MeterDayLike] | None
 ) -> Fraction:
-    """Gross costs of a past day: fixed (CAL-07) plus metered (CAL-09)."""
+    """Gross costs of a past day: fixed plus metered. Spec: CAL-07, CAL-09."""
     meter = None if meter_days is None else meter_days.get(day)
     return fixed_cost_on(service, day) + (Fraction(0) if meter is None else meter.cost)
 
@@ -338,9 +357,11 @@ def _recommended(
     interval_months: int,
     feed_in: bool,
 ) -> int | None:
-    """The projected 12 months after the period ÷ their instalments (CAL-14).
+    """The projected 12 months after the period ÷ their instalments.
 
     None if the contract ends with the period: no period follows.
+
+    Spec: CAL-14.
     """
     contract = contract_on(service, period_end)
     last = None if contract is None else contract_last_day(contract)
@@ -386,14 +407,16 @@ def expected_balance(
     """The expected balance of the period from `period_start` to `period_end`.
 
     `as_of` lies in the period: the days before it are actual (CAL-11 without
-    bonuses), the rest projected (CAL-13) with meter data from before it.
+    bonuses), the rest projected with meter data from before it.
     `instalments` are those whose attributed day lies in the period (others
-    are ignored; their due date may lie after it) [F-36]; `interval_months` is the
-    current interval (CAL-14). `meter_days` holds the days the projection and
+    are ignored; their due date may lie after it); `interval_months` is the
+    current interval. `meter_days` holds the days the projection and
     the actual costs need while a meter is bound, else None; for the drift
-    (CAL-23) it reaches back to one year before `period_start` [D-88].
+    it reaches back to one year before `period_start`.
     `warning_settings` are the options of CAL-24, None while it is off.
     Raises `CalculationError` where fixed costs cannot be computed.
+
+    Spec: CAL-13, F-36, CAL-14, CAL-23, D-88.
     """
     if not period_start <= as_of <= period_end:
         raise ValueError("as_of lies outside the billing period")
@@ -498,13 +521,15 @@ def range_uncertainty(
     """U of CAL-22, or None when there is no range.
 
     The projected consumption costs of each day (revenue for feed-in) times
-    the share of its source (PAR-24, PAR-25), raised to the absolute drift
+    the share of its source, raised to the absolute drift
     when that is larger. Zero for `fixed_only` of a category without unit
-    prices [D-87]. None when the projection is `unavailable`, and for
+    prices. None when the projection is `unavailable`, and for
     `fixed_only` of a category with unit prices (no meter, as heat always):
     its balance lacks every consumption cost, so a range around it would
     raise a surplus warning for every such contract (developer decision of
     release 0.7.0).
+
+    Spec: PAR-24, PAR-25, D-87.
     """
     if projection.projection == PROJECTION_UNAVAILABLE:
         return None

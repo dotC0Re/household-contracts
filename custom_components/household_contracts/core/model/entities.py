@@ -2,9 +2,11 @@
 bonuses, advance payments, billing periods and bills.
 
 `from_dict` and `to_dict` use the field names of chapter 3; keys they do not
-know are kept in `extra` and written back unchanged (STO-02). Dates are ISO
+know are kept in `extra` and written back unchanged. Dates are ISO
 strings, amounts `Decimal` strings, durations
 `{"number": n, "unit": "days" | "weeks" | "months"}`.
+
+Spec: STO-02.
 """
 
 from __future__ import annotations
@@ -85,7 +87,7 @@ class Duration:
 
 @dataclass(slots=True)
 class TaxPeriod:
-    """Tax rate in percent from `valid_from` on (DAT-04)."""
+    """Tax rate in percent from `valid_from` on. Spec: DAT-04."""
 
     KEYS = ("valid_from", "rate", "source_ref")
 
@@ -117,7 +119,7 @@ class TaxPeriod:
 
 @dataclass(slots=True)
 class ConversionPeriod:
-    """Gas conversion values from `valid_from` on (DAT-05)."""
+    """Gas conversion values from `valid_from` on. Spec: DAT-05."""
 
     KEYS = ("valid_from", "calorific_value", "z_number", "source_ref")
 
@@ -157,7 +159,7 @@ class ConversionPeriod:
 
 @dataclass(slots=True)
 class Component:
-    """One price component of a price period (DAT-09)."""
+    """One price component of a price period. Spec: DAT-09."""
 
     KEYS = ("kind", "net", "basis", "taxed", "label")
 
@@ -196,7 +198,7 @@ class Component:
 
 @dataclass(slots=True)
 class PricePeriod:
-    """Dated prices of a contract (DAT-08)."""
+    """Dated prices of a contract. Spec: DAT-08."""
 
     KEYS = ("period_id", "valid_from", "valid_to", "components", "source_ref")
 
@@ -237,10 +239,12 @@ class PricePeriod:
 
 @dataclass(slots=True)
 class PriceNotice:
-    """A price or terms notice of a contract (DAT-10).
+    """A price or terms notice of a contract.
 
     `special_cancellation` None means the default of DAT-10, resolved by
     `Service.special_cancellation`.
+
+    Spec: DAT-10.
     """
 
     KEYS = (
@@ -293,9 +297,11 @@ class PriceNotice:
 
 @dataclass(slots=True)
 class Bonus:
-    """A bonus of a contract (DAT-14): an amount as paid, no tax added.
+    """A bonus of a contract: an amount as paid, no tax added.
 
-    Without `received` it has a `bonus_check` deadline (DLN-07).
+    Without `received` it has a `bonus_check` deadline.
+
+    Spec: DAT-14, DLN-07.
     """
 
     KEYS = ("bonus_id", "label", "amount", "expected", "received", "source_ref")
@@ -337,14 +343,16 @@ class Bonus:
 
 @dataclass(slots=True)
 class Advance:
-    """An entry of a contract's advance payment schedule (DAT-15).
+    """An entry of a contract's advance payment schedule.
 
     A planned schedule, not a record of payments: an instalment of `amount`
     (gross, as paid; received for feed-in) is due on `valid_from` and every
     `interval_months` months after it, until the next entry's `valid_from`
     or the contract end (`billing.instalments`). With `in_arrears` each
     instalment pays for the interval before its due date and is attributed
-    to the start of that interval [F-36].
+    to the start of that interval.
+
+    Spec: DAT-15, F-36.
     """
 
     KEYS = (
@@ -397,12 +405,14 @@ class Advance:
 class Bill:
     """The key figures of one bill of a billing period (DAT-18, 0.7.0).
 
-    Amounts are gross, as billed (D-62). `period_end` identifies the
+    Amounts are gross, as billed. `period_end` identifies the
     billing period it settles; a bill whose contract has no billing period
-    ending then is kept as unmatched (D-93). `consumption_unit` is set only
-    for a gas service in m³: `m3` or `kWh`, as the bill states it [F-65].
-    `total` is the sum of the bill's cost lines before advances and credits
-    [F-67]; `balance` is signed as F-33.
+    ending then is kept as unmatched. `consumption_unit` is set only
+    for a gas service in m³: `m3` or `kWh`, as the bill states it.
+    `total` is the sum of the bill's cost lines before advances and credits;
+    `balance` is signed as F-33.
+
+    Spec: D-62, D-93, F-65, F-67.
     """
 
     KEYS = (
@@ -496,17 +506,19 @@ class Bill:
 
 @dataclass(slots=True)
 class DeadlineState:
-    """Stored state of one deadline key (DAT-11, DLN-04, IFC-04, IFC-08).
+    """Stored state of one deadline key.
 
     `first_listed` and `due_fired` are the local dates the `added` and `due`
     events were fired. `changed_contract` says whether the completion
     changed the contract; then `previous_end` and `previous_outcome` hold
     the values before it, restored by `reopen_deadline`. `set_received`
     says whether the completion of a `bonus_check` set the bonus's
-    `received`, which `reopen_deadline` clears again (DLN-07, IFC-08).
+    `received`, which `reopen_deadline` clears again.
     `raised` is the day an `advance_check` was raised and `balance_direction`
     its direction; both are set while it is listed, kept when it is
-    completed and cleared when it is withdrawn (DAT-11, DLN-11).
+    completed and cleared when it is withdrawn.
+
+    Spec: DAT-11, DLN-04, IFC-04, IFC-08, DLN-07, DLN-11.
     """
 
     KEYS = (
@@ -585,11 +597,13 @@ class DeadlineState:
 
 @dataclass(slots=True)
 class Contract:
-    """One contract of a service (DAT-06) with its periods, notices, states.
+    """One contract of a service with its periods, notices, states.
 
-    From 0.3 also its advance payment schedule (DAT-15) and billing periods
-    (DAT-16): `billing_first_end` is the last day of the first billing period
+    From 0.3 also its advance payment schedule and billing periods:
+    `billing_first_end` is the last day of the first billing period
     (None: periods follow the contract start), `billing_months` their length.
+
+    Spec: DAT-06, DAT-15, DAT-16.
     """
 
     KEYS = (
@@ -653,7 +667,7 @@ class Contract:
 
     @property
     def label(self) -> str:
-        """`supplier` and `tariff` as shown for the contract (IFC-01, DLN-02)."""
+        """`supplier` and `tariff` as shown for the contract. Spec: IFC-01, DLN-02."""
         return f"{self.supplier} {self.tariff}" if self.tariff else self.supplier
 
     @property
@@ -670,11 +684,13 @@ class Contract:
         return next((n for n in self.notices if n.notice_id == notice_id), None)
 
     def notice_short_ids(self) -> dict[str, str]:
-        """Short ID per notice ID (ARC-05).
+        """Short ID per notice ID.
 
         The first 8 hex digits of the UUID; a notice whose prefix collides
         with an earlier notice of the contract gets further digits, so
         earlier keys never change.
+
+        Spec: ARC-05.
         """
         return short_ids(notice.notice_id for notice in self.notices)
 
@@ -683,7 +699,7 @@ class Contract:
         return next((b for b in self.bonuses if b.bonus_id == bonus_id), None)
 
     def bonus_short_ids(self) -> dict[str, str]:
-        """Short ID per bonus ID, built like a notice's (DLN-07, ARC-05)."""
+        """Short ID per bonus ID, built like a notice's. Spec: DLN-07, ARC-05."""
         return short_ids(bonus.bonus_id for bonus in self.bonuses)
 
     def advance(self, advance_id: str) -> Advance | None:
@@ -695,14 +711,16 @@ class Contract:
         return next((b for b in self.bills if b.bill_id == bill_id), None)
 
     def bill_for(self, period_end: date) -> Bill | None:
-        """The bill with this `period_end`, or None (DAT-18)."""
+        """The bill with this `period_end`, or None. Spec: DAT-18."""
         return next((b for b in self.bills if b.period_end == period_end), None)
 
     @property
     def has_billing_data(self) -> bool:
         """Whether the contract has an advance or a `billing_first_end`.
 
-        Only such contracts have bill checks (DLN-09).
+        Only such contracts have bill checks.
+
+        Spec: DLN-09.
         """
         return bool(self.advances) or self.billing_first_end is not None
 
@@ -836,7 +854,9 @@ class Service:
 
     DAT-02 master data (`service_id`, `name`, `category`, `gas_unit`) lives
     in the subentry; tax periods, conversion periods and contracts in the
-    store (D-18).
+    store.
+
+    Spec: D-18.
     """
 
     RECORD_KEYS = ("tax_periods", "conversion_periods", "contracts")
@@ -853,17 +873,17 @@ class Service:
 
     @property
     def has_price_entity(self) -> bool:
-        """Whether the category has a price entity in 0.1 (DAT-03)."""
+        """Whether the category has a price entity in 0.1. Spec: DAT-03."""
         return policy(self.category).price_entity
 
     @property
     def has_unit_prices(self) -> bool:
-        """Whether `unit_price` components are allowed (DAT-03)."""
+        """Whether `unit_price` components are allowed. Spec: DAT-03."""
         return policy(self.category).unit_prices
 
     @property
     def is_income(self) -> bool:
-        """Whether amounts are received, not paid: feed-in (DAT-15, CAL-18)."""
+        """Whether amounts are received, not paid: feed-in. Spec: DAT-15, CAL-18."""
         return policy(self.category).income
 
     def contract(self, contract_id: str) -> Contract | None:
@@ -897,11 +917,13 @@ class Service:
         return None if default is None else Duration(*default)
 
     def special_cancellation(self, contract: Contract, notice: PriceNotice) -> bool:
-        """Whether a notice opens a special cancellation (DAT-10).
+        """Whether a notice opens a special cancellation.
 
         An explicit value wins. Default: false for a decrease, for preset
         `none`, and for an increase effective on or before `guarantee_until`
         of a `fixed_price` contract (§ 41a Abs. 4 S. 4 EnWG); true otherwise.
+
+        Spec: DAT-10.
         """
         if notice.special_cancellation is not None:
             return notice.special_cancellation
@@ -966,7 +988,7 @@ class Service:
         }
 
     def master_dict(self) -> dict[str, Any]:
-        """The master data as the subentry holds it (DAT-02)."""
+        """The master data as the subentry holds it. Spec: DAT-02."""
         return {
             "service_id": self.service_id,
             "name": self.name,

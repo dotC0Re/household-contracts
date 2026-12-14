@@ -1,9 +1,11 @@
-"""Events of the deadline calendar (IFC-22, D-79, D-81).
+"""Events of the deadline calendar.
 
 Pure Python without Home Assistant imports. One all-day event per listed
 deadline (DLN-02 record) and per completed deadline whose basis still exists;
 skipped deadlines and completed ones whose basis is gone are left out. The
-texts hold no amounts and no `source_ref` (SEC-10).
+texts hold no amounts and no `source_ref`.
+
+Spec: IFC-22, D-79, D-81, SEC-10.
 """
 
 from __future__ import annotations
@@ -95,10 +97,12 @@ def deadline_events(
     lead_defaults: Mapping[str, int] | None,
     today: date,
 ) -> list[DeadlineEvent]:
-    """The events of all deadlines, sorted by start, then `uid` (IFC-22).
+    """The events of all deadlines, sorted by start, then `uid`.
 
     `listed` are the listed DLN-02 records (their titles in the system
     language); completed deadlines are resolved from their basis.
+
+    Spec: IFC-22.
     """
     events: list[DeadlineEvent] = []
     keys: set[str] = set()
@@ -144,7 +148,7 @@ def deadline_events(
 
 
 def current_event(events: Iterable[DeadlineEvent], today: date) -> DeadlineEvent | None:
-    """The event in progress today, else the next one (IFC-21)."""
+    """The event in progress today, else the next one. Spec: IFC-21."""
     for event in events:  # sorted by start, then uid
         if event.start >= today:
             return event

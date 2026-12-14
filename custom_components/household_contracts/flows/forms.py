@@ -1,10 +1,12 @@
 """Helpers of the service flows (CFG-02 to CFG-05): schemas, amounts, errors.
 
 The flows edit the domain model (`model.py`) and validate the whole service
-with `check_service` (DAT-12). This module turns form input into model values
+with `check_service`. This module turns form input into model values
 and back, maps validation problems to form fields, and composes the texts of
 the confirmation step: deadlines added, changed and removed, and net and
 gross amounts.
+
+Spec: DAT-12.
 """
 
 from __future__ import annotations
@@ -65,7 +67,7 @@ def day() -> DateSelector:
 
 
 def amount() -> NumberSelector:
-    """An amount: box mode, any step (CFG-04)."""
+    """An amount: box mode, any step. Spec: CFG-04."""
     return NumberSelector(NumberSelectorConfig(mode=NumberSelectorMode.BOX, step="any"))
 
 
@@ -82,7 +84,7 @@ def whole(
 
 
 def lead_days() -> Any:
-    """A lead-days override (DLN-05)."""
+    """A lead-days override. Spec: DLN-05."""
     return whole(0, LEAD_DAYS_MAX, "d")
 
 
@@ -214,12 +216,14 @@ def form_errors(
     *,
     only_fields: bool = False,
 ) -> dict[str, str]:
-    """Translated form errors of the problems (DAT-12, CFG-05).
+    """Translated form errors of the problems.
 
     A problem of the edited item (path below `prefix`) whose field is on the
     form is shown at that field; every other problem is shown as the form's
     general error, unless `only_fields` drops it (the rest of the service is
     checked again when the change is confirmed).
+
+    Spec: DAT-12, CFG-05.
     """
     wanted = set(fields)
     errors: dict[str, str] = {}
@@ -244,8 +248,10 @@ class Labels:
     """Option labels of the integration's selectors in the system language.
 
     Labels composed in code (item lists, the confirmation step) use the
-    system language, like the deadline titles (DLN-02); flows do not know
+    system language, like the deadline titles; flows do not know
     the language of the user's browser.
+
+    Spec: DLN-02.
     """
 
     def __init__(self, strings: Mapping[str, str]) -> None:

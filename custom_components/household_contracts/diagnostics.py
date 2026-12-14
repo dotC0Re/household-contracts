@@ -1,12 +1,14 @@
-"""Diagnostics of the hub (SEC-02, SEC-03, D-13).
+"""Diagnostics of the hub.
 
 Diagnostics are attached to public issues, so they hold only IDs (UUIDs,
 `contract_key`s, deadline keys), counts, categories, kinds and states: no
 amounts, names, labels, references or dates of the user's contracts. The
 period end in the key of a bill or advance check is replaced by a running
-number (SEC-07 amended). For a
+number. For a
 meter they show whether one is bound, its unit class, the row count and the
-time of the last write, never the meter's statistic ID (SEC-06).
+time of the last write, never the meter's statistic ID.
+
+Spec: SEC-02, SEC-03, D-13, SEC-07 amended, SEC-06.
 """
 
 from __future__ import annotations
@@ -100,8 +102,11 @@ def _service(service: Service, masked: Mapping[str, str]) -> dict[str, Any]:
 
 def _balance(runtime: HouseholdRuntime, service_id: str) -> dict[str, Any]:
     """Whether a balance is available, its projection method, whether it has
-    a range and whether a warning is raised (SEC-07, SEC-11): no amount,
-    range, threshold or drift."""
+    a range and whether a warning is raised: no amount,
+    range, threshold or drift.
+
+    Spec: SEC-07, SEC-11.
+    """
     balance = runtime.balances.get(service_id)
     return {
         "balance": {
@@ -114,7 +119,7 @@ def _balance(runtime: HouseholdRuntime, service_id: str) -> dict[str, Any]:
 
 
 def _meter(runtime: HouseholdRuntime, service_id: str) -> dict[str, Any]:
-    """The meter part of a service of a meter category (SEC-06)."""
+    """The meter part of a service of a meter category. Spec: SEC-06."""
     status = runtime.consumption_costs.status(service_id)
     return {} if status is None else {"meter": status}
 

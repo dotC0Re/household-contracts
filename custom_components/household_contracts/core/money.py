@@ -1,10 +1,12 @@
-"""Amounts: gross and net, entry, bounds and display (CAL-01, CAL-02, CFG-04).
+"""Amounts: gross and net, entry, bounds and display.
 
-Stored amounts are `Decimal`s and every computation uses exact `Fraction`s
-(D-01); rounding happens only here, when a gross entry becomes a stored net
+Stored amounts are `Decimal`s and every computation uses exact `Fraction`s;
+rounding happens only here, when a gross entry becomes a stored net
 or when an amount is shown. The tax rule of CAL-02 has a single form,
 `taxed`, so that a taxed component without a tax rate fails the same way
 everywhere.
+
+Spec: CAL-01, CAL-02, CFG-04, D-01.
 """
 
 from __future__ import annotations
@@ -30,7 +32,7 @@ _CONTEXT = Context(prec=60, rounding=ROUND_HALF_EVEN)
 
 
 def gross(net: Fraction | Decimal, rate: Decimal) -> Fraction:
-    """gross = net × (1 + rate/100) (CAL-02)."""
+    """gross = net × (1 + rate/100). Spec: CAL-02."""
     return Fraction(net) * (1 + Fraction(rate) / 100)
 
 
@@ -38,7 +40,9 @@ def taxed(net: Fraction, is_taxed: bool, rate: Decimal | None) -> Fraction:
     """The amount a component costs: `net`, or its gross where it is taxed.
 
     Raises `CalculationError` for a taxed amount on a day without a tax
-    period, which validation (DAT-12) prevents for stored data.
+    period, which validation prevents for stored data.
+
+    Spec: DAT-12.
     """
     if not is_taxed:
         return net
@@ -55,10 +59,12 @@ def gross_of(net: Decimal, is_taxed: bool, rate: Decimal | None) -> Fraction | N
 
 
 def gross_to_net(entered: Decimal, rate: Decimal) -> Decimal:
-    """Net of a gross entry, rounded half-even to 10 places (CFG-04, D-21).
+    """Net of a gross entry, rounded half-even to 10 places.
 
     Raises `ArithmeticError` where the result does not fit the context,
     which only an amount beyond PAR-26 can cause.
+
+    Spec: CFG-04, D-21.
     """
     with localcontext(_CONTEXT):
         net = entered / (1 + rate / 100)
@@ -66,10 +72,12 @@ def gross_to_net(entered: Decimal, rate: Decimal) -> Decimal:
 
 
 def within_bound(value: Decimal) -> bool:
-    """Whether a finite value is below 10⁹ in absolute value (PAR-26).
+    """Whether a finite value is below 10⁹ in absolute value.
 
     Decided on the exponent, so that a value such as `1E+999999` is never
     expanded into its digits.
+
+    Spec: PAR-26.
     """
     return value.is_finite() and (
         value.is_zero() or value.adjusted() < AMOUNT_MAX_DIGITS
@@ -83,10 +91,12 @@ def decimal_places(value: Decimal) -> int:
 
 
 def entered_decimal(value: Any, field: str) -> Decimal:
-    """A number from a number selector as `Decimal(repr(value))` (CFG-04).
+    """A number from a number selector as `Decimal(repr(value))`.
 
-    At most PAR-10 decimal places and an absolute value below 10⁹ (PAR-26)
+    At most PAR-10 decimal places and an absolute value below 10⁹
     are accepted; raises `EntryError` for `field` otherwise.
+
+    Spec: CFG-04, PAR-26.
     """
     if isinstance(value, bool) or not isinstance(value, int | float | str):
         raise EntryError(field, ERR_INVALID_VALUE)

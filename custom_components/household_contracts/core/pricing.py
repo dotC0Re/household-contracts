@@ -57,7 +57,7 @@ def latest[T: _Dated](periods: Iterable[T], day: date) -> T | None:
 
 
 def rate_on(periods: Iterable[_Rated], day: date) -> Decimal | None:
-    """Tax rate in percent of `day` among `periods`, or None (DAT-04)."""
+    """Tax rate in percent of `day` among `periods`, or None. Spec: DAT-04."""
     best = latest(periods, day)
     return None if best is None else best.rate
 
@@ -68,7 +68,7 @@ def tax_rate_on(service: Service, day: date) -> Decimal | None:
 
 
 def conversion_factor_on(service: Service, day: date) -> Fraction | None:
-    """Gas factor calorific value × z-number on `day`, not rounded (DAT-05)."""
+    """Gas factor calorific value × z-number on `day`, not rounded. Spec: DAT-05."""
     best = latest(service.conversion_periods, day)
     if best is None:
         return None
@@ -76,9 +76,11 @@ def conversion_factor_on(service: Service, day: date) -> Fraction | None:
 
 
 def gas_factor(service: Service, day: date) -> Fraction | None:
-    """The factor from m³ to kWh on `day` for gas in m³, else None (CAL-05).
+    """The factor from m³ to kWh on `day` for gas in m³, else None.
 
     Raises `CalculationError` for gas in m³ without a conversion period.
+
+    Spec: CAL-05.
     """
     if service.gas_unit != GAS_UNIT_M3:
         return None
@@ -92,7 +94,7 @@ def gas_factor(service: Service, day: date) -> Fraction | None:
 
 
 def component_day_net(component: Component, day: date) -> Fraction:
-    """Net amount of a fixed component on `day`, prorated by days (CAL-03)."""
+    """Net amount of a fixed component on `day`, prorated by days. Spec: CAL-03."""
     net = Fraction(component.net)
     if component.basis == BASIS_PER_DAY:
         return net
@@ -114,7 +116,7 @@ def component_gross_on(service: Service, component: Component, day: date) -> Fra
 
 
 def has_unit_price(period: PricePeriod) -> bool:
-    """Whether a period prices consumption (CAL-04)."""
+    """Whether a period prices consumption. Spec: CAL-04."""
     return any(c.kind == KIND_UNIT_PRICE for c in period.components)
 
 
@@ -170,11 +172,13 @@ class UnitPrice:
 
 
 def unit_price_on(service: Service, day: date) -> UnitPrice | None:
-    """Gross unit price in force on `day`, or None (CAL-04).
+    """Gross unit price in force on `day`, or None.
 
     None without a contract, without an active period, or with a period
     that has no `unit_price` component. Raises `CalculationError` where the
     stored data does not allow the price (DAT-12 prevents it).
+
+    Spec: CAL-04.
     """
     contract = contract_on(service, day)
     if contract is None:
@@ -203,8 +207,10 @@ def unit_price_on(service: Service, day: date) -> UnitPrice | None:
 def unit_price_or_none(service: Service, day: date) -> UnitPrice | None:
     """The unit price of `day`; None without one or where it cannot be computed.
 
-    Validation (DAT-12) prevents data that cannot be computed; such a day
+    Validation prevents data that cannot be computed; such a day
     counts as unpriced.
+
+    Spec: DAT-12.
     """
     try:
         return unit_price_on(service, day)
@@ -216,7 +222,7 @@ def unit_price_or_none(service: Service, day: date) -> UnitPrice | None:
 
 
 def fixed_cost_on(service: Service, day: date) -> Fraction:
-    """Gross sum of the non-`unit_price` components active on `day` (CAL-07)."""
+    """Gross sum of the non-`unit_price` components active on `day`. Spec: CAL-07."""
     contract = contract_on(service, day)
     if contract is None:
         return Fraction(0)
@@ -232,7 +238,7 @@ def first_contract_start(service: Service) -> date | None:
 
 
 def has_fixed_components(service: Service) -> bool:
-    """Whether any active period has a fixed component (ENE-02)."""
+    """Whether any active period has a fixed component. Spec: ENE-02."""
     return any(
         component.kind != KIND_UNIT_PRICE
         for contract in service.contracts

@@ -58,14 +58,16 @@ _EXPIRING_KINDS = (DEADLINE_CANCEL_BY, DEADLINE_SPECIAL_CANCEL_BY)
 
 @dataclass(frozen=True, slots=True)
 class Deadline:
-    """One deadline computed from the stored data (DLN-01, DLN-02).
+    """One deadline computed from the stored data.
 
     `cycle` is k for `cancel_by`; `notice_id` is set for `special_cancel_by`,
     `guarantee_type` for `price_guarantee_end`, `bonus_id` for
     `bonus_check`; a `bill_check`'s `effective` is the period end, as an
-    `advance_check`'s, which also carries `balance_direction` (DLN-11).
+    `advance_check`'s, which also carries `balance_direction`.
     `source_ref` is the notice's for `special_cancel_by` and the bonus's for
     `bonus_check` if set, else the contract's.
+
+    Spec: DLN-01, DLN-02, DLN-11.
     """
 
     key: str
@@ -95,8 +97,10 @@ class Deadline:
         """Whether the chance has passed, so a listed deadline is removed.
 
         `cancel_by` and `special_cancel_by` are removed once their
-        `effective` and their `date` have passed (DLN-04); a `telecom_de`
+        `effective` and their `date` have passed; a `telecom_de`
         or `window` date may lie after `effective`. The other kinds stay.
+
+        Spec: DLN-04.
         """
         if self.kind not in _EXPIRING_KINDS:
             return False
@@ -106,10 +110,12 @@ class Deadline:
 def lead_days(
     contract: Contract, kind: str, defaults: Mapping[str, int] | None = None
 ) -> int:
-    """Lead days: the contract override, else the hub default (DLN-05).
+    """Lead days: the contract override, else the hub default.
 
     `defaults` maps deadline kinds to the hub's lead days; throughout this
-    module it may also hold `bill_check_days_other` (PAR-14).
+    module it may also hold `bill_check_days_other`.
+
+    Spec: DLN-05, PAR-14.
     """
     if kind in contract.lead_days:
         return contract.lead_days[kind]
@@ -121,7 +127,7 @@ def lead_days(
 def special_cancel_date(
     service: Service, contract: Contract, notice: PriceNotice
 ) -> date | None:
-    """Last day to declare a special cancellation (DAT-07), or None."""
+    """Last day to declare a special cancellation, or None. Spec: DAT-07."""
     preset = service.preset(contract)
     if preset == PRESET_ENERGY_DE:
         return notice.effective - ONE_DAY
@@ -134,9 +140,11 @@ def special_cancel_date(
 
 
 def special_cancel_end(notice: PriceNotice, today: date) -> date:
-    """Default contract end of a special cancellation (IFC-04, DAT-07).
+    """Default contract end of a special cancellation.
 
     The day before the later of the notice `effective` and tomorrow.
+
+    Spec: IFC-04, DAT-07.
     """
     return max(notice.effective, today + ONE_DAY) - ONE_DAY
 
@@ -229,11 +237,13 @@ class _Builder:
         return self._make(DEADLINE_TERM_END, None, last, last)
 
     def bill_check(self, period: BillingPeriod) -> Deadline:
-        """The bill check of a billing period (DLN-09).
+        """The bill check of a billing period.
 
         `date` = period end + 6 weeks, + 3 weeks with monthly billing
         (§ 40c Abs. 2 EnWG), + PAR-14 days for a category without unit
         prices; `effective` = period end.
+
+        Spec: DLN-09.
         """
         end = period.end
         if not self.service.has_unit_prices:
@@ -253,7 +263,9 @@ class _Builder:
         """The bill checks of the billing periods started by `today`.
 
         Only a contract with an advance or a `billing_first_end` has them,
-        and only for periods without a matched bill (DLN-09, D-92).
+        and only for periods without a matched bill.
+
+        Spec: DLN-09, D-92.
         """
         if not self.contract.has_billing_data:
             return []
@@ -269,11 +281,13 @@ class _Builder:
     def advance_check(
         self, period: BillingPeriod, raised: date, direction: str | None
     ) -> Deadline:
-        """The advance check of a billing period raised on `raised` (DLN-11).
+        """The advance check of a billing period raised on `raised`.
 
         `date` = the due date of the period's first instalment (by attributed
-        day) due after `raised`, else the period end [D-91]; `effective` =
+        day) due after `raised`, else the period end; `effective` =
         the period end; `remind_on` not before `raised`.
+
+        Spec: DLN-11, D-91.
         """
         due = [
             instalment.due
@@ -392,8 +406,11 @@ def resolve_deadline(
 def _advance_check(
     build: _Builder, contract: Contract, key: str, suffix: str
 ) -> Deadline | None:
-    """The advance check of a key from its stored `raised` (DLN-11), or None
-    when it was never raised or its billing period is gone."""
+    """The advance check of a key from its stored `raised`, or None
+    when it was never raised or its billing period is gone.
+
+    Spec: DLN-11.
+    """
     state = contract.state(key)
     end = period_end(suffix)
     if state is None or state.raised is None or end is None:
@@ -411,7 +428,7 @@ def advance_check_period(contract: Contract, key: str) -> BillingPeriod | None:
 
 
 def advance_check_key(contract: Contract, period: BillingPeriod) -> str:
-    """`<contract_key>.advance_check.<period end>` (DLN-03, DLN-11)."""
+    """`<contract_key>.advance_check.<period end>`. Spec: DLN-03, DLN-11."""
     return deadline_key(
         contract.contract_key,
         DEADLINE_ADVANCE_CHECK,
@@ -427,7 +444,7 @@ def build_advance_check(
     direction: str | None,
     lead_defaults: Mapping[str, int] | None = None,
 ) -> Deadline:
-    """The advance check of a period raised on `raised` (DLN-11)."""
+    """The advance check of a period raised on `raised`. Spec: DLN-11."""
     return _Builder(service, contract, lead_defaults).advance_check(
         period, raised, direction
     )
@@ -460,12 +477,14 @@ def evaluate_contract(
     today: date,
     lead_defaults: Mapping[str, int] | None = None,
 ) -> Evaluation:
-    """The listed and newly skipped deadlines of one contract (DLN-04).
+    """The listed and newly skipped deadlines of one contract.
 
     A key without state is new: listed if its `date` is not past, else
     skipped. A key with a listed state stays listed, also overdue, until
     it is gone. Completed and skipped keys are not listed. Bill checks
-    exist for the billing periods started by today (DLN-09).
+    exist for the billing periods started by today.
+
+    Spec: DLN-04, DLN-09.
     """
     result = Evaluation()
     build = _Builder(service, contract, lead_defaults)
@@ -498,7 +517,9 @@ def _fixed_cycle(
     """The one `cancel_by` cycle of a `fixed` renewal to list, or None.
 
     Cycles completed, skipped or gone are passed; earlier cycles never
-    listed whose `date` is past get no record (DLN-04).
+    listed whose `date` is past get no record.
+
+    Spec: DLN-04.
     """
     build = _Builder(service, contract, lead_defaults)
     for k in range(1, MAX_CYCLES + 1):
@@ -519,7 +540,7 @@ def evaluate_service(
     today: date,
     lead_defaults: Mapping[str, int] | None = None,
 ) -> Evaluation:
-    """Evaluation of all contracts of a service (DLN-06)."""
+    """Evaluation of all contracts of a service. Spec: DLN-06."""
     result = Evaluation()
     for contract in service.contracts:
         part = evaluate_contract(service, contract, today, lead_defaults)

@@ -1,7 +1,9 @@
-"""Calendar arithmetic of the deadlines and the proration (CAL-03, CAL-06).
+"""Calendar arithmetic of the deadlines and the proration.
 
 Every date rule of the integration goes through these functions, so that the
 month clamping of § 188 Abs. 3 BGB is decided in one place.
+
+Spec: CAL-03, CAL-06.
 """
 
 from __future__ import annotations
@@ -66,9 +68,11 @@ def add_duration(day: date, duration: DurationLike) -> date:
 
 
 def last_notice_day(end: date, duration: DurationLike) -> date:
-    """Latest day R with R + N ≤ `end` (CAL-06).
+    """Latest day R with R + N ≤ `end`.
 
     Example: 2027-02-28 with 1 month gives 2027-01-31.
+
+    Spec: CAL-06.
     """
     if duration.unit != UNIT_MONTHS:
         days = duration.number * (7 if duration.unit == UNIT_WEEKS else 1)

@@ -2,8 +2,10 @@
 figures (DAT-18, CAL-25, CAL-26, IFC-15, release 0.7.0).
 
 Pure Python without Home Assistant imports. Amounts are exact `Fraction`s
-(CAL-01) and floats only in the result of `compare_bill`; nothing here logs
-them (SEC-11). Nothing derived from a bill is stored (D-94).
+and floats only in the result of `compare_bill`; nothing here logs
+them. Nothing derived from a bill is stored.
+
+Spec: CAL-01, SEC-11, D-94.
 """
 
 from __future__ import annotations
@@ -27,10 +29,12 @@ from .pricing import conversion_factor_on
 
 
 def closed_periods(service: Service, today: date) -> list[dict[str, Any]]:
-    """The billing periods that ended before `today`, newest first (IFC-15).
+    """The billing periods that ended before `today`, newest first.
 
     For each contract with billing data: `contract_id`, `start`, `end` and
     `bill_id` (the matched bill, or None).
+
+    Spec: IFC-15.
     """
     result: list[tuple[date, str, dict[str, Any]]] = []
     for contract in service.contracts:
@@ -82,7 +86,7 @@ def read_range(contract: Contract, bill: Bill) -> tuple[date, date] | None:
 
 @dataclass(frozen=True, slots=True)
 class OwnFigures:
-    """The integration's figures of a billed range (CAL-25)."""
+    """The integration's figures of a billed range. Spec: CAL-25."""
 
     first: date
     last: date
@@ -110,8 +114,10 @@ class OwnFigures:
 
     @property
     def balance(self) -> Fraction | None:
-        """Advances − costs + credits; for feed-in costs − advances + credits
-        [D-96]."""
+        """Advances − costs + credits; for feed-in costs − advances + credits.
+
+        Spec: D-96.
+        """
         return self._balance(self.costs)
 
     @property
@@ -162,10 +168,12 @@ def _metered(
     billed: Fraction,
     factors: Mapping[date, Fraction | None] | None,
 ) -> _AtBilled:
-    """The meter's profile scaled to the billed consumption (CAL-25).
+    """The meter's profile scaled to the billed consumption.
 
     `factors` are the gas factors per day for a bill in kWh, else None;
     refused when the meter shows no positive consumption.
+
+    Spec: CAL-25.
     """
     consumption_kwh = None
     base = total
@@ -198,7 +206,10 @@ def _spread_evenly(
     factors: Mapping[date, Fraction | None] | None,
 ) -> _AtBilled:
     """Without a meter the billed consumption is spread evenly over the days
-    of R and priced day by day [D-95]."""
+    of R and priced day by day.
+
+    Spec: D-95.
+    """
     share = billed / len(days)
     spread = {
         day: share / (factors[day] or 1) if factors is not None else share
@@ -219,7 +230,10 @@ def _at_billed(
     total: Fraction | None,
 ) -> _AtBilled:
     """The costs at the bill's consumption, refused where a gas factor of a
-    day is missing for a bill in kWh (CAL-25)."""
+    day is missing for a bill in kWh.
+
+    Spec: CAL-25.
+    """
     if bill.consumption is None:
         return _AtBilled()
     billed = Fraction(bill.consumption)
@@ -253,10 +267,12 @@ def own_figures(
     bill: Bill,
     meter_days: Mapping[date, DayConsumption] | None,
 ) -> OwnFigures | None:
-    """The own figures of a bill (CAL-25), or None without a range R.
+    """The own figures of a bill, or None without a range R.
 
     `meter_days` holds the meter's days of R while a meter is bound, else
     None. Raises `CalculationError` where the costs cannot be computed.
+
+    Spec: CAL-25.
     """
     period, span = bill_range(contract, bill)
     if span is None:
@@ -300,7 +316,7 @@ def _f(value: Fraction | None) -> float | None:
 
 
 def _deviation(bill: Fraction | None, own: Fraction | None) -> dict[str, Any] | None:
-    """`amount` = bill − own and `percent` = amount ÷ |own| × 100 (CAL-26)."""
+    """`amount` = bill − own and `percent` = amount ÷ |own| × 100. Spec: CAL-26."""
     if bill is None or own is None:
         return None
     amount = bill - own
@@ -309,10 +325,12 @@ def _deviation(bill: Fraction | None, own: Fraction | None) -> dict[str, Any] | 
 
 
 def bill_balance(bill: Bill, feed_in: bool) -> tuple[Fraction | None, bool]:
-    """The bill's balance and whether it is derived (CAL-26).
+    """The bill's balance and whether it is derived.
 
     The stated `balance`; without one `advances` − `total` + `credits` (for
     feed-in `total` − `advances` + `credits`); None without `advances`.
+
+    Spec: CAL-26.
     """
     if bill.balance is not None:
         return Fraction(bill.balance), False
@@ -331,9 +349,11 @@ def compare_bill(
     bill: Bill,
     meter_days: Mapping[date, DayConsumption] | None,
 ) -> dict[str, Any]:
-    """The comparison of IFC-25 without its envelope (CAL-25, CAL-26).
+    """The comparison of IFC-25 without its envelope.
 
     Raises `CalculationError` where the costs cannot be computed.
+
+    Spec: CAL-25, CAL-26.
     """
     feed_in = service.is_income
     period, span = bill_range(contract, bill)

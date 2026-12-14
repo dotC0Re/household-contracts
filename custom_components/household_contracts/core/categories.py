@@ -157,7 +157,7 @@ OFFER_CATEGORIES: Final = _with("offer")
 
 
 def consumption_unit(category: str | None, gas_unit: str | None) -> str | None:
-    """The unit consumption is counted in: gas by its `gas_unit` (DAT-03)."""
+    """The unit consumption is counted in: gas by its `gas_unit`. Spec: DAT-03."""
     if category == CATEGORY_GAS:
         return gas_unit
     return policy(category).unit
@@ -176,7 +176,7 @@ def meter_unit(category: str | None, gas_unit: str | None) -> tuple[str, str] | 
 
 
 def is_income(category: str | None) -> bool:
-    """Whether the category's amounts are received, not paid (DAT-15, CAL-18)."""
+    """Whether the category's amounts are received, not paid. Spec: DAT-15, CAL-18."""
     return policy(category).income
 
 

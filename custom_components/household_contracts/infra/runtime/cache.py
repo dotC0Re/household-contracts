@@ -2,7 +2,9 @@
 
 Each cache is keyed by what its value depends on, so a stale entry is never
 returned; what is not a key (late meter rows within a day) is accepted as
-stale until the next day, as the spec allows (ARC-03 amended, D-65).
+stale until the next day, as the spec allows.
+
+Spec: ARC-03 amended, D-65.
 """
 
 from __future__ import annotations
@@ -18,10 +20,12 @@ COSTS_CACHE_YEARS: Final = 10
 
 
 class DayCache[K, V]:
-    """One value per service, valid while its key stays the same (B-05).
+    """One value per service, valid while its key stays the same.
 
     The key holds what the value was read for, such as the meter and the
     day; another key reads again.
+
+    Spec: B-05.
     """
 
     def __init__(self) -> None:
@@ -41,11 +45,13 @@ class DayCache[K, V]:
 
 
 class YearCache:
-    """Bases of past years per service and store revision (IFC-19, D-65).
+    """Bases of past years per service and store revision.
 
     Holds at most `years` years; the least recently used year goes first.
     `generation` changes with every drop, so a computation that overlapped a
     drop does not store what it read before it.
+
+    Spec: IFC-19, D-65.
     """
 
     def __init__(self, years: int = COSTS_CACHE_YEARS) -> None:

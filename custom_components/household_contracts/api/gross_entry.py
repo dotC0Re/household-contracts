@@ -1,8 +1,10 @@
-"""Gross entry of the panel: drafts with gross amounts, reads with both (CFG-04, D-52).
+"""Gross entry of the panel: drafts with gross amounts, reads with both.
 
 The panel lets a user type the gross amount of a taxed component; the store
 keeps the net only. The conversion rounds like the flows do, so the same
 entry gives the same stored net in the flow and in the panel.
+
+Spec: CFG-04, D-52.
 """
 
 from __future__ import annotations
@@ -32,14 +34,16 @@ def _items(value: Any) -> list[Any]:
 
 
 def convert_gross(payload: Mapping[str, Any]) -> tuple[dict[str, Any], list[Problem]]:
-    """The draft with every gross entry converted to net (IFC-16, D-52).
+    """The draft with every gross entry converted to net.
 
     A component with `includes_tax` true takes its amount from `gross`: a
     taxed one is converted with the draft's tax rate on the period's
-    `valid_from`, rounded half-even to 10 places, as the flows do (CFG-04);
+    `valid_from`, rounded half-even to 10 places, as the flows do;
     an untaxed one keeps it as net. Otherwise `gross` (as the service read
     shows it) is dropped and `net` is used. Returns the converted copy and
     the findings of the conversion.
+
+    Spec: IFC-16, D-52, CFG-04.
     """
     data = deepcopy(dict(payload))
     problems: list[Problem] = []
@@ -105,7 +109,7 @@ def _convert(
 
 
 def with_gross(service: Service) -> dict[str, Any]:
-    """The export of a service with `gross` next to every `net` (IFC-15)."""
+    """The export of a service with `gross` next to every `net`. Spec: IFC-15."""
     data = export_history(service)
     for contract, stored in zip(data["contracts"], service.contracts, strict=True):
         for period, stored_period in zip(
@@ -123,7 +127,9 @@ def _gross_text(component: Component, rate: Decimal | None) -> str | None:
     """The gross of a stored component as shown, or None without a rate.
 
     Also None for a stored amount too large to be shown: values in the store
-    are not checked on reading (PAR-26), and the read must not fail (B-03).
+    are not checked on reading, and the read must not fail.
+
+    Spec: PAR-26, B-03.
     """
     try:
         value = gross_of(component.net, component.taxed, rate)

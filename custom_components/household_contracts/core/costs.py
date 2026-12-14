@@ -1,8 +1,10 @@
-"""Annual cost change of a price notice (CAL-10) and costs for a date range (CAL-11).
+"""Annual cost change of a price notice and costs for a date range.
 
-Pure Python without Home Assistant imports. Amounts are exact `Fraction`s
-(CAL-01); `cost_report` converts them to floats only for the response of
-`compute_costs` (IFC-10). Consumption per day comes from `consumption.py`.
+Pure Python without Home Assistant imports. Amounts are exact `Fraction`s;
+`cost_report` converts them to floats only for the response of
+`compute_costs`. Consumption per day comes from `consumption.py`.
+
+Spec: CAL-10, CAL-11, CAL-01, IFC-10.
 """
 
 from __future__ import annotations
@@ -39,17 +41,19 @@ YEAR_DAYS: Final = 365
 
 
 def consumption_window(today: date) -> tuple[date, date]:
-    """The 365 local days ending yesterday (CAL-10)."""
+    """The 365 local days ending yesterday. Spec: CAL-10."""
     return today - timedelta(days=YEAR_DAYS), today - ONE_DAY
 
 
 def notice_periods(
     contract: Contract, notice: PriceNotice
 ) -> tuple[PricePeriod, PricePeriod] | None:
-    """The old and the new period of a notice, or None (CAL-10).
+    """The old and the new period of a notice, or None.
 
     The new period is active on `effective` and starts then; the old one is
     active the day before. Both belong to the notice's contract.
+
+    Spec: CAL-10.
     """
     new = active_period(contract, notice.effective)
     if new is None or new.valid_from != notice.effective:
@@ -167,7 +171,7 @@ def _day(
     metered: bool,
     scale: Fraction,
 ) -> tuple[Contract | None, _Day]:
-    """The figures of one day (CAL-11)."""
+    """The figures of one day. Spec: CAL-11."""
     contract = contract_on(service, day)
     period = None if contract is None else active_period(contract, day)
     rate = tax_rate_on(service, day)
@@ -256,7 +260,7 @@ def _figures(
     *,
     meter_bound: bool,
 ) -> dict[str, Any]:
-    """The response block of a range or segment (IFC-10)."""
+    """The response block of a range or segment. Spec: IFC-10."""
     fixed_net = sum((v[0] for v in totals.fixed.values()), Fraction(0))
     fixed_gross = sum((v[1] for v in totals.fixed.values()), Fraction(0))
     net = totals.consumption_net + fixed_net
@@ -299,7 +303,7 @@ def _accumulate(
     meter_days: Mapping[date, DayConsumption] | None,
     factor: Fraction,
 ) -> tuple[_Totals, dict[str, _Totals]]:
-    """The figures of the range as a whole and per contract segment (CAL-11)."""
+    """The figures of the range as a whole and per contract segment. Spec: CAL-11."""
     meter_bound = meter_days is not None
     whole = _Totals()
     segments: dict[str, _Totals] = {}
@@ -318,11 +322,13 @@ def _accumulate(
 
 @dataclass(frozen=True, slots=True)
 class RangeCosts:
-    """Gross costs and coverage of a date range, exact (CAL-11, CAL-15).
+    """Gross costs and coverage of a date range, exact.
 
     The figures `compute_costs` reports for the range: `fixed` is the sum of
     its `fixed_costs`, `consumption_costs` its gross consumption costs (zero
     without a meter). `days_without_meter` counts only while a meter is bound.
+
+    Spec: CAL-11, CAL-15.
     """
 
     days: int
@@ -372,12 +378,14 @@ def cost_report(
     meter_days: Mapping[date, DayConsumption] | None,
     scale: Fraction | None = None,
 ) -> dict[str, Any]:
-    """The figures of IFC-10 for the range and each contract segment (CAL-11).
+    """The figures of IFC-10 for the range and each contract segment.
 
     `meter_days` is the consumption per local day while a meter is bound
     (days without meter rows are absent), else None. `scale` multiplies each
     day's consumption for its costs; `consumption` stays the meter total.
     Raises `CalculationError` where the data cannot be computed.
+
+    Spec: CAL-11.
     """
     meter_bound = meter_days is not None
     factor = Fraction(1) if scale is None else scale

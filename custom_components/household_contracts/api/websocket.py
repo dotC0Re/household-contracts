@@ -139,7 +139,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
 
 @callback
 def async_store_changed(hass: HomeAssistant) -> None:
-    """Tell the subscriptions to compare revisions (IFC-18)."""
+    """Tell the subscriptions to compare revisions. Spec: IFC-18."""
     async_dispatcher_send(hass, SIGNAL_STORE_CHANGED)
 
 
@@ -289,7 +289,7 @@ def _price_today(runtime: HouseholdRuntime, service: Service) -> dict[str, Any] 
 
 
 def _issues(hass: HomeAssistant, service_id: str) -> list[str]:
-    """Translation keys of the service's open repair issues (IFC-07, IFC-11)."""
+    """Translation keys of the service's open repair issues. Spec: IFC-07, IFC-11."""
     suffix = f"_{service_id}"
     return sorted(
         issue.translation_key or issue.issue_id
@@ -448,7 +448,10 @@ def _deadline_changes(
     labels: Mapping[str, str],
 ) -> dict[str, list[dict[str, Any]]]:
     """Listed deadlines added, changed and removed; past ones are skipped and
-    not shown (CFG-03)."""
+    not shown.
+
+    Spec: CFG-03.
+    """
     today = runtime.today()
     lead = runtime.deadline_defaults
 
@@ -480,7 +483,7 @@ def _deadline_changes(
 def _check(
     runtime: HouseholdRuntime, current: Service, payload: Mapping[str, Any]
 ) -> tuple[ImportPlan, list[Problem]]:
-    """The import plan of a draft and all its findings (IFC-16)."""
+    """The import plan of a draft and all its findings. Spec: IFC-16."""
     # The draft as sent is measured, before the gross entries are converted.
     if (too_large := size_problem(payload)) is not None:
         return ImportPlan(None, [too_large]), [too_large]
@@ -698,7 +701,7 @@ async def ws_costs(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """The household cost overview of a calendar year (IFC-19)."""
+    """The household cost overview of a calendar year. Spec: IFC-19."""
     runtime = _runtime(hass)
     if runtime is None:
         _send_error(connection, msg["id"], ERR_NOT_LOADED)
@@ -731,7 +734,7 @@ async def ws_compare_offer(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """Compare an offer with the current contract of a service (IFC-20)."""
+    """Compare an offer with the current contract of a service. Spec: IFC-20."""
     found = _service_or_error(hass, connection, msg)
     if found is None:
         return
@@ -768,7 +771,7 @@ async def ws_compare_bill(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """Compare a bill with the integration's own figures (IFC-25)."""
+    """Compare a bill with the integration's own figures. Spec: IFC-25."""
     found = _service_or_error(hass, connection, msg)
     if found is None:
         return

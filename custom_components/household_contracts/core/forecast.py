@@ -1,23 +1,25 @@
-"""Projection of costs for future days (CAL-13).
+"""Projection of costs for future days.
 
 Pure Python without Home Assistant imports. Amounts and consumption are exact
-`Fraction`s (CAL-01); nothing here logs them (SEC-07). The meter's daily
+`Fraction`s; nothing here logs them. The meter's daily
 consumption is read by the caller (`consumption.py`) and passed in.
 
-Method [F-32]:
+Method:
 
-- Fixed costs of a future day are exact (CAL-07).
+- Fixed costs of a future day are exact.
 - The consumption of a future day is the meter's consumption on the same
   calendar day of the latest year before `as_of`; 29 February without a
   counterpart is the mean of 28 February and 1 March of that year.
 - Without that meter data, the average of the days with meter data among the
   365 days before `as_of` is used, provided there are at least 30. Otherwise
   the projection is not available.
-- The unit price of a future day is the one stored for it (CAL-04, CAL-05),
+- The unit price of a future day is the one stored for it,
   else the last one in force before it (`assumed_prices`).
 
 Only meter data from before `as_of` is used, so a past `as_of` gives a
 backtest.
+
+Spec: CAL-13, CAL-01, SEC-07, F-32, CAL-07, CAL-04, CAL-05.
 """
 
 from __future__ import annotations
@@ -83,10 +85,12 @@ class ProjectedDay:
 
 @dataclass(frozen=True, slots=True)
 class Projection:
-    """The projection of the days from `first` through `last` (CAL-13).
+    """The projection of the days from `first` through `last`.
 
     Without a projection (`unavailable`) the days carry their fixed costs
     only. `basis_days` counts the days projected from each source.
+
+    Spec: CAL-13.
     """
 
     as_of: date
@@ -176,7 +180,9 @@ def last_priced_day(service: Service, before: date) -> date | None:
     """The latest day before `before` with a unit price period, or None.
 
     A day counts when a contract is in force and its active period has a
-    `unit_price` component (CAL-04).
+    `unit_price` component.
+
+    Spec: CAL-04.
     """
     best: date | None = None
     limit = before - ONE_DAY
@@ -225,11 +231,13 @@ def day_consumption(
     as_of: date,
     average: tuple[Fraction, int] | None,
 ) -> tuple[Fraction, str] | None:
-    """The assumed consumption of `day` and its source (CAL-13).
+    """The assumed consumption of `day` and its source.
 
     The mean of the day's counterparts in earlier years, else the average of
     `average_daily`; None with neither. The forecast and the offer
-    comparison (CAL-19) share this rule.
+    comparison share this rule.
+
+    Spec: CAL-13, CAL-19.
     """
     values = [meter_days.get(d) for d in counterpart_days(day, as_of)]
     if all(v is not None for v in values):

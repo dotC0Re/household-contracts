@@ -1,10 +1,11 @@
-"""Consumption per hour and per day, priced (CAL-08, CAL-09, ENE-08).
+"""Consumption per hour and per day, priced.
 
 Pure: the hours come from the meter reads of `infra.recorder.meter`, and the
 local date of an hour is a function the caller passes in. Each hour is
 priced with the gross unit price of the local date on which it starts.
-Consumption and costs are exact `Fraction`s (CAL-01); nothing here logs them
-(SEC-06).
+Consumption and costs are exact `Fraction`s; nothing here logs them.
+
+Spec: CAL-08, CAL-09, ENE-08, CAL-01, SEC-06.
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class MeterHour:
-    """The consumption of one hour with a meter row (CAL-08)."""
+    """The consumption of one hour with a meter row. Spec: CAL-08."""
 
     start: datetime
     consumption: Fraction
@@ -34,10 +35,12 @@ class MeterHour:
 
 @dataclass(frozen=True, slots=True)
 class PricedHour:
-    """An hour's consumption and its price (CAL-09).
+    """An hour's consumption and its price.
 
     `price` is the unit price of the local date `day` on which the hour
     starts; None if that date has no price (the hour is unpriced).
+
+    Spec: CAL-09.
     """
 
     start: datetime
@@ -88,11 +91,13 @@ def price_hours(
     local_date: Callable[[datetime], date],
     cache: dict[date, UnitPrice | None] | None = None,
 ) -> list[PricedHour]:
-    """Price each hour with the unit price of its local start date (CAL-09).
+    """Price each hour with the unit price of its local start date.
 
     `local_date` maps an hour's start to its local date; the time zone is
     the caller's, so that this stays pure. `cache` keeps the prices per day
     across calls.
+
+    Spec: CAL-09.
     """
     prices = {} if cache is None else cache
     priced: list[PricedHour] = []

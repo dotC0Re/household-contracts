@@ -1,7 +1,7 @@
-"""Consumption cost statistic per service with a meter (ENE-07, ENE-08, ENE-10).
+"""Consumption cost statistic per service with a meter.
 
 One external statistic per service with a bound meter: a row for each hour in
-which the meter has a row (D-34), from local midnight of the first contract
+which the meter has a row, from local midnight of the first contract
 start to the last complete hour, holding the cumulative gross consumption
 costs (feed-in: the revenue). The recorder's write functions only queue a job
 and the queue is worked off in order, so a clear queued before an import is
@@ -13,11 +13,13 @@ update rewrites from the first day whose price changed, the hourly job from
 the previous local midnight. The first update of a runtime reads the meter's
 whole history and compares the last stored row with it (ENE-05 applied to
 ENE-08). A meter that is gone or no longer fits leaves the statistic as it is
-and raises a repair issue (IFC-11).
+and raises a repair issue.
 
 Rewritten days are reported through the runtime's `costs_invalidated`, which
-owns the cost overview's cache (B-21); clearing all statistics makes the
+owns the cost overview's cache; clearing all statistics makes the
 writer forget, as for the fixed costs.
+
+Spec: ENE-07, ENE-08, ENE-10, D-34, IFC-11, B-21.
 """
 
 from __future__ import annotations
@@ -95,7 +97,7 @@ def _kind(category: str) -> str:
 
 
 def statistic_id(service_id: str, category: str) -> str:
-    """The statistic ID of a service; it contains no name (ENE-07)."""
+    """The statistic ID of a service; it contains no name. Spec: ENE-07."""
     return f"{DOMAIN}:{_kind(category)}_{uuid.UUID(service_id).hex}"
 
 
@@ -106,7 +108,7 @@ def statistic_ids(service_id: str) -> list[str]:
 
 
 async def async_clear_statistic(hass: HomeAssistant, service_id: str) -> None:
-    """Clear the statistic of a removed service (ENE-10)."""
+    """Clear the statistic of a removed service. Spec: ENE-10."""
     get_instance(hass).async_clear_statistics(statistic_ids(service_id))
 
 
@@ -174,7 +176,7 @@ class ConsumptionCosts:
             self._cleared.discard(service_id)
 
     def status(self, service_id: str) -> dict[str, Any] | None:
-        """Diagnostics of a meter service: no statistic ID, no amounts (SEC-06)."""
+        """Diagnostics of a meter service: no statistic ID, no amounts. Spec: SEC-06."""
         info = self._runtime.services.get(service_id)
         if info is None or info.data.get("category") not in METER_CATEGORIES:
             return None
@@ -192,12 +194,12 @@ class ConsumptionCosts:
     # --- Entry points -----------------------------------------------------------------
 
     async def async_update(self) -> None:
-        """Bring every statistic up to date after a recomputation (ENE-08)."""
+        """Bring every statistic up to date after a recomputation. Spec: ENE-08."""
         async with self._lock:
             await self._async_run(hourly=False)
 
     async def async_hourly(self) -> None:
-        """Rewrite from the previous local midnight (ENE-08); update the issues."""
+        """Rewrite from the previous local midnight; update the issues. Spec: ENE-08."""
         async with self._lock:
             await self._async_run(hourly=True)
             if self._active:
@@ -205,9 +207,11 @@ class ConsumptionCosts:
 
     @callback
     def async_raise_issues(self) -> None:
-        """Raise the issues of the current meter problems (IFC-11).
+        """Raise the issues of the current meter problems.
 
         Called inside the runtime's issue refresh, which deletes the rest.
+
+        Spec: IFC-11.
         """
         for service_id in self.problems:
             info = self._runtime.services.get(service_id)
@@ -487,7 +491,7 @@ class ConsumptionCosts:
     def _import(
         self, service_id: str, stat_id: str, name: str, rows: list[StatisticData]
     ) -> None:
-        """Queue the rows in imports of at most CHUNK_ROWS rows (ENE-08)."""
+        """Queue the rows in imports of at most CHUNK_ROWS rows. Spec: ENE-08."""
         if not rows:
             return
         metadata = StatisticMetaData(

@@ -1,12 +1,14 @@
 """Advance checks (DLN-11, release 0.7.0): raised, kept and withdrawn.
 
 Pure Python without Home Assistant imports. An advance check depends on the
-expected balance of today (CAL-12, CAL-24), which needs the meter, so it is
-not part of `evaluate_service` and of no deadline preview (D-89); the runtime
+expected balance of today, which needs the meter, so it is
+not part of `evaluate_service` and of no deadline preview; the runtime
 evaluates it in the same recomputation, after the balances. Its stored state
-says whether it is listed: `raised` set and neither completed nor skipped
-(DAT-11). The day raised and the direction are stored, so the `date` stays a
-function of stored data, also after a restart (D-91).
+says whether it is listed: `raised` set and neither completed nor skipped.
+The day raised and the direction are stored, so the `date` stays a
+function of stored data, also after a restart.
+
+Spec: CAL-12, CAL-24, D-89, DAT-11, D-91.
 """
 
 from __future__ import annotations
@@ -55,7 +57,7 @@ def _states(contract: Contract) -> list[tuple[str, DeadlineState]]:
 
 
 def _withdraw(state: DeadlineState) -> None:
-    """Clear `raised` and the direction; the caller fires `removed` (DLN-11)."""
+    """Clear `raised` and the direction; the caller fires `removed`. Spec: DLN-11."""
     state.raised = None
     state.balance_direction = None
 
@@ -69,13 +71,15 @@ def evaluate_advance_checks(
     enabled: bool = True,
     lead_defaults: Mapping[str, int] | None = None,
 ) -> AdvanceEvaluation:
-    """Raise, keep and withdraw the advance checks of a service (DLN-11).
+    """Raise, keep and withdraw the advance checks of a service.
 
     `balance` is the expected balance of today with the hub's warning
     settings, None when it is not available; `failed` says that computing it
     failed, which keeps listed checks as they are, like an `unavailable`
     projection. `enabled` is the hub option "Advance warning". Changes the
     deadline states in place.
+
+    Spec: DLN-11.
     """
     result = AdvanceEvaluation()
     current = contract_on(service, today)
@@ -153,9 +157,11 @@ class _Context:
         Withdrawn while the option is off, when its billing period is gone,
         when its `date` and its `effective` have passed (as F-24), and, for
         the period of today, when its warning is resolved (release level of
-        CAL-24) [D-90] or the balance is not available. While the projection
+        CAL-24) or the balance is not available. While the projection
         is `unavailable` or the balance failed, it stays as it is. A warning
-        in the other direction sets `raised` to today (DLN-11).
+        in the other direction sets `raised` to today.
+
+        Spec: D-90, DLN-11.
         """
         if not self.enabled:
             return False

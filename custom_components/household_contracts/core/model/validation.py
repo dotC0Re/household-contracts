@@ -1,7 +1,9 @@
-"""Validation of a whole service (DAT-12).
+"""Validation of a whole service.
 
 Every check adds a `Problem` with its code and path instead of stopping at
 the first one, so that forms and imports show all findings at once.
+
+Spec: DAT-12.
 """
 
 from __future__ import annotations
@@ -262,10 +264,12 @@ def _check_contract(
 
 
 def _check_billing(check: _Checker, contract: Contract, path: str) -> None:
-    """Billing period fields (DAT-16).
+    """Billing period fields.
 
     `billing_first_end` may lie after the contract end: the last period ends
     at the contract end anyway, and setting an end must not fail on it.
+
+    Spec: DAT-16.
     """
     check.date(contract.billing_first_end, f"{path}.billing_first_end")
     if (
@@ -280,12 +284,14 @@ def _check_billing(check: _Checker, contract: Contract, path: str) -> None:
 def _check_advance(
     check: _Checker, contract: Contract, advance: Advance, path: str
 ) -> None:
-    """Fields of an advance payment entry (DAT-15).
+    """Fields of an advance payment entry.
 
     `valid_from` on or after the contract start; `in_arrears` a boolean. An
     entry after the contract end is accepted and inactive: it has no
     instalments, so setting an end never fails on it (as D-19 for price
     periods).
+
+    Spec: DAT-15.
     """
     check.date(advance.valid_from, f"{path}.valid_from")
     if advance.valid_from < contract.start:
@@ -307,11 +313,13 @@ def check_bill(
     path: str,
     today: date | None = None,
 ) -> list[Problem]:
-    """The field findings of one bill (DAT-18), without the duplicate check.
+    """The field findings of one bill, without the duplicate check.
 
     `path` is the bill's path, for example `contracts[0].bills[1]` or
     `bill`. Nothing depends on the billing periods: an unmatched bill is
-    valid (D-93). Dates are checked against `today` only when it is given.
+    valid. Dates are checked against `today` only when it is given.
+
+    Spec: DAT-18, D-93.
     """
     check = _Checker()
     check.date(bill.period_end, f"{path}.period_end")
@@ -366,7 +374,7 @@ def check_bill(
 
 
 def _check_bonus(check: _Checker, contract: Contract, bonus: Bonus, path: str) -> None:
-    """Fields of a bonus (DAT-14); it may lie after the contract end."""
+    """Fields of a bonus; it may lie after the contract end. Spec: DAT-14."""
     check.text(bonus.label, LABEL_MAX, f"{path}.label", required=True)
     if bonus.amount <= 0:
         check.add(ERR_NOT_POSITIVE, f"{path}.amount")
@@ -386,7 +394,7 @@ def _check_bonus(check: _Checker, contract: Contract, bonus: Bonus, path: str) -
 
 
 def _check_renewal(check: _Checker, contract: Contract, path: str) -> None:
-    """Term and renewal rules of DAT-06 (D-25)."""
+    """Term and renewal rules of DAT-06. Spec: D-25."""
     if contract.renewal not in RENEWALS:
         check.add(ERR_INVALID_VALUE, f"{path}.renewal")
         return
@@ -495,7 +503,7 @@ def _check_ids(check: _Checker, service: Service) -> None:
 
 
 def _check_relations(check: _Checker, service: Service) -> None:
-    """Overlaps and tax and conversion coverage (DAT-06, DAT-08, DAT-12)."""
+    """Overlaps and tax and conversion coverage. Spec: DAT-06, DAT-08, DAT-12."""
     index_of = {id(contract): i for i, contract in enumerate(service.contracts)}
     previous: Contract | None = None
     for contract in sorted_contracts(service):

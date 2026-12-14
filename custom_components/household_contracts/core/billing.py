@@ -31,13 +31,15 @@ MAX_STEPS = 1300
 
 @dataclass(frozen=True, slots=True)
 class Instalment:
-    """One instalment of an advance payment schedule (DAT-15).
+    """One instalment of an advance payment schedule.
 
     `amount` is gross as paid (received for feed-in); `advance_id` and
     `interval_months` are those of the schedule entry it comes from. `covers`
     is the attributed day that assigns it to a billing period: `due` itself,
-    or for an entry paid in arrears `due` − `interval_months` months (CAL-06),
-    the start of the interval it pays for [F-36].
+    or for an entry paid in arrears `due` − `interval_months` months,
+    the start of the interval it pays for.
+
+    Spec: DAT-15, CAL-06, F-36.
     """
 
     due: date
@@ -48,17 +50,19 @@ class Instalment:
 
 
 def attributed_day(advance: Advance, due: date) -> date:
-    """The day an instalment due on `due` is attributed to (DAT-15) [F-36]."""
+    """The day an instalment due on `due` is attributed to. Spec: DAT-15, F-36."""
     if advance.in_arrears:
         return add_months(due, -advance.interval_months)
     return due
 
 
 def is_advance_active(contract: Contract, advance: Advance) -> bool:
-    """Whether an entry's first instalment lies on or before the contract end
-    (DAT-15), by its attributed day.
+    """Whether an entry's first instalment lies on or before the contract end,
+    by its attributed day.
 
     An entry after the end is kept but inactive: it has no instalments.
+
+    Spec: DAT-15.
     """
     last = contract_last_day(contract)
     return last is None or attributed_day(advance, advance.valid_from) <= last
@@ -94,17 +98,21 @@ def instalments(contract: Contract, first: date, last: date) -> list[Instalment]
     monthly gives 28 or 29 February and 31 March), until the day before the
     next entry's `valid_from` or the contract end, whichever comes first.
     The contract end limits an entry paid in arrears by the attributed day
-    (`covers`), the next entry by the due date [F-36]. Ordered by `due`.
+    (`covers`), the next entry by the due date. Ordered by `due`.
+
+    Spec: F-36.
     """
     return _select(contract, first, last, by_covers=False)
 
 
 def period_instalments(contract: Contract, start: date, end: date) -> list[Instalment]:
     """The instalments of the billing period from `start` to `end`: those
-    whose attributed day (`covers`) lies in it (CAL-12) [F-36].
+    whose attributed day (`covers`) lies in it.
 
     For an entry not paid in arrears this is its due date, so these are the
     instalments due in the period. Ordered by `due`.
+
+    Spec: CAL-12, F-36.
     """
     return _select(contract, start, end, by_covers=True)
 
@@ -152,10 +160,12 @@ def _every(start: date, months: int) -> Iterator[date]:
 
 @dataclass(frozen=True, slots=True)
 class BillingPeriod:
-    """One billing period of a contract (DAT-16), both days inclusive.
+    """One billing period of a contract, both days inclusive.
 
     `number` counts from 1 at the contract start. `end` is the contract end
     for the last period of a contract that has one.
+
+    Spec: DAT-16.
     """
 
     number: int
@@ -241,7 +251,10 @@ def billing_period_on(contract: Contract, day: date) -> BillingPeriod | None:
 
 def period_ending(contract: Contract, end: date) -> BillingPeriod | None:
     """The billing period of a contract with billing data that ends on `end`,
-    or None (DLN-09, DAT-18)."""
+    or None.
+
+    Spec: DLN-09, DAT-18.
+    """
     if not contract.has_billing_data:
         return None
     for period in iter_billing_periods(contract):
@@ -251,10 +264,12 @@ def period_ending(contract: Contract, end: date) -> BillingPeriod | None:
 
 
 def is_matched(contract: Contract, bill: Bill) -> bool:
-    """Whether a bill settles a billing period of its contract (DAT-18).
+    """Whether a bill settles a billing period of its contract.
 
     A bill is matched when its contract has billing data and one of its
     billing periods ends on the bill's `period_end`; otherwise it is kept as
-    unmatched [D-93].
+    unmatched.
+
+    Spec: DAT-18, D-93.
     """
     return period_ending(contract, bill.period_end) is not None

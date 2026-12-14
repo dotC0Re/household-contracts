@@ -1,8 +1,10 @@
-"""The repair issues of the runtime (IFC-07, IFC-11).
+"""The repair issues of the runtime.
 
 Every recomputation raises the issues that hold now inside one refresh of
 the issue registry, which deletes the others: an issue disappears with its
 cause, without a separate check for each kind.
+
+Spec: IFC-07, IFC-11.
 """
 
 from __future__ import annotations

@@ -2,7 +2,9 @@
 
 The options flow stores plain values under option keys; these functions give
 them the shape the core takes, with the defaults of `const.py` for options
-that were never saved (DAT-01, CFG-23).
+that were never saved.
+
+Spec: DAT-01, CFG-23.
 """
 
 from __future__ import annotations
@@ -32,7 +34,7 @@ from ...core.constants import BILL_CHECK_DAYS_OTHER_KEY
 
 
 def lead_days(options: Mapping[str, Any]) -> dict[str, int]:
-    """Default lead days by deadline kind (DAT-01)."""
+    """Default lead days by deadline kind. Spec: DAT-01."""
     return {
         option.removeprefix(LEAD_PREFIX): options.get(option, default)
         for option, default in DEFAULT_LEAD_DAYS.items()
@@ -40,8 +42,10 @@ def lead_days(options: Mapping[str, Any]) -> dict[str, int]:
 
 
 def deadline_defaults(options: Mapping[str, Any]) -> dict[str, int]:
-    """The default lead days and PAR-14, as the deadline functions take them
-    (DLN-05, DLN-09)."""
+    """The default lead days and PAR-14, as the deadline functions take them.
+
+    Spec: DLN-05, DLN-09.
+    """
     return {
         **lead_days(options),
         BILL_CHECK_DAYS_OTHER_KEY: options.get(
@@ -51,12 +55,12 @@ def deadline_defaults(options: Mapping[str, Any]) -> dict[str, int]:
 
 
 def advance_warning(options: Mapping[str, Any]) -> bool:
-    """Whether the hub option "Advance warning" is on (CFG-23)."""
+    """Whether the hub option "Advance warning" is on. Spec: CFG-23."""
     return bool(options.get(CONF_ADVANCE_WARNING, DEFAULT_ADVANCE_WARNING))
 
 
 def warning_settings(options: Mapping[str, Any]) -> WarningSettings | None:
-    """PAR-20 and PAR-21, None while the advance warning is off (CAL-24)."""
+    """PAR-20 and PAR-21, None while the advance warning is off. Spec: CAL-24."""
     if not advance_warning(options):
         return None
     # Through `str`, so a stored float gives the decimal it was entered as.
@@ -68,6 +72,6 @@ def warning_settings(options: Mapping[str, Any]) -> WarningSettings | None:
 
 
 def currency(hass: HomeAssistant, entry: ConfigEntry) -> str:
-    """The household currency stored at setup, else the system's (DAT-01)."""
+    """The household currency stored at setup, else the system's. Spec: DAT-01."""
     stored: str | None = entry.data.get(CONF_CURRENCY)
     return stored or hass.config.currency

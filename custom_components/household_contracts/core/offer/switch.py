@@ -1,7 +1,9 @@
-"""When the household can switch to an offer (DLN-10).
+"""When the household can switch to an offer.
 
 The earliest start is the day after the current contract's regular end or,
 where a price change opened a special cancellation, the day after that one.
+
+Spec: DLN-10.
 """
 
 from __future__ import annotations
@@ -37,7 +39,7 @@ class _End:
 
 
 def _regular_end(contract: Contract, today: date) -> _End:
-    """`next_possible_end` (IFC-01) with its last day to cancel."""
+    """`next_possible_end` with its last day to cancel. Spec: IFC-01."""
     if contract.end is not None:
         return _End(contract.end, None, False)
     if contract.renewal == RENEWAL_NONE:
@@ -100,7 +102,9 @@ def _special(
     """An open `special_cancel_by` of the contract reaching an end before S.
 
     Its end is the day before the later of the notice `effective` and
-    tomorrow (IFC-04, DAT-07); an overdue one is no longer open.
+    tomorrow; an overdue one is no longer open.
+
+    Spec: IFC-04, DAT-07.
     """
     found: list[tuple[date, str]] = []
     for record in records:
@@ -130,8 +134,10 @@ def switch_dates(
 ) -> dict[str, Any]:
     """The switch dates of DLN-10 as the response shows them.
 
-    `records` are the listed deadline records of the service (DLN-02).
+    `records` are the listed deadline records of the service.
     All dates are last days for a notice to arrive; no lead days apply.
+
+    Spec: DLN-02.
     """
     first_end = term_end(offer, 1) if has_term(offer) else None
     first_cancel = None

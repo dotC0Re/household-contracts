@@ -73,10 +73,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: HouseholdConfigEntry) ->
 async def _async_entry_updated(
     hass: HomeAssistant, entry: HouseholdConfigEntry
 ) -> None:
-    """Reload after a change of the services, else recompute (ARC-02).
+    """Reload after a change of the services, else recompute.
 
     Because of this listener, flows must not reload the entry themselves
     (`async_update_and_abort`, not `async_update_reload_and_abort`).
+
+    Spec: ARC-02.
     """
     runtime = entry.runtime_data
     if not runtime.subentries_changed():
@@ -94,7 +96,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: HouseholdConfigEntry) -
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: HouseholdConfigEntry) -> None:
-    """Removing the hub deletes the store file and all statistics (STO-04)."""
+    """Removing the hub deletes the store file and all statistics. Spec: STO-04."""
     hass.data.get(DATA_FIRED_RECORDS, {}).pop(entry.entry_id, None)
     await HouseholdStore(hass).async_remove()
     await async_clear_all_statistics(hass)

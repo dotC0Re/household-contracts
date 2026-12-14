@@ -2,8 +2,10 @@
 
 The content is a plain mapping with the field names of chapter 3; the service
 records are keyed by `service_id`. It is changed in place and never rebuilt,
-so keys written by a newer release survive a save (STO-02). A new service
+so keys written by a newer release survive a save. A new service
 record is empty: a missing collection in it means an empty one.
+
+Spec: STO-02.
 """
 
 from __future__ import annotations
@@ -41,12 +43,14 @@ class HouseholdStore(Store[StoreData]):
         major version never gets here: loading it fails. Version 1.1 is the
         first one; steps of later minor versions go here and must be
         idempotent, because a newer file saved by an older release is migrated
-        again. 1.1 to 1.2 (STO-05), 1.2 to 1.3 (STO-06), 1.3 to 1.4 (STO-07)
-        and 1.4 to 1.5 (STO-08) have no step: a missing `bonuses`,
+        again. 1.1 to 1.2, 1.2 to 1.3, 1.3 to 1.4
+        and 1.4 to 1.5 have no step: a missing `bonuses`,
         `advances` or `bills` is empty, a missing `billing_first_end` is
         none, a missing `billing_months` is 12, a missing `in_arrears` is
         false and a missing `raised` is unset, so only the minor version is
         raised when the file is saved.
+
+        Spec: STO-05, STO-06, STO-07, STO-08.
         """
         if (
             old_major_version != STORAGE_VERSION
@@ -64,11 +68,13 @@ def empty_data() -> StoreData:
 def reconcile_services(
     data: StoreData, service_ids: Iterable[str]
 ) -> tuple[list[str], dict[str, ServiceRecord]]:
-    """Make the service records match the service subentries (STO-04).
+    """Make the service records match the service subentries.
 
     Changes `data` in place: every new service gets an empty record, and the
     record of a service without a subentry is taken out. Returns the IDs of the
     added records and the removed records.
+
+    Spec: STO-04.
     """
     wanted = list(service_ids)
     services: dict[str, ServiceRecord] = data.setdefault(SERVICES, {})

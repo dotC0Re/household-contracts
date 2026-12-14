@@ -1,10 +1,12 @@
-"""IDs and contract keys (DAT-02, ARC-05).
+"""IDs and contract keys.
 
 A contract key is `<category>_<n>` with a running number per category and
 installation, assigned once at creation and never reused: the highest number
 handed out per category is kept in the store (`contract_numbers`), so a
-deleted contract's key, and with it its deadline keys (DLN-03), never comes
+deleted contract's key, and with it its deadline keys, never comes
 back. Shared by the service flows and `import_history`.
+
+Spec: DAT-02, ARC-05, DLN-03.
 """
 
 from __future__ import annotations
@@ -26,15 +28,17 @@ def new_id() -> str:
 
 
 def make_contract_key(category: str, number: int) -> str:
-    """`<category>_<n>` with the installation's running number (ARC-05)."""
+    """`<category>_<n>` with the installation's running number. Spec: ARC-05."""
     return f"{category}_{number}"
 
 
 def short_ids(ids: Any) -> dict[str, str]:
-    """Short ID per UUID in the given order (ARC-05).
+    """Short ID per UUID in the given order.
 
     The first 8 hex digits; an ID whose prefix collides with an earlier one
     gets further digits, so earlier short IDs never change.
+
+    Spec: ARC-05.
     """
     result: dict[str, str] = {}
     taken: set[str] = set()

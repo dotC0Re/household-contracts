@@ -1,10 +1,12 @@
-"""The deadline events of the runtime (IFC-02, DLN-05, DLN-06).
+"""The deadline events of the runtime.
 
 The records of the last evaluation that fired events are kept in `hass.data`
 by config entry, so they survive a reload and a renamed service gives
 `updated` instead of `removed` and `added`. Events wait until Home Assistant
 has started, so automations have armed their triggers; the `removed` events
 of services deleted before that wait with them.
+
+Spec: IFC-02, DLN-05, DLN-06.
 """
 
 from __future__ import annotations
@@ -44,7 +46,7 @@ DATA_FIRED_RECORDS: Final = f"{DOMAIN}_fired_records"
 
 
 def sort_records(records: list[DeadlineRecord]) -> list[DeadlineRecord]:
-    """Deadline records ordered by `date`, then `key` (IFC-01)."""
+    """Deadline records ordered by `date`, then `key`. Spec: IFC-01."""
     return sorted(records, key=lambda record: (record["date"], record["key"]))
 
 
@@ -98,7 +100,7 @@ class DeadlineEvents:
     def fire(
         self, change: str, record: DeadlineRecord, decision: str | None = None
     ) -> None:
-        """Fire one deadline event (IFC-02); it carries no amounts."""
+        """Fire one deadline event; it carries no amounts. Spec: IFC-02."""
         data: dict[str, Any] = {
             "change": change,
             "deadline": record,
@@ -134,7 +136,7 @@ class DeadlineEvents:
         today: date,
         defaults: Mapping[str, int],
     ) -> set[str]:
-        """Fire the events of this evaluation (IFC-02, DLN-05, DLN-06).
+        """Fire the events of this evaluation.
 
         A stored `first_listed` marks a key whose `added` event was fired. A
         key that has one but is no longer listed was completed or removed;
@@ -142,6 +144,8 @@ class DeadlineEvents:
         or returning key gets `added` again. `skipped` are the services the
         evaluation skipped. Changes the deadline states of `models`; returns
         the changed services.
+
+        Spec: IFC-02, DLN-05, DLN-06.
         """
         changed: set[str] = set()
         ended: set[str] = set()

@@ -1,8 +1,10 @@
-"""Contract terms and the price periods in force (CAL-04, CAL-06, DAT-08).
+"""Contract terms and the price periods in force.
 
 A contract's term ends, its last day and the period that prices a day are
 derived here and nowhere else; deadlines, costs and the offer comparison all
 read them through these functions.
+
+Spec: CAL-04, CAL-06, DAT-08.
 """
 
 from __future__ import annotations
@@ -69,7 +71,9 @@ def _check_renewal(contract: Contract) -> None:
 
     Stored data is not validated on reading, so a value written by a newer
     release reaches the computation; treating it as one of the known values
-    would give wrong deadlines without a trace (ARC-02, STO-02).
+    would give wrong deadlines without a trace.
+
+    Spec: ARC-02, STO-02.
     """
     if contract.renewal not in RENEWALS:
         raise CalculationError(f"unknown renewal {contract.renewal!r}")
@@ -86,7 +90,7 @@ def contract_last_day(contract: Contract) -> date | None:
 
 
 def renewal_notice(contract: Contract) -> DurationLike:
-    """`renewal_notice`, default 1 month (DAT-06)."""
+    """`renewal_notice`, default 1 month. Spec: DAT-06."""
     if contract.renewal_notice is not None:
         return contract.renewal_notice
     return _Duration(*DEFAULT_RENEWAL_NOTICE)
@@ -99,11 +103,13 @@ class _Duration:
 
 
 def next_possible_end(contract: Contract, today: date) -> date | None:
-    """Earliest last day a cancellation given today can reach (IFC-01).
+    """Earliest last day a cancellation given today can reach.
 
     `end` if set; otherwise the next Eₖ whose `cancel_by` date is not past;
     otherwise, for `indefinite`, the later of E₁ and today + `renewal_notice`.
     For renewal `none` without `end` the contract ends at E₁ by itself.
+
+    Spec: IFC-01.
     """
     if contract.end is not None:
         return contract.end
@@ -130,10 +136,12 @@ def next_possible_end(contract: Contract, today: date) -> date | None:
 
 @dataclass(frozen=True, slots=True)
 class PeriodSpan:
-    """The days a price period counts for within its contract (DAT-08).
+    """The days a price period counts for within its contract.
 
     `last` is None while both the period and the contract are open. An
     inactive period starts after the contract's known last day.
+
+    Spec: DAT-08.
     """
 
     period: PricePeriod

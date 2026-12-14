@@ -1,9 +1,11 @@
-"""Deadline calendar of the hub (ARC-10, IFC-21).
+"""Deadline calendar of the hub.
 
 One read-only calendar entity on the hub device, next to the open-deadlines
 entity. Its events are computed by the runtime after every recomputation
 (`deadline_calendar.py`); the entity offers no feature to create, change or
 delete events.
+
+Spec: ARC-10, IFC-21.
 """
 
 from __future__ import annotations
@@ -46,7 +48,7 @@ def _event(item: DeadlineEvent) -> CalendarEvent:
 
 
 class DeadlineCalendar(CalendarEntity):
-    """The integration's deadlines as all-day events (IFC-21, IFC-22)."""
+    """The integration's deadlines as all-day events. Spec: IFC-21, IFC-22."""
 
     _attr_has_entity_name = True
     _attr_should_poll = False
@@ -59,7 +61,7 @@ class DeadlineCalendar(CalendarEntity):
     )
 
     def __init__(self, runtime: HouseholdRuntime) -> None:
-        """Hub entity with the fixed entity ID in every language (D-16)."""
+        """Hub entity with the fixed entity ID in every language. Spec: D-16."""
         self.runtime = runtime
         entry = runtime.entry
         self.entity_id = CALENDAR_ENTITY_ID
@@ -71,7 +73,7 @@ class DeadlineCalendar(CalendarEntity):
         )
 
     async def async_added_to_hass(self) -> None:
-        """Follow the recomputations of the runtime (ARC-02)."""
+        """Follow the recomputations of the runtime. Spec: ARC-02."""
         await super().async_added_to_hass()
         self.async_on_remove(self.runtime.async_add_listener(self._async_updated))
 

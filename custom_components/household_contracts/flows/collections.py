@@ -1,8 +1,8 @@
-"""One editor for the collections of the service flow (CFG-03, B-17).
+"""One editor for the collections of the service flow.
 
 Tax periods, conversion periods, bonuses and advance payments are edited the
 same way: a menu with add, edit and delete, a form choosing an item, and a
-form for one item whose change is validated on the whole service (DAT-12)
+form for one item whose change is validated on the whole service
 before the confirmation step shows its effect on the deadlines. What differs
 is described by a `Collection`; `CollectionEditor` runs the steps. Home
 Assistant finds a step by its method name, so the flow keeps one short
@@ -11,6 +11,8 @@ Assistant finds a step by its method name, so the flow keeps one short
 Collections with steps of their own (the contract with its second form, the
 price period with its components, the notice with its special cancellation)
 keep their own steps in the flow.
+
+Spec: CFG-03, B-17, DAT-12.
 """
 
 from __future__ import annotations
@@ -47,7 +49,7 @@ class Gone(Exception):
 
 
 def contract_label(contract: Contract) -> str:
-    """ "<key>: <supplier tariff>, <start> – <last day>" (CFG-03)."""
+    """ "<key>: <supplier tariff>, <start> – <last day>". Spec: CFG-03."""
     last = contract.last_day
     span = f"{contract.start.isoformat()} – {last.isoformat() if last else '…'}"
     return f"{contract.contract_key}: {contract.label}, {span}"

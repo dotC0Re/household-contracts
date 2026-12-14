@@ -1,9 +1,11 @@
 """Hours, local days and the recorder's queue, shared by reads and writes.
 
-Statistic rows start on full UTC hours, prices change at local midnight
-(ARC-06). The fixed-cost statistic, the consumption cost statistic and the
+Statistic rows start on full UTC hours, prices change at local midnight.
+The fixed-cost statistic, the consumption cost statistic and the
 meter reads must agree on where a local day starts among those rows, so the
-rule exists only here (B-14).
+rule exists only here.
+
+Spec: ARC-06, B-14.
 """
 
 from __future__ import annotations
@@ -32,7 +34,9 @@ def first_hour_of(day: date) -> datetime:
     """The first full UTC hour starting on or after local midnight of `day`.
 
     Meter rows start on full hours, so the rows of `day` start here or later;
-    the fixed-cost rows of `day` start here (ENE-02).
+    the fixed-cost rows of `day` start here.
+
+    Spec: ENE-02.
     """
     start = local_midnight(day)
     hour = start.replace(minute=0, second=0, microsecond=0)

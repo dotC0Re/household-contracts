@@ -1,7 +1,9 @@
-"""Completing and reopening a deadline (IFC-04, IFC-08, D-24).
+"""Completing and reopening a deadline.
 
 Both work on a copy of the contract and validate the service with it, so a
-rejected change leaves nothing behind (B-16).
+rejected change leaves nothing behind.
+
+Spec: IFC-04, IFC-08, D-24, B-16.
 """
 
 from __future__ import annotations
@@ -78,14 +80,16 @@ def complete_deadline(
     end: date | None = None,
     lead_defaults: Mapping[str, int] | None = None,
 ) -> Completion:
-    """Complete a listed deadline and apply the decision (IFC-04, D-24).
+    """Complete a listed deadline and apply the decision.
 
     Changes the model in place: the key's state and, for `switched` and
     `cancelled`, the contract's `end` and `outcome`; `keep` of a
-    `bonus_check` sets the bonus's `received` to today (DLN-07). Periods
-    after a new `end` become inactive by themselves (D-19). The service is
+    `bonus_check` sets the bonus's `received` to today. Periods
+    after a new `end` become inactive by themselves. The service is
     validated; on a `ValidationError` nothing is changed. Raises
     `DeadlineError`.
+
+    Spec: IFC-04, D-24, DLN-07, D-19.
     """
     if decision not in DECISIONS:
         raise DeadlineError(ERR_INVALID_VALUE, key)
@@ -201,14 +205,16 @@ class Reopening:
 
 
 def reopen_deadline(service: Service, key: str) -> Reopening:
-    """Clear the completion of a completed key (IFC-08, F-19).
+    """Clear the completion of a completed key.
 
     Restores the contract's `end` and `outcome` stored at completion if the
     completion changed them, and clears a bonus's `received` that the
-    completion set (DLN-07), then validates the service; on a
+    completion set, then validates the service; on a
     `ValidationError` nothing is changed. The key is listed again by the
     next evaluation unless DLN-04 removes it. Listed, skipped and unknown
     keys are rejected with `not_completed` or `unknown_key`.
+
+    Spec: IFC-08, F-19, DLN-07.
     """
     parsed = parse_key(key)
     contract = service.contract_by_key(parsed.contract_key)

@@ -2,8 +2,10 @@
 
 The current contract is continued at its stored prices, on the household's
 own consumption. The comparison is computed as exact `Fraction`s per month
-(CAL-01) and only then turned into the response with floats; nothing here
-logs (SEC-10).
+and only then turned into the response with floats; nothing here
+logs.
+
+Spec: CAL-01, SEC-10.
 """
 
 from __future__ import annotations
@@ -87,12 +89,14 @@ def consumption_basis(
     typed: Fraction | None,
     today: date,
 ) -> Basis:
-    """The consumption of the comparison days (CAL-19).
+    """The consumption of the comparison days.
 
     `days` are the comparison days, the first `first_year` of them the first
     year; `meter_days` the meter's consumption per local day of the basis
     window (None without a bound meter). Raises `ScaleError` when a typed
     consumption cannot be distributed on the meter profile.
+
+    Spec: CAL-19.
     """
     zero = {source: 0 for source in SOURCES}
     if not service.has_unit_prices:
@@ -154,8 +158,10 @@ def _day_costs(
     """Fixed and consumption costs of a day with `period`, and whether priced.
 
     A day whose tax rate or gas factor is missing costs nothing; a day
-    without a `unit_price` component has no consumption costs (CAL-04).
+    without a `unit_price` component has no consumption costs.
     `consumption` is None where consumption costs are not compared.
+
+    Spec: CAL-04.
     """
     rate = tax_rate_on(service, day)
     try:
@@ -174,7 +180,10 @@ def _continued(
     spans: Sequence[PeriodSpan], day: date
 ) -> tuple[PricePeriod | None, bool]:
     """The active period stored for `day`, else the last one before it,
-    continued unchanged (assumed) [D-75]."""
+    continued unchanged (assumed).
+
+    Spec: D-75.
+    """
     earlier = None
     for span in spans:
         if span.covers(day):
@@ -201,7 +210,7 @@ def _month_ref(start: date, month: int | None) -> dict[str, Any] | None:
 
 
 def _break_even(cumulative: Sequence[Fraction]) -> tuple[int | None, int | None]:
-    """`break_even` and `advantage_ends` as month numbers (CAL-21)."""
+    """`break_even` and `advantage_ends` as month numbers. Spec: CAL-21."""
     last_negative = max(
         (i for i, value in enumerate(cumulative) if value < 0), default=-1
     )
@@ -265,7 +274,7 @@ def _sides(
     horizon: _Horizon,
     basis: Basis,
 ) -> tuple[_Side, _Side | None]:
-    """The costs of the offer and of the current contract per month (CAL-20)."""
+    """The costs of the offer and of the current contract per month. Spec: CAL-20."""
     contract = offer.contract
     offer_side = _Side.empty(horizon.months)
     current_side = None if current is None else _Side.empty(horizon.months)
@@ -317,7 +326,7 @@ def _month_records(
     current_side: _Side | None,
     bonus_months: Sequence[Fraction],
 ) -> tuple[list[dict[str, Any]], list[Fraction]]:
-    """The month rows of the response and the cumulative saving (CAL-21)."""
+    """The month rows of the response and the cumulative saving. Spec: CAL-21."""
     months: list[dict[str, Any]] = []
     cumulative: list[Fraction] = []
     running = Fraction(0)
@@ -401,8 +410,10 @@ def compare(
     `current` is the contract in force today, or None; `meter_days` the
     meter's consumption per local day of the basis window (None without a
     bound meter); `typed` the annual consumption Q, or None; `records` the
-    service's listed deadline records (DLN-10). Raises `ScaleError` and
+    service's listed deadline records. Raises `ScaleError` and
     `CalculationError`.
+
+    Spec: DLN-10.
     """
     horizon = _Horizon.of(offer)
     start, term = horizon.start, horizon.term
@@ -463,5 +474,8 @@ def compare(
 
 def basis_read_window(today: date) -> tuple[date, date]:
     """The meter days a comparison reads: counterparts lie at most 366 days
-    back (CAL-13), the average uses the 365 days ending yesterday."""
+    back, the average uses the 365 days ending yesterday.
+
+    Spec: CAL-13.
+    """
     return today - timedelta(days=366), today - ONE_DAY

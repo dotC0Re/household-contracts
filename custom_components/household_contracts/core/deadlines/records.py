@@ -1,8 +1,10 @@
-"""Deadline records (DLN-02) and the comparison of two evaluations.
+"""Deadline records and the comparison of two evaluations.
 
 The record is what events, the calendar, the panel and the action responses
 show of a deadline. A key whose basis is gone keeps an identifying record,
 so that its last event still names service and contract.
+
+Spec: DLN-02.
 """
 
 from __future__ import annotations
@@ -73,10 +75,12 @@ def deadline_record(
 
 
 def identifying_record(service: Service, key: str, kind: str) -> DeadlineRecord:
-    """The fields that identify a key whose basis is gone (IFC-02).
+    """The fields that identify a key whose basis is gone.
 
     Service and contract are named as long as the contract exists; nothing
     is computed, so nothing can fail.
+
+    Spec: IFC-02.
     """
     contract_key = key.split(".", 1)[0]
     record: DeadlineRecord = {

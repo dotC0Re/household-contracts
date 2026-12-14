@@ -1,9 +1,11 @@
-"""Sidebar panel "Contracts" (ARC-07, CFG-08).
+"""Sidebar panel "Contracts".
 
 The directory `frontend/` is served at `/household_contracts_static/` once
 per Home Assistant run: a static route cannot be removed, and registering it
 again fails or duplicates it. The panel itself is registered with the hub's
 setup and removed when the hub is unloaded.
+
+Spec: ARC-07, CFG-08.
 """
 
 from __future__ import annotations

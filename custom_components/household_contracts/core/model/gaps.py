@@ -1,5 +1,6 @@
-"""Gaps between contracts and price periods, accepted with a repair issue
-(DAT-12, IFC-07).
+"""Gaps between contracts and price periods, accepted with a repair issue.
+
+Spec: DAT-12, IFC-07.
 """
 
 from __future__ import annotations

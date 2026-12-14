@@ -1,11 +1,13 @@
-"""Hub config flow and hub options flow (CFG-01), and the service subentries.
+"""Hub config flow and hub options flow, and the service subentries.
 
 One step shows the currency of the Home Assistant configuration and creates
 the hub entry "Household". A second hub is refused by Home Assistant itself,
-because the manifest sets `single_config_entry` (ARC-01). The options hold the
-default lead days per deadline kind (DAT-01) and, from release 0.7.0, the
-advance warning (CFG-23). Services are subentries of type
+because the manifest sets `single_config_entry`. The options hold the
+default lead days per deadline kind and, from release 0.7.0, the
+advance warning. Services are subentries of type
 `service` with their own flow (`flow_service.py`, CFG-02 to CFG-05).
+
+Spec: CFG-01, ARC-01, DAT-01, CFG-23.
 """
 
 from __future__ import annotations
@@ -118,7 +120,7 @@ class HouseholdContractsConfigFlow(ConfigFlow, domain=DOMAIN):
     def async_get_supported_subentry_types(
         cls, config_entry: ConfigEntry
     ) -> dict[str, type[ConfigSubentryFlow]]:
-        """Services are subentries of the hub (ARC-01)."""
+        """Services are subentries of the hub. Spec: ARC-01."""
         return {SUBENTRY_TYPE_SERVICE: ServiceSubentryFlow}
 
     @override
@@ -136,8 +138,11 @@ class HouseholdContractsConfigFlow(ConfigFlow, domain=DOMAIN):
 
 class HouseholdContractsOptionsFlow(OptionsFlow):
     """Default lead days per deadline kind (PAR-01 to PAR-04, PAR-11, PAR-13,
-    PAR-23), the days of a bill check without unit prices (PAR-14) and the
-    advance warning with PAR-20 and PAR-21 (CFG-23)."""
+    PAR-23), the days of a bill check without unit prices and the
+    advance warning with PAR-20 and PAR-21.
+
+    Spec: PAR-14, CFG-23.
+    """
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None

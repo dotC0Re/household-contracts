@@ -3,7 +3,9 @@
 Every code is a translation key (`exceptions`, and for the flows
 `config_subentries.service.error`), so each is defined once here; codes of
 the websocket commands that differ from their translation key are mapped in
-`api.websocket`. The exception classes carry codes, never values (SEC-03).
+`api.websocket`. The exception classes carry codes, never values.
+
+Spec: SEC-03.
 """
 
 from __future__ import annotations
@@ -114,7 +116,7 @@ class Problem:
 
 
 class ValidationError(ValueError):
-    """A service failed validation (DAT-12); `problems` lists every finding."""
+    """A service failed validation; `problems` lists every finding. Spec: DAT-12."""
 
     def __init__(self, problems: list[Problem]) -> None:
         """Keep the findings; the message holds codes and paths only."""
@@ -223,6 +225,8 @@ def log_failure(
 
     Only the error class is logged: the message of an arithmetic or recorder
     error can contain amounts or meter readings, which logs must not show.
-    The caller goes on with the other services. [SEC-06, SEC-07, ARC-02]
+    The caller goes on with the other services.
+
+    Spec: SEC-06, SEC-07, ARC-02.
     """
     logger.warning("No %s for service %s: %s", what, service_id, type(err).__name__)

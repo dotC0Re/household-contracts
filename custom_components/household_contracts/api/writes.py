@@ -1,12 +1,14 @@
-"""The one write path of the store content (ARC-12).
+"""The one write path of the store content.
 
 Flows, the panel, `import_history` and the deadline actions change a service
 only through `async_write_service`: under the runtime's write lock it reads
 the current record, applies the change to a fresh model of it, validates the
-service as a whole (DAT-12), writes the record and saves the store; then it
+service as a whole, writes the record and saves the store; then it
 recomputes. None of them changes `runtime.data` or `runtime.models` directly,
 so a change made while a recomputation awaits is never lost, and every writer
-has exactly the effects of the same change made by import (ARC-09).
+has exactly the effects of the same change made by import.
+
+Spec: ARC-12, DAT-12, ARC-09.
 """
 
 from __future__ import annotations
@@ -36,7 +38,7 @@ type Change[T] = Callable[[Service, StoreData], tuple[Service | None, T]]
 
 
 class StaleError(Exception):
-    """The service changed since the caller read it (D-53)."""
+    """The service changed since the caller read it. Spec: D-53."""
 
 
 class ImportRejected(Exception):
@@ -49,17 +51,19 @@ class ImportRejected(Exception):
 
 
 def record_revision(record: Mapping[str, Any] | None) -> str:
-    """A stable hash of the stored record of a service (D-53).
+    """A stable hash of the stored record of a service.
 
     The panel sends it back with a save; an older one means the draft was
     made from data that has changed since.
+
+    Spec: D-53.
     """
     text = json.dumps(record, sort_keys=True, separators=(",", ":"), default=str)
     return hashlib.sha256(text.encode()).hexdigest()[:32]
 
 
 def revision(runtime: HouseholdRuntime, service_id: str) -> str:
-    """The revision of a service's stored record (D-53)."""
+    """The revision of a service's stored record. Spec: D-53."""
     return record_revision(runtime.data.get(SERVICES, {}).get(service_id))
 
 
@@ -70,17 +74,19 @@ async def async_write_service[T](
     *,
     today: date | None = None,
 ) -> T:
-    """Apply `change` to a service, validate, save and recompute (ARC-12).
+    """Apply `change` to a service, validate, save and recompute.
 
     The change runs under the write lock on a model of the record as it is
     now, so it cannot be overwritten by, or overwrite, another writer. The
-    record is updated, not replaced, so keys unknown to this release survive
-    (STO-02). An unchanged result stores nothing and does not recompute. With
-    `today`, the bills are checked against it (DAT-18).
+    record is updated, not replaced, so keys unknown to this release survive.
+    An unchanged result stores nothing and does not recompute. With
+    `today`, the bills are checked against it.
 
     Raises what `change` raises, `ValidationError` if the changed service is
     invalid, and `DataError` if the stored record cannot be read; nothing is
     stored then.
+
+    Spec: ARC-12, STO-02, DAT-18.
     """
     async with runtime.write_lock:
         work = deepcopy(runtime.data)
@@ -134,7 +140,7 @@ def other_services(
 def import_plan(
     runtime: HouseholdRuntime, current: Service, data: Mapping[str, Any]
 ) -> ImportPlan:
-    """Check an import of `data` into `current` (IFC-06, DAT-12)."""
+    """Check an import of `data` into `current`. Spec: IFC-06, DAT-12."""
     others = [s for s in runtime.models.values() if s is not current]
     return plan_import(current, data, others, runtime.today())
 
@@ -153,13 +159,15 @@ async def async_import(
     expected_revision: str | None = None,
 ) -> list[dict[str, Any]]:
     """Replace a service's history with `payload`: the write of
-    `import_history` and of the panel's save (IFC-06, IFC-17, ARC-09).
+    `import_history` and of the panel's save.
 
     The import is planned again under the write lock against the current
     record, so the checks hold for what is written. With
     `expected_revision`, the record must still have that revision. An
     unchanged import changes nothing, not even the key counter. Returns the
     changes. Raises `StaleError` and `ImportRejected`.
+
+    Spec: IFC-06, IFC-17, ARC-09.
     """
     today = runtime.today()
 

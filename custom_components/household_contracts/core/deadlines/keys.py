@@ -1,7 +1,9 @@
-"""Deadline keys (DLN-03): `<contract_key>.<kind>[.<suffix>]`.
+"""Deadline keys: `<contract_key>.<kind>[.<suffix>]`.
 
 A key is stable for as long as its basis exists, so that a task system can
 use it as its own ID; it never contains an amount or a name.
+
+Spec: DLN-03.
 """
 
 from __future__ import annotations
@@ -94,7 +96,9 @@ def masked_keys(keys: Iterable[str]) -> dict[str, str]:
     The date part becomes `p<n>`, numbered per contract by period end among
     the keys given, so `<contract_key>.bill_check_p1`; a bill and an advance
     check of the same period get the same number. Other keys stay as they
-    are. [SEC-07 amended, F-72]
+    are.
+
+    Spec: SEC-07 amended, F-72.
     """
     given = list(keys)
     ends: dict[str, set[date]] = {}

@@ -1,1 +1,1 @@
-"""Reads and writes of the recorder's long-term statistics (ARC-11)."""
+"""Reads and writes of the recorder's long-term statistics. Spec: ARC-11."""

@@ -1,8 +1,10 @@
-"""Reading stored and imported mappings field by field (DAT-12, STO-02).
+"""Reading stored and imported mappings field by field.
 
 Every reader names the path of the field it reads, so that a malformed value
 becomes a `DataError` at the exact place (`contracts[0].start`). The offer
 input and the import use the same readers as the store.
+
+Spec: DAT-12, STO-02.
 """
 
 from __future__ import annotations
@@ -91,8 +93,10 @@ def require_date(data: Mapping[str, Any], name: str, path: str) -> date:
 def read_decimal(data: Mapping[str, Any], name: str, path: str) -> Decimal:
     """A required finite amount, stored as a string (or a whole number).
 
-    Its bound (PAR-26) is checked by validation, not here, so that a stored
+    Its bound is checked by validation, not here, so that a stored
     value beyond it can still be read and shown.
+
+    Spec: PAR-26.
     """
     value = data.get(name)
     if value is None:
@@ -129,7 +133,7 @@ def read_bool(data: Mapping[str, Any], name: str, path: str) -> bool | None:
 
 
 def extra_keys(data: Mapping[str, Any], known: tuple[str, ...]) -> dict[str, Any]:
-    """The keys this release does not know, kept for writing back (STO-02)."""
+    """The keys this release does not know, kept for writing back. Spec: STO-02."""
     return {key: value for key, value in data.items() if key not in known}
 
 

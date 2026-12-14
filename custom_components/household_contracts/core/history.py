@@ -1,12 +1,14 @@
-"""History export and import of a service (IFC-06, D-10).
+"""History export and import of a service.
 
 The export is the service's store record with `format_version`, its
 `service_id` and `category`, in the field names of chapter 3. The import
 replaces the tax periods, conversion periods and contracts (with their price
 periods, notices, bonuses, advance payments and bills) of a service as a whole after
-full validation (DAT-12): entries with IDs keep them and their deadline
+full validation: entries with IDs keep them and their deadline
 states, entries without get new ones. Pure Python apart from the store
 content it reads.
+
+Spec: IFC-06, D-10, DAT-12.
 """
 
 from __future__ import annotations
@@ -107,8 +109,10 @@ def plan_import(
     """Check an import into `current` without changing anything.
 
     `other_services` are the other services of the installation: contract IDs
-    and keys must stay unique across them (ARC-05). With `today`, bills must
-    settle closed periods (DAT-18).
+    and keys must stay unique across them. With `today`, bills must
+    settle closed periods.
+
+    Spec: ARC-05, DAT-18.
     """
     if (too_large := size_problem(payload)) is not None:
         return ImportPlan(None, [too_large])
@@ -261,7 +265,7 @@ def apply_import(plan: ImportPlan, data: dict[str, Any]) -> Service:
 def preview(
     service: Service, today: date, lead_days: Mapping[str, int]
 ) -> dict[str, Any]:
-    """Deadlines the import would list and skip (DLN-04), on a copy."""
+    """Deadlines the import would list and skip, on a copy. Spec: DLN-04."""
     copy = Service.from_parts(service.master_dict(), deepcopy(service.record_dict()))
     evaluation = evaluate_service(copy, today, lead_days)
     return {
@@ -271,7 +275,7 @@ def preview(
 
 
 def gap_findings(service: Service) -> list[dict[str, Any]]:
-    """Gaps accepted with a repair issue (DAT-12)."""
+    """Gaps accepted with a repair issue. Spec: DAT-12."""
     return [
         {
             "kind": gap.kind,

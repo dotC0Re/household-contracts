@@ -1,15 +1,17 @@
-"""Service subentry flows: create (CFG-02) and reconfigure (CFG-03 to CFG-05).
+"""Service subentry flows: create and reconfigure (CFG-03 to CFG-05).
 
-Create asks for the master data only (F-18): name, category and, for gas,
+Create asks for the master data only: name, category and, for gas,
 `gas_unit`. Reconfigure is a menu: rename the service, and add, edit or
 delete tax periods, conversion periods (gas in m³), contracts, price periods,
-price notices, bonuses and advance payments of a contract (CFG-06, CFG-07),
-and bind or clear a meter (CFG-06).
-Every change is validated on the whole service (DAT-12) and shown
+price notices, bonuses and advance payments of a contract,
+and bind or clear a meter.
+Every change is validated on the whole service and shown
 in a confirmation step with the deadlines it adds, changes and removes, then
-written through the one write path `api.writes` (ARC-12). A rename or
+written through the one write path `api.writes`. A rename or
 a meter changes the subentry and ends the flow with `async_update_and_abort`;
 the hub's update listener reloads it.
+
+Spec: CFG-02, F-18, CFG-06, CFG-07, DAT-12, ARC-12.
 """
 
 from __future__ import annotations
@@ -240,7 +242,7 @@ class ServiceSubentryFlow(CollectionEditor):
         return self.async_show_form(step_id="gas_unit", data_schema=schema)
 
     def _create(self, gas_unit: str | None) -> SubentryFlowResult:
-        """Create the subentry with the master data only (DAT-02, F-18)."""
+        """Create the subentry with the master data only. Spec: DAT-02, F-18."""
         assert self._name is not None and self._category is not None
         service_id = new_id()
         data: dict[str, Any] = {
@@ -367,10 +369,12 @@ class ServiceSubentryFlow(CollectionEditor):
         )
 
     async def _save_meter(self, statistic_id: str | None) -> SubentryFlowResult:
-        """Store the meter in the subentry; the hub reloads (DAT-13).
+        """Store the meter in the subentry; the hub reloads.
 
         A change clears the consumption cost statistic, so that it is written
-        in full from the new meter (ENE-08) or stays cleared (ENE-10).
+        in full from the new meter or stays cleared.
+
+        Spec: DAT-13, ENE-08, ENE-10.
         """
         subentry = self._get_reconfigure_subentry()
         data = {k: v for k, v in subentry.data.items() if k != CONF_METER}
@@ -394,7 +398,7 @@ class ServiceSubentryFlow(CollectionEditor):
     async def async_step_tax_period_add(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """A new tax period; the first one is pre-filled (DAT-03)."""
+        """A new tax period; the first one is pre-filled. Spec: DAT-03."""
         return await self._collection_add_step(TAX_PERIODS)
 
     async def async_step_tax_period_edit(
@@ -643,7 +647,10 @@ class ServiceSubentryFlow(CollectionEditor):
 
     async def _inactive_details(self, apply: Apply) -> list[str]:
         """Price periods and advance payments that are inactive after the
-        change (DAT-08, DAT-15)."""
+        change.
+
+        Spec: DAT-08, DAT-15.
+        """
         service, _, path = self._attempt(apply)
         if path is None:
             return []
@@ -929,7 +936,7 @@ class ServiceSubentryFlow(CollectionEditor):
     async def async_step_component(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Kind, amount and basis of a component (DAT-09, CFG-04)."""
+        """Kind, amount and basis of a component. Spec: DAT-09, CFG-04."""
         assert self._period is not None
         period = self._period
         service = self._current()
@@ -1219,7 +1226,10 @@ class ServiceSubentryFlow(CollectionEditor):
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """First instalment, gross amount and interval of an advance payment,
-        and whether it is collected in arrears [F-36]."""
+        and whether it is collected in arrears.
+
+        Spec: F-36.
+        """
         return await self._collection_item_step(ADVANCES, user_input)
 
     # --- Confirmation and writing -----------------------------------------------------
@@ -1278,11 +1288,13 @@ class ServiceSubentryFlow(CollectionEditor):
         )
 
     async def _write(self, apply: Apply) -> None:
-        """Apply the change through the write path (ARC-12, STO-01).
+        """Apply the change through the write path.
 
         The change is applied again to the record as it is under the write
         lock, so the contract key is allocated only now. Raises `Gone` and
         `ValidationError`; nothing is stored then.
+
+        Spec: ARC-12, STO-01.
         """
         runtime = self._runtime()
         assert runtime is not None
@@ -1317,7 +1329,7 @@ class ServiceSubentryFlow(CollectionEditor):
         return Service.from_parts(subentry.data, copy.deepcopy(record))
 
     def _attempt(self, apply: Apply) -> tuple[Service, list[Problem], str | None]:
-        """Apply a change to a copy and validate the whole service (DAT-12)."""
+        """Apply a change to a copy and validate the whole service. Spec: DAT-12."""
         runtime = self._runtime()
         data = copy.deepcopy(runtime.data) if runtime is not None else {}
         service = self._current()
@@ -1371,7 +1383,7 @@ class ServiceSubentryFlow(CollectionEditor):
 
 
 def _master_problems(name: str, category: str, gas_unit: str | None) -> list[Problem]:
-    """Problems of the master data (DAT-02)."""
+    """Problems of the master data. Spec: DAT-02."""
     service = Service(service_id="new", name=name, category=category, gas_unit=gas_unit)
     return [p for p in check_service(service) if "[" not in p.path]
 
@@ -1389,7 +1401,10 @@ def _item(service: Service, path: str) -> Any:
 
 def _advance_label(advance: Advance, labels: Labels) -> str:
     """ "<valid_from>: <amount> (<interval>)" of an advance payment entry,
-    "(<interval>, in arrears)" for an entry collected in arrears [F-36]."""
+    "(<interval>, in arrears)" for an entry collected in arrears.
+
+    Spec: F-36.
+    """
     interval = labels.get("advance_interval", str(advance.interval_months))
     if advance.in_arrears:
         interval = f"{interval}, {labels.get('flow_label', 'in_arrears')}"
@@ -1457,7 +1472,7 @@ def _contract_values(contract: Contract) -> dict[str, Any]:
 
 
 def _rate_for(service: Service, period: PricePeriod) -> Decimal | None:
-    """Tax rate on the first day of the period (CFG-04)."""
+    """Tax rate on the first day of the period. Spec: CFG-04."""
     return tax_rate_on(service, period.valid_from)
 
 
@@ -1500,11 +1515,13 @@ def _component_from(
     suggested: Mapping[str, Any],
     rate: Decimal | None,
 ) -> Component:
-    """A component from the form (CFG-04).
+    """A component from the form.
 
     A gross entry of a taxed component is converted to net with the rate on
     the period's first day. An unchanged amount of an edited component keeps
     the stored net, so editing other fields never shifts it by rounding.
+
+    Spec: CFG-04.
     """
     kind = values["kind"]
     taxed = bool(values.get("taxed", True))
@@ -1542,7 +1559,7 @@ def _component_from(
 
 
 def _tax_prefill(hass: HomeAssistant, service: Service) -> dict[str, Any]:
-    """The rate of the first tax period in Germany (DAT-03)."""
+    """The rate of the first tax period in Germany. Spec: DAT-03."""
     if service.tax_periods or hass.config.country != "DE":
         return {}
     return {"rate": float(TAX_PREFILL_DE[service.category])}

@@ -1,10 +1,12 @@
-"""The meter of a service: binding checks and hourly reads (DAT-13, CAL-08).
+"""The meter of a service: binding checks and hourly reads.
 
 A service of a meter category may name a long-term statistic with a sum as
-its meter: the subentry key `meter` (D-33). This module checks such a
+its meter: the subentry key `meter`. This module checks such a
 binding against the recorder's metadata and reads the consumption per hour
 in the service unit; `core.consumption` prices it. Reads wait for the
-recorder's queue (D-30) and run in the recorder's executor.
+recorder's queue and run in the recorder's executor.
+
+Spec: DAT-13, CAL-08, D-33, D-30.
 """
 
 from __future__ import annotations
@@ -69,10 +71,11 @@ def service_meter(data: Mapping[str, Any]) -> Meter | None:
 def calculation_meter(data: Mapping[str, Any] | None, service: Service) -> Meter | None:
     """The meter a calculation reads for `service`, or None.
 
-    Only a category with unit prices prices its consumption (CAL-09), so a
+    Only a category with unit prices prices its consumption, so a
     meter of another category is never read; `data` is the subentry data.
-    One rule for the balance, the costs, the overview and the comparisons
-    (B-07).
+    One rule for the balance, the costs, the overview and the comparisons.
+
+    Spec: CAL-09, B-07.
     """
     if data is None or not service.has_unit_prices:
         return None
@@ -107,14 +110,14 @@ def meter_problem(metadata: Mapping[str, Any] | None, unit_class: str) -> str | 
 async def async_meter_problem(
     hass: HomeAssistant, statistic_id: str, unit_class: str
 ) -> str | None:
-    """Check a meter against the recorder's metadata (DAT-13, IFC-11)."""
+    """Check a meter against the recorder's metadata. Spec: DAT-13, IFC-11."""
     found = await async_list_statistic_ids(hass, {statistic_id})
     metadata = next((m for m in found if m["statistic_id"] == statistic_id), None)
     return meter_problem(metadata, unit_class)
 
 
 async def async_first_meter_day(hass: HomeAssistant, statistic_id: str) -> date | None:
-    """The local date of the meter's first row, or None without rows (CFG-06)."""
+    """The local date of the meter's first row, or None without rows. Spec: CFG-06."""
     await async_wait_for_queue(hass)
     return await get_instance(hass).async_add_executor_job(
         _first_meter_day, hass, statistic_id
@@ -148,10 +151,12 @@ def _first_meter_day(hass: HomeAssistant, statistic_id: str) -> date | None:
 async def async_read_hours(
     hass: HomeAssistant, meter: Meter, start: datetime, end: datetime | None
 ) -> list[MeterHour]:
-    """The meter's hours starting in [start, end), in the service unit (CAL-08).
+    """The meter's hours starting in [start, end), in the service unit.
 
     The change of the first hour is relative to the last sum before `start`.
     A negative change is kept.
+
+    Spec: CAL-08.
     """
     await async_wait_for_queue(hass)
     return await get_instance(hass).async_add_executor_job(
@@ -185,7 +190,10 @@ def price_meter_hours(
     cache: dict[date, UnitPrice | None] | None = None,
 ) -> list[PricedHour]:
     """`price_hours` with the local date of Home Assistant's time zone, the
-    one every recorder hour is priced by (CAL-08)."""
+    one every recorder hour is priced by.
+
+    Spec: CAL-08.
+    """
     return price_hours(service, hours, local_date, cache)
 
 

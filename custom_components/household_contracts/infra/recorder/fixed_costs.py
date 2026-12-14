@@ -7,11 +7,13 @@ worked off in order, so a clear queued before an import is done first.
 
 `FixedCosts` belongs to one runtime and remembers what it wrote, so that a
 later update writes only from the first changed day. A new runtime (setup,
-reload) has nothing to compare with and reads the last stored row (ENE-05).
+reload) has nothing to compare with and reads the last stored row.
 Clearing all statistics of the integration makes every writer forget, through
 a counter in `hass.data`, because the hub removal clears them without a
-runtime (B-20). The day series is computed in the executor, since it grows
-with the years of contract history (ARC-03 amended, B-04).
+runtime. The day series is computed in the executor, since it grows
+with the years of contract history.
+
+Spec: ENE-05, B-20, ARC-03 amended, B-04.
 """
 
 from __future__ import annotations
@@ -91,7 +93,7 @@ DATA_CLEARED: Final = f"{DOMAIN}_statistics_cleared"
 
 
 def statistic_id(service_id: str) -> str:
-    """The statistic ID of a service; it contains no name (ENE-02)."""
+    """The statistic ID of a service; it contains no name. Spec: ENE-02."""
     return f"{DOMAIN}:fixed_costs_{uuid.UUID(service_id).hex}"
 
 
@@ -102,9 +104,11 @@ def cleared_count(hass: HomeAssistant) -> int:
 
 
 async def async_clear_statistic(hass: HomeAssistant, service_id: str) -> None:
-    """Clear the statistic of a removed service (ENE-06).
+    """Clear the statistic of a removed service.
 
     The runtime's writer forgets the service itself (`FixedCosts.forget`).
+
+    Spec: ENE-06.
     """
     get_instance(hass).async_clear_statistics([statistic_id(service_id)])
 
@@ -126,7 +130,7 @@ async def async_clear_all_statistics(hass: HomeAssistant) -> None:
 
 
 async def async_read_stored(hass: HomeAssistant, stat_id: str) -> Stored:
-    """Read the last stored row and the name of a statistic (ENE-05)."""
+    """Read the last stored row and the name of a statistic. Spec: ENE-05."""
     await async_wait_for_queue(hass)
     rows = await get_instance(hass).async_add_executor_job(
         get_last_statistics, hass, 1, stat_id, False, {"sum"}
@@ -148,7 +152,7 @@ class _Series:
 
 
 def _series(service: Service, today: date) -> _Series:
-    """The cumulative fixed costs per day; runs in the executor (B-04)."""
+    """The cumulative fixed costs per day; runs in the executor. Spec: B-04."""
     first = first_contract_start(service)
     if first is None or first > today or not has_fixed_components(service):
         return _Series(None, [], ())
@@ -157,7 +161,7 @@ def _series(service: Service, today: date) -> _Series:
 
 
 class FixedCosts:
-    """The fixed-cost statistics of one runtime (B-20)."""
+    """The fixed-cost statistics of one runtime. Spec: B-20."""
 
     def __init__(self, runtime: HouseholdRuntime) -> None:
         """Start with nothing written."""
@@ -173,8 +177,11 @@ class FixedCosts:
             self._written.pop(service_id, None)
 
     async def async_update(self) -> None:
-        """Bring the statistic of every service up to date (ENE-02, ENE-04,
-        ENE-05); an error of one service does not stop the others (ARC-02)."""
+        """Bring the statistic of every service up to date; an error of one
+        service does not stop the others.
+
+        Spec: ENE-02, ENE-04, ENE-05, ARC-02.
+        """
         runtime = self._runtime
         hass = runtime.hass
         if (cleared := cleared_count(hass)) != self._clear_count:
@@ -198,7 +205,10 @@ class FixedCosts:
     def _service(self, service_id: str) -> Service:
         """The model of the last recomputation, read from the store record if
         the recomputation skipped it, so the statistic follows the stored
-        data (ENE-04). Raises `DataError` for a malformed record."""
+        data. Raises `DataError` for a malformed record.
+
+        Spec: ENE-04.
+        """
         runtime = self._runtime
         model = runtime.models.get(service_id)
         if model is not None:
@@ -301,7 +311,9 @@ def _resume_index(
     for that day. Then only the days after it are written; otherwise (also
     without a row) None, and the caller writes the whole series again.
     Searching from the end stops at the first day before the stored row,
-    because the days are in order. [ENE-05]
+    because the days are in order.
+
+    Spec: ENE-05.
     """
     if stored.start is None:
         return None
@@ -321,10 +333,12 @@ def _changed_index(
     sums: tuple[float, ...],
     today: date,
 ) -> int | None:
-    """First day whose row differs from what was written (ENE-04).
+    """First day whose row differs from what was written.
 
     None if the rows cannot be corrected in place: another time zone, or rows
     after today.
+
+    Spec: ENE-04.
     """
     if previous.time_zone != time_zone:
         return None

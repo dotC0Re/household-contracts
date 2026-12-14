@@ -1,1 +1,1 @@
-"""Adapters to Home Assistant: store, recorder and runtime (ARC-11)."""
+"""Adapters to Home Assistant: store, recorder and runtime. Spec: ARC-11."""

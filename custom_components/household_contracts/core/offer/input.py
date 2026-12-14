@@ -1,11 +1,13 @@
-"""Reading an offer from the panel (DAT-17, CFG-04, D-52, D-78).
+"""Reading an offer from the panel.
 
 The offer is read into a `Contract` with one price period from its start and
 its bonuses, inside a stand-in service with the real service's master data,
 tax periods and conversion periods. That contract is validated with the
 checks of DAT-12 (`check_service`), its gross entries are converted as the
 flows do, and it is returned in the export format for the follow-up contract
-of CFG-18. Nothing here is stored or cached [F-52].
+of CFG-18. Nothing here is stored or cached.
+
+Spec: DAT-17, CFG-04, D-52, D-78, F-52.
 """
 
 from __future__ import annotations
@@ -102,7 +104,9 @@ def read_offer(value: Any) -> OfferEntry:
     """Read the offer mapping; raise `DataError` for a malformed field.
 
     As in `import_history`, a wrong type or an unparsable date stops reading,
-    and only that finding is reported (IFC-16).
+    and only that finding is reported.
+
+    Spec: IFC-16.
     """
     data = read_mapping(value, OFFER)
     return OfferEntry(
@@ -171,8 +175,10 @@ def _component(
     """One component with its net; a failed amount gets a stand-in net.
 
     With `includes_tax` true the amount is `gross`, converted with the tax
-    rate on the offer start, rounded half-even to 10 places (CFG-04, D-52);
+    rate on the offer start, rounded half-even to 10 places;
     otherwise it is `net`. Amounts take at most PAR-10 decimal places.
+
+    Spec: CFG-04, D-52.
     """
     path = f"{OFFER}.components[{index}]"
     data = read_mapping(raw, path)
@@ -218,7 +224,7 @@ def _component(
 
 
 def _bonus(raw: Any, index: int, start: date) -> tuple[Bonus, list[Problem]]:
-    """A bonus expected on start + `after_months` months (CAL-06)."""
+    """A bonus expected on start + `after_months` months. Spec: CAL-06."""
     path = f"{OFFER}.bonuses[{index}]"
     data = read_mapping(raw, path)
     after = read_int(data, "after_months", path) or 0
@@ -264,9 +270,11 @@ def _offer_path(path: str) -> str:
 def build_offer(
     service: Service, entry: OfferEntry, start: date, today: date
 ) -> tuple[Offer, list[Problem]]:
-    """The offer as a contract from `start`, and every finding (DAT-17).
+    """The offer as a contract from `start`, and every finding.
 
     Raises `DataError` for a malformed component or bonus.
+
+    Spec: DAT-17.
     """
     problems: list[Problem] = []
     if entry.start is not None and not (
@@ -346,10 +354,12 @@ def _unique(problems: Iterable[Problem]) -> list[Problem]:
 
 
 def offer_contract(offer: Offer) -> dict[str, Any]:
-    """The offer as a contract in the export format, without IDs (CFG-18).
+    """The offer as a contract in the export format, without IDs.
 
     One price period from the start with the components as typed (`gross`
     with `includes_tax`), and the bonuses with their `expected` dates.
+
+    Spec: CFG-18.
     """
     data = offer.contract.to_dict()
     for key in ("contract_id", "contract_key", "deadline_states"):

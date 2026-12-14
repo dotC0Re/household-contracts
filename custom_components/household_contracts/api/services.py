@@ -1,8 +1,10 @@
-"""Actions of the hub (IFC-03, IFC-04, IFC-06, IFC-08, IFC-10, IFC-13).
+"""Actions of the hub.
 
 Registered once in `async_setup`. Invalid input and an unloaded hub give a
 translated `ServiceValidationError`; Home Assistant itself rejects a non-admin
 user for the admin-only actions with `Unauthorized`.
+
+Spec: IFC-03, IFC-04, IFC-06, IFC-08, IFC-10, IFC-13.
 """
 
 from __future__ import annotations
@@ -193,7 +195,7 @@ def _error(code: str, subject: str = "") -> ServiceValidationError:
 
 
 def _problem_error(problem: Problem) -> ServiceValidationError:
-    """The error of the first validation finding, naming its field (DAT-12)."""
+    """The error of the first validation finding, naming its field. Spec: DAT-12."""
     return _error(problem.code, problem.path)
 
 
@@ -246,7 +248,7 @@ def _response(call: ServiceCall, response: dict[str, Any]) -> ServiceResponse:
 
 
 async def _async_complete_deadline(call: ServiceCall) -> ServiceResponse:
-    """Complete a listed deadline with a decision (IFC-04)."""
+    """Complete a listed deadline with a decision. Spec: IFC-04."""
     runtime = _runtime(call.hass)
     key: str = call.data[ATTR_KEY]
     service_id = _service_of_key(runtime, key).service_id
@@ -293,7 +295,7 @@ async def _async_complete_deadline(call: ServiceCall) -> ServiceResponse:
 
 
 async def _async_reopen_deadline(call: ServiceCall) -> ServiceResponse:
-    """Clear the completion of a completed deadline (IFC-08)."""
+    """Clear the completion of a completed deadline. Spec: IFC-08."""
     runtime = _runtime(call.hass)
     key: str = call.data[ATTR_KEY]
     service_id = _service_of_key(runtime, key).service_id

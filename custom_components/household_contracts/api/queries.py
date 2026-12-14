@@ -1,15 +1,17 @@
-"""Read-only queries that read a meter and compute in the executor (B-07).
+"""Read-only queries that read a meter and compute in the executor.
 
 `compute_costs`, the cost overview, the offer and the bill comparison read
-the bound meter, run the calculation in the executor (ARC-03) and report a
+the bound meter, run the calculation in the executor and report a
 failure as an error code. They share one rule for the meter
 (`calculation_meter`), one set of calculation errors (`CALCULATION_ERRORS`)
 and one mapping to codes (`QueryError`), so that an error that fails one
 query cannot pass another unnoticed. Calculations receive copies of the
 models, because the event loop changes deadline states on the shared ones
-while a job runs (B-22).
+while a job runs.
 
 Logs carry IDs, counts and error classes only (SEC-08 to SEC-11).
+
+Spec: B-07, ARC-03, B-22.
 """
 
 from __future__ import annotations
@@ -148,7 +150,7 @@ async def async_finding_texts(hass: HomeAssistant, language: str) -> dict[str, s
 def finding_records(
     problems: list[Problem], texts: Mapping[str, str]
 ) -> list[dict[str, str]]:
-    """Findings with path, code and translated message (IFC-16)."""
+    """Findings with path, code and translated message. Spec: IFC-16."""
     return [
         {
             "path": problem.path,
@@ -178,11 +180,13 @@ async def async_compute_costs(
     end: date,
     given: Decimal | None,
 ) -> dict[str, Any]:
-    """The costs of `service` from `start` through `end` (IFC-10).
+    """The costs of `service` from `start` through `end`.
 
     `given` is a consumption entered for the range, distributed on the
     meter's profile. The caller checked the range and the entry. Raises
     `QueryError`.
+
+    Spec: IFC-10.
     """
     meter = query_meter(runtime, service)
     meter_days = None
@@ -218,9 +222,11 @@ async def async_cost_overview(
     """The cost overview of `year`; the caller checked the year.
 
     Each meter is read once, only when a base must be computed or the year
-    is current; the computation runs in the executor (ARC-03). The bases of
-    past years are cached per service revision (D-65). A service that fails
-    is listed under `errors` with its code; the others are shown (D-70).
+    is current; the computation runs in the executor. The bases of
+    past years are cached per service revision. A service that fails
+    is listed under `errors` with its code; the others are shown.
+
+    Spec: ARC-03, D-65, D-70.
     """
     today = runtime.today()
     current = year == today.year
@@ -320,7 +326,9 @@ async def async_compare_offer(
     """The IFC-20 result of an offer; raises `QueryError`.
 
     The offer is checked first; a valid one is compared in the executor
-    (ARC-03) with one reading of the meter. Nothing is stored or cached.
+    with one reading of the meter. Nothing is stored or cached.
+
+    Spec: ARC-03.
     """
     today = runtime.today()
     current = contract_on(service, today)
@@ -426,9 +434,11 @@ async def async_compare_bill(
 ) -> dict[str, Any]:
     """The IFC-25 result of a bill; raises `QueryError`.
 
-    The bill is checked first (DAT-18); a valid one is compared in the
-    executor (ARC-03) with one reading of the meter for its range. Nothing
-    is stored or cached (D-94).
+    The bill is checked first; a valid one is compared in the
+    executor with one reading of the meter for its range. Nothing
+    is stored or cached.
+
+    Spec: DAT-18, ARC-03, D-94.
     """
     today = runtime.today()
     bill, findings = read_bill(msg["bill"])

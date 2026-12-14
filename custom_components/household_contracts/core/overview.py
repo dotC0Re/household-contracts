@@ -1,20 +1,22 @@
 """Household cost overview of a calendar year (CAL-15 to CAL-18).
 
 Pure Python without Home Assistant imports. Amounts are exact `Fraction`s
-(CAL-01) and floats only in the response; nothing here logs them (SEC-09).
+and floats only in the response; nothing here logs them.
 The months of a service reuse the day figures of `compute_costs`
-(`costs.range_costs`, CAL-11), so they add up to the year exactly [D-66];
+(`costs.range_costs`, CAL-11), so they add up to the year exactly;
 the current year is projected with CAL-13 (`forecast.project`).
 
 A year of a service is computed in two steps: the *base* of a year holds the
 actual figures of its months and depends only on the service's stored data
-and its meter, so the base of a past year can be cached (IFC-19). The figures
+and its meter, so the base of a past year can be cached. The figures
 of the response are assembled from the bases of the year and the year before,
 the projection of the current year and the previous year's figures up to the
 same day.
 
 Signs: costs and income are both positive. A bonus reduces costs and adds to
-income (CAL-18); the household total is costs − income.
+income; the household total is costs − income.
+
+Spec: CAL-01, SEC-09, D-66, IFC-19, CAL-18.
 """
 
 from __future__ import annotations
@@ -129,10 +131,12 @@ def year_base(
     meter_days: Mapping[date, DayConsumption] | None,
     through: date,
 ) -> YearBase:
-    """The base of `year`; actual days end on `through` (CAL-15).
+    """The base of `year`; actual days end on `through`.
 
     `meter_days` holds the meter's days of the year while a meter is bound,
     else None. Raises `CalculationError` where the data cannot be computed.
+
+    Spec: CAL-15.
     """
     if not has_contract_in(service, date(year, 1, 1), date(year, 12, 31)):
         return YearBase(year, False, ())
@@ -174,7 +178,7 @@ class Amounts:
         return self.fixed + (self.consumption_costs or Fraction(0))
 
     def after_bonuses(self, income: bool) -> Fraction:
-        """After bonuses: costs minus bonuses, income plus bonuses (CAL-18)."""
+        """After bonuses: costs minus bonuses, income plus bonuses. Spec: CAL-18."""
         return self.total + self.bonuses if income else self.total - self.bonuses
 
 
@@ -233,7 +237,7 @@ def actual_amounts(
 
 @dataclass(frozen=True, slots=True)
 class Projected:
-    """The projected part of a month or of the rest of the year (CAL-16)."""
+    """The projected part of a month or of the rest of the year. Spec: CAL-16."""
 
     days: int
     fixed: Fraction
@@ -250,7 +254,7 @@ class Projected:
 
     @property
     def available(self) -> bool:
-        """Whether the projection is available (CAL-13)."""
+        """Whether the projection is available. Spec: CAL-13."""
         return self.projection != PROJECTION_UNAVAILABLE
 
     @classmethod
@@ -352,7 +356,7 @@ class YearFigures:
 
     @property
     def expected_total(self) -> Fraction:
-        """Actual so far plus the projected rest (CAL-16)."""
+        """Actual so far plus the projected rest. Spec: CAL-16."""
         return self.actual.total + (
             Fraction(0) if self.projected is None else self.projected.total
         )
@@ -372,7 +376,7 @@ class ServiceYear:
 
 
 def month_kind(first: date, last: date, today: date) -> str:
-    """`actual`, `mixed` or `projected` (CAL-16)."""
+    """`actual`, `mixed` or `projected`. Spec: CAL-16."""
     if last < today:
         return KIND_ACTUAL
     if first <= today:
@@ -498,8 +502,10 @@ def service_year(
 def read_start(year: int, today: date) -> date:
     """The first meter day the overview of `year` needs.
 
-    The year before (CAL-17) and, for the current year, the basis of the
+    The year before and, for the current year, the basis of the
     projection (CAL-13: up to 366 days before today).
+
+    Spec: CAL-17.
     """
     first = date(year - 1, 1, 1)
     if year == today.year:
@@ -577,10 +583,12 @@ def comparison(
     previous: tuple[Fraction, Fraction] | None,
     complete: bool,
 ) -> dict[str, Any]:
-    """`delta` and `delta_percent` before and after bonuses (CAL-17).
+    """`delta` and `delta_percent` before and after bonuses.
 
     `delta_percent` is None when the previous value is zero. The comparison
     is complete only when both sides are complete and a previous value exists.
+
+    Spec: CAL-17.
     """
 
     def percent(now: Fraction, before: Fraction) -> float | None:
@@ -639,7 +647,7 @@ def _pair(amounts: Amounts, income: bool) -> tuple[Fraction, Fraction]:
 def projected_record(
     projected: Projected | None, *, consumption: bool
 ) -> dict[str, Any] | None:
-    """The projected part (CAL-16)."""
+    """The projected part. Spec: CAL-16."""
     if projected is None:
         return None
     record: dict[str, Any] = {
@@ -816,7 +824,7 @@ def _all_complete(*amounts: Amounts | None) -> bool:
 
 
 def net_record(costs: Aggregate, income: Aggregate | None) -> dict[str, Any]:
-    """The household total net of income (CAL-18)."""
+    """The household total net of income. Spec: CAL-18."""
     c = costs.totals
     i = None if income is None else income.totals
     actual = _difference(
@@ -993,5 +1001,5 @@ def compute_service(entry: ServiceInput, year: int, today: date) -> ServiceOutpu
 def compute_overview(
     entries: Sequence[ServiceInput], year: int, today: date
 ) -> list[ServiceOutput]:
-    """The overview of every service; runs in the executor (ARC-03)."""
+    """The overview of every service; runs in the executor. Spec: ARC-03."""
     return [compute_service(entry, year, today) for entry in entries]
