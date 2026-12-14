@@ -1,6 +1,6 @@
 /**
- * The panel commands (IFC-14 to IFC-19) over Home Assistant's websocket.
- * The panel talks to nothing else (SEC-08, SEC-09).
+ * The panel commands (IFC-14 to IFC-20) over Home Assistant's websocket.
+ * The panel talks to nothing else (SEC-08, SEC-09, SEC-10).
  */
 
 import type { CostsResult } from "./costs.ts";
@@ -87,6 +87,25 @@ export function saveDraft(
 /** The household cost overview of a calendar year (IFC-19). */
 export function fetchCosts(hass: Hass, year: number): Promise<CostsResult> {
   return hass.callWS<CostsResult>({ type: `${DOMAIN}/costs`, year, ...language(hass) });
+}
+
+/**
+ * The comparison of an offer with the current contract (IFC-20). It stores
+ * nothing; the offer is sent and forgotten (F-52, SEC-10).
+ */
+export function compareOffer(
+  hass: Hass,
+  serviceId: string,
+  offer: Record<string, unknown>,
+  consumption: number | null,
+): Promise<unknown> {
+  return hass.callWS<unknown>({
+    type: `${DOMAIN}/compare_offer`,
+    service_id: serviceId,
+    offer,
+    ...(consumption === null ? {} : { consumption }),
+    ...language(hass),
+  });
 }
 
 export function subscribeChanges(

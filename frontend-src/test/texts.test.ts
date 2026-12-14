@@ -18,6 +18,7 @@ import {
   RENEWALS,
 } from "../src/forms.ts";
 import { GROUPS } from "../src/costs.ts";
+import { BASIS_SOURCES } from "../src/offer.ts";
 import { TABS } from "../src/panel.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -100,6 +101,36 @@ test("texts of the generated keys exist", () => {
   family("costs.months", ["incomplete"]);
   family("costs.months_one", ["incomplete"]);
   family("costs.error", ["heading", "unreadable", "meter_unreadable", "calculation_failed", "other"]);
+  // Offer comparison (CFG-17 to CFG-19).
+  family("offer.error", ["offer_not_possible", "meter_unreadable", "scale_not_possible", "calculation_failed", "unknown_service"]);
+  family("offer.result", ["better", "worse", "even"]);
+  family("offer.basis", [...BASIS_SOURCES, "fixed_only_unit"]);
+  family("offer.mark", [
+    "no_current",
+    "no_price_current",
+    "no_price_offer",
+    "no_consumption",
+    "incomplete",
+    "assumed_prices",
+    "beyond_guarantee_current",
+    "no_guarantee_current",
+    "beyond_guarantee_offer",
+    "no_guarantee_offer",
+  ]);
+  family("offer.switch", [
+    "last_cancel_day",
+    "already_ends",
+    "current_end",
+    "no_current",
+    "earliest_start",
+    "start",
+    "gap",
+    "overlap",
+    "special_cancellation",
+    "offer_first_cancel_by",
+    "offer_first_end",
+    "offer_no_term",
+  ]);
   const kinds = Object.keys(FORMS);
   family("kind", [...kinds, "service"]);
   family("dialog.add", kinds);
