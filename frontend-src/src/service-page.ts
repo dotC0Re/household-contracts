@@ -7,8 +7,7 @@ import { css, html, LitElement, nothing, type PropertyValues, type TemplateResul
 
 import type { Translate } from "./core/i18n.ts";
 import { define } from "./define.ts";
-import { compareBill, describeError, type Hass } from "./api.ts";
-import { billRequest, BILL_ERROR_TEXTS, readBillComparison, takeAdvance } from "./bill.ts";
+import { describeError, type Hass } from "./api.ts";
 import type { BalanceView } from "./core/balance.ts";
 import { DATE_MAX, DATE_MIN } from "./core/domain.ts";
 import {
@@ -46,6 +45,13 @@ import type {
 import "./bill-view.ts";
 import { DraftController } from "./draft/draft-controller.ts";
 import { confirmDialog } from "./ui/dialog.ts";
+import {
+  canCompareBill,
+  compareOnRequest,
+  renderBillFormDialog,
+  renderCompareDialog,
+  takeNewAdvance,
+} from "./features/billing/bill-dialogs.ts";
 import { renderContract } from "./features/service/contract-section.ts";
 import { contractName, type DialogState, type SectionContext } from "./features/service/section-context.ts";
 import { renderConversionPeriods, renderDeadlines, renderTaxPeriods } from "./features/service/service-sections.ts";
@@ -457,7 +463,7 @@ export class HcService extends LitElement {
           @hc-offer-back=${() => (this.view = "sections")}
           @hc-offer-take=${this.onOfferTake}
         ></household-contracts-offer>
-        ${this.renderDialog(placed)}
+        ${this.renderDialog(placed, ctx)}
       </div>`;
     }
     return html`<div class="page">
@@ -477,7 +483,7 @@ export class HcService extends LitElement {
       </section>
       ${contract && this.selected !== null ? renderContract(ctx, contract, this.selected, placed) : nothing}
       ${renderTaxPeriods(ctx, placed)} ${renderConversionPeriods(ctx, placed)} ${renderDeadlines(ctx)}
-      ${this.renderDialog(placed)}
+      ${this.renderDialog(placed, ctx)}
     </div>`;
   }
 
@@ -600,34 +606,21 @@ export class HcService extends LitElement {
 
   /** "Take new advance" (CFG-22): the entry goes into the draft and opens in its form. */
   private takeNewAdvance(c: number, b: number): void {
-    if (!this.draft) return;
-    const bill = (this.draft.contracts[c].bills ?? [])[b];
-    if (!bill) return;
-    const take = takeAdvance(this.draft, c, bill);
-    if (take.state !== "ready" || take.contract === null || !take.advance) return;
-    const { data, ref } = putItem(this.draft, { kind: "advance", contract: take.contract, index: -1 }, take.advance);
-    this.selected = take.contract;
-    this.setDraft(data);
-    this.openItem(ref);
+    const taken = this.draft ? takeNewAdvance(this.draft, c, b) : null;
+    if (!taken) return;
+    this.selected = taken.contract;
+    this.setDraft(taken.data);
+    this.openItem(taken.ref);
   }
 
   /** The comparison of a bill on request (CFG-21), as it is in the draft. */
   private async compare(c: number, b: number): Promise<void> {
-    if (!this.draft) return;
-    const contract = this.draft.contracts[c];
-    const bill = (contract.bills ?? [])[b];
-    if (!contract.contract_id || !bill) return;
+    if (!this.draft || !canCompareBill(this.draft, c, b)) return;
     this.dialog = { type: "compare", contract: c, index: b, result: null };
-    const same = () => this.dialog?.type === "compare" && this.dialog.contract === c && this.dialog.index === b;
-    try {
-      const outcome = readBillComparison(await compareBill(this.hass, this.serviceId, contract.contract_id, billRequest(bill)));
-      if (!same()) return;
-      this.dialog = outcome.valid
-        ? { type: "compare", contract: c, index: b, result: outcome }
-        : { type: "compare", contract: c, index: b, result: null, findings: outcome.findings };
-    } catch (error) {
-      if (!same()) return;
-      this.dialog = { type: "compare", contract: c, index: b, result: null, error: error ?? new Error("unknown") };
+    const state = await compareOnRequest(this.hass, this.serviceId, this.draft, c, b);
+    // A closed dialog, or another bill's comparison, keeps what it shows.
+    if (this.dialog?.type === "compare" && this.dialog.contract === c && this.dialog.index === b) {
+      this.dialog = { type: "compare", contract: c, index: b, ...state };
     }
   }
 
@@ -647,7 +640,7 @@ export class HcService extends LitElement {
     };
   }
 
-  private renderDialog(placed: PlacedFindings): TemplateResult | typeof nothing {
+  private renderDialog(placed: PlacedFindings, ctx: SectionContext): TemplateResult | typeof nothing {
     const dialog = this.dialog;
     const t = this.t;
     if (!dialog || !this.draft) return nothing;
@@ -655,7 +648,21 @@ export class HcService extends LitElement {
       case "item": {
         const findings = findingsByField(placed.byItem.get(refKey(dialog.ref)) ?? []);
         const heading = t(dialog.isNew ? `dialog.add.${dialog.ref.kind}` : `dialog.edit.${dialog.ref.kind}`);
-        if (dialog.ref.kind === "bill") return this.renderBillForm(dialog.ref, dialog.item as Bill, heading, findings);
+        if (dialog.ref.kind === "bill") {
+          return renderBillFormDialog(ctx, {
+            hass: this.hass,
+            serviceId: this.serviceId,
+            gasUnit: this.result?.gas_unit ?? null,
+            decimalSign: this.formContext(dialog.ref).decimalSign,
+            ref: dialog.ref,
+            item: dialog.item as Bill,
+            heading,
+            findings,
+            onInput: (event) => this.onFormInput(event),
+            onSubmit: (event) => this.onFormSubmit(event),
+            onClose: () => this.closeDialog(),
+          });
+        }
         return html`<household-contracts-dialog
           open
           .heading=${heading}
@@ -729,7 +736,7 @@ export class HcService extends LitElement {
           defaultEnd(dialog.take.start),
         );
       case "compare":
-        return this.renderCompare(dialog);
+        return renderCompareDialog(ctx, dialog.contract, dialog.index, dialog, () => this.closeDialog());
       case "preview":
         return this.renderPreview(dialog.result, dialog.error);
       case "discard":
@@ -751,61 +758,6 @@ export class HcService extends LitElement {
           onConfirm: () => void this.load(),
         });
     }
-  }
-
-  private renderBillForm(ref: ItemRef, item: Bill, heading: string, findings: Map<string | null, Finding[]>): TemplateResult {
-    const t = this.t;
-    const draft = this.draft as ServiceData;
-    const result = this.result as ServiceResult;
-    const contract = draft.contracts[ref.contract ?? -1];
-    return html`<household-contracts-dialog open wide .heading=${heading} @hc-dialog-cancel=${this.closeDialog}>
-      <household-contracts-bill-form
-        .hass=${this.hass}
-        .serviceId=${this.serviceId}
-        .contractId=${contract?.contract_id ?? null}
-        .item=${item}
-        .context=${{ category: draft.category, gasUnit: result.gas_unit ?? null }}
-        .findings=${findings}
-        .t=${t}
-        .locale=${this.locale}
-        .decimalSign=${this.formContext(ref).decimalSign}
-        .currency=${this.currency()}
-        .unit=${serviceUnit(draft.category, result.gas_unit)}
-        .today=${this.today()}
-        .submitLabel=${t("action.apply")}
-        @hc-form-input=${this.onFormInput}
-        @hc-form-submit=${this.onFormSubmit}
-        @hc-form-cancel=${this.closeDialog}
-      ></household-contracts-bill-form>
-      <p class="muted" style="margin:8px 0 0;font-size:12px">${t("dialog.draft_hint")}</p>
-    </household-contracts-dialog>`;
-  }
-
-  private renderCompare(dialog: Extract<DialogState, { type: "compare" }>): TemplateResult {
-    const t = this.t;
-    const draft = this.draft as ServiceData;
-    const ref: ItemRef = { kind: "bill", contract: dialog.contract, index: dialog.index };
-    const body = (): TemplateResult => {
-      if (dialog.error) return html`<p class="error-text" role="alert">${describeError(dialog.error, t, BILL_ERROR_TEXTS)}</p>`;
-      if (dialog.findings) {
-        return html`<p class="error-text" role="alert">${t("billing.compare.invalid")}</p>
-          <ul>${dialog.findings.map((f) => html`<li>${f.message || f.code}</li>`)}</ul>`;
-      }
-      if (!dialog.result) return html`<p class="muted" role="status">${t("billing.status.comparing")}</p>`;
-      return html`<household-contracts-bill-comparison
-        .view=${dialog.result}
-        .category=${draft.category}
-        .t=${t}
-        .locale=${this.locale}
-        .currency=${this.currency()}
-      ></household-contracts-bill-comparison>`;
-    };
-    return html`<household-contracts-dialog open wide .heading=${t("billing.compare.heading", { bill: this.describeRef(ref) })} @hc-dialog-cancel=${this.closeDialog}>
-      ${body()}
-      <div class="buttons">
-        <button class="primary" @click=${this.closeDialog}>${t("billing.action.close")}</button>
-      </div>
-    </household-contracts-dialog>`;
   }
 
   private renderDateDialog(

@@ -1,7 +1,7 @@
 /*! Household Contracts panel. Licence notices of bundled packages: panel.js.LICENSE.txt */
-var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,tn=Symbol(),gr=new WeakMap,Ze=class{constructor(n,e,t){if(this._$cssResult$=!0,t!==tn)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=n,this.t=e}get styleSheet(){let n=this.o,e=this.t;if(Ct&&n===void 0){let t=e!==void 0&&e.length===1;t&&(n=gr.get(e)),n===void 0&&((this.o=n=new CSSStyleSheet).replaceSync(this.cssText),t&&gr.set(e,n))}return n}toString(){return this.cssText}},br=r=>new Ze(typeof r=="string"?r:r+"",void 0,tn),E=(r,...n)=>{let e=r.length===1?r[0]:n.reduce((t,i,s)=>t+(o=>{if(o._$cssResult$===!0)return o.cssText;if(typeof o=="number")return o;throw Error("Value passed to 'css' function must be a 'css' function result: "+o+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(i)+r[s+1],r[0]);return new Ze(e,r,tn)},vr=(r,n)=>{if(Ct)r.adoptedStyleSheets=n.map(e=>e instanceof CSSStyleSheet?e:e.styleSheet);else for(let e of n){let t=document.createElement("style"),i=St.litNonce;i!==void 0&&t.setAttribute("nonce",i),t.textContent=e.cssText,r.appendChild(t)}},nn=Ct?r=>r:r=>r instanceof CSSStyleSheet?(n=>{let e="";for(let t of n.cssRules)e+=t.cssText;return br(e)})(r):r;var{is:Fs,defineProperty:Is,getOwnPropertyDescriptor:Ps,getOwnPropertyNames:Os,getOwnPropertySymbols:Ls,getPrototypeOf:Bs}=Object,Et=globalThis,yr=Et.trustedTypes,Ns=yr?yr.emptyScript:"",Us=Et.reactiveElementPolyfillSupport,Qe=(r,n)=>r,rn={toAttribute(r,n){switch(n){case Boolean:r=r?Ns:null;break;case Object:case Array:r=r==null?r:JSON.stringify(r)}return r},fromAttribute(r,n){let e=r;switch(n){case Boolean:e=r!==null;break;case Number:e=r===null?null:Number(r);break;case Object:case Array:try{e=JSON.parse(r)}catch{e=null}}return e}},_r=(r,n)=>!Fs(r,n),$r={attribute:!0,type:String,converter:rn,reflect:!1,useDefault:!1,hasChanged:_r};Symbol.metadata??=Symbol("metadata"),Et.litPropertyMetadata??=new WeakMap;var te=class extends HTMLElement{static addInitializer(n){this._$Ei(),(this.l??=[]).push(n)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(n,e=$r){if(e.state&&(e.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(n)&&((e=Object.create(e)).wrapped=!0),this.elementProperties.set(n,e),!e.noAccessor){let t=Symbol(),i=this.getPropertyDescriptor(n,t,e);i!==void 0&&Is(this.prototype,n,i)}}static getPropertyDescriptor(n,e,t){let{get:i,set:s}=Ps(this.prototype,n)??{get(){return this[e]},set(o){this[e]=o}};return{get:i,set(o){let a=i?.call(this);s?.call(this,o),this.requestUpdate(n,a,t)},configurable:!0,enumerable:!0}}static getPropertyOptions(n){return this.elementProperties.get(n)??$r}static _$Ei(){if(this.hasOwnProperty(Qe("elementProperties")))return;let n=Bs(this);n.finalize(),n.l!==void 0&&(this.l=[...n.l]),this.elementProperties=new Map(n.elementProperties)}static finalize(){if(this.hasOwnProperty(Qe("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(Qe("properties"))){let e=this.properties,t=[...Os(e),...Ls(e)];for(let i of t)this.createProperty(i,e[i])}let n=this[Symbol.metadata];if(n!==null){let e=litPropertyMetadata.get(n);if(e!==void 0)for(let[t,i]of e)this.elementProperties.set(t,i)}this._$Eh=new Map;for(let[e,t]of this.elementProperties){let i=this._$Eu(e,t);i!==void 0&&this._$Eh.set(i,e)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(n){let e=[];if(Array.isArray(n)){let t=new Set(n.flat(1/0).reverse());for(let i of t)e.unshift(nn(i))}else n!==void 0&&e.push(nn(n));return e}static _$Eu(n,e){let t=e.attribute;return t===!1?void 0:typeof t=="string"?t:typeof n=="string"?n.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(n=>this.enableUpdating=n),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(n=>n(this))}addController(n){(this._$EO??=new Set).add(n),this.renderRoot!==void 0&&this.isConnected&&n.hostConnected?.()}removeController(n){this._$EO?.delete(n)}_$E_(){let n=new Map,e=this.constructor.elementProperties;for(let t of e.keys())this.hasOwnProperty(t)&&(n.set(t,this[t]),delete this[t]);n.size>0&&(this._$Ep=n)}createRenderRoot(){let n=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return vr(n,this.constructor.elementStyles),n}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(n=>n.hostConnected?.())}enableUpdating(n){}disconnectedCallback(){this._$EO?.forEach(n=>n.hostDisconnected?.())}attributeChangedCallback(n,e,t){this._$AK(n,t)}_$ET(n,e){let t=this.constructor.elementProperties.get(n),i=this.constructor._$Eu(n,t);if(i!==void 0&&t.reflect===!0){let s=(t.converter?.toAttribute!==void 0?t.converter:rn).toAttribute(e,t.type);this._$Em=n,s==null?this.removeAttribute(i):this.setAttribute(i,s),this._$Em=null}}_$AK(n,e){let t=this.constructor,i=t._$Eh.get(n);if(i!==void 0&&this._$Em!==i){let s=t.getPropertyOptions(i),o=typeof s.converter=="function"?{fromAttribute:s.converter}:s.converter?.fromAttribute!==void 0?s.converter:rn;this._$Em=i;let a=o.fromAttribute(e,s.type);this[i]=a??this._$Ej?.get(i)??a,this._$Em=null}}requestUpdate(n,e,t,i=!1,s){if(n!==void 0){let o=this.constructor;if(i===!1&&(s=this[n]),t??=o.getPropertyOptions(n),!((t.hasChanged??_r)(s,e)||t.useDefault&&t.reflect&&s===this._$Ej?.get(n)&&!this.hasAttribute(o._$Eu(n,t))))return;this.C(n,e,t)}this.isUpdatePending===!1&&(this._$ES=this._$EP())}C(n,e,{useDefault:t,reflect:i,wrapped:s},o){t&&!(this._$Ej??=new Map).has(n)&&(this._$Ej.set(n,o??e??this[n]),s!==!0||o!==void 0)||(this._$AL.has(n)||(this.hasUpdated||t||(e=void 0),this._$AL.set(n,e)),i===!0&&this._$Em!==n&&(this._$Eq??=new Set).add(n))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(e){Promise.reject(e)}let n=this.scheduleUpdate();return n!=null&&await n,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(let[i,s]of this._$Ep)this[i]=s;this._$Ep=void 0}let t=this.constructor.elementProperties;if(t.size>0)for(let[i,s]of t){let{wrapped:o}=s,a=this[i];o!==!0||this._$AL.has(i)||a===void 0||this.C(i,void 0,s,a)}}let n=!1,e=this._$AL;try{n=this.shouldUpdate(e),n?(this.willUpdate(e),this._$EO?.forEach(t=>t.hostUpdate?.()),this.update(e)):this._$EM()}catch(t){throw n=!1,this._$EM(),t}n&&this._$AE(e)}willUpdate(n){}_$AE(n){this._$EO?.forEach(e=>e.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(n)),this.updated(n)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(n){return!0}update(n){this._$Eq&&=this._$Eq.forEach(e=>this._$ET(e,this[e])),this._$EM()}updated(n){}firstUpdated(n){}};te.elementStyles=[],te.shadowRootOptions={mode:"open"},te[Qe("elementProperties")]=new Map,te[Qe("finalized")]=new Map,Us?.({ReactiveElement:te}),(Et.reactiveElementVersions??=[]).push("2.1.2");var un=globalThis,xr=r=>r,Rt=un.trustedTypes,wr=Rt?Rt.createPolicy("lit-html",{createHTML:r=>r}):void 0,Tr="$lit$",ae=`lit$${Math.random().toFixed(9).slice(2)}$`,Dr="?"+ae,qs=`<${Dr}>`,_e=document,tt=()=>_e.createComment(""),nt=r=>r===null||typeof r!="object"&&typeof r!="function",pn=Array.isArray,Hs=r=>pn(r)||typeof r?.[Symbol.iterator]=="function",sn=`[ 	
-\f\r]`,et=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,kr=/-->/g,Sr=/>/g,ye=RegExp(`>|${sn}(?:([^\\s"'>=/]+)(${sn}*=${sn}*(?:[^ 	
-\f\r"'\`<>=]|("|')|))|$)`,"g"),Cr=/'/g,Er=/"/g,Mr=/^(?:script|style|textarea|title)$/i,mn=r=>(n,...e)=>({_$litType$:r,strings:n,values:e}),l=mn(1),O=mn(2),Go=mn(3),xe=Symbol.for("lit-noChange"),p=Symbol.for("lit-nothing"),Rr=new WeakMap,$e=_e.createTreeWalker(_e,129);function Ar(r,n){if(!pn(r)||!r.hasOwnProperty("raw"))throw Error("invalid template strings array");return wr!==void 0?wr.createHTML(n):n}var Ks=(r,n)=>{let e=r.length-1,t=[],i,s=n===2?"<svg>":n===3?"<math>":"",o=et;for(let a=0;a<e;a++){let c=r[a],d,u,m=-1,h=0;for(;h<c.length&&(o.lastIndex=h,u=o.exec(c),u!==null);)h=o.lastIndex,o===et?u[1]==="!--"?o=kr:u[1]!==void 0?o=Sr:u[2]!==void 0?(Mr.test(u[2])&&(i=RegExp("</"+u[2],"g")),o=ye):u[3]!==void 0&&(o=ye):o===ye?u[0]===">"?(o=i??et,m=-1):u[1]===void 0?m=-2:(m=o.lastIndex-u[2].length,d=u[1],o=u[3]===void 0?ye:u[3]==='"'?Er:Cr):o===Er||o===Cr?o=ye:o===kr||o===Sr?o=et:(o=ye,i=void 0);let f=o===ye&&r[a+1].startsWith("/>")?" ":"";s+=o===et?c+qs:m>=0?(t.push(d),c.slice(0,m)+Tr+c.slice(m)+ae+f):c+ae+(m===-2?a:f)}return[Ar(r,s+(r[e]||"<?>")+(n===2?"</svg>":n===3?"</math>":"")),t]},rt=class r{constructor({strings:n,_$litType$:e},t){let i;this.parts=[];let s=0,o=0,a=n.length-1,c=this.parts,[d,u]=Ks(n,e);if(this.el=r.createElement(d,t),$e.currentNode=this.el.content,e===2||e===3){let m=this.el.content.firstChild;m.replaceWith(...m.childNodes)}for(;(i=$e.nextNode())!==null&&c.length<a;){if(i.nodeType===1){if(i.hasAttributes())for(let m of i.getAttributeNames())if(m.endsWith(Tr)){let h=u[o++],f=i.getAttribute(m).split(ae),g=/([.?@])?(.*)/.exec(h);c.push({type:1,index:s,name:g[2],strings:f,ctor:g[1]==="."?an:g[1]==="?"?ln:g[1]==="@"?cn:Me}),i.removeAttribute(m)}else m.startsWith(ae)&&(c.push({type:6,index:s}),i.removeAttribute(m));if(Mr.test(i.tagName)){let m=i.textContent.split(ae),h=m.length-1;if(h>0){i.textContent=Rt?Rt.emptyScript:"";for(let f=0;f<h;f++)i.append(m[f],tt()),$e.nextNode(),c.push({type:2,index:++s});i.append(m[h],tt())}}}else if(i.nodeType===8)if(i.data===Dr)c.push({type:2,index:s});else{let m=-1;for(;(m=i.data.indexOf(ae,m+1))!==-1;)c.push({type:7,index:s}),m+=ae.length-1}s++}}static createElement(n,e){let t=_e.createElement("template");return t.innerHTML=n,t}};function De(r,n,e=r,t){if(n===xe)return n;let i=t!==void 0?e._$Co?.[t]:e._$Cl,s=nt(n)?void 0:n._$litDirective$;return i?.constructor!==s&&(i?._$AO?.(!1),s===void 0?i=void 0:(i=new s(r),i._$AT(r,e,t)),t!==void 0?(e._$Co??=[])[t]=i:e._$Cl=i),i!==void 0&&(n=De(r,i._$AS(r,n.values),i,t)),n}var on=class{constructor(n,e){this._$AV=[],this._$AN=void 0,this._$AD=n,this._$AM=e}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(n){let{el:{content:e},parts:t}=this._$AD,i=(n?.creationScope??_e).importNode(e,!0);$e.currentNode=i;let s=$e.nextNode(),o=0,a=0,c=t[0];for(;c!==void 0;){if(o===c.index){let d;c.type===2?d=new it(s,s.nextSibling,this,n):c.type===1?d=new c.ctor(s,c.name,c.strings,this,n):c.type===6&&(d=new dn(s,this,n)),this._$AV.push(d),c=t[++a]}o!==c?.index&&(s=$e.nextNode(),o++)}return $e.currentNode=_e,i}p(n){let e=0;for(let t of this._$AV)t!==void 0&&(t.strings!==void 0?(t._$AI(n,t,e),e+=t.strings.length-2):t._$AI(n[e])),e++}},it=class r{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(n,e,t,i){this.type=2,this._$AH=p,this._$AN=void 0,this._$AA=n,this._$AB=e,this._$AM=t,this.options=i,this._$Cv=i?.isConnected??!0}get parentNode(){let n=this._$AA.parentNode,e=this._$AM;return e!==void 0&&n?.nodeType===11&&(n=e.parentNode),n}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(n,e=this){n=De(this,n,e),nt(n)?n===p||n==null||n===""?(this._$AH!==p&&this._$AR(),this._$AH=p):n!==this._$AH&&n!==xe&&this._(n):n._$litType$!==void 0?this.$(n):n.nodeType!==void 0?this.T(n):Hs(n)?this.k(n):this._(n)}O(n){return this._$AA.parentNode.insertBefore(n,this._$AB)}T(n){this._$AH!==n&&(this._$AR(),this._$AH=this.O(n))}_(n){this._$AH!==p&&nt(this._$AH)?this._$AA.nextSibling.data=n:this.T(_e.createTextNode(n)),this._$AH=n}$(n){let{values:e,_$litType$:t}=n,i=typeof t=="number"?this._$AC(n):(t.el===void 0&&(t.el=rt.createElement(Ar(t.h,t.h[0]),this.options)),t);if(this._$AH?._$AD===i)this._$AH.p(e);else{let s=new on(i,this),o=s.u(this.options);s.p(e),this.T(o),this._$AH=s}}_$AC(n){let e=Rr.get(n.strings);return e===void 0&&Rr.set(n.strings,e=new rt(n)),e}k(n){pn(this._$AH)||(this._$AH=[],this._$AR());let e=this._$AH,t,i=0;for(let s of n)i===e.length?e.push(t=new r(this.O(tt()),this.O(tt()),this,this.options)):t=e[i],t._$AI(s),i++;i<e.length&&(this._$AR(t&&t._$AB.nextSibling,i),e.length=i)}_$AR(n=this._$AA.nextSibling,e){for(this._$AP?.(!1,!0,e);n!==this._$AB;){let t=xr(n).nextSibling;xr(n).remove(),n=t}}setConnected(n){this._$AM===void 0&&(this._$Cv=n,this._$AP?.(n))}},Me=class{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(n,e,t,i,s){this.type=1,this._$AH=p,this._$AN=void 0,this.element=n,this.name=e,this._$AM=i,this.options=s,t.length>2||t[0]!==""||t[1]!==""?(this._$AH=Array(t.length-1).fill(new String),this.strings=t):this._$AH=p}_$AI(n,e=this,t,i){let s=this.strings,o=!1;if(s===void 0)n=De(this,n,e,0),o=!nt(n)||n!==this._$AH&&n!==xe,o&&(this._$AH=n);else{let a=n,c,d;for(n=s[0],c=0;c<s.length-1;c++)d=De(this,a[t+c],e,c),d===xe&&(d=this._$AH[c]),o||=!nt(d)||d!==this._$AH[c],d===p?n=p:n!==p&&(n+=(d??"")+s[c+1]),this._$AH[c]=d}o&&!i&&this.j(n)}j(n){n===p?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,n??"")}},an=class extends Me{constructor(){super(...arguments),this.type=3}j(n){this.element[this.name]=n===p?void 0:n}},ln=class extends Me{constructor(){super(...arguments),this.type=4}j(n){this.element.toggleAttribute(this.name,!!n&&n!==p)}},cn=class extends Me{constructor(n,e,t,i,s){super(n,e,t,i,s),this.type=5}_$AI(n,e=this){if((n=De(this,n,e,0)??p)===xe)return;let t=this._$AH,i=n===p&&t!==p||n.capture!==t.capture||n.once!==t.once||n.passive!==t.passive,s=n!==p&&(t===p||i);i&&this.element.removeEventListener(this.name,this,t),s&&this.element.addEventListener(this.name,this,n),this._$AH=n}handleEvent(n){typeof this._$AH=="function"?this._$AH.call(this.options?.host??this.element,n):this._$AH.handleEvent(n)}},dn=class{constructor(n,e,t){this.element=n,this.type=6,this._$AN=void 0,this._$AM=e,this.options=t}get _$AU(){return this._$AM._$AU}_$AI(n){De(this,n)}};var zs=un.litHtmlPolyfillSupport;zs?.(rt,it),(un.litHtmlVersions??=[]).push("3.3.3");var Fr=(r,n,e)=>{let t=e?.renderBefore??n,i=t._$litPart$;if(i===void 0){let s=e?.renderBefore??null;t._$litPart$=i=new it(n.insertBefore(tt(),s),s,void 0,e??{})}return i._$AI(r),i};var hn=globalThis,R=class extends te{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){let n=super.createRenderRoot();return this.renderOptions.renderBefore??=n.firstChild,n}update(n){let e=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(n),this._$Do=Fr(e,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return xe}};R._$litElement$=!0,R.finalized=!0,hn.litElementHydrateSupport?.({LitElement:R});var Vs=hn.litElementPolyfillSupport;Vs?.({LitElement:R});(hn.litElementVersions??=[]).push("4.2.2");var G="household_contracts";function fn(r){let n=r?.code;return typeof n=="string"&&n!==""?n:"unknown_error"}var Ws=["not_loaded","stale","unknown_service","unknown_contract","year_out_of_range","offer_not_possible","meter_unreadable","scale_not_possible","calculation_failed","import_limit","unauthorized"];function Tt(r,n){return{codes:Object.fromEntries(n.map(e=>[e,`${r}.${e}`])),other:`${r}.other`}}function L(r,n,e={}){let t=fn(r),i=e.codes?.[t];return i?n(i):Ws.includes(t)?n(`error.${t}`):n(e.other??"error.other",{message:js(r)})}function js(r){return r?.message??String(r)}function Dt(r){return r.callWS({type:`${G}/overview`})}function Ir(r,n){return r.callWS({type:`${G}/service`,service_id:n})}function st(r){return r.language?{language:r.language}:{}}function Pr(r,n,e){return r.callWS({type:`${G}/validate`,service_id:n,data:e,...st(r)})}function Or(r,n,e,t){return r.callWS({type:`${G}/save`,service_id:n,data:e,revision:t,...st(r)})}function Lr(r,n){return r.callWS({type:`${G}/costs`,year:n,...st(r)})}function Br(r,n,e,t){return r.callWS({type:`${G}/compare_offer`,service_id:n,offer:e,...t===null?{}:{consumption:t},...st(r)})}function Mt(r,n,e,t){return r.callWS({type:`${G}/compare_bill`,service_id:n,contract_id:e,bill:t,...st(r)})}function Nr(r,n){return r.connection.subscribeMessage(n,{type:`${G}/subscribe`})}function M(r,n){customElements.get(r)||customElements.define(r,n)}var Ur="component.household_contracts.config_panel.";function gn(r){return(n,e)=>(r?r(Ur+n,e):"")||n}function bn(r,n){return!!n&&r!==n}function le(r,n,e){if(e===1){let t=n.lastIndexOf("."),i=`${n.slice(0,t)}_one${n.slice(t)}`,s=r(i,{count:e});if(s!==i)return s}return r(n,{count:e})}var Ae="2000-01-01",Fe="2099-12-31";var At=["electricity","electricity_feed_in","gas","heat","water","internet","mobile","insurance","other"],qr=new Set(["electricity","electricity_feed_in","gas","heat","water"]),Hr=new Set(["internet","mobile"]),ot=["indefinite","fixed","none"],at=["days","weeks","months"],lt=["full","restricted","energy_only","fixed_price"],yn=["energy_de","telecom_de","window","none"],$n=["keep","switched","cancelled"],_n=["increase","decrease","terms"],vn=["unit_price","base_fee","metering","grid_reduction","other_fixed"],Kr=["per_day","per_month","per_year"],xn=[1,2,3,6,12],we=["cancel_by","special_cancel_by","price_guarantee_end","term_end","bonus_check","bill_check","advance_check"];function B(r){return qr.has(r)}function ce(r){return r==="unit_price"?["per_unit"]:Kr}function Z(r){return B(r)?vn:vn.filter(n=>n!=="unit_price")}function wn(r){return r?.locale?.language||r?.language||"en"}function v(r,n){if(!r)return"–";let e=new Date(`${r}T00:00:00Z`);return Number.isNaN(e.getTime())?r:new Intl.DateTimeFormat(n,{dateStyle:"medium",timeZone:"UTC"}).format(e)}function T(r,n,e,t=2){if(r==null||r==="")return"–";let i=typeof r=="number"?r:Number(r);if(!Number.isFinite(i))return String(r);let s={minimumFractionDigits:Math.min(2,t),maximumFractionDigits:t};n&&(s.style="currency",s.currency=n);try{return new Intl.NumberFormat(e,s).format(i)}catch{return new Intl.NumberFormat(e,{maximumFractionDigits:t}).format(i)}}function Ie(r){return new Intl.NumberFormat(r).formatToParts(1.5).find(n=>n.type==="decimal")?.value??"."}function Ft(r,n,e){return T(r,n,e,0).replace(/[.,]00(?=\D*$)/,"")}function re(r,n){return[r,n].filter(Boolean).join(" ")||"–"}function N(r,n){if(r==null||r==="")return"–";let e=/^(-?)(\d+)(?:\.(\d+))?$/.exec(r);if(!e)return r;let t=new Intl.NumberFormat(n).formatToParts(1234.5),i=t.find(a=>a.type==="group")?.value??",",s=t.find(a=>a.type==="decimal")?.value??".",o=e[2].replace(/\B(?=(\d{3})+(?!\d))/g,i);return`${e[1]?"−":""}${o}${e[3]?s+e[3]:""}`}function ct(r,n="short"){let e=new Intl.DateTimeFormat(r,{month:n,timeZone:"UTC"});return Array.from({length:12},(t,i)=>e.format(new Date(Date.UTC(2024,i,1))))}function Pe(r,n){return r===null?"":new Intl.NumberFormat(n,{style:"percent",maximumFractionDigits:1,signDisplay:"exceptZero"}).format(r/100)}function j(r,n,e){if(r===null)return"–";let t=T(Math.abs(r),n,e);return Math.abs(r)<.005?t:`${r>0?"+":"−"}${t}`}function ke(r,n,e){if(r===null)return"–";let t=Math.abs(r)>=100?0:2,i=new Intl.NumberFormat(e,{maximumFractionDigits:t}).format(r);return n?`${i} ${n}`:i}function Vr(r,n){if(!n.dirty||!r||n.target&&n.target!=="_self")return!1;let e;try{e=new URL(r,n.origin)}catch{return!1}return e.origin!==n.origin?!1:zr(e.pathname)!==zr(n.currentPath)}function Wr(r,n,e){return r&&n!==null&&n!==e}function zr(r){return r.length>1&&r.endsWith("/")?r.slice(0,-1):r}var It=class{constructor(n){this.saving=!1;this.queued=[];this.stale=!1;this.base=n}get revision(){return this.base}get isStale(){return this.stale}onMessage(n){return this.saving?(this.queued.push(n),this.stale):(n!==this.base&&(this.stale=!0),this.stale)}startSave(){this.saving=!0,this.queued=[]}saved(n){let e=this.base;return this.saving=!1,this.base=n,this.queued.some(t=>t!==n&&t!==e)&&(this.stale=!0),this.queued=[],this.stale}failed(){this.saving=!1;let n=this.queued;this.queued=[];for(let e of n)this.onMessage(e);return this.stale}rejectedStale(){this.saving=!1,this.queued=[],this.stale=!0}};var A=E`
+var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,nn=Symbol(),gr=new WeakMap,Ze=class{constructor(t,e,r){if(this._$cssResult$=!0,r!==nn)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=t,this.t=e}get styleSheet(){let t=this.o,e=this.t;if(Ct&&t===void 0){let r=e!==void 0&&e.length===1;r&&(t=gr.get(e)),t===void 0&&((this.o=t=new CSSStyleSheet).replaceSync(this.cssText),r&&gr.set(e,t))}return t}toString(){return this.cssText}},br=n=>new Ze(typeof n=="string"?n:n+"",void 0,nn),E=(n,...t)=>{let e=n.length===1?n[0]:t.reduce((r,i,s)=>r+(o=>{if(o._$cssResult$===!0)return o.cssText;if(typeof o=="number")return o;throw Error("Value passed to 'css' function must be a 'css' function result: "+o+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(i)+n[s+1],n[0]);return new Ze(e,n,nn)},vr=(n,t)=>{if(Ct)n.adoptedStyleSheets=t.map(e=>e instanceof CSSStyleSheet?e:e.styleSheet);else for(let e of t){let r=document.createElement("style"),i=St.litNonce;i!==void 0&&r.setAttribute("nonce",i),r.textContent=e.cssText,n.appendChild(r)}},rn=Ct?n=>n:n=>n instanceof CSSStyleSheet?(t=>{let e="";for(let r of t.cssRules)e+=r.cssText;return br(e)})(n):n;var{is:Bs,defineProperty:Ns,getOwnPropertyDescriptor:Us,getOwnPropertyNames:qs,getOwnPropertySymbols:Hs,getPrototypeOf:Ks}=Object,Et=globalThis,yr=Et.trustedTypes,zs=yr?yr.emptyScript:"",Vs=Et.reactiveElementPolyfillSupport,Qe=(n,t)=>n,sn={toAttribute(n,t){switch(t){case Boolean:n=n?zs:null;break;case Object:case Array:n=n==null?n:JSON.stringify(n)}return n},fromAttribute(n,t){let e=n;switch(t){case Boolean:e=n!==null;break;case Number:e=n===null?null:Number(n);break;case Object:case Array:try{e=JSON.parse(n)}catch{e=null}}return e}},_r=(n,t)=>!Bs(n,t),$r={attribute:!0,type:String,converter:sn,reflect:!1,useDefault:!1,hasChanged:_r};Symbol.metadata??=Symbol("metadata"),Et.litPropertyMetadata??=new WeakMap;var te=class extends HTMLElement{static addInitializer(t){this._$Ei(),(this.l??=[]).push(t)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(t,e=$r){if(e.state&&(e.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(t)&&((e=Object.create(e)).wrapped=!0),this.elementProperties.set(t,e),!e.noAccessor){let r=Symbol(),i=this.getPropertyDescriptor(t,r,e);i!==void 0&&Ns(this.prototype,t,i)}}static getPropertyDescriptor(t,e,r){let{get:i,set:s}=Us(this.prototype,t)??{get(){return this[e]},set(o){this[e]=o}};return{get:i,set(o){let a=i?.call(this);s?.call(this,o),this.requestUpdate(t,a,r)},configurable:!0,enumerable:!0}}static getPropertyOptions(t){return this.elementProperties.get(t)??$r}static _$Ei(){if(this.hasOwnProperty(Qe("elementProperties")))return;let t=Ks(this);t.finalize(),t.l!==void 0&&(this.l=[...t.l]),this.elementProperties=new Map(t.elementProperties)}static finalize(){if(this.hasOwnProperty(Qe("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(Qe("properties"))){let e=this.properties,r=[...qs(e),...Hs(e)];for(let i of r)this.createProperty(i,e[i])}let t=this[Symbol.metadata];if(t!==null){let e=litPropertyMetadata.get(t);if(e!==void 0)for(let[r,i]of e)this.elementProperties.set(r,i)}this._$Eh=new Map;for(let[e,r]of this.elementProperties){let i=this._$Eu(e,r);i!==void 0&&this._$Eh.set(i,e)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(t){let e=[];if(Array.isArray(t)){let r=new Set(t.flat(1/0).reverse());for(let i of r)e.unshift(rn(i))}else t!==void 0&&e.push(rn(t));return e}static _$Eu(t,e){let r=e.attribute;return r===!1?void 0:typeof r=="string"?r:typeof t=="string"?t.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(t=>this.enableUpdating=t),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(t=>t(this))}addController(t){(this._$EO??=new Set).add(t),this.renderRoot!==void 0&&this.isConnected&&t.hostConnected?.()}removeController(t){this._$EO?.delete(t)}_$E_(){let t=new Map,e=this.constructor.elementProperties;for(let r of e.keys())this.hasOwnProperty(r)&&(t.set(r,this[r]),delete this[r]);t.size>0&&(this._$Ep=t)}createRenderRoot(){let t=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return vr(t,this.constructor.elementStyles),t}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(t=>t.hostConnected?.())}enableUpdating(t){}disconnectedCallback(){this._$EO?.forEach(t=>t.hostDisconnected?.())}attributeChangedCallback(t,e,r){this._$AK(t,r)}_$ET(t,e){let r=this.constructor.elementProperties.get(t),i=this.constructor._$Eu(t,r);if(i!==void 0&&r.reflect===!0){let s=(r.converter?.toAttribute!==void 0?r.converter:sn).toAttribute(e,r.type);this._$Em=t,s==null?this.removeAttribute(i):this.setAttribute(i,s),this._$Em=null}}_$AK(t,e){let r=this.constructor,i=r._$Eh.get(t);if(i!==void 0&&this._$Em!==i){let s=r.getPropertyOptions(i),o=typeof s.converter=="function"?{fromAttribute:s.converter}:s.converter?.fromAttribute!==void 0?s.converter:sn;this._$Em=i;let a=o.fromAttribute(e,s.type);this[i]=a??this._$Ej?.get(i)??a,this._$Em=null}}requestUpdate(t,e,r,i=!1,s){if(t!==void 0){let o=this.constructor;if(i===!1&&(s=this[t]),r??=o.getPropertyOptions(t),!((r.hasChanged??_r)(s,e)||r.useDefault&&r.reflect&&s===this._$Ej?.get(t)&&!this.hasAttribute(o._$Eu(t,r))))return;this.C(t,e,r)}this.isUpdatePending===!1&&(this._$ES=this._$EP())}C(t,e,{useDefault:r,reflect:i,wrapped:s},o){r&&!(this._$Ej??=new Map).has(t)&&(this._$Ej.set(t,o??e??this[t]),s!==!0||o!==void 0)||(this._$AL.has(t)||(this.hasUpdated||r||(e=void 0),this._$AL.set(t,e)),i===!0&&this._$Em!==t&&(this._$Eq??=new Set).add(t))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(e){Promise.reject(e)}let t=this.scheduleUpdate();return t!=null&&await t,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(let[i,s]of this._$Ep)this[i]=s;this._$Ep=void 0}let r=this.constructor.elementProperties;if(r.size>0)for(let[i,s]of r){let{wrapped:o}=s,a=this[i];o!==!0||this._$AL.has(i)||a===void 0||this.C(i,void 0,s,a)}}let t=!1,e=this._$AL;try{t=this.shouldUpdate(e),t?(this.willUpdate(e),this._$EO?.forEach(r=>r.hostUpdate?.()),this.update(e)):this._$EM()}catch(r){throw t=!1,this._$EM(),r}t&&this._$AE(e)}willUpdate(t){}_$AE(t){this._$EO?.forEach(e=>e.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(t)),this.updated(t)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(t){return!0}update(t){this._$Eq&&=this._$Eq.forEach(e=>this._$ET(e,this[e])),this._$EM()}updated(t){}firstUpdated(t){}};te.elementStyles=[],te.shadowRootOptions={mode:"open"},te[Qe("elementProperties")]=new Map,te[Qe("finalized")]=new Map,Vs?.({ReactiveElement:te}),(Et.reactiveElementVersions??=[]).push("2.1.2");var pn=globalThis,xr=n=>n,Rt=pn.trustedTypes,wr=Rt?Rt.createPolicy("lit-html",{createHTML:n=>n}):void 0,Tr="$lit$",le=`lit$${Math.random().toFixed(9).slice(2)}$`,Dr="?"+le,Ws=`<${Dr}>`,_e=document,tt=()=>_e.createComment(""),nt=n=>n===null||typeof n!="object"&&typeof n!="function",mn=Array.isArray,js=n=>mn(n)||typeof n?.[Symbol.iterator]=="function",on=`[ 	
+\f\r]`,et=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,kr=/-->/g,Sr=/>/g,ye=RegExp(`>|${on}(?:([^\\s"'>=/]+)(${on}*=${on}*(?:[^ 	
+\f\r"'\`<>=]|("|')|))|$)`,"g"),Cr=/'/g,Er=/"/g,Mr=/^(?:script|style|textarea|title)$/i,hn=n=>(t,...e)=>({_$litType$:n,strings:t,values:e}),l=hn(1),L=hn(2),na=hn(3),xe=Symbol.for("lit-noChange"),p=Symbol.for("lit-nothing"),Rr=new WeakMap,$e=_e.createTreeWalker(_e,129);function Ar(n,t){if(!mn(n)||!n.hasOwnProperty("raw"))throw Error("invalid template strings array");return wr!==void 0?wr.createHTML(t):t}var Ys=(n,t)=>{let e=n.length-1,r=[],i,s=t===2?"<svg>":t===3?"<math>":"",o=et;for(let a=0;a<e;a++){let c=n[a],d,u,m=-1,h=0;for(;h<c.length&&(o.lastIndex=h,u=o.exec(c),u!==null);)h=o.lastIndex,o===et?u[1]==="!--"?o=kr:u[1]!==void 0?o=Sr:u[2]!==void 0?(Mr.test(u[2])&&(i=RegExp("</"+u[2],"g")),o=ye):u[3]!==void 0&&(o=ye):o===ye?u[0]===">"?(o=i??et,m=-1):u[1]===void 0?m=-2:(m=o.lastIndex-u[2].length,d=u[1],o=u[3]===void 0?ye:u[3]==='"'?Er:Cr):o===Er||o===Cr?o=ye:o===kr||o===Sr?o=et:(o=ye,i=void 0);let f=o===ye&&n[a+1].startsWith("/>")?" ":"";s+=o===et?c+Ws:m>=0?(r.push(d),c.slice(0,m)+Tr+c.slice(m)+le+f):c+le+(m===-2?a:f)}return[Ar(n,s+(n[e]||"<?>")+(t===2?"</svg>":t===3?"</math>":"")),r]},rt=class n{constructor({strings:t,_$litType$:e},r){let i;this.parts=[];let s=0,o=0,a=t.length-1,c=this.parts,[d,u]=Ys(t,e);if(this.el=n.createElement(d,r),$e.currentNode=this.el.content,e===2||e===3){let m=this.el.content.firstChild;m.replaceWith(...m.childNodes)}for(;(i=$e.nextNode())!==null&&c.length<a;){if(i.nodeType===1){if(i.hasAttributes())for(let m of i.getAttributeNames())if(m.endsWith(Tr)){let h=u[o++],f=i.getAttribute(m).split(le),g=/([.?@])?(.*)/.exec(h);c.push({type:1,index:s,name:g[2],strings:f,ctor:g[1]==="."?ln:g[1]==="?"?cn:g[1]==="@"?dn:Me}),i.removeAttribute(m)}else m.startsWith(le)&&(c.push({type:6,index:s}),i.removeAttribute(m));if(Mr.test(i.tagName)){let m=i.textContent.split(le),h=m.length-1;if(h>0){i.textContent=Rt?Rt.emptyScript:"";for(let f=0;f<h;f++)i.append(m[f],tt()),$e.nextNode(),c.push({type:2,index:++s});i.append(m[h],tt())}}}else if(i.nodeType===8)if(i.data===Dr)c.push({type:2,index:s});else{let m=-1;for(;(m=i.data.indexOf(le,m+1))!==-1;)c.push({type:7,index:s}),m+=le.length-1}s++}}static createElement(t,e){let r=_e.createElement("template");return r.innerHTML=t,r}};function De(n,t,e=n,r){if(t===xe)return t;let i=r!==void 0?e._$Co?.[r]:e._$Cl,s=nt(t)?void 0:t._$litDirective$;return i?.constructor!==s&&(i?._$AO?.(!1),s===void 0?i=void 0:(i=new s(n),i._$AT(n,e,r)),r!==void 0?(e._$Co??=[])[r]=i:e._$Cl=i),i!==void 0&&(t=De(n,i._$AS(n,t.values),i,r)),t}var an=class{constructor(t,e){this._$AV=[],this._$AN=void 0,this._$AD=t,this._$AM=e}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(t){let{el:{content:e},parts:r}=this._$AD,i=(t?.creationScope??_e).importNode(e,!0);$e.currentNode=i;let s=$e.nextNode(),o=0,a=0,c=r[0];for(;c!==void 0;){if(o===c.index){let d;c.type===2?d=new it(s,s.nextSibling,this,t):c.type===1?d=new c.ctor(s,c.name,c.strings,this,t):c.type===6&&(d=new un(s,this,t)),this._$AV.push(d),c=r[++a]}o!==c?.index&&(s=$e.nextNode(),o++)}return $e.currentNode=_e,i}p(t){let e=0;for(let r of this._$AV)r!==void 0&&(r.strings!==void 0?(r._$AI(t,r,e),e+=r.strings.length-2):r._$AI(t[e])),e++}},it=class n{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(t,e,r,i){this.type=2,this._$AH=p,this._$AN=void 0,this._$AA=t,this._$AB=e,this._$AM=r,this.options=i,this._$Cv=i?.isConnected??!0}get parentNode(){let t=this._$AA.parentNode,e=this._$AM;return e!==void 0&&t?.nodeType===11&&(t=e.parentNode),t}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(t,e=this){t=De(this,t,e),nt(t)?t===p||t==null||t===""?(this._$AH!==p&&this._$AR(),this._$AH=p):t!==this._$AH&&t!==xe&&this._(t):t._$litType$!==void 0?this.$(t):t.nodeType!==void 0?this.T(t):js(t)?this.k(t):this._(t)}O(t){return this._$AA.parentNode.insertBefore(t,this._$AB)}T(t){this._$AH!==t&&(this._$AR(),this._$AH=this.O(t))}_(t){this._$AH!==p&&nt(this._$AH)?this._$AA.nextSibling.data=t:this.T(_e.createTextNode(t)),this._$AH=t}$(t){let{values:e,_$litType$:r}=t,i=typeof r=="number"?this._$AC(t):(r.el===void 0&&(r.el=rt.createElement(Ar(r.h,r.h[0]),this.options)),r);if(this._$AH?._$AD===i)this._$AH.p(e);else{let s=new an(i,this),o=s.u(this.options);s.p(e),this.T(o),this._$AH=s}}_$AC(t){let e=Rr.get(t.strings);return e===void 0&&Rr.set(t.strings,e=new rt(t)),e}k(t){mn(this._$AH)||(this._$AH=[],this._$AR());let e=this._$AH,r,i=0;for(let s of t)i===e.length?e.push(r=new n(this.O(tt()),this.O(tt()),this,this.options)):r=e[i],r._$AI(s),i++;i<e.length&&(this._$AR(r&&r._$AB.nextSibling,i),e.length=i)}_$AR(t=this._$AA.nextSibling,e){for(this._$AP?.(!1,!0,e);t!==this._$AB;){let r=xr(t).nextSibling;xr(t).remove(),t=r}}setConnected(t){this._$AM===void 0&&(this._$Cv=t,this._$AP?.(t))}},Me=class{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(t,e,r,i,s){this.type=1,this._$AH=p,this._$AN=void 0,this.element=t,this.name=e,this._$AM=i,this.options=s,r.length>2||r[0]!==""||r[1]!==""?(this._$AH=Array(r.length-1).fill(new String),this.strings=r):this._$AH=p}_$AI(t,e=this,r,i){let s=this.strings,o=!1;if(s===void 0)t=De(this,t,e,0),o=!nt(t)||t!==this._$AH&&t!==xe,o&&(this._$AH=t);else{let a=t,c,d;for(t=s[0],c=0;c<s.length-1;c++)d=De(this,a[r+c],e,c),d===xe&&(d=this._$AH[c]),o||=!nt(d)||d!==this._$AH[c],d===p?t=p:t!==p&&(t+=(d??"")+s[c+1]),this._$AH[c]=d}o&&!i&&this.j(t)}j(t){t===p?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,t??"")}},ln=class extends Me{constructor(){super(...arguments),this.type=3}j(t){this.element[this.name]=t===p?void 0:t}},cn=class extends Me{constructor(){super(...arguments),this.type=4}j(t){this.element.toggleAttribute(this.name,!!t&&t!==p)}},dn=class extends Me{constructor(t,e,r,i,s){super(t,e,r,i,s),this.type=5}_$AI(t,e=this){if((t=De(this,t,e,0)??p)===xe)return;let r=this._$AH,i=t===p&&r!==p||t.capture!==r.capture||t.once!==r.once||t.passive!==r.passive,s=t!==p&&(r===p||i);i&&this.element.removeEventListener(this.name,this,r),s&&this.element.addEventListener(this.name,this,t),this._$AH=t}handleEvent(t){typeof this._$AH=="function"?this._$AH.call(this.options?.host??this.element,t):this._$AH.handleEvent(t)}},un=class{constructor(t,e,r){this.element=t,this.type=6,this._$AN=void 0,this._$AM=e,this.options=r}get _$AU(){return this._$AM._$AU}_$AI(t){De(this,t)}};var Xs=pn.litHtmlPolyfillSupport;Xs?.(rt,it),(pn.litHtmlVersions??=[]).push("3.3.3");var Ir=(n,t,e)=>{let r=e?.renderBefore??t,i=r._$litPart$;if(i===void 0){let s=e?.renderBefore??null;r._$litPart$=i=new it(t.insertBefore(tt(),s),s,void 0,e??{})}return i._$AI(n),i};var fn=globalThis,R=class extends te{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){let t=super.createRenderRoot();return this.renderOptions.renderBefore??=t.firstChild,t}update(t){let e=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(t),this._$Do=Ir(e,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return xe}};R._$litElement$=!0,R.finalized=!0,fn.litElementHydrateSupport?.({LitElement:R});var Js=fn.litElementPolyfillSupport;Js?.({LitElement:R});(fn.litElementVersions??=[]).push("4.2.2");var G="household_contracts";function gn(n){let t=n?.code;return typeof t=="string"&&t!==""?t:"unknown_error"}var Gs=["not_loaded","stale","unknown_service","unknown_contract","year_out_of_range","offer_not_possible","meter_unreadable","scale_not_possible","calculation_failed","import_limit","unauthorized"];function Tt(n,t){return{codes:Object.fromEntries(t.map(e=>[e,`${n}.${e}`])),other:`${n}.other`}}function O(n,t,e={}){let r=gn(n),i=e.codes?.[r];return i?t(i):Gs.includes(r)?t(`error.${r}`):t(e.other??"error.other",{message:Zs(n)})}function Zs(n){return n?.message??String(n)}function Dt(n){return n.callWS({type:`${G}/overview`})}function Fr(n,t){return n.callWS({type:`${G}/service`,service_id:t})}function st(n){return n.language?{language:n.language}:{}}function Pr(n,t,e){return n.callWS({type:`${G}/validate`,service_id:t,data:e,...st(n)})}function Or(n,t,e,r){return n.callWS({type:`${G}/save`,service_id:t,data:e,revision:r,...st(n)})}function Lr(n,t){return n.callWS({type:`${G}/costs`,year:t,...st(n)})}function Br(n,t,e,r){return n.callWS({type:`${G}/compare_offer`,service_id:t,offer:e,...r===null?{}:{consumption:r},...st(n)})}function Mt(n,t,e,r){return n.callWS({type:`${G}/compare_bill`,service_id:t,contract_id:e,bill:r,...st(n)})}function Nr(n,t){return n.connection.subscribeMessage(t,{type:`${G}/subscribe`})}function M(n,t){customElements.get(n)||customElements.define(n,t)}var Ur="component.household_contracts.config_panel.";function bn(n){return(t,e)=>(n?n(Ur+t,e):"")||t}function vn(n,t){return!!t&&n!==t}function ce(n,t,e){if(e===1){let r=t.lastIndexOf("."),i=`${t.slice(0,r)}_one${t.slice(r)}`,s=n(i,{count:e});if(s!==i)return s}return n(t,{count:e})}var Ae="2000-01-01",Ie="2099-12-31";var At=["electricity","electricity_feed_in","gas","heat","water","internet","mobile","insurance","other"],qr=new Set(["electricity","electricity_feed_in","gas","heat","water"]),Hr=new Set(["internet","mobile"]),ot=["indefinite","fixed","none"],at=["days","weeks","months"],lt=["full","restricted","energy_only","fixed_price"],$n=["energy_de","telecom_de","window","none"],_n=["keep","switched","cancelled"],xn=["increase","decrease","terms"],yn=["unit_price","base_fee","metering","grid_reduction","other_fixed"],Kr=["per_day","per_month","per_year"],wn=[1,2,3,6,12],we=["cancel_by","special_cancel_by","price_guarantee_end","term_end","bonus_check","bill_check","advance_check"];function B(n){return qr.has(n)}function de(n){return n==="unit_price"?["per_unit"]:Kr}function Z(n){return B(n)?yn:yn.filter(t=>t!=="unit_price")}function kn(n){return n?.locale?.language||n?.language||"en"}function v(n,t){if(!n)return"–";let e=new Date(`${n}T00:00:00Z`);return Number.isNaN(e.getTime())?n:new Intl.DateTimeFormat(t,{dateStyle:"medium",timeZone:"UTC"}).format(e)}function T(n,t,e,r=2){if(n==null||n==="")return"–";let i=typeof n=="number"?n:Number(n);if(!Number.isFinite(i))return String(n);let s={minimumFractionDigits:Math.min(2,r),maximumFractionDigits:r};t&&(s.style="currency",s.currency=t);try{return new Intl.NumberFormat(e,s).format(i)}catch{return new Intl.NumberFormat(e,{maximumFractionDigits:r}).format(i)}}function Fe(n){return new Intl.NumberFormat(n).formatToParts(1.5).find(t=>t.type==="decimal")?.value??"."}function It(n,t,e){return T(n,t,e,0).replace(/[.,]00(?=\D*$)/,"")}function re(n,t){return[n,t].filter(Boolean).join(" ")||"–"}function N(n,t){if(n==null||n==="")return"–";let e=/^(-?)(\d+)(?:\.(\d+))?$/.exec(n);if(!e)return n;let r=new Intl.NumberFormat(t).formatToParts(1234.5),i=r.find(a=>a.type==="group")?.value??",",s=r.find(a=>a.type==="decimal")?.value??".",o=e[2].replace(/\B(?=(\d{3})+(?!\d))/g,i);return`${e[1]?"−":""}${o}${e[3]?s+e[3]:""}`}function ct(n,t="short"){let e=new Intl.DateTimeFormat(n,{month:t,timeZone:"UTC"});return Array.from({length:12},(r,i)=>e.format(new Date(Date.UTC(2024,i,1))))}function Pe(n,t){return n===null?"":new Intl.NumberFormat(t,{style:"percent",maximumFractionDigits:1,signDisplay:"exceptZero"}).format(n/100)}function j(n,t,e){if(n===null)return"–";let r=T(Math.abs(n),t,e);return Math.abs(n)<.005?r:`${n>0?"+":"−"}${r}`}function ke(n,t,e){if(n===null)return"–";let r=Math.abs(n)>=100?0:2,i=new Intl.NumberFormat(e,{maximumFractionDigits:r}).format(n);return t?`${i} ${t}`:i}function Vr(n,t){if(!t.dirty||!n||t.target&&t.target!=="_self")return!1;let e;try{e=new URL(n,t.origin)}catch{return!1}return e.origin!==t.origin?!1:zr(e.pathname)!==zr(t.currentPath)}function Wr(n,t,e){return n&&t!==null&&t!==e}function zr(n){return n.length>1&&n.endsWith("/")?n.slice(0,-1):n}var Ft=class{constructor(t){this.saving=!1;this.queued=[];this.stale=!1;this.base=t}get revision(){return this.base}get isStale(){return this.stale}onMessage(t){return this.saving?(this.queued.push(t),this.stale):(t!==this.base&&(this.stale=!0),this.stale)}startSave(){this.saving=!0,this.queued=[]}saved(t){let e=this.base;return this.saving=!1,this.base=t,this.queued.some(r=>r!==t&&r!==e)&&(this.stale=!0),this.queued=[],this.stale}failed(){this.saving=!1;let t=this.queued;this.queued=[];for(let e of t)this.onMessage(e);return this.stale}rejectedStale(){this.saving=!1,this.queued=[],this.stale=!0}};var A=E`
   :host {
     color: var(--primary-text-color);
     font-family: var(--ha-font-family-body, var(--paper-font-body1_-_font-family, inherit));
@@ -163,9 +163,9 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-`;function S(r){return r!==null&&typeof r=="object"&&!Array.isArray(r)?r:null}function b(r){return typeof r=="number"&&Number.isFinite(r)?r:typeof r=="string"&&r.trim()!==""&&Number.isFinite(Number(r))?Number(r):null}function U(r){return b(r)??0}function _(r){return typeof r=="string"&&r!==""?r:null}function dt(r,n=4){if(!(r>0))return 1;let e=r/n,t=10**Math.floor(Math.log10(e));return([1,2,2.5,5,10].find(s=>s*t>=e)??10)*t}function ut(r){let n="",e=!1;for(let t of r){if(!t){e=!1;continue}n+=`${e?"L":"M"}${t.x} ${t.y}`,e=!0}return n}var jr=["energy_water","telecommunication","insurance","other"],Xr="electricity_feed_in",Dn={contract:0,price:0,meter:0};function Jr(r){return B(r)?"energy_water":Hr.has(r)?"telecommunication":r==="insurance"?"insurance":"other"}function H(r,n,e=1){return r===null&&n===null?null:(r??0)+e*(n??0)}function Ys(r){return{contract:U(r.days_without_contract),price:U(r.days_without_price),meter:U(r.days_without_meter)}}function Gr(r){return r.reduce((n,e)=>({contract:n.contract+e.contract,price:n.price+e.price,meter:n.meter+e.meter}),Dn)}function Zr(r){return r.contract+r.price+r.meter>0}function mt(r,n,e=Dn){if(!r)return null;let t=b(r.fixed),i=b(r.consumption_costs),s=b(r.bonuses),o=b(r.total)??H(t,i),a=b(r.total_after_bonuses)??(o===null?null:o+(n?1:-1)*(s??0));return{fixed:t,consumptionCosts:i,bonuses:s,total:o,totalAfterBonuses:a,consumption:b(r.consumption),complete:typeof r.complete=="boolean"?r.complete:!Zr(e),missing:e}}function Qr(r,n,e,t,i){let s=b(e)??H(r.total,b(n?.total)),o=s===null||r.total===null?0:s-r.total;return{fixed:H(r.fixed,b(n?.fixed)),consumptionCosts:H(r.consumptionCosts,b(n?.consumption_costs)),bonuses:r.bonuses,total:s,totalAfterBonuses:b(t)??H(r.totalAfterBonuses,o),consumption:H(r.consumption,b(n?.consumption)),complete:i,missing:r.missing}}var ht={fixed:null,consumptionCosts:null,bonuses:null,total:null,totalAfterBonuses:null,consumption:null,complete:!0,missing:Dn};function pt(r,n=[]){if(r.every(t=>t===null))return null;let e=ht;return r.forEach((t,i)=>{let s=t??{...ht,complete:!1},o=n[i]??1;e={fixed:H(e.fixed,s.fixed,o),consumptionCosts:H(e.consumptionCosts,s.consumptionCosts,o),bonuses:H(e.bonuses,s.bonuses),total:H(e.total,s.total,o),totalAfterBonuses:H(e.totalAfterBonuses,s.totalAfterBonuses,o),consumption:H(e.consumption,s.consumption,o),complete:e.complete&&s.complete,missing:Gr([e.missing,s.missing])}}),e}function kn(r,n=[]){return{expectedBonuses:r.reduce((e,t)=>e+t.expectedBonuses,0),year:pt(r.map(e=>e.year),n)??ht,soFar:pt(r.map(e=>e.soFar),n),previous:pt(r.map(e=>e.previous),n),previousSoFar:pt(r.map(e=>e.previousSoFar),n)}}function Sn(r){return typeof r=="number"?r:Number(String(r).slice(5,7))}function ei(r,n){let e=r.kind==="mixed"||r.kind==="projected"?r.kind:"actual",t=Ys(r),i={...mt(r,n,t)??ht,complete:!Zr(t)},s=typeof r.complete=="boolean"?r.complete:i.complete,o=r.projected??null;return{month:Sn(r.month),kind:e,actual:i,figures:Qr(i,o,r.expected_total,r.expected_total_after_bonuses,s),consumption:H(i.consumption,b(o?.consumption)),projection:o?.projection??null,previous:mt(r.previous,n)}}function Xs(r,n){let e=r.income??r.category===Xr,t=(r.months??[]).map(u=>ei(u,e)).sort((u,m)=>u.month-m.month),i=Gr(t.map(u=>u.actual.missing)),s=r.total??null,o=mt(s,e,i)??pt(t.map(u=>u.actual))??ht,a=n?Qr(o,s?.projected,s?.expected_total,s?.expected_total_after_bonuses,o.complete):o,c=n?{...o,complete:t.every(u=>u.kind==="projected"||u.actual.complete)}:null,d=(r.bonuses_expected??[]).reduce((u,m)=>u+U(m.amount),0);return{id:r.service_id,name:r.name,category:r.category,group:e?"income":r.group??Jr(r.category),unit:r.unit??null,meter:r.meter??t.some(u=>u.consumption!==null),income:e,year:a,expectedBonuses:n?b(s?.bonuses_expected)??d:0,soFar:c,previous:mt(s?.previous,e),previousSoFar:n?mt(s?.year_to_date?.previous,e):null,consumption:a.consumption,averageUnitPrice:b(r.average_unit_price),incompleteMonths:b(r.incomplete_months)??b(s?.incomplete_months)??t.filter(u=>!u.figures.complete).length,months:t}}function ti(r){let n=!!r.current,e=(r.services??[]).map(h=>Xs(h,n)),t=(h,f)=>h.name.localeCompare(f.name),i=(h,f)=>({key:h,rows:f.sort(t),...kn(f)}),s=h=>{let f=jr.indexOf(h);return f<0?jr.length:f},o=new Map;for(let h of e.filter(f=>!f.income))o.set(h.group,[...o.get(h.group)??[],h]);let a=[...o.entries()].sort(([h],[f])=>s(h)-s(f)).map(([h,f])=>i(h,f)),c=e.filter(h=>h.income),d=c.length?i("income",c):null,u=kn(a),m=d?kn([u,d],[1,-1]):u;return{year:r.year,today:r.today,currency:r.currency??void 0,current:n,firstYear:Math.min(b(r.first_year)??r.year,r.year),blocks:a,income:d,costs:u,net:m,services:e,errors:r.errors??[]}}function Le(r,n){return r?n==="after"?r.totalAfterBonuses:r.total:null}function ft(r,n,e){let t=Le(r,e),i=Le(n,e);if(t===null||i===null)return{previous:i,delta:null,percent:null,complete:!1};let s=t-i;return{previous:i,delta:s,percent:Math.abs(i)<.005?null:s/Math.abs(i)*100,complete:!!(r?.complete&&n?.complete)}}function ni(r,n){let e=[];for(let t=n;t>=Math.min(r,n);t-=1)e.push(t);return e}function de(r,n,e=0,t=!1){if(!n||n.complete)return"";let i=[];return t&&i.push(r("costs.missing.projection")),n.missing.contract&&i.push(le(r,"costs.missing.contract",n.missing.contract)),n.missing.price&&i.push(le(r,"costs.missing.price",n.missing.price)),n.missing.meter&&i.push(le(r,"costs.missing.meter",n.missing.meter)),!i.length&&e&&i.push(le(r,"costs.missing.months",e)),i.length||i.push(r("costs.missing.other")),`${r("costs.incomplete")}: ${i.join(", ")}`}function ri(r,n){let e=n?r.services.filter(i=>i.id===n):r.services,t=[];for(let i=1;i<=12;i+=1){let s=0,o=0,a=0,c=null,d=null,u="actual",m=!0;for(let h of e){let f=h.months.find($=>$.month===i);if(!f)continue;(f.kind==="projected"||f.kind==="mixed"&&u==="actual")&&(u=f.kind),m&&=f.figures.complete,h.income?a+=f.figures.total??0:(s+=f.figures.fixed??0,o+=f.figures.consumptionCosts??0);let g=f.previous?.total;g!=null&&(h.income?d=(d??0)+g:c=(c??0)+g)}e.every(h=>h.income)&&d!==null&&(c=-d),t.push({month:i,fixed:s,consumption:o,income:a,previous:c,kind:u,complete:m})}return t}function ii(r,n=720,e=260){let t=64,i=12,s=24,o=n-t-8,a=e-i-s,c=Math.max(0,...r.map(k=>Math.max(k.fixed+k.consumption,k.previous??0))),d=Math.min(0,...r.map(k=>Math.min(-k.income,k.previous??0))),u=dt(c-d||1),m=Math.max(u,Math.ceil(c/u-1e-9)*u),h=d<0?Math.max(Math.floor(d/u+1e-9)*u,d-u/4):0,f=a/(m-h),g=k=>i+(m-k)*f,$=[];for(let k=Math.ceil(h/u-1e-9)*u;k<=m+u/2;k+=u)$.push({value:q(k)||0,y:q(g(k))});let w=o/12,P=Math.max(4,w*.6),ve=r.map((k,J)=>{let y=q(t+J*w+(w-P)/2),C=g(Math.max(0,k.fixed)),x=g(Math.max(0,k.fixed)+Math.max(0,k.consumption));return{month:k.month,x:y,width:q(P),fixed:{y:q(C),height:q(g(0)-C)},consumption:{y:q(x),height:q(C-x)},income:{y:q(g(0)),height:q(g(-Math.max(0,k.income))-g(0))},hatched:k.kind!=="actual",mixed:k.kind==="mixed"}}),Te=r.map((k,J)=>k.previous===null?null:{x:q(t+J*w+w/2),y:q(g(k.previous))});return{width:n,height:e,left:t,top:i,plotWidth:o,plotHeight:a,zero:q(g(0)),ticks:$,bars:ve,line:Te}}function q(r){return Math.round(r*100)/100}var Yr=["year","month","service_id","service","category","group","kind","complete","days","days_without_contract","days_without_price","days_without_meter","fixed","consumption_costs","consumption","unit","bonuses","total","total_after_bonuses","projected_fixed","projected_consumption_costs","projected_consumption","projection","expected_total","expected_total_after_bonuses","previous_total","previous_total_after_bonuses","currency"];function si(r){return`household-costs-${r}.csv`}function oi(r,n){let e=Ie(n),t=e===","?";":",",i=a=>{if(a==null)return"";if(typeof a=="number")return Js(a).replace(".",e);let c=String(a),d=/^[=+\-@\t\r]/.test(c)?`'${c}`:c;return/[",;\r\n]/.test(d)?`"${d.replace(/"/g,'""')}"`:d},s=[Yr.join(t)],o=[...r.services??[]].sort((a,c)=>a.name.localeCompare(c.name));for(let a of o){let c=a.income??a.category===Xr,d=[...a.months??[]].sort((u,m)=>Sn(u.month)-Sn(m.month));for(let u of d){let m=ei(u,c),h=u.projected??null,f=String(m.month).padStart(2,"0"),g={year:r.year,month:`${r.year}-${f}`,service_id:a.service_id,service:a.name,category:a.category,group:a.group??Jr(a.category),kind:m.kind,complete:m.figures.complete?"yes":"no",days:b(u.days),days_without_contract:b(u.days_without_contract),days_without_price:b(u.days_without_price),days_without_meter:b(u.days_without_meter),fixed:m.actual.fixed,consumption_costs:m.actual.consumptionCosts,consumption:m.actual.consumption,unit:a.unit??null,bonuses:m.actual.bonuses,total:m.actual.total,total_after_bonuses:m.actual.totalAfterBonuses,projected_fixed:b(h?.fixed),projected_consumption_costs:b(h?.consumption_costs),projected_consumption:b(h?.consumption),projection:h?.projection??null,expected_total:m.kind==="actual"?null:m.figures.total,expected_total_after_bonuses:m.kind==="actual"?null:m.figures.totalAfterBonuses,previous_total:m.previous?.total??null,previous_total_after_bonuses:m.previous?.totalAfterBonuses??null,currency:r.currency??null};s.push(Yr.map($=>i(g[$])).join(t))}}return`${s.join(`\r
+`;function S(n){return n!==null&&typeof n=="object"&&!Array.isArray(n)?n:null}function b(n){return typeof n=="number"&&Number.isFinite(n)?n:typeof n=="string"&&n.trim()!==""&&Number.isFinite(Number(n))?Number(n):null}function U(n){return b(n)??0}function _(n){return typeof n=="string"&&n!==""?n:null}function dt(n,t=4){if(!(n>0))return 1;let e=n/t,r=10**Math.floor(Math.log10(e));return([1,2,2.5,5,10].find(s=>s*r>=e)??10)*r}function ut(n){let t="",e=!1;for(let r of n){if(!r){e=!1;continue}t+=`${e?"L":"M"}${r.x} ${r.y}`,e=!0}return t}var jr=["energy_water","telecommunication","insurance","other"],Xr="electricity_feed_in",Mn={contract:0,price:0,meter:0};function Jr(n){return B(n)?"energy_water":Hr.has(n)?"telecommunication":n==="insurance"?"insurance":"other"}function H(n,t,e=1){return n===null&&t===null?null:(n??0)+e*(t??0)}function Qs(n){return{contract:U(n.days_without_contract),price:U(n.days_without_price),meter:U(n.days_without_meter)}}function Gr(n){return n.reduce((t,e)=>({contract:t.contract+e.contract,price:t.price+e.price,meter:t.meter+e.meter}),Mn)}function Zr(n){return n.contract+n.price+n.meter>0}function mt(n,t,e=Mn){if(!n)return null;let r=b(n.fixed),i=b(n.consumption_costs),s=b(n.bonuses),o=b(n.total)??H(r,i),a=b(n.total_after_bonuses)??(o===null?null:o+(t?1:-1)*(s??0));return{fixed:r,consumptionCosts:i,bonuses:s,total:o,totalAfterBonuses:a,consumption:b(n.consumption),complete:typeof n.complete=="boolean"?n.complete:!Zr(e),missing:e}}function Qr(n,t,e,r,i){let s=b(e)??H(n.total,b(t?.total)),o=s===null||n.total===null?0:s-n.total;return{fixed:H(n.fixed,b(t?.fixed)),consumptionCosts:H(n.consumptionCosts,b(t?.consumption_costs)),bonuses:n.bonuses,total:s,totalAfterBonuses:b(r)??H(n.totalAfterBonuses,o),consumption:H(n.consumption,b(t?.consumption)),complete:i,missing:n.missing}}var ht={fixed:null,consumptionCosts:null,bonuses:null,total:null,totalAfterBonuses:null,consumption:null,complete:!0,missing:Mn};function pt(n,t=[]){if(n.every(r=>r===null))return null;let e=ht;return n.forEach((r,i)=>{let s=r??{...ht,complete:!1},o=t[i]??1;e={fixed:H(e.fixed,s.fixed,o),consumptionCosts:H(e.consumptionCosts,s.consumptionCosts,o),bonuses:H(e.bonuses,s.bonuses),total:H(e.total,s.total,o),totalAfterBonuses:H(e.totalAfterBonuses,s.totalAfterBonuses,o),consumption:H(e.consumption,s.consumption,o),complete:e.complete&&s.complete,missing:Gr([e.missing,s.missing])}}),e}function Sn(n,t=[]){return{expectedBonuses:n.reduce((e,r)=>e+r.expectedBonuses,0),year:pt(n.map(e=>e.year),t)??ht,soFar:pt(n.map(e=>e.soFar),t),previous:pt(n.map(e=>e.previous),t),previousSoFar:pt(n.map(e=>e.previousSoFar),t)}}function Cn(n){return typeof n=="number"?n:Number(String(n).slice(5,7))}function ei(n,t){let e=n.kind==="mixed"||n.kind==="projected"?n.kind:"actual",r=Qs(n),i={...mt(n,t,r)??ht,complete:!Zr(r)},s=typeof n.complete=="boolean"?n.complete:i.complete,o=n.projected??null;return{month:Cn(n.month),kind:e,actual:i,figures:Qr(i,o,n.expected_total,n.expected_total_after_bonuses,s),consumption:H(i.consumption,b(o?.consumption)),projection:o?.projection??null,previous:mt(n.previous,t)}}function eo(n,t){let e=n.income??n.category===Xr,r=(n.months??[]).map(u=>ei(u,e)).sort((u,m)=>u.month-m.month),i=Gr(r.map(u=>u.actual.missing)),s=n.total??null,o=mt(s,e,i)??pt(r.map(u=>u.actual))??ht,a=t?Qr(o,s?.projected,s?.expected_total,s?.expected_total_after_bonuses,o.complete):o,c=t?{...o,complete:r.every(u=>u.kind==="projected"||u.actual.complete)}:null,d=(n.bonuses_expected??[]).reduce((u,m)=>u+U(m.amount),0);return{id:n.service_id,name:n.name,category:n.category,group:e?"income":n.group??Jr(n.category),unit:n.unit??null,meter:n.meter??r.some(u=>u.consumption!==null),income:e,year:a,expectedBonuses:t?b(s?.bonuses_expected)??d:0,soFar:c,previous:mt(s?.previous,e),previousSoFar:t?mt(s?.year_to_date?.previous,e):null,consumption:a.consumption,averageUnitPrice:b(n.average_unit_price),incompleteMonths:b(n.incomplete_months)??b(s?.incomplete_months)??r.filter(u=>!u.figures.complete).length,months:r}}function ti(n){let t=!!n.current,e=(n.services??[]).map(h=>eo(h,t)),r=(h,f)=>h.name.localeCompare(f.name),i=(h,f)=>({key:h,rows:f.sort(r),...Sn(f)}),s=h=>{let f=jr.indexOf(h);return f<0?jr.length:f},o=new Map;for(let h of e.filter(f=>!f.income))o.set(h.group,[...o.get(h.group)??[],h]);let a=[...o.entries()].sort(([h],[f])=>s(h)-s(f)).map(([h,f])=>i(h,f)),c=e.filter(h=>h.income),d=c.length?i("income",c):null,u=Sn(a),m=d?Sn([u,d],[1,-1]):u;return{year:n.year,today:n.today,currency:n.currency??void 0,current:t,firstYear:Math.min(b(n.first_year)??n.year,n.year),blocks:a,income:d,costs:u,net:m,services:e,errors:n.errors??[]}}function Le(n,t){return n?t==="after"?n.totalAfterBonuses:n.total:null}function ft(n,t,e){let r=Le(n,e),i=Le(t,e);if(r===null||i===null)return{previous:i,delta:null,percent:null,complete:!1};let s=r-i;return{previous:i,delta:s,percent:Math.abs(i)<.005?null:s/Math.abs(i)*100,complete:!!(n?.complete&&t?.complete)}}function ni(n,t){let e=[];for(let r=t;r>=Math.min(n,t);r-=1)e.push(r);return e}function ue(n,t,e=0,r=!1){if(!t||t.complete)return"";let i=[];return r&&i.push(n("costs.missing.projection")),t.missing.contract&&i.push(ce(n,"costs.missing.contract",t.missing.contract)),t.missing.price&&i.push(ce(n,"costs.missing.price",t.missing.price)),t.missing.meter&&i.push(ce(n,"costs.missing.meter",t.missing.meter)),!i.length&&e&&i.push(ce(n,"costs.missing.months",e)),i.length||i.push(n("costs.missing.other")),`${n("costs.incomplete")}: ${i.join(", ")}`}function ri(n,t){let e=t?n.services.filter(i=>i.id===t):n.services,r=[];for(let i=1;i<=12;i+=1){let s=0,o=0,a=0,c=null,d=null,u="actual",m=!0;for(let h of e){let f=h.months.find($=>$.month===i);if(!f)continue;(f.kind==="projected"||f.kind==="mixed"&&u==="actual")&&(u=f.kind),m&&=f.figures.complete,h.income?a+=f.figures.total??0:(s+=f.figures.fixed??0,o+=f.figures.consumptionCosts??0);let g=f.previous?.total;g!=null&&(h.income?d=(d??0)+g:c=(c??0)+g)}e.every(h=>h.income)&&d!==null&&(c=-d),r.push({month:i,fixed:s,consumption:o,income:a,previous:c,kind:u,complete:m})}return r}function ii(n,t=720,e=260){let r=64,i=12,s=24,o=t-r-8,a=e-i-s,c=Math.max(0,...n.map(k=>Math.max(k.fixed+k.consumption,k.previous??0))),d=Math.min(0,...n.map(k=>Math.min(-k.income,k.previous??0))),u=dt(c-d||1),m=Math.max(u,Math.ceil(c/u-1e-9)*u),h=d<0?Math.max(Math.floor(d/u+1e-9)*u,d-u/4):0,f=a/(m-h),g=k=>i+(m-k)*f,$=[];for(let k=Math.ceil(h/u-1e-9)*u;k<=m+u/2;k+=u)$.push({value:q(k)||0,y:q(g(k))});let w=o/12,P=Math.max(4,w*.6),ve=n.map((k,J)=>{let y=q(r+J*w+(w-P)/2),C=g(Math.max(0,k.fixed)),x=g(Math.max(0,k.fixed)+Math.max(0,k.consumption));return{month:k.month,x:y,width:q(P),fixed:{y:q(C),height:q(g(0)-C)},consumption:{y:q(x),height:q(C-x)},income:{y:q(g(0)),height:q(g(-Math.max(0,k.income))-g(0))},hatched:k.kind!=="actual",mixed:k.kind==="mixed"}}),Te=n.map((k,J)=>k.previous===null?null:{x:q(r+J*w+w/2),y:q(g(k.previous))});return{width:t,height:e,left:r,top:i,plotWidth:o,plotHeight:a,zero:q(g(0)),ticks:$,bars:ve,line:Te}}function q(n){return Math.round(n*100)/100}var Yr=["year","month","service_id","service","category","group","kind","complete","days","days_without_contract","days_without_price","days_without_meter","fixed","consumption_costs","consumption","unit","bonuses","total","total_after_bonuses","projected_fixed","projected_consumption_costs","projected_consumption","projection","expected_total","expected_total_after_bonuses","previous_total","previous_total_after_bonuses","currency"];function si(n){return`household-costs-${n}.csv`}function oi(n,t){let e=Fe(t),r=e===","?";":",",i=a=>{if(a==null)return"";if(typeof a=="number")return to(a).replace(".",e);let c=String(a),d=/^[=+\-@\t\r]/.test(c)?`'${c}`:c;return/[",;\r\n]/.test(d)?`"${d.replace(/"/g,'""')}"`:d},s=[Yr.join(r)],o=[...n.services??[]].sort((a,c)=>a.name.localeCompare(c.name));for(let a of o){let c=a.income??a.category===Xr,d=[...a.months??[]].sort((u,m)=>Cn(u.month)-Cn(m.month));for(let u of d){let m=ei(u,c),h=u.projected??null,f=String(m.month).padStart(2,"0"),g={year:n.year,month:`${n.year}-${f}`,service_id:a.service_id,service:a.name,category:a.category,group:a.group??Jr(a.category),kind:m.kind,complete:m.figures.complete?"yes":"no",days:b(u.days),days_without_contract:b(u.days_without_contract),days_without_price:b(u.days_without_price),days_without_meter:b(u.days_without_meter),fixed:m.actual.fixed,consumption_costs:m.actual.consumptionCosts,consumption:m.actual.consumption,unit:a.unit??null,bonuses:m.actual.bonuses,total:m.actual.total,total_after_bonuses:m.actual.totalAfterBonuses,projected_fixed:b(h?.fixed),projected_consumption_costs:b(h?.consumption_costs),projected_consumption:b(h?.consumption),projection:h?.projection??null,expected_total:m.kind==="actual"?null:m.figures.total,expected_total_after_bonuses:m.kind==="actual"?null:m.figures.totalAfterBonuses,previous_total:m.previous?.total??null,previous_total_after_bonuses:m.previous?.totalAfterBonuses??null,currency:n.currency??null};s.push(Yr.map($=>i(g[$])).join(r))}}return`${s.join(`\r
 `)}\r
-`}function Js(r){let n=r.toFixed(6).replace(/\.?0+$/,"");return n==="-0"?"0":n}var ai=E`
+`}function to(n){let t=n.toFixed(6).replace(/\.?0+$/,"");return t==="-0"?"0":t}var ai=E`
   figure {
     margin: 0;
   }
@@ -227,68 +227,68 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
     width: 18px;
     height: 12px;
   }
-`;function Mn(r,n,e,t,i){return n.height<=0?p:O`<rect class=${t} x=${r} y=${n.y} width=${e} height=${n.height} mask=${i?"url(#hc-hatch)":p}></rect>`}function Pt(r,n=!1){return l`<svg viewBox="0 0 18 12" aria-hidden="true">
-    <rect class=${r} x="0" y="0" width="18" height="12" mask=${n?"url(#hc-hatch)":p}></rect>
-  </svg>`}function Gs(){return O`<pattern id="hc-stripes" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+`;function An(n,t,e,r,i){return t.height<=0?p:L`<rect class=${r} x=${n} y=${t.y} width=${e} height=${t.height} mask=${i?"url(#hc-hatch)":p}></rect>`}function Pt(n,t=!1){return l`<svg viewBox="0 0 18 12" aria-hidden="true">
+    <rect class=${n} x="0" y="0" width="18" height="12" mask=${t?"url(#hc-hatch)":p}></rect>
+  </svg>`}function no(){return L`<pattern id="hc-stripes" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
       <rect width="6" height="6" fill="#444"></rect>
       <rect width="3" height="6" fill="#fff"></rect>
     </pattern>
     <mask id="hc-hatch" maskContentUnits="userSpaceOnUse">
       <rect x="-10000" y="-10000" width="20000" height="20000" fill="url(#hc-stripes)"></rect>
-    </mask>`}function li(r){let{months:n,t:e,locale:t,currency:i}=r,s=ii(n),o=ct(t),a=ct(t,"long"),c=g=>T(g,i,t),d=g=>Ft(g,i,t),u=n.some(g=>g.previous!==null),m=n.some(g=>g.kind!=="actual"),h=s.left+s.plotWidth,f=s.plotWidth/12;return l`<figure class="chart">
-    <figcaption class="visually-hidden">${e("costs.chart.title",{name:r.title})}</figcaption>
+    </mask>`}function li(n){let{months:t,t:e,locale:r,currency:i}=n,s=ii(t),o=ct(r),a=ct(r,"long"),c=g=>T(g,i,r),d=g=>It(g,i,r),u=t.some(g=>g.previous!==null),m=t.some(g=>g.kind!=="actual"),h=s.left+s.plotWidth,f=s.plotWidth/12;return l`<figure class="chart">
+    <figcaption class="visually-hidden">${e("costs.chart.title",{name:n.title})}</figcaption>
     <svg viewBox="0 0 ${s.width} ${s.height}" aria-hidden="true" focusable="false">
-      <defs>${Gs()}</defs>
-      ${s.ticks.map(g=>O`<line class=${g.value===0?"axis":"grid"} x1=${s.left} x2=${h} y1=${g.y} y2=${g.y}></line>
+      <defs>${no()}</defs>
+      ${s.ticks.map(g=>L`<line class=${g.value===0?"axis":"grid"} x1=${s.left} x2=${h} y1=${g.y} y2=${g.y}></line>
           <text x=${s.left-6} y=${g.y+4} text-anchor="end">${d(g.value)}</text>`)}
-      ${s.bars.map((g,$)=>O`<g>
-          ${Mn(g.x,g.fixed,g.width,"fixed",g.hatched)}
-          ${Mn(g.x,g.consumption,g.width,"consumption",g.hatched)}
-          ${Mn(g.x,g.income,g.width,"income",g.hatched)}
-          ${n[$].complete?p:O`<circle class="incomplete" cx=${g.x+g.width/2} cy=${Math.min(g.consumption.y,g.fixed.y,s.zero)-6} r="3"></circle>`}
+      ${s.bars.map((g,$)=>L`<g>
+          ${An(g.x,g.fixed,g.width,"fixed",g.hatched)}
+          ${An(g.x,g.consumption,g.width,"consumption",g.hatched)}
+          ${An(g.x,g.income,g.width,"income",g.hatched)}
+          ${t[$].complete?p:L`<circle class="incomplete" cx=${g.x+g.width/2} cy=${Math.min(g.consumption.y,g.fixed.y,s.zero)-6} r="3"></circle>`}
           <text x=${s.left+$*f+f/2} y=${s.height-6} text-anchor="middle">${o[$]}</text>
         </g>`)}
-      ${u?O`<path class="previous" d=${ut(s.line)}></path>
-          ${s.line.map(g=>g?O`<circle class="previous-dot" cx=${g.x} cy=${g.y} r="2.5"></circle>`:p)}`:p}
+      ${u?L`<path class="previous" d=${ut(s.line)}></path>
+          ${s.line.map(g=>g?L`<circle class="previous-dot" cx=${g.x} cy=${g.y} r="2.5"></circle>`:p)}`:p}
     </svg>
     <ul class="legend">
       <li>${Pt("fixed")}${e("costs.column.fixed")}</li>
       <li>${Pt("consumption")}${e("costs.column.consumption_costs")}</li>
-      ${r.hasIncome?l`<li>${Pt("income")}${e("costs.income")}</li>`:p}
+      ${n.hasIncome?l`<li>${Pt("income")}${e("costs.income")}</li>`:p}
       ${m?l`<li>${Pt("consumption",!0)}${e("costs.chart.projected")}</li>`:p}
       ${u?l`<li>
             <svg viewBox="0 0 18 12" aria-hidden="true"><path class="previous" d="M1 6H17" style="stroke:var(--primary-text-color);stroke-width:2;stroke-dasharray:5 3;fill:none"></path></svg>${e("costs.column.previous")}
           </li>`:p}
-      ${n.some(g=>!g.complete)?l`<li>
+      ${t.some(g=>!g.complete)?l`<li>
             <svg viewBox="0 0 18 12" aria-hidden="true"><circle cx="9" cy="6" r="3" style="fill:var(--warning-color, #ffa600)"></circle></svg>${e("costs.incomplete")}
           </li>`:p}
     </ul>
     <div class="visually-hidden">
     <table>
-      <caption>${e("costs.chart.values",{name:r.title})}</caption>
+      <caption>${e("costs.chart.values",{name:n.title})}</caption>
       <thead>
         <tr>
           <th scope="col">${e("costs.column.month")}</th>
           <th scope="col">${e("costs.column.fixed")}</th>
           <th scope="col">${e("costs.column.consumption_costs")}</th>
-          ${r.hasIncome?l`<th scope="col">${e("costs.income")}</th>`:p}
+          ${n.hasIncome?l`<th scope="col">${e("costs.income")}</th>`:p}
           <th scope="col">${e("costs.column.previous")}</th>
           <th scope="col">${e("costs.column.state")}</th>
         </tr>
       </thead>
       <tbody>
-        ${n.map((g,$)=>l`<tr>
+        ${t.map((g,$)=>l`<tr>
             <th scope="row">${a[$]}</th>
             <td>${c(g.fixed)}</td>
             <td>${c(g.consumption)}</td>
-            ${r.hasIncome?l`<td>${c(g.income)}</td>`:p}
+            ${n.hasIncome?l`<td>${c(g.income)}</td>`:p}
             <td>${c(g.previous)}</td>
             <td>${[e(`costs.kind.${g.kind}`),g.complete?"":e("costs.incomplete")].filter(Boolean).join(", ")}</td>
           </tr>`)}
       </tbody>
     </table>
     </div>
-  </figure>`}var Zs=/^(\d{4})-(\d{2})-(\d{2})$/;function Be(r){if(typeof r!="string")return!1;let n=Zs.exec(r);return n?new Date(Date.UTC(+n[1],+n[2]-1,+n[3])).toISOString().slice(0,10)===r:!1}function An(r){let[n,e,t]=r.split("-").map(Number);return new Date(Date.UTC(n,e-1,t))}function ci(r){return r.toISOString().slice(0,10)}function I(r,n){let e=An(r);return e.setUTCDate(e.getUTCDate()+n),ci(e)}function Se(r,n){let[e,t,i]=r.split("-").map(Number),s=e*12+(t-1)+n,o=Math.floor(s/12),a=s-o*12,c=new Date(Date.UTC(o,a+1,0)).getUTCDate();return ci(new Date(Date.UTC(o,a,Math.min(i,c))))}function Ot(r,n){return Math.round((An(n).getTime()-An(r).getTime())/864e5)}function ue(r=new Date){let n=r.getFullYear(),e=String(r.getMonth()+1).padStart(2,"0"),t=String(r.getDate()).padStart(2,"0");return`${n}-${e}-${t}`}function Fn(...r){let n=null;for(let e of r)e&&(n===null||e>n)&&(n=e);return n}function di(...r){let n=null;for(let e of r)e&&(n===null||e<n)&&(n=e);return n}var ui=["fixed","consumption_costs","bonuses","total"],Qs=new Set(["unreadable","meter_unreadable","calculation_failed"]);function In(r,n,e){return r?n==="fixed"?r.fixed:n==="consumption_costs"?r.consumptionCosts:n==="bonuses"?r.bonuses:Le(r,e):null}var Pn=class extends R{constructor(){super();this.request=0;this.t=e=>e,this.locale="en",this.narrow=!1,this.currentYear=Number(ue().slice(0,4)),this.year=this.currentYear,this.result=null,this.view=null,this.error=null,this.loading=!1,this.selected=null,this.basis="before"}static{this.properties={hass:{attribute:!1},t:{attribute:!1},locale:{attribute:!1},narrow:{attribute:!1},year:{state:!0},result:{state:!0},view:{state:!0},error:{state:!0},loading:{state:!0},selected:{state:!0},basis:{state:!0}}}static{this.styles=[A,ai,E`
+  </figure>`}var ro=/^(\d{4})-(\d{2})-(\d{2})$/;function Be(n){if(typeof n!="string")return!1;let t=ro.exec(n);return t?new Date(Date.UTC(+t[1],+t[2]-1,+t[3])).toISOString().slice(0,10)===n:!1}function In(n){let[t,e,r]=n.split("-").map(Number);return new Date(Date.UTC(t,e-1,r))}function ci(n){return n.toISOString().slice(0,10)}function F(n,t){let e=In(n);return e.setUTCDate(e.getUTCDate()+t),ci(e)}function Se(n,t){let[e,r,i]=n.split("-").map(Number),s=e*12+(r-1)+t,o=Math.floor(s/12),a=s-o*12,c=new Date(Date.UTC(o,a+1,0)).getUTCDate();return ci(new Date(Date.UTC(o,a,Math.min(i,c))))}function Ot(n,t){return Math.round((In(t).getTime()-In(n).getTime())/864e5)}function pe(n=new Date){let t=n.getFullYear(),e=String(n.getMonth()+1).padStart(2,"0"),r=String(n.getDate()).padStart(2,"0");return`${t}-${e}-${r}`}function Fn(...n){let t=null;for(let e of n)e&&(t===null||e>t)&&(t=e);return t}function di(...n){let t=null;for(let e of n)e&&(t===null||e<t)&&(t=e);return t}var ui=["fixed","consumption_costs","bonuses","total"],io=new Set(["unreadable","meter_unreadable","calculation_failed"]);function Pn(n,t,e){return n?t==="fixed"?n.fixed:t==="consumption_costs"?n.consumptionCosts:t==="bonuses"?n.bonuses:Le(n,e):null}var On=class extends R{constructor(){super();this.request=0;this.t=e=>e,this.locale="en",this.narrow=!1,this.currentYear=Number(pe().slice(0,4)),this.year=this.currentYear,this.result=null,this.view=null,this.error=null,this.loading=!1,this.selected=null,this.basis="before"}static{this.properties={hass:{attribute:!1},t:{attribute:!1},locale:{attribute:!1},narrow:{attribute:!1},year:{state:!0},result:{state:!0},view:{state:!0},error:{state:!0},loading:{state:!0},selected:{state:!0},basis:{state:!0}}}static{this.styles=[A,ai,E`
       :host {
         display: block;
       }
@@ -400,7 +400,7 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
         align-items: baseline;
         justify-content: space-between;
       }
-    `]}willUpdate(){this.hass&&!this.result&&!this.loading&&!this.error&&this.load(this.year)}async load(e){let t=++this.request;this.loading=!0;try{let i=await Lr(this.hass,e);if(t!==this.request)return;this.result=i,this.view=ti(i),this.view.current&&(this.currentYear=this.view.year),this.selected&&!this.view.services.some(s=>s.id===this.selected)&&(this.selected=null),this.error=null}catch(i){if(t!==this.request)return;this.error=i??new Error("unknown")}finally{t===this.request&&(this.loading=!1)}}selectYear(e){this.year=Number(e.target.value),this.load(this.year)}toggle(e){this.selected=this.selected===e.id?null:e.id}download(){if(!this.result||this.error)return;let e=new Blob([oi(this.result,this.locale)],{type:"text/csv;charset=utf-8"}),t=URL.createObjectURL(e),i=document.createElement("a");i.href=t,i.download=si(this.result.year),i.style.display="none",this.renderRoot.appendChild(i),i.click(),i.remove(),setTimeout(()=>URL.revokeObjectURL(t),0)}money(e){return T(e,this.view?.currency??this.hass?.config?.currency,this.locale)}mark(e){return e?l`<span class="mark" title=${e} aria-label=${e} role="img">!</span>`:p}render(){let e=this.t,t=this.view,i=ni(t?.firstYear??this.year,Math.max(this.currentYear,this.year));return l`<div class="page">
+    `]}willUpdate(){this.hass&&!this.result&&!this.loading&&!this.error&&this.load(this.year)}async load(e){let r=++this.request;this.loading=!0;try{let i=await Lr(this.hass,e);if(r!==this.request)return;this.result=i,this.view=ti(i),this.view.current&&(this.currentYear=this.view.year),this.selected&&!this.view.services.some(s=>s.id===this.selected)&&(this.selected=null),this.error=null}catch(i){if(r!==this.request)return;this.error=i??new Error("unknown")}finally{r===this.request&&(this.loading=!1)}}selectYear(e){this.year=Number(e.target.value),this.load(this.year)}toggle(e){this.selected=this.selected===e.id?null:e.id}download(){if(!this.result||this.error)return;let e=new Blob([oi(this.result,this.locale)],{type:"text/csv;charset=utf-8"}),r=URL.createObjectURL(e),i=document.createElement("a");i.href=r,i.download=si(this.result.year),i.style.display="none",this.renderRoot.appendChild(i),i.click(),i.remove(),setTimeout(()=>URL.revokeObjectURL(r),0)}money(e){return T(e,this.view?.currency??this.hass?.config?.currency,this.locale)}mark(e){return e?l`<span class="mark" title=${e} aria-label=${e} role="img">!</span>`:p}render(){let e=this.t,r=this.view,i=ni(r?.firstYear??this.year,Math.max(this.currentYear,this.year));return l`<div class="page">
       <div class="toolbar">
         <label>
           ${e("costs.year")}
@@ -419,88 +419,88 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
         <button @click=${this.download} ?disabled=${!this.result||this.loading||!!this.error}>${e("costs.download")}</button>
       </div>
       ${this.loading?l`<p class="muted" role="status" style="margin:0">${e("common.loading")}</p>`:p}
-      ${this.error?l`<div class="card error-text" role="alert">${L(this.error,e)}</div>`:p}
-      ${t&&!this.error?this.renderYear(t):p}
-    </div>`}renderYear(e){let t=this.t;if(!e.services.length&&!e.errors.length)return l`<p>${t("costs.no_services")}</p>`;let i=e.services.find(s=>s.id===this.selected)??null;return l`
+      ${this.error?l`<div class="card error-text" role="alert">${O(this.error,e)}</div>`:p}
+      ${r&&!this.error?this.renderYear(r):p}
+    </div>`}renderYear(e){let r=this.t;if(!e.services.length&&!e.errors.length)return l`<p>${r("costs.no_services")}</p>`;let i=e.services.find(s=>s.id===this.selected)??null;return l`
       ${e.errors.length?l`<div class="card" role="alert">
-            <p style="margin:0 0 4px">${t("costs.error.heading")}</p>
+            <p style="margin:0 0 4px">${r("costs.error.heading")}</p>
             <ul style="margin:0">
-              ${e.errors.map(s=>{let o=Qs.has(s.code)?s.code:"other";return l`<li>${t(`costs.error.${o}`,{name:s.name})}</li>`})}
+              ${e.errors.map(s=>{let o=io.has(s.code)?s.code:"other";return l`<li>${r(`costs.error.${o}`,{name:s.name})}</li>`})}
             </ul>
           </div>`:p}
       ${e.current?l`<p class="muted" style="margin:0">
-            ${t("costs.current_note",{date:v(e.today,this.locale)})}
+            ${r("costs.current_note",{date:v(e.today,this.locale)})}
           </p>`:p}
       <section class="card" aria-labelledby="table-title">
-        <h2 id="table-title">${t("costs.table_title",{year:e.year})}</h2>
+        <h2 id="table-title">${r("costs.table_title",{year:e.year})}</h2>
         <div class="scroll">${this.renderTable(e)}</div>
       </section>
       ${i?this.renderMonths(e,i):p}
       <section class="card" aria-labelledby="chart-title">
         <div class="head">
-          <h2 id="chart-title">${i?t("costs.chart.service",{name:i.name}):t("costs.chart.household")}</h2>
-          ${i?l`<button class="small" @click=${()=>this.selected=null}>${t("costs.chart.show_household")}</button>`:p}
+          <h2 id="chart-title">${i?r("costs.chart.service",{name:i.name}):r("costs.chart.household")}</h2>
+          ${i?l`<button class="small" @click=${()=>this.selected=null}>${r("costs.chart.show_household")}</button>`:p}
         </div>
-        ${li({months:ri(e,i?.id??null),t,locale:this.locale,currency:e.currency,title:i?.name??t("costs.household"),hasIncome:i?i.income:!!e.income})}
+        ${li({months:ri(e,i?.id??null),t:r,locale:this.locale,currency:e.currency,title:i?.name??r("costs.household"),hasIncome:i?i.income:!!e.income})}
       </section>
-    `}renderTable(e){let t=this.t,i=e.current;return l`<table>
+    `}renderTable(e){let r=this.t,i=e.current;return l`<table>
       <thead>
         <tr>
-          <th class="name" scope="col">${t("costs.column.service")}</th>
+          <th class="name" scope="col">${r("costs.column.service")}</th>
           ${ui.map(s=>l`<th class="num" scope="col">
-              ${t(`costs.column.${s}`)}
-              ${s==="total"&&i?l`<span class="sub">${t("costs.so_far")} / ${t("costs.expected_year_end")}</span>`:p}
+              ${r(`costs.column.${s}`)}
+              ${s==="total"&&i?l`<span class="sub">${r("costs.so_far")} / ${r("costs.expected_year_end")}</span>`:p}
             </th>`)}
-          <th class="num" scope="col">${t("costs.column.previous")} (${e.year-1})</th>
-          <th class="num" scope="col">${t("costs.column.difference")}</th>
+          <th class="num" scope="col">${r("costs.column.previous")} (${e.year-1})</th>
+          <th class="num" scope="col">${r("costs.column.difference")}</th>
         </tr>
       </thead>
-      ${e.blocks.map(s=>this.renderBlock(e,s,t(`costs.group.${s.key}`),t("costs.subtotal",{name:t(`costs.group.${s.key}`)})))}
-      ${e.income?this.renderBlock(e,e.income,t("costs.income"),t("costs.income_total"),!0):p}
+      ${e.blocks.map(s=>this.renderBlock(e,s,r(`costs.group.${s.key}`),r("costs.subtotal",{name:r(`costs.group.${s.key}`)})))}
+      ${e.income?this.renderBlock(e,e.income,r("costs.income"),r("costs.income_total"),!0):p}
       <tfoot>
-        ${e.income?this.renderTotalRow(e,t("costs.household_costs"),e.costs,""):p}
-        ${e.income?this.renderTotalRow(e,t("costs.income"),e.income,"",!0):p}
-        ${this.renderTotalRow(e,e.income?t("costs.household_net"):t("costs.household_total"),e.net,"")}
+        ${e.income?this.renderTotalRow(e,r("costs.household_costs"),e.costs,""):p}
+        ${e.income?this.renderTotalRow(e,r("costs.income"),e.income,"",!0):p}
+        ${this.renderTotalRow(e,e.income?r("costs.household_net"):r("costs.household_total"),e.net,"")}
       </tfoot>
-    </table>`}renderBlock(e,t,i,s,o=!1){return l`<tbody>
+    </table>`}renderBlock(e,r,i,s,o=!1){return l`<tbody>
       <tr>
         <th colspan="7" scope="colgroup">${i}</th>
       </tr>
-      ${t.rows.map(a=>this.renderServiceRow(e,a))}
-      ${t.rows.length>1?this.renderTotalRow(e,s,t,"subtotal",o):p}
-    </tbody>`}renderServiceRow(e,t){let i=this.t,s=this.selected===t.id,o=e.current?t.soFar?.consumption??null:t.consumption,a=t.averageUnitPrice;return l`<tr class=${s?"selected":""}>
+      ${r.rows.map(a=>this.renderServiceRow(e,a))}
+      ${r.rows.length>1?this.renderTotalRow(e,s,r,"subtotal",o):p}
+    </tbody>`}renderServiceRow(e,r){let i=this.t,s=this.selected===r.id,o=e.current?r.soFar?.consumption??null:r.consumption,a=r.averageUnitPrice;return l`<tr class=${s?"selected":""}>
       <th class="name" scope="row">
-        <button class="link" aria-expanded=${s?"true":"false"} aria-controls="months" @click=${()=>this.toggle(t)}>
-          ${t.name}
+        <button class="link" aria-expanded=${s?"true":"false"} aria-controls="months" @click=${()=>this.toggle(r)}>
+          ${r.name}
         </button>
-        ${t.meter&&o!==null?l`<span class="sub">
-              ${ke(o,t.unit,this.locale)}${e.current?` ${i("costs.so_far")}`:""}
-              ${a!==null?l` · ${i("costs.average_price",{price:T(a,e.currency,this.locale,4),unit:t.unit??""})}`:p}
+        ${r.meter&&o!==null?l`<span class="sub">
+              ${ke(o,r.unit,this.locale)}${e.current?` ${i("costs.so_far")}`:""}
+              ${a!==null?l` · ${i("costs.average_price",{price:T(a,e.currency,this.locale,4),unit:r.unit??""})}`:p}
             </span>`:p}
-        ${t.incompleteMonths?l`<span class="sub">${le(i,"costs.months.incomplete",t.incompleteMonths)}</span>`:p}
+        ${r.incompleteMonths?l`<span class="sub">${ce(i,"costs.months.incomplete",r.incompleteMonths)}</span>`:p}
       </th>
-      ${this.renderFigures(e,t,t.incompleteMonths,t.income)}
-    </tr>`}renderTotalRow(e,t,i,s,o=!1){return l`<tr class=${s}>
-      <th class="name" scope="row">${t}</th>
+      ${this.renderFigures(e,r,r.incompleteMonths,r.income)}
+    </tr>`}renderTotalRow(e,r,i,s,o=!1){return l`<tr class=${s}>
+      <th class="name" scope="row">${r}</th>
       ${this.renderFigures(e,i,0,o)}
-    </tr>`}renderFigures(e,t,i,s){let o=this.t,a=this.basis,c=ui.map(m=>{let h=m==="total"?this.mark(de(o,e.current?t.soFar:t.year,i)):p;if(!e.current)return l`<td class="num">${this.money(In(t.year,m,a))}${h}</td>`;let f=m==="total"?this.mark(de(o,t.year,i)):p,g=m==="bonuses"?t.expectedBonuses||null:In(t.year,m,a),$=g===null?m==="bonuses"?p:l`<span class="line sub expected">–</span>`:l`<span class="line sub expected"
+    </tr>`}renderFigures(e,r,i,s){let o=this.t,a=this.basis,c=ui.map(m=>{let h=m==="total"?this.mark(ue(o,e.current?r.soFar:r.year,i)):p;if(!e.current)return l`<td class="num">${this.money(Pn(r.year,m,a))}${h}</td>`;let f=m==="total"?this.mark(ue(o,r.year,i)):p,g=m==="bonuses"?r.expectedBonuses||null:Pn(r.year,m,a),$=g===null?m==="bonuses"?p:l`<span class="line sub expected">–</span>`:l`<span class="line sub expected"
               >${o(m==="bonuses"?"costs.expected_bonuses":"costs.expected_amount",{amount:this.money(g)})}${f}</span
             >`;return l`<td class="num">
-        <span class="line">${this.money(In(t.soFar,m,a))}${h}</span>
+        <span class="line">${this.money(Pn(r.soFar,m,a))}${h}</span>
         ${$}
-      </td>`});if(!e.current){let m=ft(t.year,t.previous,a);return l`${c}
-        <td class="num">${this.money(m.previous)}${this.mark(de(o,t.previous))}</td>
-        <td class="num">${this.renderDelta(m,s)}</td>`}let d=ft(t.soFar,t.previousSoFar,a),u=ft(t.year,t.previous,a);return l`${c}
+      </td>`});if(!e.current){let m=ft(r.year,r.previous,a);return l`${c}
+        <td class="num">${this.money(m.previous)}${this.mark(ue(o,r.previous))}</td>
+        <td class="num">${this.renderDelta(m,s)}</td>`}let d=ft(r.soFar,r.previousSoFar,a),u=ft(r.year,r.previous,a);return l`${c}
       <td class="num">
-        <span class="line">${this.money(d.previous)}${this.mark(de(o,t.previousSoFar))}</span>
-        <span class="line sub">${o("costs.whole_year",{amount:this.money(u.previous)})}${this.mark(de(o,t.previous))}</span>
+        <span class="line">${this.money(d.previous)}${this.mark(ue(o,r.previousSoFar))}</span>
+        <span class="line sub">${o("costs.whole_year",{amount:this.money(u.previous)})}${this.mark(ue(o,r.previous))}</span>
       </td>
       <td class="num">
         <span class="line">${this.renderDelta(d,s)}</span>
         <span class="line sub expected">${this.renderDelta(u,s)}</span>
-      </td>`}renderDelta(e,t=!1){let i=this.t;if(e.delta===null)return l`–`;let s=t?-e.delta:e.delta,o=s>.005?"up":s<-.005?"down":"",a=Pe(e.percent,this.locale);return l`<span class=${o}>${j(e.delta,this.view?.currency,this.locale)}${a?` (${a})`:""}</span>${e.complete?p:this.mark(i("costs.comparison_incomplete"))}`}renderMonths(e,t){let i=this.t,s=ct(this.locale,"long");return l`<section class="card" id="months" aria-labelledby="months-title">
+      </td>`}renderDelta(e,r=!1){let i=this.t;if(e.delta===null)return l`–`;let s=r?-e.delta:e.delta,o=s>.005?"up":s<-.005?"down":"",a=Pe(e.percent,this.locale);return l`<span class=${o}>${j(e.delta,this.view?.currency,this.locale)}${a?` (${a})`:""}</span>${e.complete?p:this.mark(i("costs.comparison_incomplete"))}`}renderMonths(e,r){let i=this.t,s=ct(this.locale,"long");return l`<section class="card" id="months" aria-labelledby="months-title">
       <div class="head">
-        <h2 id="months-title">${i("costs.months_title",{name:t.name,year:e.year})}</h2>
+        <h2 id="months-title">${i("costs.months_title",{name:r.name,year:e.year})}</h2>
         <button class="small" @click=${()=>this.selected=null}>${i("costs.close_months")}</button>
       </div>
       <div class="scroll">
@@ -510,7 +510,7 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
               <th class="name" scope="col">${i("costs.column.month")}</th>
               <th class="num" scope="col">${i("costs.column.fixed")}</th>
               <th class="num" scope="col">${i("costs.column.consumption_costs")}</th>
-              ${t.meter?l`<th class="num" scope="col">${i("costs.column.consumption")}</th>`:p}
+              ${r.meter?l`<th class="num" scope="col">${i("costs.column.consumption")}</th>`:p}
               <th class="num" scope="col">${i("costs.column.bonuses")}</th>
               <th class="num" scope="col">${i("costs.column.total")}</th>
               <th class="num" scope="col">${i("costs.column.previous")} (${e.year-1})</th>
@@ -518,23 +518,23 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
             </tr>
           </thead>
           <tbody>
-            ${t.months.map(o=>this.renderMonth(t,o,s[o.month-1]))}
+            ${r.months.map(o=>this.renderMonth(r,o,s[o.month-1]))}
           </tbody>
         </table>
       </div>
-    </section>`}renderMonth(e,t,i){let s=this.t,o=this.basis,a=t.figures,c=t.kind!=="actual",d=c?"num expected":"num",u=t.kind==="projected"&&(t.projection==="unavailable"||t.projection===null)&&!a.complete;return l`<tr>
+    </section>`}renderMonth(e,r,i){let s=this.t,o=this.basis,a=r.figures,c=r.kind!=="actual",d=c?"num expected":"num",u=r.kind==="projected"&&(r.projection==="unavailable"||r.projection===null)&&!a.complete;return l`<tr>
       <th class="name" scope="row">
         ${i}
-        ${c?l`<span class="sub expected">${s(`costs.kind.${t.kind}`)}</span>`:p}
+        ${c?l`<span class="sub expected">${s(`costs.kind.${r.kind}`)}</span>`:p}
       </th>
       <td class=${d}>${this.money(a.fixed)}</td>
       <td class=${d}>${this.money(a.consumptionCosts)}</td>
-      ${e.meter?l`<td class=${d}>${ke(t.consumption,e.unit,this.locale)}</td>`:p}
+      ${e.meter?l`<td class=${d}>${ke(r.consumption,e.unit,this.locale)}</td>`:p}
       <td class=${d}>${this.money(a.bonuses)}</td>
-      <td class=${d}>${this.money(Le(a,o))}${this.mark(de(s,a,0,u))}</td>
-      <td class="num">${this.money(Le(t.previous,o))}${this.mark(de(s,t.previous))}</td>
-      <td class="num">${this.renderDelta(ft(a,t.previous,o),e.income)}</td>
-    </tr>`}};M("household-contracts-costs",Pn);var On=class extends R{static{this.properties={heading:{type:String},open:{type:Boolean},wide:{type:Boolean,reflect:!0}}}constructor(){super(),this.heading="",this.open=!1,this.wide=!1}static{this.styles=[A,E`
+      <td class=${d}>${this.money(Le(a,o))}${this.mark(ue(s,a,0,u))}</td>
+      <td class="num">${this.money(Le(r.previous,o))}${this.mark(ue(s,r.previous))}</td>
+      <td class="num">${this.renderDelta(ft(a,r.previous,o),e.income)}</td>
+    </tr>`}};M("household-contracts-costs",On);var Ln=class extends R{static{this.properties={heading:{type:String},open:{type:Boolean},wide:{type:Boolean,reflect:!0}}}constructor(){super(),this.heading="",this.open=!1,this.wide=!1}static{this.styles=[A,E`
       dialog {
         background: var(--card-background-color);
         color: var(--primary-text-color);
@@ -567,13 +567,13 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
         <h2 id="heading">${this.heading}</h2>
         <div class="content"><slot></slot></div>
       </div>
-    </dialog>`}updated(n){if(!n.has("open"))return;let e=this.renderRoot.querySelector("dialog");e&&(this.open&&!e.open&&e.showModal(),!this.open&&e.open&&e.close())}disconnectedCallback(){this.renderRoot.querySelector("dialog")?.close(),super.disconnectedCallback()}onCancel(n){n.preventDefault(),this.dispatchEvent(new CustomEvent("hc-dialog-cancel",{bubbles:!0,composed:!0}))}};M("household-contracts-dialog",On);function Ne(r){return l`<household-contracts-dialog open .heading=${r.heading} @hc-dialog-cancel=${r.onCancel}>
-    ${r.body}
+    </dialog>`}updated(t){if(!t.has("open"))return;let e=this.renderRoot.querySelector("dialog");e&&(this.open&&!e.open&&e.showModal(),!this.open&&e.open&&e.close())}disconnectedCallback(){this.renderRoot.querySelector("dialog")?.close(),super.disconnectedCallback()}onCancel(t){t.preventDefault(),this.dispatchEvent(new CustomEvent("hc-dialog-cancel",{bubbles:!0,composed:!0}))}};M("household-contracts-dialog",Ln);function Ne(n){return l`<household-contracts-dialog open .heading=${n.heading} @hc-dialog-cancel=${n.onCancel}>
+    ${n.body}
     <div class="buttons">
-      <button @click=${r.onCancel}>${r.cancel}</button>
-      <button class="primary" @click=${r.onConfirm}>${r.confirm}</button>
+      <button @click=${n.onCancel}>${n.cancel}</button>
+      <button class="primary" @click=${n.onConfirm}>${n.confirm}</button>
     </div>
-  </household-contracts-dialog>`}function gt(r){let n=S(r),e=n?b(n.balance):null;if(!n||e===null)return null;let t=n.warning==="shortfall"||n.warning==="surplus"?n.warning:null;return{balance:e,low:b(n.balance_low),high:b(n.balance_high),advances:b(n.advances),threshold:b(n.warning_threshold),drift:b(n.consumption_drift),warning:t,projection:_(n.projection),assumedPrices:n.assumed_prices===!0,periodStart:_(n.period_start),periodEnd:_(n.period_end)}}var pi=/^-?\d+(\.\d+)?$/;function K(r){if(!pi.test(r))return null;let n=r.startsWith("-"),e=n?r.slice(1):r,[t,i=""]=e.split("."),s=BigInt(t+i);return{coef:n?-s:s,scale:i.length}}function pe(r){let n=r.coef<0n,e=(n?-r.coef:r.coef).toString(),t=r.scale;for(;t>0&&e.endsWith("0")&&e.length>1;)e=e.slice(0,-1),t-=1;t>0&&e==="0"&&(t=0),e=e.padStart(t+1,"0");let i=e.slice(0,e.length-t),s=e.slice(e.length-t);return(n&&e.replace(/0/g,"")!==""?"-":"")+(s?`${i}.${s}`:i)}function mi(r){let n=K(r);if(n===null)return 0;let e=pe(n),t=e.indexOf(".");return t<0?0:e.length-t-1}function ie(r){return 10n**BigInt(r)}function Ln(r,n,e){let t=r*ie(e),i=n;i<0n&&(t=-t,i=-i);let s=t<0n,o=s?-t:t,a=o/i,d=o%i*2n;return(d>i||d===i&&a%2n===1n)&&(a+=1n),{coef:s?-a:a,scale:e}}function eo(r,n){return r.scale<=n?r:Ln(r.coef,ie(r.scale),n)}function hi(r,n,e=6){let t=K(r),i=K(n);if(t===null||i===null)return null;let s=ie(2+i.scale)+i.coef,o=t.coef*s,a=ie(t.scale+i.scale+2);return pe(Ln(o,a,e))}function fi(r,n,e=10){let t=K(r),i=K(n);if(t===null||i===null)return null;let s=ie(2+i.scale)+i.coef;if(s===0n)return null;let o=t.coef*ie(2+i.scale),a=s*ie(t.scale);return pe(Ln(o,a,e))}function bt(r){let n=r.trim().replace(/\s+/g,"").replace("−","-");if(n===""||(n.match(/[.,]/g)??[]).length>1)return null;let t=n.replace(",","."),i=t.startsWith(".")?`0${t}`:t.replace(/^-\./,"-0.");if(!pi.test(i))return null;let s=K(i);return s===null?null:pe(s)}function gi(r,n){let e=K(r),t=K(n);if(e===null||t===null)return null;let i=Math.max(e.scale,t.scale),s=e.coef*ie(i-e.scale),o=t.coef*ie(i-t.scale);return s===o?0:s<o?-1:1}function Ue(r,n=6){let e=K(r);return e===null?r:pe(eo(e,n))}var bi=["price_period","notice","bonus","advance","bill"],qe={tax_period:"tax_periods",conversion_period:"conversion_periods",contract:"contracts",price_period:"price_periods",notice:"notices",bonus:"bonuses",advance:"advances",bill:"bills"};function vt(r){return bi.includes(r.kind)?`contract:${r.contract}/${r.kind}:${r.index}`:`${r.kind}:${r.index}`}function F(r){return JSON.parse(JSON.stringify(r))}function Lt(r){return Array.isArray(r)?`[${r.map(Lt).join(",")}]`:r!==null&&typeof r=="object"?`{${Object.entries(r).filter(([,e])=>e!==void 0).sort(([e],[t])=>e<t?-1:e>t?1:0).map(([e,t])=>`${JSON.stringify(e)}:${Lt(t)}`).join(",")}}`:JSON.stringify(r)??"null"}function vi(r,n){return r===null||n===null?!1:Lt(r)!==Lt(n)}function yi(r){return{...r,price_periods:r.price_periods??[],notices:r.notices??[],bonuses:r.bonuses??[],advances:r.advances??[],bills:r.bills??[]}}function $i(r){let n=F(r);return n.tax_periods=n.tax_periods??[],n.conversion_periods=n.conversion_periods??[],n.contracts=(n.contracts??[]).map(yi),n}function Nn(r,n){let e=qe[n.kind];if(bi.includes(n.kind)){let t=r.contracts[n.contract??-1];if(!t)throw new RangeError(`no contract ${n.contract}`);return t[e]}return r[e]}function Ce(r,n){try{return Nn(r,n)[n.index]}catch{return}}function me(r,n,e){let t=F(r),i=Nn(t,n),s=n.kind==="contract"?yi(e):e,o=n.index;return o<0||o>=i.length?(i.push(F(s)),o=i.length-1):i[o]=F(s),{data:t,ref:{...n,index:o}}}function _i(r,n){let e=Ce(r,n);if(!e)return{};if(n.kind==="contract"){let t=e;return{price_periods:t.price_periods.length,notices:t.notices.length,bonuses:t.bonuses.length,advances:t.advances.length,bills:(t.bills??[]).length}}if(n.kind==="price_period"){let t=e,i=r.contracts[n.contract??-1],s=t.period_id?i.notices.filter(o=>o.period_id===t.period_id).length:0;return{components:t.components.length,linked_notices:s}}return{}}function xi(r,n){let e=F(r),t=Nn(e,n),[i]=t.splice(n.index,1);if(n.kind==="price_period"&&i){let s=i.period_id;if(s)for(let o of e.contracts[n.contract??-1].notices)o.period_id===s&&(o.period_id=null)}return e}function to(r){return r.first_term_end?r.first_term_end:r.minimum_term&&r.start?I(Se(r.start,r.minimum_term),-1):null}function z(r){return r.end?r.end:r.renewal==="none"?to(r):null}function wi(r,n){let e=z(r);return!!(n&&e&&n>e)}function ki(r,n){let e=z(r);return!e||!n.valid_from?!1:(n.in_arrears?Se(n.valid_from,-(n.interval_months??1)):n.valid_from)>e}var no=["supplier","tariff","minimum_term","notice_period","renewal","renewal_notice","renewal_months","special_preset","special_window"];function Si(r){return!z(r)}function ro(r,n){let e=n??z(r);if(!e)throw new Error("end_required");let t={supplier:r.supplier,start:I(e,1),renewal:r.renewal,price_periods:[],notices:[],bonuses:[],advances:[],bills:[]};for(let i of no){let s=r[i];s!=null&&(t[i]=F(s))}return t}function Ci(r,n,e){let t=F(r),i=t.contracts[n];if(!i)throw new RangeError(`no contract ${n}`);if(!z(i)){if(!e)throw new Error("end_required");i.end=e}let s=ro(i),o=me(t,{kind:"contract",index:-1},s);return t=o.data,{data:t,ref:o.ref}}function io(r,n){return{valid_from:n,valid_to:null,components:r.components.map(t=>{let{gross:i,includes_tax:s,...o}=F(t);return t.includes_tax&&t.gross!==void 0?{...o,gross:t.gross,includes_tax:!0}:o}),source_ref:null}}function Ei(r,n,e,t){let i=Ce(r,{kind:"price_period",contract:n,index:e});if(!i)throw new RangeError(`no price period ${e}`);return me(r,{kind:"price_period",contract:n,index:-1},io(i,t))}function He(r,n){if(!n)return null;let e=null;for(let t of r)t.valid_from<=n&&(e===null||t.valid_from>e.valid_from)&&(e=t);return e?e.rate:null}function yt(r,n){let e=r.taxed!==!1;if(r.includes_tax&&r.gross!==void 0)return e?{net:n===null?null:fi(r.gross,n),gross:r.gross}:{net:r.gross,gross:r.gross};let t=r.net??null;return t===null?{net:null,gross:null}:e?{net:t,gross:n===null?null:hi(t,n,6)}:{net:t,gross:t}}function Un(r,n,e){let t=yt(r,e);return(n==="gross"?t.gross:t.net)??""}function Ri(r,n,e,t){let i=bt(e);if(i===null)return null;let{net:s,gross:o,includes_tax:a,...c}=r;return bt(Un(r,n,t))===i?F(r):n==="gross"&&r.taxed!==!1?{...c,gross:i,includes_tax:!0}:{...c,net:i}}function qn(r){let n=F(r);for(let e of n.contracts)for(let t of e.price_periods)t.components=t.components.map(i=>{let{gross:s,includes_tax:o,net:a,...c}=i;return o&&s!==void 0?{...c,gross:s,includes_tax:!0}:a===void 0?c:{...c,net:a}});return n}function Hn(r){return r.contracts.map((n,e)=>({start:n.start??"",index:e})).sort((n,e)=>n.start<e.start?-1:n.start>e.start?1:n.index-e.index).map(n=>n.index)}function Kn(r,n){let e=Hn(r);if(e.length===0)return null;let t=null;for(let i of e)r.contracts[i].start<=n&&(t=i);return t??e[0]}function Ke(r,n){let e=r.trim();return{value:e===""?null:e,problem:n!==void 0&&e.length>n?"text_too_long":null}}function ze(r){let n=r.trim();return n===""?{value:null,problem:null}:{value:n,problem:Be(n)?null:"invalid_value"}}function Ve(r,n=0,e=Number.MAX_SAFE_INTEGER){let t=r.trim();if(t==="")return{value:null,problem:null};if(!/^\d+$/.test(t))return{value:null,problem:"invalid_value"};let i=Number(t);return{value:i,problem:i<n||i>e?"invalid_value":null}}function se(r,n){return r==null?"":String(r).replace(".",n)}function he(r,n="any"){if(r.trim()==="")return{value:null,problem:null};let e=bt(r.trim());if(e===null)return{value:null,problem:"invalid_value"};if(mi(e)>6)return{value:e,problem:"too_many_decimals"};let t=e.startsWith("-"),i=/^-?0*(\.0*)?$/.test(e);return n==="min0"&&t&&!i||n==="positive"&&(t||i)?{value:e,problem:"invalid_value"}:{value:e,problem:null}}var Ee={name:"source_ref",type:"text",max:200},Nt={tax_period:[{name:"valid_from",type:"date",required:!0},{name:"rate",type:"decimal",required:!0,min:0,max:100},Ee],conversion_period:[{name:"valid_from",type:"date",required:!0},{name:"calorific_value",type:"decimal",required:!0},{name:"z_number",type:"decimal",required:!0},Ee],contract:[{name:"supplier",type:"text",required:!0,max:100},{name:"tariff",type:"text",max:100},{name:"start",type:"date",required:!0},{name:"end",type:"date"},{name:"renewal",type:"select",required:!0,options:ot},{name:"minimum_term",type:"integer",min:1,max:1200},{name:"first_term_end",type:"date"},{name:"notice_period",type:"duration"},{name:"renewal_notice",type:"duration",visible:r=>r.renewal==="indefinite"},{name:"renewal_months",type:"integer",min:1,max:1200,visible:r=>r.renewal==="fixed"},{name:"guarantee_type",type:"select",options:lt,empty:!0},{name:"guarantee_until",type:"date"},{name:"special_preset",type:"select",options:yn,empty:!0},{name:"special_window",type:"duration",visible:r=>r.special_preset==="window"},{name:"billing_first_end",type:"date"},{name:"billing_months",type:"integer",min:1,max:12},{name:"outcome",type:"select",options:$n,empty:!0},{name:"lead_days",type:"lead_days"},Ee],price_period:[{name:"valid_from",type:"date",required:!0},{name:"valid_to",type:"date"},{name:"components",type:"components"},Ee],notice:[{name:"received",type:"date",required:!0},{name:"effective",type:"date",required:!0},{name:"kind",type:"select",required:!0,options:_n},{name:"special_cancellation",type:"tristate"},{name:"period_id",type:"select",empty:!0},Ee],bonus:[{name:"label",type:"text",required:!0,max:100},{name:"amount",type:"decimal",required:!0},{name:"expected",type:"date",required:!0},{name:"received",type:"date"},Ee],advance:[{name:"valid_from",label:"first_instalment",type:"date",required:!0},{name:"amount",type:"decimal",required:!0},{name:"interval_months",type:"select",required:!0,options:xn},{name:"in_arrears",type:"boolean"},Ee],bill:[]};function Ti(r,n={}){let e=n.day??"";switch(r){case"tax_period":return{valid_from:e,rate:"",source_ref:null};case"conversion_period":return{valid_from:e,calorific_value:"",z_number:"",source_ref:null};case"contract":return{supplier:"",start:e,renewal:"indefinite",billing_months:12,price_periods:[],notices:[],bonuses:[],advances:[]};case"price_period":return{valid_from:e,valid_to:null,components:[],source_ref:null};case"notice":return{received:e,effective:"",kind:"increase",special_cancellation:null,source_ref:null};case"bonus":return{label:"",amount:"",expected:e,received:null,source_ref:null};case"advance":return{valid_from:e,amount:"",interval_months:1,in_arrears:!1,source_ref:null};case"bill":return{period_end:"",total:""}}}function Di(r,n,e="."){let t={},i=n;for(let s of Nt[r]){let o=i[s.name];switch(s.type){case"boolean":t[s.name]=o===!0;break;case"tristate":t[s.name]=o===!0?"yes":o===!1?"no":"";break;case"decimal":t[s.name]=se(o,e);break;case"duration":{let a=o;t[s.name]={number:a?.number===void 0||a?.number===null?"":String(a.number),unit:a?.unit??"months"};break}case"lead_days":{let a=o??{};t[s.name]=Object.fromEntries(we.map(c=>[c,a[c]===void 0?"":String(a[c])]));break}case"components":break;default:t[s.name]=o==null?"":String(o)}}return t}function oo(r,n){return r.visible?r.visible(n):!0}function Mi(r,n,e){let t=F(n),i=[],s=(o,a)=>(a.problem&&i.push({field:o,code:a.problem}),a.value);for(let o of Nt[r]){if(o.type==="components")continue;if(!oo(o,e)){t[o.name]=null;continue}let a=e[o.name];switch(o.type){case"text":t[o.name]=s(o.name,Ke(String(a??""),o.max));break;case"date":t[o.name]=s(o.name,ze(String(a??"")));break;case"integer":t[o.name]=s(o.name,Ve(String(a??""),o.min,o.max));break;case"decimal":t[o.name]=s(o.name,he(String(a??"")));break;case"select":{let c=String(a??""),d=o.options?.find(u=>String(u)===c);t[o.name]=c===""?null:d??c;break}case"boolean":t[o.name]=a===!0;break;case"tristate":t[o.name]=a==="yes"?!0:a==="no"?!1:null;break;case"duration":{let c=a??{},d=s(o.name,Ve(String(c.number??"")));if(d===null&&String(c.number??"").trim()===""){t[o.name]=null;break}let u=n[o.name];t[o.name]={...u??{},number:d??0,unit:c.unit||"months"};break}case"lead_days":{let c=a??{},d=n[o.name]??{},u={};for(let[m,h]of Object.entries(d))we.includes(m)||(u[m]=h);for(let m of we){let h=Ve(String(c[m]??""),0,3650);h.problem?i.push({field:o.name,code:h.problem}):h.value!==null&&(u[m]=h.value)}t[o.name]=u;break}}o.required&&(t[o.name]===null||t[o.name]==="")&&(i.some(c=>c.field===o.name)||i.push({field:o.name,code:"required"}))}return{item:t,problems:i}}var Ai="/config/integrations/integration/household_contracts",Vn=class extends R{constructor(){super();this.loading=!1;this.t=e=>e,this.locale="en",this.basePath="/household-contracts",this.result=null,this.error=null}static{this.properties={hass:{attribute:!1},t:{attribute:!1},locale:{attribute:!1},basePath:{attribute:!1},result:{state:!0},error:{state:!0}}}static{this.styles=[A,E`
+  </household-contracts-dialog>`}function gt(n){let t=S(n),e=t?b(t.balance):null;if(!t||e===null)return null;let r=t.warning==="shortfall"||t.warning==="surplus"?t.warning:null;return{balance:e,low:b(t.balance_low),high:b(t.balance_high),advances:b(t.advances),threshold:b(t.warning_threshold),drift:b(t.consumption_drift),warning:r,projection:_(t.projection),assumedPrices:t.assumed_prices===!0,periodStart:_(t.period_start),periodEnd:_(t.period_end)}}var pi=/^-?\d+(\.\d+)?$/;function K(n){if(!pi.test(n))return null;let t=n.startsWith("-"),e=t?n.slice(1):n,[r,i=""]=e.split("."),s=BigInt(r+i);return{coef:t?-s:s,scale:i.length}}function me(n){let t=n.coef<0n,e=(t?-n.coef:n.coef).toString(),r=n.scale;for(;r>0&&e.endsWith("0")&&e.length>1;)e=e.slice(0,-1),r-=1;r>0&&e==="0"&&(r=0),e=e.padStart(r+1,"0");let i=e.slice(0,e.length-r),s=e.slice(e.length-r);return(t&&e.replace(/0/g,"")!==""?"-":"")+(s?`${i}.${s}`:i)}function mi(n){let t=K(n);if(t===null)return 0;let e=me(t),r=e.indexOf(".");return r<0?0:e.length-r-1}function ie(n){return 10n**BigInt(n)}function Bn(n,t,e){let r=n*ie(e),i=t;i<0n&&(r=-r,i=-i);let s=r<0n,o=s?-r:r,a=o/i,d=o%i*2n;return(d>i||d===i&&a%2n===1n)&&(a+=1n),{coef:s?-a:a,scale:e}}function so(n,t){return n.scale<=t?n:Bn(n.coef,ie(n.scale),t)}function hi(n,t,e=6){let r=K(n),i=K(t);if(r===null||i===null)return null;let s=ie(2+i.scale)+i.coef,o=r.coef*s,a=ie(r.scale+i.scale+2);return me(Bn(o,a,e))}function fi(n,t,e=10){let r=K(n),i=K(t);if(r===null||i===null)return null;let s=ie(2+i.scale)+i.coef;if(s===0n)return null;let o=r.coef*ie(2+i.scale),a=s*ie(r.scale);return me(Bn(o,a,e))}function bt(n){let t=n.trim().replace(/\s+/g,"").replace("−","-");if(t===""||(t.match(/[.,]/g)??[]).length>1)return null;let r=t.replace(",","."),i=r.startsWith(".")?`0${r}`:r.replace(/^-\./,"-0.");if(!pi.test(i))return null;let s=K(i);return s===null?null:me(s)}function gi(n,t){let e=K(n),r=K(t);if(e===null||r===null)return null;let i=Math.max(e.scale,r.scale),s=e.coef*ie(i-e.scale),o=r.coef*ie(i-r.scale);return s===o?0:s<o?-1:1}function Ue(n,t=6){let e=K(n);return e===null?n:me(so(e,t))}var bi=["price_period","notice","bonus","advance","bill"],qe={tax_period:"tax_periods",conversion_period:"conversion_periods",contract:"contracts",price_period:"price_periods",notice:"notices",bonus:"bonuses",advance:"advances",bill:"bills"};function vt(n){return bi.includes(n.kind)?`contract:${n.contract}/${n.kind}:${n.index}`:`${n.kind}:${n.index}`}function I(n){return JSON.parse(JSON.stringify(n))}function Lt(n){return Array.isArray(n)?`[${n.map(Lt).join(",")}]`:n!==null&&typeof n=="object"?`{${Object.entries(n).filter(([,e])=>e!==void 0).sort(([e],[r])=>e<r?-1:e>r?1:0).map(([e,r])=>`${JSON.stringify(e)}:${Lt(r)}`).join(",")}}`:JSON.stringify(n)??"null"}function vi(n,t){return n===null||t===null?!1:Lt(n)!==Lt(t)}function yi(n){return{...n,price_periods:n.price_periods??[],notices:n.notices??[],bonuses:n.bonuses??[],advances:n.advances??[],bills:n.bills??[]}}function $i(n){let t=I(n);return t.tax_periods=t.tax_periods??[],t.conversion_periods=t.conversion_periods??[],t.contracts=(t.contracts??[]).map(yi),t}function Un(n,t){let e=qe[t.kind];if(bi.includes(t.kind)){let r=n.contracts[t.contract??-1];if(!r)throw new RangeError(`no contract ${t.contract}`);return r[e]}return n[e]}function Ce(n,t){try{return Un(n,t)[t.index]}catch{return}}function se(n,t,e){let r=I(n),i=Un(r,t),s=t.kind==="contract"?yi(e):e,o=t.index;return o<0||o>=i.length?(i.push(I(s)),o=i.length-1):i[o]=I(s),{data:r,ref:{...t,index:o}}}function _i(n,t){let e=Ce(n,t);if(!e)return{};if(t.kind==="contract"){let r=e;return{price_periods:r.price_periods.length,notices:r.notices.length,bonuses:r.bonuses.length,advances:r.advances.length,bills:(r.bills??[]).length}}if(t.kind==="price_period"){let r=e,i=n.contracts[t.contract??-1],s=r.period_id?i.notices.filter(o=>o.period_id===r.period_id).length:0;return{components:r.components.length,linked_notices:s}}return{}}function xi(n,t){let e=I(n),r=Un(e,t),[i]=r.splice(t.index,1);if(t.kind==="price_period"&&i){let s=i.period_id;if(s)for(let o of e.contracts[t.contract??-1].notices)o.period_id===s&&(o.period_id=null)}return e}function oo(n){return n.first_term_end?n.first_term_end:n.minimum_term&&n.start?F(Se(n.start,n.minimum_term),-1):null}function z(n){return n.end?n.end:n.renewal==="none"?oo(n):null}function wi(n,t){let e=z(n);return!!(t&&e&&t>e)}function ki(n,t){let e=z(n);return!e||!t.valid_from?!1:(t.in_arrears?Se(t.valid_from,-(t.interval_months??1)):t.valid_from)>e}var ao=["supplier","tariff","minimum_term","notice_period","renewal","renewal_notice","renewal_months","special_preset","special_window"];function Si(n){return!z(n)}function lo(n,t){let e=t??z(n);if(!e)throw new Error("end_required");let r={supplier:n.supplier,start:F(e,1),renewal:n.renewal,price_periods:[],notices:[],bonuses:[],advances:[],bills:[]};for(let i of ao){let s=n[i];s!=null&&(r[i]=I(s))}return r}function Ci(n,t,e){let r=I(n),i=r.contracts[t];if(!i)throw new RangeError(`no contract ${t}`);if(!z(i)){if(!e)throw new Error("end_required");i.end=e}let s=lo(i),o=se(r,{kind:"contract",index:-1},s);return r=o.data,{data:r,ref:o.ref}}function co(n,t){return{valid_from:t,valid_to:null,components:n.components.map(r=>{let{gross:i,includes_tax:s,...o}=I(r);return r.includes_tax&&r.gross!==void 0?{...o,gross:r.gross,includes_tax:!0}:o}),source_ref:null}}function Ei(n,t,e,r){let i=Ce(n,{kind:"price_period",contract:t,index:e});if(!i)throw new RangeError(`no price period ${e}`);return se(n,{kind:"price_period",contract:t,index:-1},co(i,r))}function He(n,t){if(!t)return null;let e=null;for(let r of n)r.valid_from<=t&&(e===null||r.valid_from>e.valid_from)&&(e=r);return e?e.rate:null}function yt(n,t){let e=n.taxed!==!1;if(n.includes_tax&&n.gross!==void 0)return e?{net:t===null?null:fi(n.gross,t),gross:n.gross}:{net:n.gross,gross:n.gross};let r=n.net??null;return r===null?{net:null,gross:null}:e?{net:r,gross:t===null?null:hi(r,t,6)}:{net:r,gross:r}}function qn(n,t,e){let r=yt(n,e);return(t==="gross"?r.gross:r.net)??""}function Ri(n,t,e,r){let i=bt(e);if(i===null)return null;let{net:s,gross:o,includes_tax:a,...c}=n;return bt(qn(n,t,r))===i?I(n):t==="gross"&&n.taxed!==!1?{...c,gross:i,includes_tax:!0}:{...c,net:i}}function Hn(n){let t=I(n);for(let e of t.contracts)for(let r of e.price_periods)r.components=r.components.map(i=>{let{gross:s,includes_tax:o,net:a,...c}=i;return o&&s!==void 0?{...c,gross:s,includes_tax:!0}:a===void 0?c:{...c,net:a}});return t}function Kn(n){return n.contracts.map((t,e)=>({start:t.start??"",index:e})).sort((t,e)=>t.start<e.start?-1:t.start>e.start?1:t.index-e.index).map(t=>t.index)}function zn(n,t){let e=Kn(n);if(e.length===0)return null;let r=null;for(let i of e)n.contracts[i].start<=t&&(r=i);return r??e[0]}function Ke(n,t){let e=n.trim();return{value:e===""?null:e,problem:t!==void 0&&e.length>t?"text_too_long":null}}function ze(n){let t=n.trim();return t===""?{value:null,problem:null}:{value:t,problem:Be(t)?null:"invalid_value"}}function Ve(n,t=0,e=Number.MAX_SAFE_INTEGER){let r=n.trim();if(r==="")return{value:null,problem:null};if(!/^\d+$/.test(r))return{value:null,problem:"invalid_value"};let i=Number(r);return{value:i,problem:i<t||i>e?"invalid_value":null}}function oe(n,t){return n==null?"":String(n).replace(".",t)}function he(n,t="any"){if(n.trim()==="")return{value:null,problem:null};let e=bt(n.trim());if(e===null)return{value:null,problem:"invalid_value"};if(mi(e)>6)return{value:e,problem:"too_many_decimals"};let r=e.startsWith("-"),i=/^-?0*(\.0*)?$/.test(e);return t==="min0"&&r&&!i||t==="positive"&&(r||i)?{value:e,problem:"invalid_value"}:{value:e,problem:null}}var Ee={name:"source_ref",type:"text",max:200},Nt={tax_period:[{name:"valid_from",type:"date",required:!0},{name:"rate",type:"decimal",required:!0,min:0,max:100},Ee],conversion_period:[{name:"valid_from",type:"date",required:!0},{name:"calorific_value",type:"decimal",required:!0},{name:"z_number",type:"decimal",required:!0},Ee],contract:[{name:"supplier",type:"text",required:!0,max:100},{name:"tariff",type:"text",max:100},{name:"start",type:"date",required:!0},{name:"end",type:"date"},{name:"renewal",type:"select",required:!0,options:ot},{name:"minimum_term",type:"integer",min:1,max:1200},{name:"first_term_end",type:"date"},{name:"notice_period",type:"duration"},{name:"renewal_notice",type:"duration",visible:n=>n.renewal==="indefinite"},{name:"renewal_months",type:"integer",min:1,max:1200,visible:n=>n.renewal==="fixed"},{name:"guarantee_type",type:"select",options:lt,empty:!0},{name:"guarantee_until",type:"date"},{name:"special_preset",type:"select",options:$n,empty:!0},{name:"special_window",type:"duration",visible:n=>n.special_preset==="window"},{name:"billing_first_end",type:"date"},{name:"billing_months",type:"integer",min:1,max:12},{name:"outcome",type:"select",options:_n,empty:!0},{name:"lead_days",type:"lead_days"},Ee],price_period:[{name:"valid_from",type:"date",required:!0},{name:"valid_to",type:"date"},{name:"components",type:"components"},Ee],notice:[{name:"received",type:"date",required:!0},{name:"effective",type:"date",required:!0},{name:"kind",type:"select",required:!0,options:xn},{name:"special_cancellation",type:"tristate"},{name:"period_id",type:"select",empty:!0},Ee],bonus:[{name:"label",type:"text",required:!0,max:100},{name:"amount",type:"decimal",required:!0},{name:"expected",type:"date",required:!0},{name:"received",type:"date"},Ee],advance:[{name:"valid_from",label:"first_instalment",type:"date",required:!0},{name:"amount",type:"decimal",required:!0},{name:"interval_months",type:"select",required:!0,options:wn},{name:"in_arrears",type:"boolean"},Ee],bill:[]};function Ti(n,t={}){let e=t.day??"";switch(n){case"tax_period":return{valid_from:e,rate:"",source_ref:null};case"conversion_period":return{valid_from:e,calorific_value:"",z_number:"",source_ref:null};case"contract":return{supplier:"",start:e,renewal:"indefinite",billing_months:12,price_periods:[],notices:[],bonuses:[],advances:[]};case"price_period":return{valid_from:e,valid_to:null,components:[],source_ref:null};case"notice":return{received:e,effective:"",kind:"increase",special_cancellation:null,source_ref:null};case"bonus":return{label:"",amount:"",expected:e,received:null,source_ref:null};case"advance":return{valid_from:e,amount:"",interval_months:1,in_arrears:!1,source_ref:null};case"bill":return{period_end:"",total:""}}}function Di(n,t,e="."){let r={},i=t;for(let s of Nt[n]){let o=i[s.name];switch(s.type){case"boolean":r[s.name]=o===!0;break;case"tristate":r[s.name]=o===!0?"yes":o===!1?"no":"";break;case"decimal":r[s.name]=oe(o,e);break;case"duration":{let a=o;r[s.name]={number:a?.number===void 0||a?.number===null?"":String(a.number),unit:a?.unit??"months"};break}case"lead_days":{let a=o??{};r[s.name]=Object.fromEntries(we.map(c=>[c,a[c]===void 0?"":String(a[c])]));break}case"components":break;default:r[s.name]=o==null?"":String(o)}}return r}function po(n,t){return n.visible?n.visible(t):!0}function Mi(n,t,e){let r=I(t),i=[],s=(o,a)=>(a.problem&&i.push({field:o,code:a.problem}),a.value);for(let o of Nt[n]){if(o.type==="components")continue;if(!po(o,e)){r[o.name]=null;continue}let a=e[o.name];switch(o.type){case"text":r[o.name]=s(o.name,Ke(String(a??""),o.max));break;case"date":r[o.name]=s(o.name,ze(String(a??"")));break;case"integer":r[o.name]=s(o.name,Ve(String(a??""),o.min,o.max));break;case"decimal":r[o.name]=s(o.name,he(String(a??"")));break;case"select":{let c=String(a??""),d=o.options?.find(u=>String(u)===c);r[o.name]=c===""?null:d??c;break}case"boolean":r[o.name]=a===!0;break;case"tristate":r[o.name]=a==="yes"?!0:a==="no"?!1:null;break;case"duration":{let c=a??{},d=s(o.name,Ve(String(c.number??"")));if(d===null&&String(c.number??"").trim()===""){r[o.name]=null;break}let u=t[o.name];r[o.name]={...u??{},number:d??0,unit:c.unit||"months"};break}case"lead_days":{let c=a??{},d=t[o.name]??{},u={};for(let[m,h]of Object.entries(d))we.includes(m)||(u[m]=h);for(let m of we){let h=Ve(String(c[m]??""),0,3650);h.problem?i.push({field:o.name,code:h.problem}):h.value!==null&&(u[m]=h.value)}r[o.name]=u;break}}o.required&&(r[o.name]===null||r[o.name]==="")&&(i.some(c=>c.field===o.name)||i.push({field:o.name,code:"required"}))}return{item:r,problems:i}}var Ai="/config/integrations/integration/household_contracts",Wn=class extends R{constructor(){super();this.loading=!1;this.t=e=>e,this.locale="en",this.basePath="/household-contracts",this.result=null,this.error=null}static{this.properties={hass:{attribute:!1},t:{attribute:!1},locale:{attribute:!1},basePath:{attribute:!1},result:{state:!0},error:{state:!0}}}static{this.styles=[A,E`
       :host {
         display: block;
       }
@@ -629,109 +629,109 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
         flex-wrap: wrap;
         gap: 6px;
       }
-    `]}connectedCallback(){super.connectedCallback(),this.hass&&!this.result&&this.load()}willUpdate(){this.hass&&!this.result&&!this.loading&&!this.error&&this.load()}async load(){this.loading=!0;try{this.result=await Dt(this.hass),this.error=null}catch(e){this.error=e??new Error("unknown")}finally{this.loading=!1}}render(){let e=this.t;if(this.error)return l`<div class="page"><div class="card error-text" role="alert">${L(this.error,e)}</div></div>`;if(!this.result)return l`<div class="page"><p class="muted" role="status">${e("common.loading")}</p></div>`;let t=this.result.services??[],i=lo(t);return l`<div class="page">
+    `]}connectedCallback(){super.connectedCallback(),this.hass&&!this.result&&this.load()}willUpdate(){this.hass&&!this.result&&!this.loading&&!this.error&&this.load()}async load(){this.loading=!0;try{this.result=await Dt(this.hass),this.error=null}catch(e){this.error=e??new Error("unknown")}finally{this.loading=!1}}render(){let e=this.t;if(this.error)return l`<div class="page"><div class="card error-text" role="alert">${O(this.error,e)}</div></div>`;if(!this.result)return l`<div class="page"><p class="muted" role="status">${e("common.loading")}</p></div>`;let r=this.result.services??[],i=ho(r);return l`<div class="page">
       <div class="head">
         <p class="muted" style="margin:0">${e("overview.intro")}</p>
-        <a class="button" href=${ao(this.result.entry_id)}>${e("overview.add_service")}</a>
+        <a class="button" href=${mo(this.result.entry_id)}>${e("overview.add_service")}</a>
       </div>
-      ${t.length===0?l`<p>${e("overview.no_services")}</p>`:p}
+      ${r.length===0?l`<p>${e("overview.no_services")}</p>`:p}
       ${i.map(([s,o])=>l`<section aria-labelledby="cat-${s}">
           <h2 id="cat-${s}" style="margin-bottom:8px">${e(`category.${s}`)}</h2>
           <div class="grid">${o.map(a=>this.renderCard(a))}</div>
         </section>`)}
-    </div>`}renderCard(e){let t=this.t,i=this.locale,s=this.result?.currency??this.hass?.config?.currency,o=e.contract,a=e.next_deadline,c=e.gaps?.length??0,d=(e.issues??[]).filter(f=>f!=="period_gap"&&f!=="contract_gap").length,u=e.price,m=u?.unit??null,h=gt(e.balance);return l`<a class="card" href="${this.basePath}/${encodeURIComponent(e.service_id)}" @click=${f=>this.open(f,e)}>
+    </div>`}renderCard(e){let r=this.t,i=this.locale,s=this.result?.currency??this.hass?.config?.currency,o=e.contract,a=e.next_deadline,c=e.gaps?.length??0,d=(e.issues??[]).filter(f=>f!=="period_gap"&&f!=="contract_gap").length,u=e.price,m=u?.unit??null,h=gt(e.balance);return l`<a class="card" href="${this.basePath}/${encodeURIComponent(e.service_id)}" @click=${f=>this.open(f,e)}>
       <div class="name">
         <h3>${e.name}</h3>
-        ${e.meter?l`<span class="badge">${t("overview.meter")}</span>`:p}
+        ${e.meter?l`<span class="badge">${r("overview.meter")}</span>`:p}
       </div>
       <div class="badges">
-        ${e.readable===!1?l`<span class="badge error">${t("overview.unreadable")}</span>`:o?p:l`<span class="badge warning">${t("overview.no_contract")}</span>`}
-        ${c>0?l`<span class="badge error">${t("overview.gaps",{count:c})}</span>`:p}
-        ${d>0?l`<span class="badge error">${t("overview.issues",{count:d})}</span>`:p}
-        ${e.open_deadlines?l`<span class="badge">${t("overview.open_deadlines",{count:e.open_deadlines})}</span>`:p}
+        ${e.readable===!1?l`<span class="badge error">${r("overview.unreadable")}</span>`:o?p:l`<span class="badge warning">${r("overview.no_contract")}</span>`}
+        ${c>0?l`<span class="badge error">${r("overview.gaps",{count:c})}</span>`:p}
+        ${d>0?l`<span class="badge error">${r("overview.issues",{count:d})}</span>`:p}
+        ${e.open_deadlines?l`<span class="badge">${r("overview.open_deadlines",{count:e.open_deadlines})}</span>`:p}
       </div>
       <dl>
-        ${o?l`<dt>${t("overview.contract")}</dt>
+        ${o?l`<dt>${r("overview.contract")}</dt>
               <dd>${re(o.supplier,o.tariff)}</dd>
-              <dt>${t("overview.runs")}</dt>
-              <dd>${v(o.start,i)} – ${o.end?v(o.end,i):t("contract.open_ended")}</dd>
-              ${o.next_possible_end?l`<dt>${t("overview.next_possible_end")}</dt><dd>${v(o.next_possible_end,i)}</dd>`:p}
-              ${o.guarantee_until?l`<dt>${t("contract.guarantee")}</dt><dd>${t("common.until_date",{date:v(o.guarantee_until,i)})}</dd>`:p}`:p}
-        ${a?l`<dt>${t("overview.next_deadline")}</dt>
-              <dd>${v(a.date,i)}, ${t(`deadline_kind.${a.kind}`)}
-                ${a.overdue?l`<span class="badge error">${t("deadline.overdue")}</span>`:p}</dd>`:p}
-        ${typeof u?.gross_per_unit=="number"?l`<dt>${t("overview.price_unit")}</dt><dd>${T(u.gross_per_unit,s,i,4)}${m?` / ${m}`:""}</dd>`:p}
-        ${typeof u?.fixed_per_year=="number"?l`<dt>${t("overview.price_year")}</dt><dd>${T(u.fixed_per_year,s,i)}</dd>`:p}
-        ${h?l`<dt>${t("overview.balance")}</dt>
+              <dt>${r("overview.runs")}</dt>
+              <dd>${v(o.start,i)} – ${o.end?v(o.end,i):r("contract.open_ended")}</dd>
+              ${o.next_possible_end?l`<dt>${r("overview.next_possible_end")}</dt><dd>${v(o.next_possible_end,i)}</dd>`:p}
+              ${o.guarantee_until?l`<dt>${r("contract.guarantee")}</dt><dd>${r("common.until_date",{date:v(o.guarantee_until,i)})}</dd>`:p}`:p}
+        ${a?l`<dt>${r("overview.next_deadline")}</dt>
+              <dd>${v(a.date,i)}, ${r(`deadline_kind.${a.kind}`)}
+                ${a.overdue?l`<span class="badge error">${r("deadline.overdue")}</span>`:p}</dd>`:p}
+        ${typeof u?.gross_per_unit=="number"?l`<dt>${r("overview.price_unit")}</dt><dd>${T(u.gross_per_unit,s,i,4)}${m?` / ${m}`:""}</dd>`:p}
+        ${typeof u?.fixed_per_year=="number"?l`<dt>${r("overview.price_year")}</dt><dd>${T(u.fixed_per_year,s,i)}</dd>`:p}
+        ${h?l`<dt>${r("overview.balance")}</dt>
               <dd>
                 ${T(h.balance,s,i)}
-                ${h.low!==null&&h.high!==null?l`<br /><span class="muted">${t("billing.balance.between",{low:T(h.low,s,i),high:T(h.high,s,i)})}</span>`:p}
-                ${h.warning?l`<br /><span class="badge warning">${t(`billing.warning.${h.warning}`)}</span>`:p}
+                ${h.low!==null&&h.high!==null?l`<br /><span class="muted">${r("billing.balance.between",{low:T(h.low,s,i),high:T(h.high,s,i)})}</span>`:p}
+                ${h.warning?l`<br /><span class="badge warning">${r(`billing.warning.${h.warning}`)}</span>`:p}
               </dd>`:p}
       </dl>
-    </a>`}open(e,t){e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||(e.preventDefault(),this.dispatchEvent(new CustomEvent("hc-navigate",{detail:{path:`${this.basePath}/${encodeURIComponent(t.service_id)}`},bubbles:!0,composed:!0})))}};function ao(r){return r?`${Ai}#config_entry=${encodeURIComponent(r)}`:Ai}function lo(r){let n=new Map;for(let t of r){let i=n.get(t.category)??[];i.push(t),n.set(t.category,i)}let e=t=>{let i=At.indexOf(t);return i<0?At.length:i};return[...n.entries()].sort(([t],[i])=>e(t)-e(i)).map(([t,i])=>[t,i.sort((s,o)=>s.name.localeCompare(o.name))])}M("household-contracts-overview",Vn);var co=/^([^[\]]+)((?:\[\d+\])*)$/;function Wn(r){let n=[];for(let e of r.split(".")){if(e==="")continue;let t=co.exec(e);if(!t){n.push({name:e});continue}let i=[...t[2].matchAll(/\[(\d+)\]/g)].map(s=>Number(s[1]));if(i.length===0)n.push({name:t[1]});else{n.push({name:t[1],index:i[0]});for(let s of i.slice(1))n.push({name:"",index:s})}}return n}var Ut=Object.fromEntries(Object.entries(qe).map(([r,n])=>[n,r])),uo=new Set(["net","gross","includes_tax"]);function Fi(r){if(r.length===0)return null;let[n,e]=r;if(n.name==="components"&&n.index!==void 0){if(!e)return`components[${n.index}]`;let t=uo.has(e.name)?"amount":e.name;return`components[${n.index}].${t}`}return n.name}function qt(r){let n=Wn(r),[e,t]=n;if(!e||e.index===void 0||!(e.name in Ut))return{ref:null,field:e?e.name:null};let i=Ut[e.name];if(i==="contract"&&t&&t.index!==void 0&&t.name in Ut){let s=Ut[t.name];if(s!=="contract"&&s!=="tax_period"&&s!=="conversion_period")return{ref:{kind:s,contract:e.index,index:t.index},field:Fi(n.slice(2))}}return i==="contract"||i==="tax_period"||i==="conversion_period"?{ref:{kind:i,index:e.index},field:Fi(n.slice(1))}:{ref:null,field:e.name}}function Ii(r){let n=new Map,e=[];for(let t of r){let{ref:i}=qt(t.path??"");if(i===null){e.push(t);continue}let s=vt(i),o=n.get(s)??[];o.push(t),n.set(s,o)}return{byItem:n,general:e}}function Pi(r){let n=new Map;for(let e of r){let{field:t}=qt(e.path??""),i=n.get(t)??[];i.push(e),n.set(t,i)}return n}function Ht(r,n,e=!1){let t=vt(n);if(r.byItem.has(t))return!0;if(!e||n.kind!=="contract")return!1;let i=`contract:${n.index}/`;for(let s of r.byItem.keys())if(s.startsWith(i))return!0;return!1}function po(r,n){if(!r.start||r.start>n)return!1;let e=z(r);return!e||n<=e}function Yn(r,n){let e=null;return r.contracts.forEach((t,i)=>{po(t,n)&&(e===null||t.start>r.contracts[e].start)&&(e=i)}),e}function Oi(r){return(r.advances??[]).length>0||!!r.billing_first_end}var Li=["unknown_contract","meter_unreadable","calculation_failed","unknown_service","not_loaded"],zt=Tt("billing.error",Li);function mo(r,n){return`${r}.bill_check.${n.replace(/-/g,"")}`}function Bi(r){let n=/\.bill_check\.(\d{4})(\d{2})(\d{2})$/.exec(r.key??"");return n?`${n[1]}-${n[2]}-${n[3]}`:Be(r.effective)?r.effective:null}function Ni(r,n,e,t){let i=r.contracts[n];if(!i)return{periods:[],unmatched:[]};let s=i.bills??[],o=i.contract_id?e.filter(u=>u.contract_id===i.contract_id):[],a=new Set(o.map(u=>u.end)),c=o.map(u=>{let m=i.contract_key?mo(i.contract_key,u.end):null,h=m?t.find(g=>g.key===m):void 0,f=s.findIndex(g=>g.period_end===u.end);return{start:u.start,end:u.end,check:h?h.state??(h.completed?"completed":"open"):null,bill:f<0?null:f}}),d=s.map((u,m)=>({bill:u,i:m})).filter(({bill:u})=>!a.has(u.period_end)).sort((u,m)=>u.bill.period_end<m.bill.period_end?1:u.bill.period_end>m.bill.period_end?-1:u.i-m.i).map(({i:u})=>u);return{periods:c,unmatched:d}}function Ui(r,n){let e=r.contracts.findIndex(t=>n.contract_id&&t.contract_id===n.contract_id||n.contract_key&&t.contract_key===n.contract_key);return e<0?null:e}var ho=["period_end","billed_from","billed_to","issued","new_advance_from"],qi=["bill_id","period_end","billed_from","billed_to","issued","consumption","consumption_unit","total","credits","advances","balance","new_advance","new_advance_from","source_ref"];function Xn(r){return r.category==="gas"&&r.gasUnit==="m³"}function Jn(r,n="."){let e=r.balance===null||r.balance===void 0?"":String(r.balance),t=e.startsWith("-");return{period_end:r.period_end??"",billed_from:r.billed_from??"",billed_to:r.billed_to??"",issued:r.issued??"",consumption:se(r.consumption,n),consumption_unit:r.consumption_unit==="kWh"?"kWh":"m3",total:se(r.total,n),credits:se(r.credits,n),advances:se(r.advances,n),balance:se(t?e.slice(1):e,n),direction:e===""?"":t?"back_payment":"refund",new_advance:se(r.new_advance,n),new_advance_from:r.new_advance_from??"",source_ref:r.source_ref??""}}function oe(r,n,e,t){if(t==null&&!(e in n)){delete r[e];return}r[e]=t??null}function Hi(r,n,e){let t=r,i=F(r),s=[],o=($,w)=>{s.some(P=>P.field===$)||s.push({field:$,code:w})},a=($,w)=>(w.problem&&o($,w.problem),w.value);for(let $ of ho){let w=a($,ze(n[$]));$==="period_end"?i[$]=w??"":oe(i,t,$,w)}n.period_end.trim()===""&&o("period_end","required");let c=($,w,P)=>a($,he(w,P)),u=B(e.category)?c("consumption",n.consumption,"min0"):null;oe(i,t,"consumption",je(t.consumption,u)),Xn(e)&&u!==null?oe(i,t,"consumption_unit",n.consumption_unit==="kWh"?"kWh":t.consumption_unit?"m3":null):oe(i,t,"consumption_unit",null);let m=c("total",n.total,"min0");i.total=je(t.total,m)??"",n.total.trim()===""&&o("total","required"),oe(i,t,"credits",je(t.credits,c("credits",n.credits,"min0"))),oe(i,t,"advances",je(t.advances,c("advances",n.advances,"min0")));let h=c("balance",n.balance,"min0");h!==null&&n.direction===""&&o("balance","direction_required");let f=h!==null&&/^0*(\.0*)?$/.test(h),g=h===null?null:n.direction==="back_payment"&&!f?`-${h}`:h;return oe(i,t,"balance",je(t.balance,g)),oe(i,t,"new_advance",je(t.new_advance,c("new_advance",n.new_advance,"positive"))),oe(i,t,"source_ref",a("source_ref",Ke(n.source_ref,200))),{bill:i,problems:s}}function je(r,n){return n===null||typeof r!="string"&&typeof r!="number"?n:gi(String(r),n)===0?String(r):n}function Ki(r){return r===null?null:r==="consumption_unit"?"consumption":qi.includes(r)&&r!=="bill_id"?r:null}function zi(r){let n=new Map;for(let e of r){let t=Wn(e.path??""),i=t[0]?.name==="bill"?t.slice(1):t,s=Ki(i[0]?.name??null),o=n.get(s)??[];o.push(e),n.set(s,o)}return n}function Vi(r){let n=new Map;for(let[e,t]of r){let i=Ki(e);n.set(i,[...n.get(i)??[],...t])}return n}function Gn(r){let n={},e=r;for(let t of qi){let i=e[t];i!=null&&i!==""&&(n[t]=i)}return n}function Wi(r,n,e,t){let i=Gn(r),s=JSON.stringify(i),o=!!e&&n.length===0&&s!==t;return{key:s,request:o?i:null}}function Kt(r){let n=S(r);if(!n)return null;let e=b(n.amount);return e===null?null:{amount:e,percent:b(n.percent)}}function Vt(r){let n=S(r)??{};if(n.valid===!1)return{valid:!1,findings:Array.isArray(n.findings)?n.findings:[]};let e=S(n.period),t=S(n.range),i=S(n.own)??{},s=S(n.bill)??{},o=S(n.deviation)??{},a=_(s.consumption_unit);return{valid:!0,today:_(n.today),currency:_(n.currency)??void 0,unit:_(n.unit),period:e?{start:_(e.start),end:_(e.end),matched:e.matched!==!1}:null,range:t&&(_(t.first)||_(t.last))?{first:_(t.first),last:_(t.last),billedDates:t.billed_dates===!0}:null,own:{consumption:b(i.consumption),consumptionKwh:b(i.consumption_kwh),costs:b(i.costs),costsAtBilled:b(i.costs_at_billed_consumption),scale:b(i.scale),scaleRefused:i.scale_refused===!0,advances:b(i.advances),instalments:b(i.instalments),credits:b(i.credits),balance:b(i.balance),balanceAtBilled:b(i.balance_at_billed_consumption),days:b(i.days),daysWithoutPrice:b(i.days_without_price)??0,daysWithoutMeter:b(i.days_without_meter)??0,complete:i.complete!==!1},bill:{consumption:b(s.consumption),consumptionUnit:a==="kWh"?"kWh":null,consumptionInUnit:b(s.consumption_in_unit),total:b(s.total),credits:b(s.credits),advances:b(s.advances),balance:b(s.balance),balanceDerived:s.balance_derived===!0},deviation:{consumption:Kt(o.consumption),total:Kt(o.total),advances:Kt(o.advances),balance:Kt(o.balance),consumptionEffect:b(o.consumption_effect),priceEffect:b(o.price_effect)}}}function ji(r,n){let e=[];return(B(n)||r.bill.consumption!==null||r.own.consumption!==null)&&e.push({key:"consumption",bill:r.bill.consumptionInUnit??(r.bill.consumptionUnit?null:r.bill.consumption),own:r.own.consumption,deviation:r.deviation.consumption,quantity:!0}),e.push({key:"total",bill:r.bill.total,own:r.own.costs,deviation:r.deviation.total,quantity:!1}),r.own.costsAtBilled!==null&&e.push({key:"costs_at_billed_consumption",bill:null,own:r.own.costsAtBilled,deviation:null,quantity:!1}),e.push({key:"credits",bill:r.bill.credits,own:r.own.credits,deviation:null,quantity:!1}),e.push({key:"advances",bill:r.bill.advances,own:r.own.advances,deviation:r.deviation.advances,quantity:!1}),e.push({key:"balance",bill:r.bill.balance,own:r.own.balanceAtBilled??r.own.balance,deviation:r.deviation.balance,quantity:!1}),e}function Yi(r){let n=[];return(r.period===null||!r.period.matched)&&n.push({key:"unmatched"}),r.range===null&&n.push({key:"no_range"}),r.own.daysWithoutPrice>0&&n.push({key:r.own.daysWithoutPrice===1?"no_price_one":"no_price",values:{count:r.own.daysWithoutPrice}}),r.own.daysWithoutMeter>0&&n.push({key:r.own.daysWithoutMeter===1?"no_meter_one":"no_meter",values:{count:r.own.daysWithoutMeter}}),!r.own.complete&&r.own.daysWithoutPrice===0&&r.own.daysWithoutMeter===0&&r.range!==null&&n.push({key:"incomplete"}),r.bill.balanceDerived&&n.push({key:"balance_derived"}),r.own.scaleRefused&&n.push({key:"scale_refused"}),n}function fo(r,n){let e=r==null?null:K(String(r)),t=n==null?null:K(String(n));return e!==null&&t!==null&&pe(e)===pe(t)}function go(r,n){let e=null;for(let t of r.advances??[])t.valid_from&&t.valid_from<=n&&(e===null||t.valid_from>e.valid_from)&&(e=t);return e}function bo(r,n){if(!n?.valid_from||!Be(n.valid_from))return r;let e=Number(n.valid_from.slice(8,10)),[t,i]=r.split("-").map(Number),s=new Date(Date.UTC(t,i,0)).getUTCDate();return`${r.slice(0,8)}${String(Math.min(e,s)).padStart(2,"0")}`}function Wt(r,n,e){let t=e.new_advance,i=e.new_advance_from;if(!t||!i||!Be(i))return{state:"none",contract:null,advance:null};let s=Yn(r,i);if(s===null)return{state:"no_contract",contract:null,advance:null};let o=r.contracts[n],a=o?go(o,e.period_end):null,c={valid_from:bo(i,a),amount:String(t),interval_months:a?.interval_months??1,in_arrears:a?.in_arrears??!1,source_ref:null},d=i.slice(0,7);return{state:(r.contracts[s].advances??[]).some(m=>m.valid_from?.slice(0,7)===d&&fo(m.amount,t))?"taken":"ready",contract:s,advance:c}}function Zn(r){if(r==null||r==="")return"";let n=typeof r=="number"?r:Number(r);return Number.isFinite(n)?n<0?"back_payment":"refund":""}function Ye(r,n){return r===""?null:n==="electricity_feed_in"?r==="refund"?"further_payment":"repayment":r}var vo=["electricity","gas","heat","internet","mobile","insurance","other"],yo=36,fe=60,tr=10,$o=["offer_not_possible","meter_unreadable","scale_not_possible","calculation_failed","unknown_service"],Qi=Tt("offer.error",$o),_o=["previous_year","average","typed","fixed_only","unavailable"];function es(r){return!!(r&&vo.includes(r))}function nr(r,n){return r==="gas"?n||"kWh":r==="electricity"||r==="heat"?"kWh":null}function rr(r){return{kind:r,basis:r==="base_fee"?"per_month":ce(r)[0],taxed:!0,label:"",mode:"gross",text:""}}function ir(r){return{supplier:"",tariff:"",start:"",components:(Z(r).includes("unit_price")?["unit_price","base_fee"]:["base_fee"]).map(rr),minimum_term:"",notice_period:{number:"1",unit:"months"},renewal:"indefinite",renewal_notice:{number:"1",unit:"months"},renewal_months:"",guarantee_type:"",guarantee_months:"",bonuses:[],consumption:""}}function xt(r,n,e,t,i){let s=Ve(r,e,t);return s.problem?(i.push({field:n,code:s.problem}),null):s.value}function Qn(r,n,e,t=!1){if(r.trim()==="")return e.push({field:n,code:"required"}),null;let i=he(r,t?"positive":"any");return i.problem&&e.push({field:n,code:i.problem}),i.value}function jt(r,n,e,t){let i=Ke(r,100);return i.problem&&e.push({field:n,code:i.problem}),t&&i.value===null&&e.push({field:n,code:"required"}),i.value}function Xi(r,n,e){let t=xt(r.number,n,0,1200,e);return t===null?null:{number:t,unit:r.unit||"months"}}function Yt(r,n){let e=[],t={};t.supplier=jt(r.supplier,"supplier",e,!0);let i=jt(r.tariff,"tariff",e,!1);i&&(t.tariff=i);let s=ze(r.start);s.problem?e.push({field:"start",code:s.problem}):s.value!==null&&(t.start=s.value),r.components.length===0&&e.push({field:"components",code:"required"});let o=Z(n);t.components=r.components.map((m,h)=>{let f=`components[${h}]`;o.includes(m.kind)||e.push({field:f,code:"invalid_value"});let g={kind:m.kind,basis:m.basis,taxed:m.taxed};if(m.kind==="other_fixed"){let w=jt(m.label,`${f}.label`,e,!1);w&&(g.label=w)}let $=Qn(m.text,`${f}.amount`,e);return $!==null&&(m.mode==="gross"&&m.taxed?(g.gross=$,g.includes_tax=!0):g.net=$),g});let a=xt(r.minimum_term,"minimum_term",0,fe,e);a!==null&&(t.minimum_term=a);let c=Xi(r.notice_period,"notice_period",e);if(c&&(t.notice_period=c),t.renewal=r.renewal||"indefinite",t.renewal==="indefinite"){let m=Xi(r.renewal_notice,"renewal_notice",e);m&&(t.renewal_notice=m)}if(t.renewal==="fixed"){let m=xt(r.renewal_months,"renewal_months",1,1200,e);m!==null&&(t.renewal_months=m)}r.guarantee_type&&(t.guarantee_type=r.guarantee_type);let d=xt(r.guarantee_months,"guarantee_months",0,fe,e);d!==null&&(t.guarantee_months=d),r.bonuses.length>tr&&e.push({field:"bonuses",code:"invalid_value"}),t.bonuses=r.bonuses.map((m,h)=>{let f=`bonuses[${h}]`,g={label:jt(m.label,`${f}.label`,e,!0),amount:Qn(m.amount,`${f}.amount`,e,!0)},$=xt(m.after_months,`${f}.after_months`,0,fe,e);return $===null&&m.after_months.trim()===""&&e.push({field:`${f}.after_months`,code:"required"}),g.after_months=$,g});let u=null;if(r.consumption.trim()!==""){let m=Qn(r.consumption,"consumption",e,!0);m!==null&&Number(m)>0&&(u=Number(m))}return{offer:t,consumption:u,problems:e}}function xo(r){let n=(r??"").split(".").filter(Boolean);n[0]==="offer"&&n.shift();let[e,t]=n;if(!e||e==="offer")return null;let i=/^(components|bonuses)\[(\d+)\]$/.exec(e);if(i){let s=`${i[1]}[${i[2]}]`;return t?i[1]==="components"?["net","gross","includes_tax","amount"].includes(t)?`${s}.amount`:s:`${s}.${t}`:s}return e.replace(/\[\d+\]$/,"")}function ts(r){let n=new Map;for(let e of r){let t=xo(e.path),i=n.get(t)??[];i.push(e),n.set(t,i)}return n}function Ji(r,n){let e=S(r.first_year)??r;return{fixed:b(e.fixed),consumptionCosts:b(e.consumption_costs),total:b(e.total),termTotal:b(r.term_total)??n,guaranteeUntil:_(r.guarantee_until),daysBeyondGuarantee:U(r.days_beyond_guarantee),daysWithoutPrice:U(r.days_without_price)}}function wo(r){let n=S(r);return n?b(n.average):b(r)}function Gi(r){if(r==null)return null;let n=b(r);if(n!==null)return{month:n,last:null};let e=S(r),t=b(e?.month);return e&&t!==null?{month:t,last:_(e.last)??_(e.date)}:null}function ko(r,n){let e=S(r)??{},t=Array.isArray(e.bonuses)?e.bonuses.reduce((i,s)=>i+(b(S(s)?.amount??s)??0),0):U(e.bonuses);return{month:b(e.month)??n+1,first:_(e.first),last:_(e.last),current:b(S(e.current)?.total??e.current),offer:b(S(e.offer)?.total??e.offer),bonuses:t,cumulative:b(e.cumulative??e.cumulative_saving)}}function Zi(r,n,e){let t=r.filter(s=>s.month<=n);if(t.length<n)return null;let i=0;for(let s of t){let o=e(s);if(o===null)return null;i+=o}return i}function ns(r){let n=S(r)??{};if(n.valid===!1)return{valid:!1,findings:Array.isArray(n.findings)?n.findings:[]};let e=Array.isArray(n.months)?n.months.map(ko):[],t=Math.max(12,b(n.term_months)??12),i=S(n.basis)??{},s=S(n.current),o=S(n.offer)??{},a=S(n.switch)??{},c=S(a.special_cancellation),d=s?{...Ji(s,Zi(e,t,h=>h.current)),contractKey:_(s.contract_key),supplier:_(s.supplier)??"",tariff:_(s.tariff),assumedPrices:s.assumed_prices===!0,assumedDays:U(s.assumed_days)}:null,u={...Ji(o,Zi(e,t,h=>h.offer)),bonuses:(Array.isArray(o.bonuses)?o.bonuses:[]).map(h=>{let f=S(h)??{};return{label:_(f.label)??"",amount:b(f.amount)??0,expected:_(f.expected)}})},m=S(n.first_year)??{};return{valid:!0,today:_(n.today),currency:_(n.currency)??void 0,unit:_(n.unit),start:_(n.start)??"",firstYear:{first:_(m.first),last:_(m.last)},termMonths:t,horizonMonths:b(n.horizon_months)??Math.max(yo,t),basis:{source:_(i.source)??"unavailable",consumption:b(i.consumption),basisDays:wo(i.basis_days),scale:b(i.scale)},current:d,offer:u,savingPerYear:b(n.saving_per_year),bonusesInTerm:U(n.bonuses_in_term),savingOverTerm:b(n.saving_over_term),breakEven:Gi(n.break_even),advantageEnds:Gi(n.advantage_ends),complete:n.complete!==!1,months:e,switchDates:{currentEnd:_(a.current_end),lastCancelDay:_(a.last_cancel_day),earliestStart:_(a.earliest_start),gapDays:U(a.gap_days),overlapDays:U(a.overlap_days),specialCancellation:c?{key:_(c.key)??"",date:_(c.date)}:null,offerFirstEnd:_(a.offer_first_end),offerFirstCancelBy:_(a.offer_first_cancel_by),cancelled:a.cancelled===!0},contract:S(n.contract)?n.contract:null}}function rs(r){return r===null?"none":r>=.005?"better":r<=-.005?"worse":"even"}function is(r){return{current:r.current?.termTotal??null,offer:r.offer.termTotal===null?null:r.offer.termTotal-r.bonusesInTerm}}function ss(r,n){let e=[],t=B(n);if(r.current||e.push({key:"offer.mark.no_current",level:"info"}),!r.complete){let i=!1;r.current&&r.current.daysWithoutPrice>0&&(e.push({key:"offer.mark.no_price_current",count:r.current.daysWithoutPrice,level:"warning"}),i=!0),r.offer.daysWithoutPrice>0&&(e.push({key:"offer.mark.no_price_offer",count:r.offer.daysWithoutPrice,level:"warning"}),i=!0),t&&(r.basis.source==="fixed_only"||r.basis.source==="unavailable")&&(e.push({key:"offer.mark.no_consumption",level:"warning"}),i=!0),i||e.push({key:"offer.mark.incomplete",level:"warning"})}if(r.current?.assumedPrices&&e.push({key:"offer.mark.assumed_prices",count:r.current.assumedDays,level:"info"}),t)for(let[i,s]of[["current",r.current],["offer",r.offer]])!s||s.daysBeyondGuarantee<=0||e.push({key:`offer.mark.${s.guaranteeUntil?"beyond_guarantee":"no_guarantee"}_${i}`,count:s.daysBeyondGuarantee,date:s.guaranteeUntil,level:"info"});return e}function os(r,n){let e=_o.includes(r.basis.source)?r.basis.source:"unavailable";return e==="fixed_only"?B(n)?"offer.basis.fixed_only_unit":"offer.basis.fixed_only":`offer.basis.${e}`}function as(r){let n=r.switchDates,e=[];return r.current?(n.lastCancelDay?e.push({key:"offer.switch.last_cancel_day",date:n.lastCancelDay}):e.push({key:"offer.switch.already_ends"}),n.currentEnd&&e.push({key:"offer.switch.current_end",date:n.currentEnd})):e.push({key:"offer.switch.no_current"}),n.earliestStart&&e.push({key:"offer.switch.earliest_start",date:n.earliestStart}),e.push({key:"offer.switch.start",date:r.start}),n.gapDays>0&&e.push({key:"offer.switch.gap",count:n.gapDays}),n.overlapDays>0&&e.push({key:"offer.switch.overlap",count:n.overlapDays}),n.specialCancellation&&e.push({key:"offer.switch.special_cancellation",date:n.specialCancellation.date}),n.offerFirstCancelBy&&e.push({key:"offer.switch.offer_first_cancel_by",date:n.offerFirstCancelBy}),n.offerFirstEnd&&e.push({key:"offer.switch.offer_first_end",date:n.offerFirstEnd}),!n.offerFirstCancelBy&&!n.offerFirstEnd&&e.push({key:"offer.switch.offer_no_term"}),e}function _t(r){return Math.round(r*10)/10}function ls(r,n=720,e=240){let t=64,i=12,s=24,o=n-t-12,a=e-i-s,c=r.months,d=c.map(x=>x.cumulative).filter(x=>x!==null),u=Math.max(0,...d),m=Math.min(0,...d),h=dt(u-m||1),f=Math.max(u>0?h:0,Math.ceil(u/h-1e-9)*h),g=Math.min(m<0?-h:0,Math.floor(m/h+1e-9)*h),$=f-g||h,w=a/$,P=x=>i+(f-x)*w,ve=[];for(let x=g;x<=f+h/2;x+=h)ve.push({value:_t(x)||0,y:_t(P(x))});let Te=Math.max(1,c.length),k=o/Te,J=x=>_t(t+x*k+k/2),y=x=>c.findIndex(W=>W.month===x),C=r.breakEven?y(r.breakEven.month):-1;return{width:n,height:e,left:t,top:i,plotWidth:o,plotHeight:a,zero:_t(P(0)),ticks:ve,points:c.map((x,W)=>x.cumulative===null?null:{x:J(W),y:_t(P(x.cumulative))}),bonuses:c.flatMap((x,W)=>x.bonuses>0?[{x:J(W),month:x.month}]:[]),labels:c.flatMap((x,W)=>x.month===1||x.month%6===0?[{x:J(W),month:x.month}]:[]),breakEven:C>=0?{x:J(C),month:c[C].month}:null}}var So=["contract_id","contract_key","period_id","bonus_id","notice_id","advance_id"];function er(r){if(Array.isArray(r))return r.map(er);let n=S(r);return n?Object.fromEntries(Object.entries(n).filter(([e])=>!So.includes(e)).map(([e,t])=>[e,er(t)])):r}function Xt(r,n){if(!n)return null;let e=r.contracts.findIndex(t=>t.contract_key===n);return e>=0?e:null}function cs(r,n){let e=Xt(r,n);return e!==null&&!r.contracts[e].end}function ds(r){return I(r,-1)}function us(r,n,e,t){let i=r,s=Xt(r,e);return s!==null&&t&&!r.contracts[s].end&&(i=F(r),i.contracts[s].end=t),me(i,{kind:"contract",index:-1},er(F(n)))}function ps(r){return Se(r,fe)}var Co=12;function hs(r,n,e){let t=Hn(r),i=Se(e,Co),s=t.map(y=>{let C=r.contracts[y],x=z(C);return{index:y,start:C.start,end:x??Fn(i,C.start)??i,openEnded:!x,supplier:C.supplier??"",tariff:C.tariff??null,outcome:C.outcome??null,guarantee:C.guarantee_until??null}}),o=[];for(let y of s)o.push(y.start,y.end);let a=new Map;r.contracts.forEach((y,C)=>y.contract_key&&a.set(y.contract_key,C));let c=new Map;r.contracts.forEach((y,C)=>y.contract_id&&c.set(y.contract_id,C));let d=n.filter(y=>!!y.date);for(let y of d)o.push(y.date);let u=di(...o)??e,m=Fn(...o,I(u,30))??I(e,30),h=Math.max(1,Ot(u,m)+1),f=y=>ms(Ot(u,y)/h*100),g=(y,C)=>ms((Ot(y,C)+1)/h*100,.4),$=s.map(y=>({index:y.index,start:y.start,end:y.end,openEnded:y.openEnded,left:f(y.start),width:g(y.start,y.end),supplier:y.supplier,tariff:y.tariff,outcome:y.outcome})),w=[];for(let y=1;y<s.length;y+=1){let C=s[y-1];if(C.openEnded)continue;let x=I(C.end,1),W=I(s[y].start,-1);x<=W&&w.push({first:x,last:W,left:f(x),width:g(x,W)})}let P=[];for(let y of s)y.guarantee&&P.push({kind:"guarantee",date:y.guarantee,left:f(y.guarantee),contract:y.index});for(let y of d){let C=(y.contract_id&&c.get(y.contract_id))??(y.contract_key&&a.get(y.contract_key))??null;P.push({kind:y.kind,date:y.date,left:f(y.date),contract:typeof C=="number"?C:null,key:y.key,state:y.state})}let ve=[],Te=Number(u.slice(0,4))+1,k=Number(m.slice(0,4)),J=Math.max(1,Math.ceil((k-Te+1)/12));for(let y=Te;y<=k;y+=J)ve.push({label:String(y),left:f(`${y}-01-01`)});return{from:u,to:m,bars:$,gaps:w,marks:P,ticks:ve,today:e>=u&&e<=m?f(e):null}}function ms(r,n=0){return Math.min(100,Math.max(n,Math.round(r*100)/100))}function V(r,n,e){return n.length===0&&e.length===0?p:l`<ul class="messages" id=${r??p} role="alert">
-    ${n.map(t=>l`<li>${t}</li>`)} ${e.map(t=>l`<li>${t.message||t.code}</li>`)}
-  </ul>`}function Re(r){return r.own.length>0||r.found.length>0}function Xe(r){let n=[Re(r)?`${r.id}-msg`:"",r.help?`${r.id}-help`:""].filter(Boolean);return n.length?n.join(" "):p}function Jt(r){return r.help?l`<span class="hint" id="${r.id}-help">${r.help}</span>`:p}function fs(r){return l`<label for=${r.id}>${r.label}${r.required?" *":""}</label>`}function Je(r){let n=Re(r),e=r.type==="integer"&&r.numberInput!==!1;return l`<div class="field">
-    ${fs(r)}
+    </a>`}open(e,r){e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||(e.preventDefault(),this.dispatchEvent(new CustomEvent("hc-navigate",{detail:{path:`${this.basePath}/${encodeURIComponent(r.service_id)}`},bubbles:!0,composed:!0})))}};function mo(n){return n?`${Ai}#config_entry=${encodeURIComponent(n)}`:Ai}function ho(n){let t=new Map;for(let r of n){let i=t.get(r.category)??[];i.push(r),t.set(r.category,i)}let e=r=>{let i=At.indexOf(r);return i<0?At.length:i};return[...t.entries()].sort(([r],[i])=>e(r)-e(i)).map(([r,i])=>[r,i.sort((s,o)=>s.name.localeCompare(o.name))])}M("household-contracts-overview",Wn);var fo=["electricity","gas","heat","internet","mobile","insurance","other"],go=36,fe=60,Xn=10,bo=["offer_not_possible","meter_unreadable","scale_not_possible","calculation_failed","unknown_service"],Li=Tt("offer.error",bo),vo=["previous_year","average","typed","fixed_only","unavailable"];function Bi(n){return!!(n&&fo.includes(n))}function qt(n,t){return n==="gas"?t||"kWh":n==="electricity"||n==="heat"?"kWh":null}function Jn(n){return{kind:n,basis:n==="base_fee"?"per_month":de(n)[0],taxed:!0,label:"",mode:"gross",text:""}}function Gn(n){return{supplier:"",tariff:"",start:"",components:(Z(n).includes("unit_price")?["unit_price","base_fee"]:["base_fee"]).map(Jn),minimum_term:"",notice_period:{number:"1",unit:"months"},renewal:"indefinite",renewal_notice:{number:"1",unit:"months"},renewal_months:"",guarantee_type:"",guarantee_months:"",bonuses:[],consumption:""}}function xt(n,t,e,r,i){let s=Ve(n,e,r);return s.problem?(i.push({field:t,code:s.problem}),null):s.value}function jn(n,t,e,r=!1){if(n.trim()==="")return e.push({field:t,code:"required"}),null;let i=he(n,r?"positive":"any");return i.problem&&e.push({field:t,code:i.problem}),i.value}function Ut(n,t,e,r){let i=Ke(n,100);return i.problem&&e.push({field:t,code:i.problem}),r&&i.value===null&&e.push({field:t,code:"required"}),i.value}function Ii(n,t,e){let r=xt(n.number,t,0,1200,e);return r===null?null:{number:r,unit:n.unit||"months"}}function Ht(n,t){let e=[],r={};r.supplier=Ut(n.supplier,"supplier",e,!0);let i=Ut(n.tariff,"tariff",e,!1);i&&(r.tariff=i);let s=ze(n.start);s.problem?e.push({field:"start",code:s.problem}):s.value!==null&&(r.start=s.value),n.components.length===0&&e.push({field:"components",code:"required"});let o=Z(t);r.components=n.components.map((m,h)=>{let f=`components[${h}]`;o.includes(m.kind)||e.push({field:f,code:"invalid_value"});let g={kind:m.kind,basis:m.basis,taxed:m.taxed};if(m.kind==="other_fixed"){let w=Ut(m.label,`${f}.label`,e,!1);w&&(g.label=w)}let $=jn(m.text,`${f}.amount`,e);return $!==null&&(m.mode==="gross"&&m.taxed?(g.gross=$,g.includes_tax=!0):g.net=$),g});let a=xt(n.minimum_term,"minimum_term",0,fe,e);a!==null&&(r.minimum_term=a);let c=Ii(n.notice_period,"notice_period",e);if(c&&(r.notice_period=c),r.renewal=n.renewal||"indefinite",r.renewal==="indefinite"){let m=Ii(n.renewal_notice,"renewal_notice",e);m&&(r.renewal_notice=m)}if(r.renewal==="fixed"){let m=xt(n.renewal_months,"renewal_months",1,1200,e);m!==null&&(r.renewal_months=m)}n.guarantee_type&&(r.guarantee_type=n.guarantee_type);let d=xt(n.guarantee_months,"guarantee_months",0,fe,e);d!==null&&(r.guarantee_months=d),n.bonuses.length>Xn&&e.push({field:"bonuses",code:"invalid_value"}),r.bonuses=n.bonuses.map((m,h)=>{let f=`bonuses[${h}]`,g={label:Ut(m.label,`${f}.label`,e,!0),amount:jn(m.amount,`${f}.amount`,e,!0)},$=xt(m.after_months,`${f}.after_months`,0,fe,e);return $===null&&m.after_months.trim()===""&&e.push({field:`${f}.after_months`,code:"required"}),g.after_months=$,g});let u=null;if(n.consumption.trim()!==""){let m=jn(n.consumption,"consumption",e,!0);m!==null&&Number(m)>0&&(u=Number(m))}return{offer:r,consumption:u,problems:e}}function yo(n){let t=(n??"").split(".").filter(Boolean);t[0]==="offer"&&t.shift();let[e,r]=t;if(!e||e==="offer")return null;let i=/^(components|bonuses)\[(\d+)\]$/.exec(e);if(i){let s=`${i[1]}[${i[2]}]`;return r?i[1]==="components"?["net","gross","includes_tax","amount"].includes(r)?`${s}.amount`:s:`${s}.${r}`:s}return e.replace(/\[\d+\]$/,"")}function Ni(n){let t=new Map;for(let e of n){let r=yo(e.path),i=t.get(r)??[];i.push(e),t.set(r,i)}return t}function Fi(n,t){let e=S(n.first_year)??n;return{fixed:b(e.fixed),consumptionCosts:b(e.consumption_costs),total:b(e.total),termTotal:b(n.term_total)??t,guaranteeUntil:_(n.guarantee_until),daysBeyondGuarantee:U(n.days_beyond_guarantee),daysWithoutPrice:U(n.days_without_price)}}function $o(n){let t=S(n);return t?b(t.average):b(n)}function Pi(n){if(n==null)return null;let t=b(n);if(t!==null)return{month:t,last:null};let e=S(n),r=b(e?.month);return e&&r!==null?{month:r,last:_(e.last)??_(e.date)}:null}function _o(n,t){let e=S(n)??{},r=Array.isArray(e.bonuses)?e.bonuses.reduce((i,s)=>i+(b(S(s)?.amount??s)??0),0):U(e.bonuses);return{month:b(e.month)??t+1,first:_(e.first),last:_(e.last),current:b(S(e.current)?.total??e.current),offer:b(S(e.offer)?.total??e.offer),bonuses:r,cumulative:b(e.cumulative??e.cumulative_saving)}}function Oi(n,t,e){let r=n.filter(s=>s.month<=t);if(r.length<t)return null;let i=0;for(let s of r){let o=e(s);if(o===null)return null;i+=o}return i}function Ui(n){let t=S(n)??{};if(t.valid===!1)return{valid:!1,findings:Array.isArray(t.findings)?t.findings:[]};let e=Array.isArray(t.months)?t.months.map(_o):[],r=Math.max(12,b(t.term_months)??12),i=S(t.basis)??{},s=S(t.current),o=S(t.offer)??{},a=S(t.switch)??{},c=S(a.special_cancellation),d=s?{...Fi(s,Oi(e,r,h=>h.current)),contractKey:_(s.contract_key),supplier:_(s.supplier)??"",tariff:_(s.tariff),assumedPrices:s.assumed_prices===!0,assumedDays:U(s.assumed_days)}:null,u={...Fi(o,Oi(e,r,h=>h.offer)),bonuses:(Array.isArray(o.bonuses)?o.bonuses:[]).map(h=>{let f=S(h)??{};return{label:_(f.label)??"",amount:b(f.amount)??0,expected:_(f.expected)}})},m=S(t.first_year)??{};return{valid:!0,today:_(t.today),currency:_(t.currency)??void 0,unit:_(t.unit),start:_(t.start)??"",firstYear:{first:_(m.first),last:_(m.last)},termMonths:r,horizonMonths:b(t.horizon_months)??Math.max(go,r),basis:{source:_(i.source)??"unavailable",consumption:b(i.consumption),basisDays:$o(i.basis_days),scale:b(i.scale)},current:d,offer:u,savingPerYear:b(t.saving_per_year),bonusesInTerm:U(t.bonuses_in_term),savingOverTerm:b(t.saving_over_term),breakEven:Pi(t.break_even),advantageEnds:Pi(t.advantage_ends),complete:t.complete!==!1,months:e,switchDates:{currentEnd:_(a.current_end),lastCancelDay:_(a.last_cancel_day),earliestStart:_(a.earliest_start),gapDays:U(a.gap_days),overlapDays:U(a.overlap_days),specialCancellation:c?{key:_(c.key)??"",date:_(c.date)}:null,offerFirstEnd:_(a.offer_first_end),offerFirstCancelBy:_(a.offer_first_cancel_by),cancelled:a.cancelled===!0},contract:S(t.contract)?t.contract:null}}function qi(n){return n===null?"none":n>=.005?"better":n<=-.005?"worse":"even"}function Hi(n){return{current:n.current?.termTotal??null,offer:n.offer.termTotal===null?null:n.offer.termTotal-n.bonusesInTerm}}function Ki(n,t){let e=[],r=B(t);if(n.current||e.push({key:"offer.mark.no_current",level:"info"}),!n.complete){let i=!1;n.current&&n.current.daysWithoutPrice>0&&(e.push({key:"offer.mark.no_price_current",count:n.current.daysWithoutPrice,level:"warning"}),i=!0),n.offer.daysWithoutPrice>0&&(e.push({key:"offer.mark.no_price_offer",count:n.offer.daysWithoutPrice,level:"warning"}),i=!0),r&&(n.basis.source==="fixed_only"||n.basis.source==="unavailable")&&(e.push({key:"offer.mark.no_consumption",level:"warning"}),i=!0),i||e.push({key:"offer.mark.incomplete",level:"warning"})}if(n.current?.assumedPrices&&e.push({key:"offer.mark.assumed_prices",count:n.current.assumedDays,level:"info"}),r)for(let[i,s]of[["current",n.current],["offer",n.offer]])!s||s.daysBeyondGuarantee<=0||e.push({key:`offer.mark.${s.guaranteeUntil?"beyond_guarantee":"no_guarantee"}_${i}`,count:s.daysBeyondGuarantee,date:s.guaranteeUntil,level:"info"});return e}function zi(n,t){let e=vo.includes(n.basis.source)?n.basis.source:"unavailable";return e==="fixed_only"?B(t)?"offer.basis.fixed_only_unit":"offer.basis.fixed_only":`offer.basis.${e}`}function Vi(n){let t=n.switchDates,e=[];return n.current?(t.lastCancelDay?e.push({key:"offer.switch.last_cancel_day",date:t.lastCancelDay}):e.push({key:"offer.switch.already_ends"}),t.currentEnd&&e.push({key:"offer.switch.current_end",date:t.currentEnd})):e.push({key:"offer.switch.no_current"}),t.earliestStart&&e.push({key:"offer.switch.earliest_start",date:t.earliestStart}),e.push({key:"offer.switch.start",date:n.start}),t.gapDays>0&&e.push({key:"offer.switch.gap",count:t.gapDays}),t.overlapDays>0&&e.push({key:"offer.switch.overlap",count:t.overlapDays}),t.specialCancellation&&e.push({key:"offer.switch.special_cancellation",date:t.specialCancellation.date}),t.offerFirstCancelBy&&e.push({key:"offer.switch.offer_first_cancel_by",date:t.offerFirstCancelBy}),t.offerFirstEnd&&e.push({key:"offer.switch.offer_first_end",date:t.offerFirstEnd}),!t.offerFirstCancelBy&&!t.offerFirstEnd&&e.push({key:"offer.switch.offer_no_term"}),e}function _t(n){return Math.round(n*10)/10}function Wi(n,t=720,e=240){let r=64,i=12,s=24,o=t-r-12,a=e-i-s,c=n.months,d=c.map(x=>x.cumulative).filter(x=>x!==null),u=Math.max(0,...d),m=Math.min(0,...d),h=dt(u-m||1),f=Math.max(u>0?h:0,Math.ceil(u/h-1e-9)*h),g=Math.min(m<0?-h:0,Math.floor(m/h+1e-9)*h),$=f-g||h,w=a/$,P=x=>i+(f-x)*w,ve=[];for(let x=g;x<=f+h/2;x+=h)ve.push({value:_t(x)||0,y:_t(P(x))});let Te=Math.max(1,c.length),k=o/Te,J=x=>_t(r+x*k+k/2),y=x=>c.findIndex(W=>W.month===x),C=n.breakEven?y(n.breakEven.month):-1;return{width:t,height:e,left:r,top:i,plotWidth:o,plotHeight:a,zero:_t(P(0)),ticks:ve,points:c.map((x,W)=>x.cumulative===null?null:{x:J(W),y:_t(P(x.cumulative))}),bonuses:c.flatMap((x,W)=>x.bonuses>0?[{x:J(W),month:x.month}]:[]),labels:c.flatMap((x,W)=>x.month===1||x.month%6===0?[{x:J(W),month:x.month}]:[]),breakEven:C>=0?{x:J(C),month:c[C].month}:null}}var xo=["contract_id","contract_key","period_id","bonus_id","notice_id","advance_id"];function Yn(n){if(Array.isArray(n))return n.map(Yn);let t=S(n);return t?Object.fromEntries(Object.entries(t).filter(([e])=>!xo.includes(e)).map(([e,r])=>[e,Yn(r)])):n}function Kt(n,t){if(!t)return null;let e=n.contracts.findIndex(r=>r.contract_key===t);return e>=0?e:null}function ji(n,t){let e=Kt(n,t);return e!==null&&!n.contracts[e].end}function Yi(n){return F(n,-1)}function Xi(n,t,e,r){let i=n,s=Kt(n,e);return s!==null&&r&&!n.contracts[s].end&&(i=I(n),i.contracts[s].end=r),se(i,{kind:"contract",index:-1},Yn(I(t)))}function Ji(n){return Se(n,fe)}var wo=/^([^[\]]+)((?:\[\d+\])*)$/;function Zn(n){let t=[];for(let e of n.split(".")){if(e==="")continue;let r=wo.exec(e);if(!r){t.push({name:e});continue}let i=[...r[2].matchAll(/\[(\d+)\]/g)].map(s=>Number(s[1]));if(i.length===0)t.push({name:r[1]});else{t.push({name:r[1],index:i[0]});for(let s of i.slice(1))t.push({name:"",index:s})}}return t}var zt=Object.fromEntries(Object.entries(qe).map(([n,t])=>[t,n])),ko=new Set(["net","gross","includes_tax"]);function Gi(n){if(n.length===0)return null;let[t,e]=n;if(t.name==="components"&&t.index!==void 0){if(!e)return`components[${t.index}]`;let r=ko.has(e.name)?"amount":e.name;return`components[${t.index}].${r}`}return t.name}function Vt(n){let t=Zn(n),[e,r]=t;if(!e||e.index===void 0||!(e.name in zt))return{ref:null,field:e?e.name:null};let i=zt[e.name];if(i==="contract"&&r&&r.index!==void 0&&r.name in zt){let s=zt[r.name];if(s!=="contract"&&s!=="tax_period"&&s!=="conversion_period")return{ref:{kind:s,contract:e.index,index:r.index},field:Gi(t.slice(2))}}return i==="contract"||i==="tax_period"||i==="conversion_period"?{ref:{kind:i,index:e.index},field:Gi(t.slice(1))}:{ref:null,field:e.name}}function Zi(n){let t=new Map,e=[];for(let r of n){let{ref:i}=Vt(r.path??"");if(i===null){e.push(r);continue}let s=vt(i),o=t.get(s)??[];o.push(r),t.set(s,o)}return{byItem:t,general:e}}function Qi(n){let t=new Map;for(let e of n){let{field:r}=Vt(e.path??""),i=t.get(r)??[];i.push(e),t.set(r,i)}return t}function Wt(n,t,e=!1){let r=vt(t);if(n.byItem.has(r))return!0;if(!e||t.kind!=="contract")return!1;let i=`contract:${t.index}/`;for(let s of n.byItem.keys())if(s.startsWith(i))return!0;return!1}var So=12;function ts(n,t,e){let r=Kn(n),i=Se(e,So),s=r.map(y=>{let C=n.contracts[y],x=z(C);return{index:y,start:C.start,end:x??Fn(i,C.start)??i,openEnded:!x,supplier:C.supplier??"",tariff:C.tariff??null,outcome:C.outcome??null,guarantee:C.guarantee_until??null}}),o=[];for(let y of s)o.push(y.start,y.end);let a=new Map;n.contracts.forEach((y,C)=>y.contract_key&&a.set(y.contract_key,C));let c=new Map;n.contracts.forEach((y,C)=>y.contract_id&&c.set(y.contract_id,C));let d=t.filter(y=>!!y.date);for(let y of d)o.push(y.date);let u=di(...o)??e,m=Fn(...o,F(u,30))??F(e,30),h=Math.max(1,Ot(u,m)+1),f=y=>es(Ot(u,y)/h*100),g=(y,C)=>es((Ot(y,C)+1)/h*100,.4),$=s.map(y=>({index:y.index,start:y.start,end:y.end,openEnded:y.openEnded,left:f(y.start),width:g(y.start,y.end),supplier:y.supplier,tariff:y.tariff,outcome:y.outcome})),w=[];for(let y=1;y<s.length;y+=1){let C=s[y-1];if(C.openEnded)continue;let x=F(C.end,1),W=F(s[y].start,-1);x<=W&&w.push({first:x,last:W,left:f(x),width:g(x,W)})}let P=[];for(let y of s)y.guarantee&&P.push({kind:"guarantee",date:y.guarantee,left:f(y.guarantee),contract:y.index});for(let y of d){let C=(y.contract_id&&c.get(y.contract_id))??(y.contract_key&&a.get(y.contract_key))??null;P.push({kind:y.kind,date:y.date,left:f(y.date),contract:typeof C=="number"?C:null,key:y.key,state:y.state})}let ve=[],Te=Number(u.slice(0,4))+1,k=Number(m.slice(0,4)),J=Math.max(1,Math.ceil((k-Te+1)/12));for(let y=Te;y<=k;y+=J)ve.push({label:String(y),left:f(`${y}-01-01`)});return{from:u,to:m,bars:$,gaps:w,marks:P,ticks:ve,today:e>=u&&e<=m?f(e):null}}function es(n,t=0){return Math.min(100,Math.max(t,Math.round(n*100)/100))}function Co(n,t){if(!n.start||n.start>t)return!1;let e=z(n);return!e||t<=e}function er(n,t){let e=null;return n.contracts.forEach((r,i)=>{Co(r,t)&&(e===null||r.start>n.contracts[e].start)&&(e=i)}),e}function ns(n){return(n.advances??[]).length>0||!!n.billing_first_end}var rs=["unknown_contract","meter_unreadable","calculation_failed","unknown_service","not_loaded"],Yt=Tt("billing.error",rs);function Eo(n,t){return`${n}.bill_check.${t.replace(/-/g,"")}`}function is(n){let t=/\.bill_check\.(\d{4})(\d{2})(\d{2})$/.exec(n.key??"");return t?`${t[1]}-${t[2]}-${t[3]}`:Be(n.effective)?n.effective:null}function ss(n,t,e,r){let i=n.contracts[t];if(!i)return{periods:[],unmatched:[]};let s=i.bills??[],o=i.contract_id?e.filter(u=>u.contract_id===i.contract_id):[],a=new Set(o.map(u=>u.end)),c=o.map(u=>{let m=i.contract_key?Eo(i.contract_key,u.end):null,h=m?r.find(g=>g.key===m):void 0,f=s.findIndex(g=>g.period_end===u.end);return{start:u.start,end:u.end,check:h?h.state??(h.completed?"completed":"open"):null,bill:f<0?null:f}}),d=s.map((u,m)=>({bill:u,i:m})).filter(({bill:u})=>!a.has(u.period_end)).sort((u,m)=>u.bill.period_end<m.bill.period_end?1:u.bill.period_end>m.bill.period_end?-1:u.i-m.i).map(({i:u})=>u);return{periods:c,unmatched:d}}function os(n,t){let e=n.contracts.findIndex(r=>t.contract_id&&r.contract_id===t.contract_id||t.contract_key&&r.contract_key===t.contract_key);return e<0?null:e}var Ro=["period_end","billed_from","billed_to","issued","new_advance_from"],as=["bill_id","period_end","billed_from","billed_to","issued","consumption","consumption_unit","total","credits","advances","balance","new_advance","new_advance_from","source_ref"];function tr(n){return n.category==="gas"&&n.gasUnit==="m³"}function nr(n,t="."){let e=n.balance===null||n.balance===void 0?"":String(n.balance),r=e.startsWith("-");return{period_end:n.period_end??"",billed_from:n.billed_from??"",billed_to:n.billed_to??"",issued:n.issued??"",consumption:oe(n.consumption,t),consumption_unit:n.consumption_unit==="kWh"?"kWh":"m3",total:oe(n.total,t),credits:oe(n.credits,t),advances:oe(n.advances,t),balance:oe(r?e.slice(1):e,t),direction:e===""?"":r?"back_payment":"refund",new_advance:oe(n.new_advance,t),new_advance_from:n.new_advance_from??"",source_ref:n.source_ref??""}}function ae(n,t,e,r){if(r==null&&!(e in t)){delete n[e];return}n[e]=r??null}function ls(n,t,e){let r=n,i=I(n),s=[],o=($,w)=>{s.some(P=>P.field===$)||s.push({field:$,code:w})},a=($,w)=>(w.problem&&o($,w.problem),w.value);for(let $ of Ro){let w=a($,ze(t[$]));$==="period_end"?i[$]=w??"":ae(i,r,$,w)}t.period_end.trim()===""&&o("period_end","required");let c=($,w,P)=>a($,he(w,P)),u=B(e.category)?c("consumption",t.consumption,"min0"):null;ae(i,r,"consumption",je(r.consumption,u)),tr(e)&&u!==null?ae(i,r,"consumption_unit",t.consumption_unit==="kWh"?"kWh":r.consumption_unit?"m3":null):ae(i,r,"consumption_unit",null);let m=c("total",t.total,"min0");i.total=je(r.total,m)??"",t.total.trim()===""&&o("total","required"),ae(i,r,"credits",je(r.credits,c("credits",t.credits,"min0"))),ae(i,r,"advances",je(r.advances,c("advances",t.advances,"min0")));let h=c("balance",t.balance,"min0");h!==null&&t.direction===""&&o("balance","direction_required");let f=h!==null&&/^0*(\.0*)?$/.test(h),g=h===null?null:t.direction==="back_payment"&&!f?`-${h}`:h;return ae(i,r,"balance",je(r.balance,g)),ae(i,r,"new_advance",je(r.new_advance,c("new_advance",t.new_advance,"positive"))),ae(i,r,"source_ref",a("source_ref",Ke(t.source_ref,200))),{bill:i,problems:s}}function je(n,t){return t===null||typeof n!="string"&&typeof n!="number"?t:gi(String(n),t)===0?String(n):t}function cs(n){return n===null?null:n==="consumption_unit"?"consumption":as.includes(n)&&n!=="bill_id"?n:null}function ds(n){let t=new Map;for(let e of n){let r=Zn(e.path??""),i=r[0]?.name==="bill"?r.slice(1):r,s=cs(i[0]?.name??null),o=t.get(s)??[];o.push(e),t.set(s,o)}return t}function us(n){let t=new Map;for(let[e,r]of n){let i=cs(e);t.set(i,[...t.get(i)??[],...r])}return t}function rr(n){let t={},e=n;for(let r of as){let i=e[r];i!=null&&i!==""&&(t[r]=i)}return t}function ps(n,t,e,r){let i=rr(n),s=JSON.stringify(i),o=!!e&&t.length===0&&s!==r;return{key:s,request:o?i:null}}function jt(n){let t=S(n);if(!t)return null;let e=b(t.amount);return e===null?null:{amount:e,percent:b(t.percent)}}function Xt(n){let t=S(n)??{};if(t.valid===!1)return{valid:!1,findings:Array.isArray(t.findings)?t.findings:[]};let e=S(t.period),r=S(t.range),i=S(t.own)??{},s=S(t.bill)??{},o=S(t.deviation)??{},a=_(s.consumption_unit);return{valid:!0,today:_(t.today),currency:_(t.currency)??void 0,unit:_(t.unit),period:e?{start:_(e.start),end:_(e.end),matched:e.matched!==!1}:null,range:r&&(_(r.first)||_(r.last))?{first:_(r.first),last:_(r.last),billedDates:r.billed_dates===!0}:null,own:{consumption:b(i.consumption),consumptionKwh:b(i.consumption_kwh),costs:b(i.costs),costsAtBilled:b(i.costs_at_billed_consumption),scale:b(i.scale),scaleRefused:i.scale_refused===!0,advances:b(i.advances),instalments:b(i.instalments),credits:b(i.credits),balance:b(i.balance),balanceAtBilled:b(i.balance_at_billed_consumption),days:b(i.days),daysWithoutPrice:b(i.days_without_price)??0,daysWithoutMeter:b(i.days_without_meter)??0,complete:i.complete!==!1},bill:{consumption:b(s.consumption),consumptionUnit:a==="kWh"?"kWh":null,consumptionInUnit:b(s.consumption_in_unit),total:b(s.total),credits:b(s.credits),advances:b(s.advances),balance:b(s.balance),balanceDerived:s.balance_derived===!0},deviation:{consumption:jt(o.consumption),total:jt(o.total),advances:jt(o.advances),balance:jt(o.balance),consumptionEffect:b(o.consumption_effect),priceEffect:b(o.price_effect)}}}function ms(n,t){let e=[];return(B(t)||n.bill.consumption!==null||n.own.consumption!==null)&&e.push({key:"consumption",bill:n.bill.consumptionInUnit??(n.bill.consumptionUnit?null:n.bill.consumption),own:n.own.consumption,deviation:n.deviation.consumption,quantity:!0}),e.push({key:"total",bill:n.bill.total,own:n.own.costs,deviation:n.deviation.total,quantity:!1}),n.own.costsAtBilled!==null&&e.push({key:"costs_at_billed_consumption",bill:null,own:n.own.costsAtBilled,deviation:null,quantity:!1}),e.push({key:"credits",bill:n.bill.credits,own:n.own.credits,deviation:null,quantity:!1}),e.push({key:"advances",bill:n.bill.advances,own:n.own.advances,deviation:n.deviation.advances,quantity:!1}),e.push({key:"balance",bill:n.bill.balance,own:n.own.balanceAtBilled??n.own.balance,deviation:n.deviation.balance,quantity:!1}),e}function hs(n){let t=[];return(n.period===null||!n.period.matched)&&t.push({key:"unmatched"}),n.range===null&&t.push({key:"no_range"}),n.own.daysWithoutPrice>0&&t.push({key:n.own.daysWithoutPrice===1?"no_price_one":"no_price",values:{count:n.own.daysWithoutPrice}}),n.own.daysWithoutMeter>0&&t.push({key:n.own.daysWithoutMeter===1?"no_meter_one":"no_meter",values:{count:n.own.daysWithoutMeter}}),!n.own.complete&&n.own.daysWithoutPrice===0&&n.own.daysWithoutMeter===0&&n.range!==null&&t.push({key:"incomplete"}),n.bill.balanceDerived&&t.push({key:"balance_derived"}),n.own.scaleRefused&&t.push({key:"scale_refused"}),t}function To(n,t){let e=n==null?null:K(String(n)),r=t==null?null:K(String(t));return e!==null&&r!==null&&me(e)===me(r)}function Do(n,t){let e=null;for(let r of n.advances??[])r.valid_from&&r.valid_from<=t&&(e===null||r.valid_from>e.valid_from)&&(e=r);return e}function Mo(n,t){if(!t?.valid_from||!Be(t.valid_from))return n;let e=Number(t.valid_from.slice(8,10)),[r,i]=n.split("-").map(Number),s=new Date(Date.UTC(r,i,0)).getUTCDate();return`${n.slice(0,8)}${String(Math.min(e,s)).padStart(2,"0")}`}function Jt(n,t,e){let r=e.new_advance,i=e.new_advance_from;if(!r||!i||!Be(i))return{state:"none",contract:null,advance:null};let s=er(n,i);if(s===null)return{state:"no_contract",contract:null,advance:null};let o=n.contracts[t],a=o?Do(o,e.period_end):null,c={valid_from:Mo(i,a),amount:String(r),interval_months:a?.interval_months??1,in_arrears:a?.in_arrears??!1,source_ref:null},d=i.slice(0,7);return{state:(n.contracts[s].advances??[]).some(m=>m.valid_from?.slice(0,7)===d&&To(m.amount,r))?"taken":"ready",contract:s,advance:c}}function ir(n){if(n==null||n==="")return"";let t=typeof n=="number"?n:Number(n);return Number.isFinite(t)?t<0?"back_payment":"refund":""}function Ye(n,t){return n===""?null:t==="electricity_feed_in"?n==="refund"?"further_payment":"repayment":n}function V(n,t,e){return t.length===0&&e.length===0?p:l`<ul class="messages" id=${n??p} role="alert">
+    ${t.map(r=>l`<li>${r}</li>`)} ${e.map(r=>l`<li>${r.message||r.code}</li>`)}
+  </ul>`}function Re(n){return n.own.length>0||n.found.length>0}function Xe(n){let t=[Re(n)?`${n.id}-msg`:"",n.help?`${n.id}-help`:""].filter(Boolean);return t.length?t.join(" "):p}function Gt(n){return n.help?l`<span class="hint" id="${n.id}-help">${n.help}</span>`:p}function fs(n){return l`<label for=${n.id}>${n.label}${n.required?" *":""}</label>`}function Je(n){let t=Re(n),e=n.type==="integer"&&n.numberInput!==!1;return l`<div class="field">
+    ${fs(n)}
     <input
-      id=${r.id}
-      type=${r.type==="date"?"date":e?"number":"text"}
-      min=${r.min??p}
-      max=${r.max??p}
+      id=${n.id}
+      type=${n.type==="date"?"date":e?"number":"text"}
+      min=${n.min??p}
+      max=${n.max??p}
       step=${e?"1":p}
-      maxlength=${r.maxlength??p}
-      inputmode=${r.type==="decimal"?"decimal":r.type==="integer"?"numeric":p}
-      ?required=${r.required}
-      aria-required=${r.required?"true":"false"}
-      aria-invalid=${n?"true":"false"}
-      aria-describedby=${Xe(r)}
-      .value=${r.value}
-      @input=${t=>r.onInput(t.target.value)}
+      maxlength=${n.maxlength??p}
+      inputmode=${n.type==="decimal"?"decimal":n.type==="integer"?"numeric":p}
+      ?required=${n.required}
+      aria-required=${n.required?"true":"false"}
+      aria-invalid=${t?"true":"false"}
+      aria-describedby=${Xe(n)}
+      .value=${n.value}
+      @input=${r=>n.onInput(r.target.value)}
     />
-    ${Jt(r)} ${V(`${r.id}-msg`,r.own,r.found)}
-  </div>`}function gs(r){return l`<div class="field">
-    ${fs(r)}
+    ${Gt(n)} ${V(`${n.id}-msg`,n.own,n.found)}
+  </div>`}function gs(n){return l`<div class="field">
+    ${fs(n)}
     <select
-      id=${r.id}
-      aria-invalid=${Re(r)?"true":"false"}
-      aria-describedby=${Xe(r)}
-      @change=${n=>r.onChange(n.target.value)}
+      id=${n.id}
+      aria-invalid=${Re(n)?"true":"false"}
+      aria-describedby=${Xe(n)}
+      @change=${t=>n.onChange(t.target.value)}
     >
-      ${r.options.map(([n,e])=>l`<option value=${n} ?selected=${r.value===n}>${e}</option>`)}
+      ${n.options.map(([t,e])=>l`<option value=${t} ?selected=${n.value===t}>${e}</option>`)}
     </select>
-    ${Jt(r)} ${V(`${r.id}-msg`,r.own,r.found)}
-  </div>`}function Gt(r){let n=Re(r),e={number:r.number,unit:r.unit};return l`<fieldset aria-describedby=${Xe(r)}>
-    <legend>${r.label}${r.required?" *":""}</legend>
+    ${Gt(n)} ${V(`${n.id}-msg`,n.own,n.found)}
+  </div>`}function Zt(n){let t=Re(n),e={number:n.number,unit:n.unit};return l`<fieldset aria-describedby=${Xe(n)}>
+    <legend>${n.label}${n.required?" *":""}</legend>
     <div class="pair">
       <input
-        id=${r.id}
+        id=${n.id}
         type="number"
         min="0"
         step="1"
         inputmode="numeric"
-        aria-label=${r.numberLabel}
-        aria-invalid=${n?"true":"false"}
-        .value=${r.number}
-        @input=${t=>r.onChange({...e,number:t.target.value})}
+        aria-label=${n.numberLabel}
+        aria-invalid=${t?"true":"false"}
+        .value=${n.number}
+        @input=${r=>n.onChange({...e,number:r.target.value})}
       />
-      <select aria-label=${r.unitLabel} @change=${t=>r.onChange({...e,unit:t.target.value})}>
-        ${r.units.map(([t,i])=>l`<option value=${t} ?selected=${r.unit===t}>${i}</option>`)}
+      <select aria-label=${n.unitLabel} @change=${r=>n.onChange({...e,unit:r.target.value})}>
+        ${n.units.map(([r,i])=>l`<option value=${r} ?selected=${n.unit===r}>${i}</option>`)}
       </select>
     </div>
-    ${Jt(r)} ${V(`${r.id}-msg`,r.own,r.found)}
-  </fieldset>`}function bs(r){return l`<div class="field">
+    ${Gt(n)} ${V(`${n.id}-msg`,n.own,n.found)}
+  </fieldset>`}function bs(n){return l`<div class="field">
     <label class="check"
       ><input
         type="checkbox"
-        id=${r.id}
-        .checked=${r.checked}
-        aria-invalid=${Re(r)?"true":"false"}
-        aria-describedby=${Xe(r)}
-        @change=${n=>r.onChange(n.target.checked)}
-      />${r.label}</label
+        id=${n.id}
+        .checked=${n.checked}
+        aria-invalid=${Re(n)?"true":"false"}
+        aria-describedby=${Xe(n)}
+        @change=${t=>n.onChange(t.target.checked)}
+      />${n.label}</label
     >
-    ${Jt(r)} ${V(`${r.id}-msg`,r.own,r.found)}
-  </div>`}var ge=class{constructor(n){this.timer=null;this.sequence=0;this.running=0;this.validate=n.validate,this.onResult=n.onResult,this.onError=n.onError??(()=>{}),this.delay=n.delay??500}get pending(){return this.timer!==null||this.running>0}schedule(n){this.sequence+=1,this.timer!==null&&clearTimeout(this.timer),this.timer=setTimeout(()=>{this.timer=null,this.run(n)},this.delay)}async now(n){this.sequence+=1,this.timer!==null&&clearTimeout(this.timer),this.timer=null;let e=this.sequence;this.running+=1;try{let t=await this.validate(n);return e===this.sequence&&this.onResult(t),t}finally{this.running-=1}}cancel(){this.sequence+=1,this.timer!==null&&clearTimeout(this.timer),this.timer=null}async run(n){let e=this.sequence;this.running+=1;try{let t=await this.validate(n);e===this.sequence&&this.onResult(t)}catch(t){e===this.sequence&&this.onError(t)}finally{this.running-=1}}};var Ro=new Set(["period_end","billed_to","consumption","total","credits","advances","balance","new_advance_from"]),To=0,ys=E`
+    ${Gt(n)} ${V(`${n.id}-msg`,n.own,n.found)}
+  </div>`}var ge=class{constructor(t){this.timer=null;this.sequence=0;this.running=0;this.validate=t.validate,this.onResult=t.onResult,this.onError=t.onError??(()=>{}),this.delay=t.delay??500}get pending(){return this.timer!==null||this.running>0}schedule(t){this.sequence+=1,this.timer!==null&&clearTimeout(this.timer),this.timer=setTimeout(()=>{this.timer=null,this.run(t)},this.delay)}async now(t){this.sequence+=1,this.timer!==null&&clearTimeout(this.timer),this.timer=null;let e=this.sequence;this.running+=1;try{let r=await this.validate(t);return e===this.sequence&&this.onResult(r),r}finally{this.running-=1}}cancel(){this.sequence+=1,this.timer!==null&&clearTimeout(this.timer),this.timer=null}async run(t){let e=this.sequence;this.running+=1;try{let r=await this.validate(t);e===this.sequence&&this.onResult(r)}catch(r){e===this.sequence&&this.onError(r)}finally{this.running-=1}}};var Io=new Set(["period_end","billed_to","consumption","total","credits","advances","balance","new_advance_from"]),Fo=0,ys=E`
   .field {
     display: grid;
     gap: 4px;
@@ -796,15 +796,15 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
   .outdated {
     opacity: 0.55;
   }
-`,sr=class extends R{static{this.properties={view:{attribute:!1},category:{attribute:!1},t:{attribute:!1},locale:{attribute:!1},currency:{attribute:!1}}}constructor(){super(),this.view=null,this.category="other",this.t=n=>n,this.locale="en"}static{this.styles=[A,ys,E`
+`,sr=class extends R{static{this.properties={view:{attribute:!1},category:{attribute:!1},t:{attribute:!1},locale:{attribute:!1},currency:{attribute:!1}}}constructor(){super(),this.view=null,this.category="other",this.t=t=>t,this.locale="en"}static{this.styles=[A,ys,E`
       :host {
         display: grid;
         gap: 10px;
       }
-    `]}money(n){return n===null?"–":T(n,this.view?.currency??this.currency,this.locale)}signed(n){return j(n,this.view?.currency??this.currency,this.locale)}quantity(n,e,t=!1){if(n===null)return"–";let i=ke(Math.abs(n),e,this.locale);return!t||Math.abs(n)<1e-9?n<0?`−${i}`:i:`${n>0?"+":"−"}${i}`}deviation(n,e,t){if(!n||n.amount===null)return"–";let i=e?this.quantity(n.amount,t,!0):this.signed(n.amount);return n.percent===null?i:`${i} (${Pe(n.percent,this.locale)})`}render(){let n=this.view,e=this.t;if(!n)return p;let t=n.unit,i=ji(n,this.category),s=Yi(n),o=this.locale,a=()=>{if(n.bill.consumptionUnit==="kWh"){let c=this.quantity(n.bill.consumption,"kWh");return n.bill.consumptionInUnit===null?c:`${c} = ${this.quantity(n.bill.consumptionInUnit,t)}`}return this.quantity(n.bill.consumption,t)};return l`
-      ${n.range?l`<p class="hint" style="margin:0">
-            ${e(n.range.billedDates?"billing.compare.range_billed":"billing.compare.range_period",{first:v(n.range.first,o),last:v(n.range.last,o)})}
-            ${n.own.instalments!==null?l` · ${e("billing.compare.instalments",{count:n.own.instalments})}`:p}
+    `]}money(t){return t===null?"–":T(t,this.view?.currency??this.currency,this.locale)}signed(t){return j(t,this.view?.currency??this.currency,this.locale)}quantity(t,e,r=!1){if(t===null)return"–";let i=ke(Math.abs(t),e,this.locale);return!r||Math.abs(t)<1e-9?t<0?`−${i}`:i:`${t>0?"+":"−"}${i}`}deviation(t,e,r){if(!t||t.amount===null)return"–";let i=e?this.quantity(t.amount,r,!0):this.signed(t.amount);return t.percent===null?i:`${i} (${Pe(t.percent,this.locale)})`}render(){let t=this.view,e=this.t;if(!t)return p;let r=t.unit,i=ms(t,this.category),s=hs(t),o=this.locale,a=()=>{if(t.bill.consumptionUnit==="kWh"){let c=this.quantity(t.bill.consumption,"kWh");return t.bill.consumptionInUnit===null?c:`${c} = ${this.quantity(t.bill.consumptionInUnit,r)}`}return this.quantity(t.bill.consumption,r)};return l`
+      ${t.range?l`<p class="hint" style="margin:0">
+            ${e(t.range.billedDates?"billing.compare.range_billed":"billing.compare.range_period",{first:v(t.range.first,o),last:v(t.range.last,o)})}
+            ${t.own.instalments!==null?l` · ${e("billing.compare.instalments",{count:t.own.instalments})}`:p}
           </p>`:p}
       ${s.length?l`<div class="marks">${s.map(c=>l`<span class="badge warning">${e(`billing.mark.${c.key}`,c.values)}</span>`)}</div>`:p}
       <div class="table-wrap">
@@ -819,23 +819,23 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
             </tr>
           </thead>
           <tbody>
-            ${i.map(c=>{let d=c.key==="consumption"?a():c.key==="balance"?this.signed(c.bill):c.key==="costs_at_billed_consumption"?"":this.money(c.bill),u=c.quantity?n.bill.consumptionUnit==="kWh"&&n.own.consumptionKwh!==null?`${this.quantity(c.own,t)} = ${this.quantity(n.own.consumptionKwh,"kWh")}`:this.quantity(c.own,t):c.key==="balance"?this.signed(c.own):this.money(c.own);return l`<tr>
-                <th scope="row">${e(`billing.row.${c.key}`)}${c.key==="balance"&&n.bill.balanceDerived?l` <span class="badge">${e("billing.mark.derived_short")}</span>`:p}</th>
+            ${i.map(c=>{let d=c.key==="consumption"?a():c.key==="balance"?this.signed(c.bill):c.key==="costs_at_billed_consumption"?"":this.money(c.bill),u=c.quantity?t.bill.consumptionUnit==="kWh"&&t.own.consumptionKwh!==null?`${this.quantity(c.own,r)} = ${this.quantity(t.own.consumptionKwh,"kWh")}`:this.quantity(c.own,r):c.key==="balance"?this.signed(c.own):this.money(c.own);return l`<tr>
+                <th scope="row">${e(`billing.row.${c.key}`)}${c.key==="balance"&&t.bill.balanceDerived?l` <span class="badge">${e("billing.mark.derived_short")}</span>`:p}</th>
                 <td class="num">${d}</td>
                 <td class="num">${u}</td>
-                <td class="num">${c.key==="costs_at_billed_consumption"||c.key==="credits"?"":this.deviation(c.deviation,c.quantity,t)}</td>
+                <td class="num">${c.key==="costs_at_billed_consumption"||c.key==="credits"?"":this.deviation(c.deviation,c.quantity,r)}</td>
               </tr>`})}
           </tbody>
         </table>
       </div>
       <dl class="effects">
         <dt>${e("billing.compare.consumption_effect")}</dt>
-        <dd>${this.signed(n.deviation.consumptionEffect)}</dd>
+        <dd>${this.signed(t.deviation.consumptionEffect)}</dd>
         <dt>${e("billing.compare.price_effect")}</dt>
-        <dd>${this.signed(n.deviation.priceEffect)}</dd>
+        <dd>${this.signed(t.deviation.priceEffect)}</dd>
       </dl>
       <p class="hint" style="margin:0">${e("billing.compare.note")}</p>
-    `}},or=class extends R{constructor(){super();this.inputKey="";this.answeredKey="";this.requested=null;this.initialized=!1;this.uid=`b${To+=1}`;this.contractId=null,this.context={category:"other"},this.findings=new Map,this.t=e=>e,this.locale="en",this.decimalSign=".",this.unit=null,this.submitLabel="",this.form=Jn({period_end:"",total:""}),this.touched=new Set,this.submitted=!1,this.result=null,this.resultKey="",this.compareFindings=new Map,this.pending=!1,this.error=null,this.comparer=new ge({validate:e=>(this.requested=e,this.pending=!0,Mt(this.hass,this.serviceId,this.contractId,e.bill)),onResult:e=>this.onResult(e),onError:e=>{this.pending=!1,this.answeredKey=this.requested?.key??"",this.error=L(e,this.t,zt)}})}static{this.properties={hass:{attribute:!1},serviceId:{attribute:!1},contractId:{attribute:!1},item:{attribute:!1},context:{attribute:!1},findings:{attribute:!1},t:{attribute:!1},locale:{attribute:!1},decimalSign:{attribute:!1},currency:{attribute:!1},unit:{attribute:!1},today:{attribute:!1},submitLabel:{attribute:!1},form:{state:!0},touched:{state:!0},submitted:{state:!0},result:{state:!0},resultKey:{state:!0},compareFindings:{state:!0},pending:{state:!0},error:{state:!0}}}static{this.styles=[A,ys,E`
+    `}},or=class extends R{constructor(){super();this.inputKey="";this.answeredKey="";this.requested=null;this.initialized=!1;this.uid=`b${Fo+=1}`;this.contractId=null,this.context={category:"other"},this.findings=new Map,this.t=e=>e,this.locale="en",this.decimalSign=".",this.unit=null,this.submitLabel="",this.form=nr({period_end:"",total:""}),this.touched=new Set,this.submitted=!1,this.result=null,this.resultKey="",this.compareFindings=new Map,this.pending=!1,this.error=null,this.comparer=new ge({validate:e=>(this.requested=e,this.pending=!0,Mt(this.hass,this.serviceId,this.contractId,e.bill)),onResult:e=>this.onResult(e),onError:e=>{this.pending=!1,this.answeredKey=this.requested?.key??"",this.error=O(e,this.t,Yt)}})}static{this.properties={hass:{attribute:!1},serviceId:{attribute:!1},contractId:{attribute:!1},item:{attribute:!1},context:{attribute:!1},findings:{attribute:!1},t:{attribute:!1},locale:{attribute:!1},decimalSign:{attribute:!1},currency:{attribute:!1},unit:{attribute:!1},today:{attribute:!1},submitLabel:{attribute:!1},form:{state:!0},touched:{state:!0},submitted:{state:!0},result:{state:!0},resultKey:{state:!0},compareFindings:{state:!0},pending:{state:!0},error:{state:!0}}}static{this.styles=[A,ys,E`
       form {
         display: grid;
         gap: 14px;
@@ -856,17 +856,17 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
         margin: 0;
         font-size: 15px;
       }
-    `]}willUpdate(){this.initialized||!this.item||(this.initialized=!0,this.form=Jn(this.item,this.decimalSign))}disconnectedCallback(){super.disconnectedCallback(),this.comparer.cancel()}build(){return Hi(this.item,this.form,this.context)}change(e,t){this.form={...this.form,...e},this.touched.has(t)||(this.touched=new Set([...this.touched,t]));let{bill:i,problems:s}=this.build();this.dispatchEvent(new CustomEvent("hc-form-input",{detail:{item:i,problems:s},bubbles:!0,composed:!0})),this.schedule(i,s)}schedule(e,t){let{key:i,request:s}=Wi(e,t,this.contractId,this.answeredKey);if(this.inputKey=i,s===null){this.comparer.cancel(),this.pending=!1;return}this.pending=!0,this.error=null,this.comparer.schedule({key:i,bill:s})}onResult(e){this.pending=!1,this.error=null;let t=Vt(e),i=this.requested?.key??"";if(this.answeredKey=i,!t.valid){this.compareFindings=zi(t.findings);return}this.compareFindings=new Map,this.result=t,this.resultKey=i}submit(e){e.preventDefault(),this.submitted=!0;let{bill:t,problems:i}=this.build();if(i.length>0){this.updateComplete.then(()=>this.renderRoot.querySelector("[aria-invalid='true']")?.focus());return}this.dispatchEvent(new CustomEvent("hc-form-submit",{detail:{item:t},bubbles:!0,composed:!0}))}cancel(){this.dispatchEvent(new CustomEvent("hc-form-cancel",{bubbles:!0,composed:!0}))}problems(){let e=this.build().problems;return this.submitted?e:e.filter(t=>this.touched.has(t.field)||t.code!=="required")}serverFindings(){let e=Vi(this.findings);for(let[t,i]of this.compareFindings)e.set(t,[...e.get(t)??[],...i]);return e}state(e,t,i){return{id:`${this.uid}-${e}`,label:this.t(`billing.field.${e}`),own:t.filter(s=>s.field===e).map(s=>this.t(s.code==="direction_required"?"billing.problem.direction_required":`problem.${s.code}`)),found:vs(i.get(e)??[]),help:Ro.has(e)?this.t(`billing.help.${e}`):void 0}}messages(e,t,i){let s=this.state(e,t,i);return V(`${s.id}-msg`,s.own,s.found)}invalid(e,t,i){return t.some(s=>s.field===e)||(i.get(e)?.length??0)>0}input(e,t,i,s,o={}){let a=this.state(e,i,s);return Je({...a,label:o.label??a.label,required:o.required,type:t,value:String(this.form[e]??""),min:t==="date"?o.min??Ae:void 0,max:t==="date"?o.max??Fe:void 0,maxlength:e==="source_ref"?200:void 0,onInput:c=>this.change({[e]:c},e)})}render(){let e=this.t,t=this.problems(),i=this.serverFindings(),s=this.context.category,o=s==="electricity_feed_in",a=I(this.today??ue(),-1),c=vs(i.get(null)??[]),d=Xn(this.context),u=d&&this.form.consumption_unit==="kWh"?"kWh":this.unit,m=`${this.uid}-balance`,h=`${this.uid}-direction`,f=this.invalid("balance",t,i);return l`<form @submit=${this.submit} novalidate>
+    `]}willUpdate(){this.initialized||!this.item||(this.initialized=!0,this.form=nr(this.item,this.decimalSign))}disconnectedCallback(){super.disconnectedCallback(),this.comparer.cancel()}build(){return ls(this.item,this.form,this.context)}change(e,r){this.form={...this.form,...e},this.touched.has(r)||(this.touched=new Set([...this.touched,r]));let{bill:i,problems:s}=this.build();this.dispatchEvent(new CustomEvent("hc-form-input",{detail:{item:i,problems:s},bubbles:!0,composed:!0})),this.schedule(i,s)}schedule(e,r){let{key:i,request:s}=ps(e,r,this.contractId,this.answeredKey);if(this.inputKey=i,s===null){this.comparer.cancel(),this.pending=!1;return}this.pending=!0,this.error=null,this.comparer.schedule({key:i,bill:s})}onResult(e){this.pending=!1,this.error=null;let r=Xt(e),i=this.requested?.key??"";if(this.answeredKey=i,!r.valid){this.compareFindings=ds(r.findings);return}this.compareFindings=new Map,this.result=r,this.resultKey=i}submit(e){e.preventDefault(),this.submitted=!0;let{bill:r,problems:i}=this.build();if(i.length>0){this.updateComplete.then(()=>this.renderRoot.querySelector("[aria-invalid='true']")?.focus());return}this.dispatchEvent(new CustomEvent("hc-form-submit",{detail:{item:r},bubbles:!0,composed:!0}))}cancel(){this.dispatchEvent(new CustomEvent("hc-form-cancel",{bubbles:!0,composed:!0}))}problems(){let e=this.build().problems;return this.submitted?e:e.filter(r=>this.touched.has(r.field)||r.code!=="required")}serverFindings(){let e=us(this.findings);for(let[r,i]of this.compareFindings)e.set(r,[...e.get(r)??[],...i]);return e}state(e,r,i){return{id:`${this.uid}-${e}`,label:this.t(`billing.field.${e}`),own:r.filter(s=>s.field===e).map(s=>this.t(s.code==="direction_required"?"billing.problem.direction_required":`problem.${s.code}`)),found:vs(i.get(e)??[]),help:Io.has(e)?this.t(`billing.help.${e}`):void 0}}messages(e,r,i){let s=this.state(e,r,i);return V(`${s.id}-msg`,s.own,s.found)}invalid(e,r,i){return r.some(s=>s.field===e)||(i.get(e)?.length??0)>0}input(e,r,i,s,o={}){let a=this.state(e,i,s);return Je({...a,label:o.label??a.label,required:o.required,type:r,value:String(this.form[e]??""),min:r==="date"?o.min??Ae:void 0,max:r==="date"?o.max??Ie:void 0,maxlength:e==="source_ref"?200:void 0,onInput:c=>this.change({[e]:c},e)})}render(){let e=this.t,r=this.problems(),i=this.serverFindings(),s=this.context.category,o=s==="electricity_feed_in",a=F(this.today??pe(),-1),c=vs(i.get(null)??[]),d=tr(this.context),u=d&&this.form.consumption_unit==="kWh"?"kWh":this.unit,m=`${this.uid}-balance`,h=`${this.uid}-direction`,f=this.invalid("balance",r,i);return l`<form @submit=${this.submit} novalidate>
       ${c.length?l`<ul class="messages" role="alert">${c.map(g=>l`<li>${g.message||g.code}</li>`)}</ul>`:p}
       <p class="hint" style="margin:0">${e("billing.form.intro")}</p>
       <div class="grid">
-        ${this.input("period_end","date",t,i,{required:!0,max:a})}
-        ${this.input("issued","date",t,i)}
-        ${this.input("billed_from","date",t,i,{max:a})}
-        ${this.input("billed_to","date",t,i,{max:a})}
+        ${this.input("period_end","date",r,i,{required:!0,max:a})}
+        ${this.input("issued","date",r,i)}
+        ${this.input("billed_from","date",r,i,{max:a})}
+        ${this.input("billed_to","date",r,i,{max:a})}
       </div>
       ${B(s)?l`<div class="grid">
-            ${this.input("consumption","decimal",t,i,{label:u?e("billing.field.consumption_in",{unit:u}):e("billing.field.consumption")})}
+            ${this.input("consumption","decimal",r,i,{label:u?e("billing.field.consumption_in",{unit:u}):e("billing.field.consumption")})}
             ${d?l`<div class="field">
                   <label for="${this.uid}-unit">${e("billing.field.consumption_unit")}</label>
                   <select
@@ -881,9 +881,9 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
                 </div>`:p}
           </div>`:p}
       <div class="grid">
-        ${this.input("total","decimal",t,i,{required:!0,label:e(o?"billing.field.total_feed_in":"billing.field.total")})}
-        ${this.input("credits","decimal",t,i)}
-        ${this.input("advances","decimal",t,i,{label:e(o?"billing.field.advances_feed_in":"billing.field.advances")})}
+        ${this.input("total","decimal",r,i,{required:!0,label:e(o?"billing.field.total_feed_in":"billing.field.total")})}
+        ${this.input("credits","decimal",r,i)}
+        ${this.input("advances","decimal",r,i,{label:e(o?"billing.field.advances_feed_in":"billing.field.advances")})}
       </div>
       <fieldset aria-describedby="${this.uid}-balance-help${f?` ${this.uid}-balance-msg`:""}">
         <legend>${e("billing.field.balance")}</legend>
@@ -902,7 +902,7 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
             <label for=${h}>${e("billing.field.direction")}</label>
             <select
               id=${h}
-              aria-invalid=${t.some(g=>g.code==="direction_required")?"true":"false"}
+              aria-invalid=${r.some(g=>g.code==="direction_required")?"true":"false"}
               @change=${g=>this.change({direction:g.target.value},"balance")}
             >
               <option value="" ?selected=${this.form.direction===""}>${e("option.not_set")}</option>
@@ -914,22 +914,22 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
           </div>
         </div>
         <span class="hint" id="${this.uid}-balance-help">${e(o?"billing.help.balance_feed_in":"billing.help.balance")}</span>
-        ${this.messages("balance",t,i)}
+        ${this.messages("balance",r,i)}
       </fieldset>
       <div class="grid">
-        ${this.input("new_advance","decimal",t,i)}
-        ${this.input("new_advance_from","date",t,i)}
+        ${this.input("new_advance","decimal",r,i)}
+        ${this.input("new_advance_from","date",r,i)}
       </div>
-      ${this.input("source_ref","text",t,i,{label:e("field.source_ref")})}
+      ${this.input("source_ref","text",r,i,{label:e("field.source_ref")})}
       <span class="hint" style="margin-top:-10px">${e("help.source_ref")}</span>
       ${this.renderComparison()}
       <div class="buttons">
         <button type="button" @click=${this.cancel}>${e("action.cancel")}</button>
         <button type="submit" class="primary">${this.submitLabel||e("action.apply")}</button>
       </div>
-    </form>`}renderComparison(){let e=this.t,t="";return this.contractId?this.pending?t=e("billing.status.comparing"):this.result&&this.resultKey!==this.inputKey?t=e("billing.status.outdated"):!this.result&&!this.error&&(t=e("billing.status.waiting")):t=e("billing.status.contract_unsaved"),l`<section aria-labelledby="${this.uid}-cmp">
+    </form>`}renderComparison(){let e=this.t,r="";return this.contractId?this.pending?r=e("billing.status.comparing"):this.result&&this.resultKey!==this.inputKey?r=e("billing.status.outdated"):!this.result&&!this.error&&(r=e("billing.status.waiting")):r=e("billing.status.contract_unsaved"),l`<section aria-labelledby="${this.uid}-cmp">
       <h3 id="${this.uid}-cmp">${e("billing.compare.title")}</h3>
-      <p class="hint" role="status" aria-live="polite" style="margin:0">${t}</p>
+      <p class="hint" role="status" aria-live="polite" style="margin:0">${r}</p>
       ${this.error?l`<p class="error-text" role="alert" style="margin:0">${this.error}</p>`:p}
       ${this.result?l`<household-contracts-bill-comparison
             class=${this.resultKey!==this.inputKey?"outdated":""}
@@ -939,45 +939,77 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
             .locale=${this.locale}
             .currency=${this.currency}
           ></household-contracts-bill-comparison>`:p}
-    </section>`}};function vs(r){let n=new Set;return r.filter(e=>{let t=`${e.code}|${e.message??""}`;return n.has(t)?!1:(n.add(t),!0)})}M("household-contracts-bill-comparison",sr);M("household-contracts-bill-form",or);var Do=3e4,Mo=3e5,Zt=class{constructor(n){this.result=null;this.draft=null;this.original=null;this.dirty=!1;this.validation=null;this.validating=!1;this.validateError=null;this.loadError=null;this.stale=!1;this.saving=!1;this.balance=null;this.loadedId=null;this.tracker=null;this.candidate=null;this.loadSequence=0;this.previewSequence=0;this.unsubscribe=null;this.subscribing=!1;this.seenHass=null;this.subscribeFailures=0;this.retryTimer=null;this.readyConnection=null;this.onReady=()=>{this.unsubscribe||this.subscribing||(this.clearRetry(),this.subscribe())};this.host=n,n.addController(this),this.validator=new ge({validate:e=>(this.validating=!0,this.changed(),Pr(this.host.hass,this.host.serviceId,qn(e))),onResult:e=>{this.validating=!1,this.validateError=null,this.validation=e,this.changed()},onError:e=>{this.validating=!1,this.validateError=e??new Error("unknown"),this.changed()}})}get revision(){return this.tracker?.revision??null}today(){return this.result?.today??ue()}hostConnected(){this.host.hass&&this.subscribe()}hostUpdate(){this.host.hass!==this.seenHass&&this.host.hass&&this.host.isConnected&&this.retryTimer===null&&this.subscribe(),this.seenHass=this.host.hass}hostDisconnected(){this.validator.cancel();let n=this.unsubscribe;this.unsubscribe=null,this.subscribing=!1,this.subscribeFailures=0,this.clearRetry(),this.readyConnection?.removeEventListener?.("ready",this.onReady),this.readyConnection=null,n&&Promise.resolve(n()).catch(()=>{})}reset(){this.validator.cancel(),this.result=null,this.draft=null,this.original=null,this.dirty=!1,this.validation=null,this.validating=!1,this.validateError=null,this.stale=!1,this.balance=null,this.tracker=null,this.candidate=null,this.changed()}async load(){let n=this.host.serviceId,e=++this.loadSequence;this.loadedId=n,this.validator.cancel(),this.loadError=null,this.changed();try{let[t,i]=await Promise.all([Ir(this.host.hass,n),Dt(this.host.hass).catch(()=>null)]);return e!==this.loadSequence?!1:(this.result=t,this.balance=gt(i?.services?.find(s=>s.service_id===n)?.balance),this.original=$i(t.data),this.draft=this.original,this.dirty=!1,this.validation=null,this.validateError=null,this.validating=!1,this.stale=!1,this.candidate=null,this.tracker=new It(t.revision),this.changed(),!0)}catch(t){return e!==this.loadSequence||(this.loadError=t??new Error("unknown"),this.changed()),!1}}setDraft(n){this.draft=n,this.candidate=null,this.dirty=vi(this.original,n),this.dirty?this.validator.schedule(n):(this.validator.cancel(),this.validation=null,this.validating=!1),this.changed()}check(n){this.candidate=n,this.validator.schedule(n)}dropCandidate(){let n=this.candidate!==null;this.candidate=null,!(!n||!this.draft)&&(this.dirty?this.validator.schedule(this.draft):(this.validator.cancel(),this.validation=null,this.validating=!1,this.changed()))}discard(){this.validator.cancel(),this.validation=null,this.validating=!1,this.draft=this.original,this.dirty=!1,this.changed()}markStale(){this.stale=!0,this.changed()}async preview(){if(!this.draft)return null;let n=++this.previewSequence;try{let e=await this.validator.now(this.draft);return this.validating=!1,this.changed(),n===this.previewSequence?{result:e}:null}catch(e){return this.validating=!1,this.changed(),n===this.previewSequence?{result:null,error:e??new Error("unknown")}:null}}async save(){if(!this.draft||!this.tracker||this.saving)return{kind:"skipped"};let n=this.tracker;this.saving=!0,this.changed(),n.startSave();try{let e=await Or(this.host.hass,this.host.serviceId,qn(this.draft),n.revision);return e.saved?(n.saved(e.revision),{kind:"saved",stale:n.isStale}):(n.failed()&&(this.stale=!0),this.validation=e,{kind:"invalid",result:e})}catch(e){return fn(e)==="stale"?(n.rejectedStale(),this.stale=!0,{kind:"stale"}):(n.failed()&&(this.stale=!0),this.draft&&this.validator.schedule(this.draft),{kind:"failed",error:e??new Error("unknown")})}finally{this.saving=!1,this.changed()}}changed(){this.host.requestUpdate()}async subscribe(){if(!(this.subscribing||this.unsubscribe)){this.listenForReconnect(),this.subscribing=!0;try{let n=await Nr(this.host.hass,e=>{e.service_id!==this.host.serviceId||!this.tracker||this.tracker.onMessage(e.revision)&&this.markStale()});this.host.isConnected&&this.subscribing?(this.unsubscribe=n,this.subscribeFailures=0):Promise.resolve(n()).catch(()=>{})}catch{this.host.isConnected&&this.subscribing&&this.scheduleRetry()}finally{this.subscribing=!1}}}scheduleRetry(){this.clearRetry();let n=Math.min(Do*2**this.subscribeFailures,Mo);this.subscribeFailures+=1,this.retryTimer=setTimeout(()=>{this.retryTimer=null,this.host.isConnected&&this.host.hass&&this.subscribe()},n)}clearRetry(){this.retryTimer!==null&&clearTimeout(this.retryTimer),this.retryTimer=null}listenForReconnect(){let n=this.host.hass?.connection;!n||n===this.readyConnection||(this.readyConnection?.removeEventListener?.("ready",this.onReady),n.addEventListener?.("ready",this.onReady),this.readyConnection=n)}};function Ge(r){return re(r.supplier,r.tariff)}function wt(r){return r.state?r.state:r.completed?"completed":"open"}function D(r,n){return l`<div><dt>${r}</dt><dd>${n}</dd></div>`}function be(r,n){return r.map((e,t)=>({key:n(e)??"",index:t})).sort((e,t)=>e.key<t.key?-1:e.key>t.key?1:e.index-t.index).map(e=>e.index)}function Y(r,n,e=!1){return[Ht(n,r)?"has-findings":"",e?"inactive":""].join(" ").trim()}function ee(r,n,e=p){let t=r.t,i=r.describe(n);return l`<td class="actions-cell">
+    </section>`}};function vs(n){let t=new Set;return n.filter(e=>{let r=`${e.code}|${e.message??""}`;return t.has(r)?!1:(t.add(r),!0)})}M("household-contracts-bill-comparison",sr);M("household-contracts-bill-form",or);var Po=3e4,Oo=3e5,Qt=class{constructor(t){this.result=null;this.draft=null;this.original=null;this.dirty=!1;this.validation=null;this.validating=!1;this.validateError=null;this.loadError=null;this.stale=!1;this.saving=!1;this.balance=null;this.loadedId=null;this.tracker=null;this.candidate=null;this.loadSequence=0;this.previewSequence=0;this.unsubscribe=null;this.subscribing=!1;this.seenHass=null;this.subscribeFailures=0;this.retryTimer=null;this.readyConnection=null;this.onReady=()=>{this.unsubscribe||this.subscribing||(this.clearRetry(),this.subscribe())};this.host=t,t.addController(this),this.validator=new ge({validate:e=>(this.validating=!0,this.changed(),Pr(this.host.hass,this.host.serviceId,Hn(e))),onResult:e=>{this.validating=!1,this.validateError=null,this.validation=e,this.changed()},onError:e=>{this.validating=!1,this.validateError=e??new Error("unknown"),this.changed()}})}get revision(){return this.tracker?.revision??null}today(){return this.result?.today??pe()}hostConnected(){this.host.hass&&this.subscribe()}hostUpdate(){this.host.hass!==this.seenHass&&this.host.hass&&this.host.isConnected&&this.retryTimer===null&&this.subscribe(),this.seenHass=this.host.hass}hostDisconnected(){this.validator.cancel();let t=this.unsubscribe;this.unsubscribe=null,this.subscribing=!1,this.subscribeFailures=0,this.clearRetry(),this.readyConnection?.removeEventListener?.("ready",this.onReady),this.readyConnection=null,t&&Promise.resolve(t()).catch(()=>{})}reset(){this.validator.cancel(),this.result=null,this.draft=null,this.original=null,this.dirty=!1,this.validation=null,this.validating=!1,this.validateError=null,this.stale=!1,this.balance=null,this.tracker=null,this.candidate=null,this.changed()}async load(){let t=this.host.serviceId,e=++this.loadSequence;this.loadedId=t,this.validator.cancel(),this.loadError=null,this.changed();try{let[r,i]=await Promise.all([Fr(this.host.hass,t),Dt(this.host.hass).catch(()=>null)]);return e!==this.loadSequence?!1:(this.result=r,this.balance=gt(i?.services?.find(s=>s.service_id===t)?.balance),this.original=$i(r.data),this.draft=this.original,this.dirty=!1,this.validation=null,this.validateError=null,this.validating=!1,this.stale=!1,this.candidate=null,this.tracker=new Ft(r.revision),this.changed(),!0)}catch(r){return e!==this.loadSequence||(this.loadError=r??new Error("unknown"),this.changed()),!1}}setDraft(t){this.draft=t,this.candidate=null,this.dirty=vi(this.original,t),this.dirty?this.validator.schedule(t):(this.validator.cancel(),this.validation=null,this.validating=!1),this.changed()}check(t){this.candidate=t,this.validator.schedule(t)}dropCandidate(){let t=this.candidate!==null;this.candidate=null,!(!t||!this.draft)&&(this.dirty?this.validator.schedule(this.draft):(this.validator.cancel(),this.validation=null,this.validating=!1,this.changed()))}discard(){this.validator.cancel(),this.validation=null,this.validating=!1,this.draft=this.original,this.dirty=!1,this.changed()}markStale(){this.stale=!0,this.changed()}async preview(){if(!this.draft)return null;let t=++this.previewSequence;try{let e=await this.validator.now(this.draft);return this.validating=!1,this.changed(),t===this.previewSequence?{result:e}:null}catch(e){return this.validating=!1,this.changed(),t===this.previewSequence?{result:null,error:e??new Error("unknown")}:null}}async save(){if(!this.draft||!this.tracker||this.saving)return{kind:"skipped"};let t=this.tracker;this.saving=!0,this.changed(),t.startSave();try{let e=await Or(this.host.hass,this.host.serviceId,Hn(this.draft),t.revision);return e.saved?(t.saved(e.revision),{kind:"saved",stale:t.isStale}):(t.failed()&&(this.stale=!0),this.validation=e,{kind:"invalid",result:e})}catch(e){return gn(e)==="stale"?(t.rejectedStale(),this.stale=!0,{kind:"stale"}):(t.failed()&&(this.stale=!0),this.draft&&this.validator.schedule(this.draft),{kind:"failed",error:e??new Error("unknown")})}finally{this.saving=!1,this.changed()}}changed(){this.host.requestUpdate()}async subscribe(){if(!(this.subscribing||this.unsubscribe)){this.listenForReconnect(),this.subscribing=!0;try{let t=await Nr(this.host.hass,e=>{e.service_id!==this.host.serviceId||!this.tracker||this.tracker.onMessage(e.revision)&&this.markStale()});this.host.isConnected&&this.subscribing?(this.unsubscribe=t,this.subscribeFailures=0):Promise.resolve(t()).catch(()=>{})}catch{this.host.isConnected&&this.subscribing&&this.scheduleRetry()}finally{this.subscribing=!1}}}scheduleRetry(){this.clearRetry();let t=Math.min(Po*2**this.subscribeFailures,Oo);this.subscribeFailures+=1,this.retryTimer=setTimeout(()=>{this.retryTimer=null,this.host.isConnected&&this.host.hass&&this.subscribe()},t)}clearRetry(){this.retryTimer!==null&&clearTimeout(this.retryTimer),this.retryTimer=null}listenForReconnect(){let t=this.host.hass?.connection;!t||t===this.readyConnection||(this.readyConnection?.removeEventListener?.("ready",this.onReady),t.addEventListener?.("ready",this.onReady),this.readyConnection=t)}};function $s(n,t,e){let r=(n.contracts[t]?.bills??[])[e];if(!r)return null;let i=Jt(n,t,r);if(i.state!=="ready"||i.contract===null||!i.advance)return null;let{data:s,ref:o}=se(n,{kind:"advance",contract:i.contract,index:-1},i.advance);return{data:s,ref:o,contract:i.contract}}function _s(n,t,e){let r=n.contracts[t];return!!(r?.contract_id&&(r.bills??[])[e])}async function xs(n,t,e,r,i){let s=e.contracts[r],o=(s.bills??[])[i];try{let a=Xt(await Mt(n,t,s.contract_id,rr(o)));return a.valid?{result:a}:{result:null,findings:a.findings}}catch(a){return{result:null,error:a??new Error("unknown")}}}function ws(n,t){let e=n.t,r=n.draft,i=r.contracts[t.ref.contract??-1];return l`<household-contracts-dialog open wide .heading=${t.heading} @hc-dialog-cancel=${t.onClose}>
+    <household-contracts-bill-form
+      .hass=${t.hass}
+      .serviceId=${t.serviceId}
+      .contractId=${i?.contract_id??null}
+      .item=${t.item}
+      .context=${{category:r.category,gasUnit:t.gasUnit}}
+      .findings=${t.findings}
+      .t=${e}
+      .locale=${n.locale}
+      .decimalSign=${t.decimalSign}
+      .currency=${n.currency}
+      .unit=${qt(r.category,t.gasUnit)}
+      .today=${n.today}
+      .submitLabel=${e("action.apply")}
+      @hc-form-input=${t.onInput}
+      @hc-form-submit=${t.onSubmit}
+      @hc-form-cancel=${t.onClose}
+    ></household-contracts-bill-form>
+    <p class="muted" style="margin:8px 0 0;font-size:12px">${e("dialog.draft_hint")}</p>
+  </household-contracts-dialog>`}function ks(n,t,e,r,i){let s=n.t,o={kind:"bill",contract:t,index:e},a=()=>r.error?l`<p class="error-text" role="alert">${O(r.error,s,Yt)}</p>`:r.findings?l`<p class="error-text" role="alert">${s("billing.compare.invalid")}</p>
+        <ul>${r.findings.map(c=>l`<li>${c.message||c.code}</li>`)}</ul>`:r.result?l`<household-contracts-bill-comparison
+      .view=${r.result}
+      .category=${n.draft.category}
+      .t=${s}
+      .locale=${n.locale}
+      .currency=${n.currency}
+    ></household-contracts-bill-comparison>`:l`<p class="muted" role="status">${s("billing.status.comparing")}</p>`;return l`<household-contracts-dialog open wide .heading=${s("billing.compare.heading",{bill:n.describe(o)})} @hc-dialog-cancel=${i}>
+    ${a()}
+    <div class="buttons">
+      <button class="primary" @click=${i}>${s("billing.action.close")}</button>
+    </div>
+  </household-contracts-dialog>`}function Ge(n){return re(n.supplier,n.tariff)}function wt(n){return n.state?n.state:n.completed?"completed":"open"}function D(n,t){return l`<div><dt>${n}</dt><dd>${t}</dd></div>`}function be(n,t){return n.map((e,r)=>({key:t(e)??"",index:r})).sort((e,r)=>e.key<r.key?-1:e.key>r.key?1:e.index-r.index).map(e=>e.index)}function Y(n,t,e=!1){return[Wt(t,n)?"has-findings":"",e?"inactive":""].join(" ").trim()}function ee(n,t,e=p){let r=n.t,i=n.describe(t);return l`<td class="actions-cell">
     <div class="actions">
-      <button class="small" aria-label="${t("action.edit")}: ${i}" @click=${()=>r.open(n)}>${t("action.edit")}</button>
+      <button class="small" aria-label="${r("action.edit")}: ${i}" @click=${()=>n.open(t)}>${r("action.edit")}</button>
       ${e}
-      <button class="small danger" aria-label="${t("action.delete")}: ${i}" @click=${()=>r.ask({type:"delete",ref:n})}>
-        ${t("action.delete")}
+      <button class="small danger" aria-label="${r("action.delete")}: ${i}" @click=${()=>n.ask({type:"delete",ref:t})}>
+        ${r("action.delete")}
       </button>
     </div>
-  </td>`}function X(r,n,e,t,i){return l`<div class="section-head">
-    <h3 id=${n}>${e}</h3>
-    ${t?l`<button class="small" @click=${t}>${i??r.t("action.add")}</button>`:p}
-  </div>`}function $s(r,n,e,t){let i=r.t,s=r.draft?Yn(r.draft,r.today)===e:!1;return l`<div class="section" role="region" aria-labelledby="bi-h">
-    ${X(r,"bi-h",i("section.billing"))}
+  </td>`}function X(n,t,e,r,i){return l`<div class="section-head">
+    <h3 id=${t}>${e}</h3>
+    ${r?l`<button class="small" @click=${r}>${i??n.t("action.add")}</button>`:p}
+  </div>`}function Ss(n,t,e,r){let i=n.t,s=n.draft?er(n.draft,n.today)===e:!1;return l`<div class="section" role="region" aria-labelledby="bi-h">
+    ${X(n,"bi-h",i("section.billing"))}
     <dl class="terms">
-      ${D(i("field.billing_first_end"),n.billing_first_end?v(n.billing_first_end,r.locale):i("billing.from_start"))}
-      ${D(i("field.billing_months"),String(n.billing_months??12))}
-      ${D(i("billing.last_day"),z(n)?v(z(n),r.locale):i("contract.open_ended"))}
+      ${D(i("field.billing_first_end"),t.billing_first_end?v(t.billing_first_end,n.locale):i("billing.from_start"))}
+      ${D(i("field.billing_months"),String(t.billing_months??12))}
+      ${D(i("billing.last_day"),z(t)?v(z(t),n.locale):i("contract.open_ended"))}
     </dl>
-    <div><button class="small" @click=${()=>r.open({kind:"contract",index:e})}>${i("action.edit_billing")}</button></div>
-    ${s&&r.balance?Ao(r,r.balance):p}
-    ${Fo(r,n,e,t)}
-  </div>`}function Ao(r,n){let e=r.t,t=r.locale,i=r.currency,s=r.draft?.category??"other",o=Ye(Zn(n.balance),s);return l`<div class="subsection" role="group" aria-labelledby="bal-h">
+    <div><button class="small" @click=${()=>n.open({kind:"contract",index:e})}>${i("action.edit_billing")}</button></div>
+    ${s&&n.balance?Lo(n,n.balance):p}
+    ${Bo(n,t,e,r)}
+  </div>`}function Lo(n,t){let e=n.t,r=n.locale,i=n.currency,s=n.draft?.category??"other",o=Ye(ir(t.balance),s);return l`<div class="subsection" role="group" aria-labelledby="bal-h">
     <div class="section-head">
       <h4 id="bal-h">${e("billing.balance.title")}</h4>
-      ${n.warning?l`<span class="badge warning">${e(`billing.warning.${n.warning}`)}</span>`:p}
+      ${t.warning?l`<span class="badge warning">${e(`billing.warning.${t.warning}`)}</span>`:p}
     </div>
     <dl class="terms">
-      ${D(e("billing.balance.expected"),`${j(n.balance,i,t)}${o?` (${e(`billing.direction.${o}`)})`:""}`)}
-      ${D(e("billing.balance.range"),n.low!==null&&n.high!==null?e("billing.balance.between",{low:j(n.low,i,t),high:j(n.high,i,t)}):e("billing.balance.no_range"))}
-      ${D(e("billing.balance.period"),`${v(n.periodStart,t)} – ${v(n.periodEnd,t)}`)}
-      ${D(e("billing.balance.advances"),T(n.advances,i,t))}
-      ${D(e("billing.balance.threshold"),n.threshold===null?e("billing.balance.warning_off"):T(n.threshold,i,t))}
-      ${D(e("billing.balance.drift"),n.drift===null?e("billing.balance.no_drift"):Pe(n.drift,t)||"0 %")}
-      ${D(e("billing.balance.projection"),`${e(`billing.projection.${n.projection??"unavailable"}`)}${n.assumedPrices?`, ${e("billing.projection.assumed_prices")}`:""}`)}
+      ${D(e("billing.balance.expected"),`${j(t.balance,i,r)}${o?` (${e(`billing.direction.${o}`)})`:""}`)}
+      ${D(e("billing.balance.range"),t.low!==null&&t.high!==null?e("billing.balance.between",{low:j(t.low,i,r),high:j(t.high,i,r)}):e("billing.balance.no_range"))}
+      ${D(e("billing.balance.period"),`${v(t.periodStart,r)} – ${v(t.periodEnd,r)}`)}
+      ${D(e("billing.balance.advances"),T(t.advances,i,r))}
+      ${D(e("billing.balance.threshold"),t.threshold===null?e("billing.balance.warning_off"):T(t.threshold,i,r))}
+      ${D(e("billing.balance.drift"),t.drift===null?e("billing.balance.no_drift"):Pe(t.drift,r)||"0 %")}
+      ${D(e("billing.balance.projection"),`${e(`billing.projection.${t.projection??"unavailable"}`)}${t.assumedPrices?`, ${e("billing.projection.assumed_prices")}`:""}`)}
     </dl>
     <p class="muted" style="margin:0;font-size:13px">${e("billing.balance.note")}</p>
-  </div>`}function Fo(r,n,e,t){let i=r.t,s=r.draft,o=n.bills??[];if(!Oi(n)&&o.length===0)return p;let a=Ni(s,e,r.result?.billing_periods??[],r.result?.deadlines??[]),c=r.locale,d=r.currency,u=(h="")=>r.open({kind:"bill",contract:e,index:-1},!0,{period_end:h,total:""}),m=h=>{let f=o[h],g=Ye(Zn(f.balance),s.category);return l`<td class="num">${T(f.total,d,c,6)}</td>
+  </div>`}function Bo(n,t,e,r){let i=n.t,s=n.draft,o=t.bills??[];if(!ns(t)&&o.length===0)return p;let a=ss(s,e,n.result?.billing_periods??[],n.result?.deadlines??[]),c=n.locale,d=n.currency,u=(h="")=>n.open({kind:"bill",contract:e,index:-1},!0,{period_end:h,total:""}),m=h=>{let f=o[h],g=Ye(ir(f.balance),s.category);return l`<td class="num">${T(f.total,d,c,6)}</td>
       <td class="num">${f.balance===null||f.balance===void 0||f.balance===""?"–":l`${T(String(f.balance).replace(/^-/,""),d,c,6)}${g?l`<br /><span class="muted">${i(`billing.direction.${g}`)}</span>`:p}`}</td>
-      ${Io(r,e,h)}`};return l`<div class="subsection" role="group" aria-labelledby="bills-h">
+      ${No(n,e,h)}`};return l`<div class="subsection" role="group" aria-labelledby="bills-h">
     <div class="section-head">
       <h4 id="bills-h">${i("billing.bills.title")}</h4>
       <button class="small" @click=${()=>u()}>${i("billing.action.record")}</button>
@@ -989,7 +1021,7 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
             <th><span class="visually-hidden">${i("common.actions")}</span></th>
           </tr></thead>
           <tbody>
-            ${a.periods.map(h=>{let f=h.bill===null?null:{kind:"bill",contract:e,index:h.bill};return l`<tr class=${f?Y(f,t):""}>
+            ${a.periods.map(h=>{let f=h.bill===null?null:{kind:"bill",contract:e,index:h.bill};return l`<tr class=${f?Y(f,r):""}>
                 <td>${v(h.start,c)} – ${v(h.end,c)}</td>
                 <td>${h.check?i(`deadline_state.${h.check}`):"–"}</td>
                 ${h.bill===null?l`<td colspan="2" class="muted">${i("billing.bills.no_bill")}</td>
@@ -997,179 +1029,179 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
                         <button class="small" aria-label="${i("billing.action.record")}: ${v(h.end,c)}" @click=${()=>u(h.end)}>${i("billing.action.record")}</button>
                       </div></td>`:m(h.bill)}
               </tr>`})}
-            ${a.unmatched.map(h=>l`<tr class=${Y({kind:"bill",contract:e,index:h},t)}>
+            ${a.unmatched.map(h=>l`<tr class=${Y({kind:"bill",contract:e,index:h},r)}>
               <td>${i("billing.bills.ending",{date:v(o[h].period_end,c)})} <span class="badge warning">${i("billing.bills.unmatched")}</span></td>
               <td>–</td>
               ${m(h)}
             </tr>`)}
           </tbody></table></div>`}
     ${a.unmatched.length?l`<p class="muted" style="margin:0;font-size:13px">${i("billing.bills.unmatched_hint")}</p>`:p}
-  </div>`}function Io(r,n,e){let t=r.t,i=r.draft,s=i.contracts[n],o=(s.bills??[])[e],a={kind:"bill",contract:n,index:e},c=r.describe(a),d=Wt(i,n,o),u=l`<button
+  </div>`}function No(n,t,e){let r=n.t,i=n.draft,s=i.contracts[t],o=(s.bills??[])[e],a={kind:"bill",contract:t,index:e},c=n.describe(a),d=Jt(i,t,o),u=l`<button
     class="small"
     ?disabled=${!s.contract_id}
-    title=${s.contract_id?p:t("billing.status.contract_unsaved")}
-    aria-label="${t("billing.action.compare")}: ${c}"
-    @click=${()=>r.compare(n,e)}
-  >${t("billing.action.compare")}</button>`,m=d.state==="none"?p:l`<button
+    title=${s.contract_id?p:r("billing.status.contract_unsaved")}
+    aria-label="${r("billing.action.compare")}: ${c}"
+    @click=${()=>n.compare(t,e)}
+  >${r("billing.action.compare")}</button>`,m=d.state==="none"?p:l`<button
             class="small"
             ?disabled=${d.state!=="ready"}
-            title=${d.state==="no_contract"?t("billing.take.no_contract"):p}
-            aria-label="${t("billing.action.take")}: ${c}"
-            @click=${()=>r.takeAdvance(n,e)}
-          >${t("billing.action.take")}</button>
-          ${d.state==="taken"?l`<span class="badge success">${t("billing.take.taken")}</span>`:p}
-          ${d.state==="no_contract"?l`<span class="badge">${t("billing.take.no_contract_short")}</span>`:p}`;return ee(r,a,l`${u}${m}`)}function _s(r,n){if(n.kind!=="bill_check"||wt(n)!=="open"||!r.draft)return p;let e=Ui(r.draft,n),t=Bi(n);if(e===null||!t||(r.draft.contracts[e].bills??[]).some(s=>s.period_end===t))return p;let i=r.t;return l`<button
+            title=${d.state==="no_contract"?r("billing.take.no_contract"):p}
+            aria-label="${r("billing.action.take")}: ${c}"
+            @click=${()=>n.takeAdvance(t,e)}
+          >${r("billing.action.take")}</button>
+          ${d.state==="taken"?l`<span class="badge success">${r("billing.take.taken")}</span>`:p}
+          ${d.state==="no_contract"?l`<span class="badge">${r("billing.take.no_contract_short")}</span>`:p}`;return ee(n,a,l`${u}${m}`)}function Cs(n,t){if(t.kind!=="bill_check"||wt(t)!=="open"||!n.draft)return p;let e=os(n.draft,t),r=is(t);if(e===null||!r||(n.draft.contracts[e].bills??[]).some(s=>s.period_end===r))return p;let i=n.t;return l`<button
     class="small"
-    aria-label="${i("billing.action.record")}: ${v(t,r.locale)}"
-    @click=${()=>{r.select(e),r.open({kind:"bill",contract:e,index:-1},!0,{period_end:t,total:""})}}
-  >${i("billing.action.record")}</button>`}function xs(r,n,e,t){let i=r.t,s={kind:"contract",index:e},o=r.locale,a=d=>d?`${d.number} ${i(d.number===1?`unit_one.${d.unit}`:`unit.${d.unit}`)}`:"–",c=n.first_term_end?v(n.first_term_end,o):n.minimum_term?n.minimum_term===1?i("contract.month_one"):i("contract.months",{count:n.minimum_term}):"–";return l`<section class="card section contract-grid" aria-labelledby="contract-h">
+    aria-label="${i("billing.action.record")}: ${v(r,n.locale)}"
+    @click=${()=>{n.select(e),n.open({kind:"bill",contract:e,index:-1},!0,{period_end:r,total:""})}}
+  >${i("billing.action.record")}</button>`}function Es(n,t,e,r){let i=n.t,s={kind:"contract",index:e},o=n.locale,a=d=>d?`${d.number} ${i(d.number===1?`unit_one.${d.unit}`:`unit.${d.unit}`)}`:"–",c=t.first_term_end?v(t.first_term_end,o):t.minimum_term?t.minimum_term===1?i("contract.month_one"):i("contract.months",{count:t.minimum_term}):"–";return l`<section class="card section contract-grid" aria-labelledby="contract-h">
     <div class="section-head">
       <div>
-        <h2 id="contract-h">${Ge(n)}</h2>
-        <span class="muted">${n.contract_key??i("contract.new_key")}</span>
-        ${Ht(t,s)?l` <span class="badge error">${i("findings.badge")}</span>`:p}
-        ${n.outcome?l` <span class="badge">${i(`outcome.${n.outcome}`)}</span>`:p}
+        <h2 id="contract-h">${Ge(t)}</h2>
+        <span class="muted">${t.contract_key??i("contract.new_key")}</span>
+        ${Wt(r,s)?l` <span class="badge error">${i("findings.badge")}</span>`:p}
+        ${t.outcome?l` <span class="badge">${i(`outcome.${t.outcome}`)}</span>`:p}
       </div>
       <div class="actions">
-        <button @click=${()=>r.open(s)}>${i("action.edit_contract")}</button>
-        <button @click=${()=>r.followUp(e)}>${i("action.follow_up")}</button>
-        <button class="danger" @click=${()=>r.ask({type:"delete",ref:s})}>${i("action.delete_contract")}</button>
+        <button @click=${()=>n.open(s)}>${i("action.edit_contract")}</button>
+        <button @click=${()=>n.followUp(e)}>${i("action.follow_up")}</button>
+        <button class="danger" @click=${()=>n.ask({type:"delete",ref:s})}>${i("action.delete_contract")}</button>
       </div>
     </div>
     <dl class="terms">
-      ${D(i("field.start"),v(n.start,o))}
-      ${D(i("field.end"),n.end?v(n.end,o):i("contract.open_ended"))}
-      ${D(i("field.renewal"),i(`option.renewal.${n.renewal}`))}
+      ${D(i("field.start"),v(t.start,o))}
+      ${D(i("field.end"),t.end?v(t.end,o):i("contract.open_ended"))}
+      ${D(i("field.renewal"),i(`option.renewal.${t.renewal}`))}
       ${D(i("contract.term"),c)}
-      ${D(i("field.notice_period"),a(n.notice_period))}
-      ${n.renewal==="indefinite"?D(i("field.renewal_notice"),a(n.renewal_notice)):p}
-      ${n.renewal==="fixed"?D(i("field.renewal_months"),String(n.renewal_months??"–")):p}
-      ${D(i("contract.guarantee"),n.guarantee_until?`${n.guarantee_type?i(`option.guarantee_type.${n.guarantee_type}`)+", ":""}${i("common.until_date",{date:v(n.guarantee_until,o)})}`:"–")}
-      ${D(i("field.special_preset"),n.special_preset?i(`option.special_preset.${n.special_preset}`):i("option.category_default"))}
-      ${n.source_ref?D(i("field.source_ref"),n.source_ref):p}
+      ${D(i("field.notice_period"),a(t.notice_period))}
+      ${t.renewal==="indefinite"?D(i("field.renewal_notice"),a(t.renewal_notice)):p}
+      ${t.renewal==="fixed"?D(i("field.renewal_months"),String(t.renewal_months??"–")):p}
+      ${D(i("contract.guarantee"),t.guarantee_until?`${t.guarantee_type?i(`option.guarantee_type.${t.guarantee_type}`)+", ":""}${i("common.until_date",{date:v(t.guarantee_until,o)})}`:"–")}
+      ${D(i("field.special_preset"),t.special_preset?i(`option.special_preset.${t.special_preset}`):i("option.category_default"))}
+      ${t.source_ref?D(i("field.source_ref"),t.source_ref):p}
     </dl>
-    ${Po(r,n,e,t)} ${Oo(r,n,e,t)}
-    ${Lo(r,n,e,t)} ${Bo(r,n,e,t)}
-    ${$s(r,n,e,t)}
-  </section>`}function Po(r,n,e,t){let i=r.t,s=r.draft?.tax_periods??[];return l`<div class="section" role="region" aria-labelledby="pp-h">
-    ${X(r,"pp-h",i("section.price_periods"),()=>r.open({kind:"price_period",contract:e,index:-1},!0),i("action.add_price_period"))}
-    ${n.price_periods.length===0?l`<p class="muted">${i("common.none")}</p>`:l`<div class="table-wrap"><table>
+    ${Uo(n,t,e,r)} ${qo(n,t,e,r)}
+    ${Ho(n,t,e,r)} ${Ko(n,t,e,r)}
+    ${Ss(n,t,e,r)}
+  </section>`}function Uo(n,t,e,r){let i=n.t,s=n.draft?.tax_periods??[];return l`<div class="section" role="region" aria-labelledby="pp-h">
+    ${X(n,"pp-h",i("section.price_periods"),()=>n.open({kind:"price_period",contract:e,index:-1},!0),i("action.add_price_period"))}
+    ${t.price_periods.length===0?l`<p class="muted">${i("common.none")}</p>`:l`<div class="table-wrap"><table>
           <thead><tr>
             <th>${i("field.valid_from")}</th><th>${i("field.valid_to")}</th><th>${i("field.components")}</th><th><span class="visually-hidden">${i("common.actions")}</span></th>
           </tr></thead>
           <tbody>
-            ${be(n.price_periods,o=>o.valid_from).map(o=>{let a=n.price_periods[o],c={kind:"price_period",contract:e,index:o},d=wi(n,a.valid_from),u=He(s,a.valid_from);return l`<tr class=${Y(c,t,d)}>
-                <td>${v(a.valid_from,r.locale)} ${d?l`<span class="badge">${i("common.inactive")}</span>`:p}</td>
-                <td>${a.valid_to?v(a.valid_to,r.locale):"–"}</td>
+            ${be(t.price_periods,o=>o.valid_from).map(o=>{let a=t.price_periods[o],c={kind:"price_period",contract:e,index:o},d=wi(t,a.valid_from),u=He(s,a.valid_from);return l`<tr class=${Y(c,r,d)}>
+                <td>${v(a.valid_from,n.locale)} ${d?l`<span class="badge">${i("common.inactive")}</span>`:p}</td>
+                <td>${a.valid_to?v(a.valid_to,n.locale):"–"}</td>
                 <td><ul class="components">
                   ${a.components.map(m=>{let h=yt(m,u),f=m.kind==="other_fixed"&&m.label?m.label:i(`option.component_kind.${m.kind}`);return l`<li>${f}, ${i(`option.basis.${m.basis}`)}:
-                      ${i("price.gross")} ${h.gross===null?"–":N(h.gross,r.locale)} /
-                      ${i("price.net")} ${h.net===null?"–":N(Ue(h.net),r.locale)}
+                      ${i("price.gross")} ${h.gross===null?"–":N(h.gross,n.locale)} /
+                      ${i("price.net")} ${h.net===null?"–":N(Ue(h.net),n.locale)}
                       ${m.taxed===!1?l`<span class="badge">${i("price.untaxed")}</span>`:p}</li>`})}
                 </ul></td>
-                ${ee(r,c,l`<button class="small" aria-label="${i("action.copy")}: ${r.describe(c)}" @click=${()=>r.ask({type:"copy_period",ref:c})}>${i("action.copy")}</button>`)}
+                ${ee(n,c,l`<button class="small" aria-label="${i("action.copy")}: ${n.describe(c)}" @click=${()=>n.ask({type:"copy_period",ref:c})}>${i("action.copy")}</button>`)}
               </tr>`})}
           </tbody></table></div>`}
-  </div>`}function Oo(r,n,e,t){let i=r.t;return l`<div class="section" role="region" aria-labelledby="no-h">
-    ${X(r,"no-h",i("section.notices"),()=>r.open({kind:"notice",contract:e,index:-1},!0),i("action.add_notice"))}
-    ${n.notices.length===0?l`<p class="muted">${i("common.none")}</p>`:l`<div class="table-wrap"><table>
+  </div>`}function qo(n,t,e,r){let i=n.t;return l`<div class="section" role="region" aria-labelledby="no-h">
+    ${X(n,"no-h",i("section.notices"),()=>n.open({kind:"notice",contract:e,index:-1},!0),i("action.add_notice"))}
+    ${t.notices.length===0?l`<p class="muted">${i("common.none")}</p>`:l`<div class="table-wrap"><table>
           <thead><tr><th>${i("field.received")}</th><th>${i("field.effective")}</th><th>${i("field.kind")}</th><th>${i("field.special_cancellation")}</th><th><span class="visually-hidden">${i("common.actions")}</span></th></tr></thead>
           <tbody>
-            ${be(n.notices,s=>s.effective).map(s=>{let o=n.notices[s],a={kind:"notice",contract:e,index:s},c=o.special_cancellation===!0?i("option.yes"):o.special_cancellation===!1?i("option.no"):i("option.default");return l`<tr class=${Y(a,t)}>
-                <td>${v(o.received,r.locale)}</td>
-                <td>${v(o.effective,r.locale)}</td>
+            ${be(t.notices,s=>s.effective).map(s=>{let o=t.notices[s],a={kind:"notice",contract:e,index:s},c=o.special_cancellation===!0?i("option.yes"):o.special_cancellation===!1?i("option.no"):i("option.default");return l`<tr class=${Y(a,r)}>
+                <td>${v(o.received,n.locale)}</td>
+                <td>${v(o.effective,n.locale)}</td>
                 <td>${i(`option.kind.${o.kind}`)}</td>
                 <td>${c}</td>
-                ${ee(r,a)}
+                ${ee(n,a)}
               </tr>`})}
           </tbody></table></div>`}
-  </div>`}function Lo(r,n,e,t){let i=r.t,s=r.currency;return l`<div class="section" role="region" aria-labelledby="bo-h">
-    ${X(r,"bo-h",i("section.bonuses"),()=>r.open({kind:"bonus",contract:e,index:-1},!0),i("action.add_bonus"))}
-    ${n.bonuses.length===0?l`<p class="muted">${i("common.none")}</p>`:l`<div class="table-wrap"><table>
+  </div>`}function Ho(n,t,e,r){let i=n.t,s=n.currency;return l`<div class="section" role="region" aria-labelledby="bo-h">
+    ${X(n,"bo-h",i("section.bonuses"),()=>n.open({kind:"bonus",contract:e,index:-1},!0),i("action.add_bonus"))}
+    ${t.bonuses.length===0?l`<p class="muted">${i("common.none")}</p>`:l`<div class="table-wrap"><table>
           <thead><tr><th>${i("field.label")}</th><th class="num">${i("field.amount")}</th><th>${i("field.expected")}</th><th>${i("field.received")}</th><th><span class="visually-hidden">${i("common.actions")}</span></th></tr></thead>
           <tbody>
-            ${be(n.bonuses,o=>o.expected).map(o=>{let a=n.bonuses[o],c={kind:"bonus",contract:e,index:o};return l`<tr class=${Y(c,t)}>
+            ${be(t.bonuses,o=>o.expected).map(o=>{let a=t.bonuses[o],c={kind:"bonus",contract:e,index:o};return l`<tr class=${Y(c,r)}>
                 <td>${a.label}</td>
-                <td class="num">${T(a.amount,s,r.locale,6)}</td>
-                <td>${v(a.expected,r.locale)}</td>
-                <td>${a.received?v(a.received,r.locale):l`<span class="badge warning">${i("bonus.pending")}</span>`}</td>
-                ${ee(r,c)}
+                <td class="num">${T(a.amount,s,n.locale,6)}</td>
+                <td>${v(a.expected,n.locale)}</td>
+                <td>${a.received?v(a.received,n.locale):l`<span class="badge warning">${i("bonus.pending")}</span>`}</td>
+                ${ee(n,c)}
               </tr>`})}
           </tbody></table></div>`}
-  </div>`}function Bo(r,n,e,t){let i=r.t,s=r.currency;return l`<div class="section" role="region" aria-labelledby="ad-h">
-    ${X(r,"ad-h",i("section.advances"),()=>r.open({kind:"advance",contract:e,index:-1},!0),i("action.add_advance"))}
-    ${n.advances.length===0?l`<p class="muted">${i("common.none")}</p>`:l`<div class="table-wrap"><table>
+  </div>`}function Ko(n,t,e,r){let i=n.t,s=n.currency;return l`<div class="section" role="region" aria-labelledby="ad-h">
+    ${X(n,"ad-h",i("section.advances"),()=>n.open({kind:"advance",contract:e,index:-1},!0),i("action.add_advance"))}
+    ${t.advances.length===0?l`<p class="muted">${i("common.none")}</p>`:l`<div class="table-wrap"><table>
           <thead><tr><th>${i("field.first_instalment")}</th><th class="num">${i("field.amount")}</th><th>${i("field.interval_months")}</th><th><span class="visually-hidden">${i("common.state")}</span></th><th><span class="visually-hidden">${i("common.actions")}</span></th></tr></thead>
           <tbody>
-            ${be(n.advances,o=>o.valid_from).map(o=>{let a=n.advances[o],c={kind:"advance",contract:e,index:o},d=ki(n,a);return l`<tr class=${Y(c,t,d)}>
-                <td>${v(a.valid_from,r.locale)}</td>
-                <td class="num">${T(a.amount,s,r.locale,6)}</td>
+            ${be(t.advances,o=>o.valid_from).map(o=>{let a=t.advances[o],c={kind:"advance",contract:e,index:o},d=ki(t,a);return l`<tr class=${Y(c,r,d)}>
+                <td>${v(a.valid_from,n.locale)}</td>
+                <td class="num">${T(a.amount,s,n.locale,6)}</td>
                 <td>${i(`option.interval_months.${a.interval_months??1}`)}</td>
                 <td>
                   ${a.in_arrears?l`<span class="badge">${i("advance.in_arrears")}</span>`:p}
                   ${d?l`<span class="badge">${i("common.inactive")}</span>`:p}
                 </td>
-                ${ee(r,c)}
+                ${ee(n,c)}
               </tr>`})}
           </tbody></table></div>`}
-  </div>`}function ks(r,n){let e=r.t,t=r.draft?.tax_periods??[];return l`<section class="card section" aria-labelledby="tax-h">
-    ${X(r,"tax-h",e("section.tax_periods"),()=>r.open({kind:"tax_period",index:-1},!0),e("action.add_tax_period"))}
-    ${t.length===0?l`<p class="muted">${e("common.none")}</p>`:l`<div class="table-wrap"><table>
+  </div>`}function Ts(n,t){let e=n.t,r=n.draft?.tax_periods??[];return l`<section class="card section" aria-labelledby="tax-h">
+    ${X(n,"tax-h",e("section.tax_periods"),()=>n.open({kind:"tax_period",index:-1},!0),e("action.add_tax_period"))}
+    ${r.length===0?l`<p class="muted">${e("common.none")}</p>`:l`<div class="table-wrap"><table>
           <thead><tr><th>${e("field.valid_from")}</th><th class="num">${e("field.rate")}</th><th><span class="visually-hidden">${e("common.actions")}</span></th></tr></thead>
           <tbody>
-            ${be(t,i=>i.valid_from).map(i=>{let s=t[i],o={kind:"tax_period",index:i};return l`<tr class=${Y(o,n)}>
-                <td>${v(s.valid_from,r.locale)}</td>
-                <td class="num">${N(s.rate,r.locale)} %</td>
-                ${ee(r,o)}
+            ${be(r,i=>i.valid_from).map(i=>{let s=r[i],o={kind:"tax_period",index:i};return l`<tr class=${Y(o,t)}>
+                <td>${v(s.valid_from,n.locale)}</td>
+                <td class="num">${N(s.rate,n.locale)} %</td>
+                ${ee(n,o)}
               </tr>`})}
           </tbody></table></div>`}
-  </section>`}function Ss(r,n){let e=r.t,t=r.draft,i=t.conversion_periods??[],s=r.result?.gas_unit??t.gas_unit;return t.category!=="gas"||s!=="m³"&&i.length===0?p:l`<section class="card section" aria-labelledby="conv-h">
-    ${X(r,"conv-h",e("section.conversion_periods"),()=>r.open({kind:"conversion_period",index:-1},!0),e("action.add_conversion_period"))}
+  </section>`}function Ds(n,t){let e=n.t,r=n.draft,i=r.conversion_periods??[],s=n.result?.gas_unit??r.gas_unit;return r.category!=="gas"||s!=="m³"&&i.length===0?p:l`<section class="card section" aria-labelledby="conv-h">
+    ${X(n,"conv-h",e("section.conversion_periods"),()=>n.open({kind:"conversion_period",index:-1},!0),e("action.add_conversion_period"))}
     ${i.length===0?l`<p class="muted">${e("common.none")}</p>`:l`<div class="table-wrap"><table>
           <thead><tr><th>${e("field.valid_from")}</th><th class="num">${e("field.calorific_value")}</th><th class="num">${e("field.z_number")}</th><th><span class="visually-hidden">${e("common.actions")}</span></th></tr></thead>
           <tbody>
-            ${be(i,o=>o.valid_from).map(o=>{let a=i[o],c={kind:"conversion_period",index:o};return l`<tr class=${Y(c,n)}>
-                <td>${v(a.valid_from,r.locale)}</td>
-                <td class="num">${N(a.calorific_value,r.locale)}</td>
-                <td class="num">${N(a.z_number,r.locale)}</td>
-                ${ee(r,c)}
+            ${be(i,o=>o.valid_from).map(o=>{let a=i[o],c={kind:"conversion_period",index:o};return l`<tr class=${Y(c,t)}>
+                <td>${v(a.valid_from,n.locale)}</td>
+                <td class="num">${N(a.calorific_value,n.locale)}</td>
+                <td class="num">${N(a.z_number,n.locale)}</td>
+                ${ee(n,c)}
               </tr>`})}
           </tbody></table></div>`}
-  </section>`}function Cs(r){let n=r.t,e=r.result?.deadlines??[];return l`<section class="card section" aria-labelledby="dl-h">
-    ${X(r,"dl-h",n("section.deadlines"))}
-    <p class="muted">${n("deadlines.read_only")}</p>
-    ${r.dirty?l`<p class="muted">${n("deadlines.saved_state")}</p>`:p}
-    ${e.length===0?l`<p class="muted">${n("common.none")}</p>`:l`<div class="table-wrap"><table>
-          <thead><tr><th>${n("deadline.date")}</th><th>${n("deadline.kind")}</th><th>${n("deadline.contract")}</th><th>${n("deadline.remind_on")}</th><th>${n("deadline.state")}</th><th><span class="visually-hidden">${n("common.actions")}</span></th></tr></thead>
+  </section>`}function Ms(n){let t=n.t,e=n.result?.deadlines??[];return l`<section class="card section" aria-labelledby="dl-h">
+    ${X(n,"dl-h",t("section.deadlines"))}
+    <p class="muted">${t("deadlines.read_only")}</p>
+    ${n.dirty?l`<p class="muted">${t("deadlines.saved_state")}</p>`:p}
+    ${e.length===0?l`<p class="muted">${t("common.none")}</p>`:l`<div class="table-wrap"><table>
+          <thead><tr><th>${t("deadline.date")}</th><th>${t("deadline.kind")}</th><th>${t("deadline.contract")}</th><th>${t("deadline.remind_on")}</th><th>${t("deadline.state")}</th><th><span class="visually-hidden">${t("common.actions")}</span></th></tr></thead>
           <tbody>
-            ${e.map(t=>l`<tr class=${t.state&&t.state!=="open"?"inactive":""}>
-              <td>${v(t.date,r.locale)} ${t.overdue&&wt(t)==="open"?l`<span class="badge error">${n("deadline.overdue")}</span>`:p}</td>
-              <td>${n(`deadline_kind.${t.kind}`)}${ws(t)?l` <span class="badge warning">${n(`billing.warning.${ws(t)}`)}</span>`:p}</td>
-              <td>${t.contract_key??"–"}</td>
-              <td>${t.remind_on?v(t.remind_on,r.locale):"–"}</td>
-              <td>${n(`deadline_state.${wt(t)}`)}${t.decision?l`, ${n(`outcome.${t.decision}`)}`:p}</td>
-              <td class="actions-cell">${_s(r,t)}</td>
+            ${e.map(r=>l`<tr class=${r.state&&r.state!=="open"?"inactive":""}>
+              <td>${v(r.date,n.locale)} ${r.overdue&&wt(r)==="open"?l`<span class="badge error">${t("deadline.overdue")}</span>`:p}</td>
+              <td>${t(`deadline_kind.${r.kind}`)}${Rs(r)?l` <span class="badge warning">${t(`billing.warning.${Rs(r)}`)}</span>`:p}</td>
+              <td>${r.contract_key??"–"}</td>
+              <td>${r.remind_on?v(r.remind_on,n.locale):"–"}</td>
+              <td>${t(`deadline_state.${wt(r)}`)}${r.decision?l`, ${t(`outcome.${r.decision}`)}`:p}</td>
+              <td class="actions-cell">${Cs(n,r)}</td>
             </tr>`)}
           </tbody></table></div>`}
-  </section>`}function ws(r){let n=r.balance_direction;return r.kind==="advance_check"&&(n==="shortfall"||n==="surplus")?n:null}function Es(r,n=ce(r)[0]){return{kind:r,basis:n,taxed:!0,label:"",mode:"gross",text:"",edited:!0}}function Rs(r,n,e){let t=n===null&&r.taxed!==!1&&!r.includes_tax?"net":"gross";return{original:r,kind:r.kind,basis:r.basis,taxed:r.taxed!==!1,label:r.label??"",mode:t,text:Un(r,t,n).replace(".",e),edited:!1}}function ar(r){return{...r.original,kind:r.kind,basis:r.basis,taxed:r.taxed,label:r.kind==="other_fixed"&&r.label.trim()?r.label.trim():null}}function lr(r,n){let e=ar(r);return r.edited===!1?e:Ri(e,r.mode,r.text,n)}function cr(r,n){let e=lr(r,n);if(!e)return null;let t=yt(e,n);return r.mode==="gross"?t.net:t.gross}function Qt(r,n,e,t){if(r.mode===n)return r;let i=cr(r,e);return{...r,mode:n,text:i===null?r.text:Ue(i).replace(".",t)}}function Ts(r){return r.text.trim()===""?"required":he(r.text).problem}function Ds(r,n){let e=Z(r);return e.includes(n)?e:[...e,n]}function Ms(r,n){let e=ce(r);return e.includes(n)?e:[...e,n]}function en(r){let n=r.t;return r.rows.map((e,t)=>{let i=r.idOf(t),s=r.messagesOf(t),o=cr(e,r.rate),a=c=>r.onChange(t,c);return l`<div class="component" role="group" aria-label=${n("price.component_n",{n:t+1})}>
+  </section>`}function Rs(n){let t=n.balance_direction;return n.kind==="advance_check"&&(t==="shortfall"||t==="surplus")?t:null}function As(n,t=de(n)[0]){return{kind:n,basis:t,taxed:!0,label:"",mode:"gross",text:"",edited:!0}}function Is(n,t,e){let r=t===null&&n.taxed!==!1&&!n.includes_tax?"net":"gross";return{original:n,kind:n.kind,basis:n.basis,taxed:n.taxed!==!1,label:n.label??"",mode:r,text:qn(n,r,t).replace(".",e),edited:!1}}function ar(n){return{...n.original,kind:n.kind,basis:n.basis,taxed:n.taxed,label:n.kind==="other_fixed"&&n.label.trim()?n.label.trim():null}}function lr(n,t){let e=ar(n);return n.edited===!1?e:Ri(e,n.mode,n.text,t)}function cr(n,t){let e=lr(n,t);if(!e)return null;let r=yt(e,t);return n.mode==="gross"?r.net:r.gross}function en(n,t,e,r){if(n.mode===t)return n;let i=cr(n,e);return{...n,mode:t,text:i===null?n.text:Ue(i).replace(".",r)}}function Fs(n){return n.text.trim()===""?"required":he(n.text).problem}function Ps(n,t){let e=Z(n);return e.includes(t)?e:[...e,t]}function Os(n,t){let e=de(n);return e.includes(t)?e:[...e,t]}function tn(n){let t=n.t;return n.rows.map((e,r)=>{let i=n.idOf(r),s=n.messagesOf(r),o=cr(e,n.rate),a=c=>n.onChange(r,c);return l`<div class="component" role="group" aria-label=${t("price.component_n",{n:r+1})}>
       <div class="component-grid">
         <div class="field">
-          <label for="${i}-kind">${n("field.kind")}</label>
+          <label for="${i}-kind">${t("field.kind")}</label>
           <select
             id="${i}-kind"
-            @change=${c=>{let d=c.target.value,u=ce(d);a({kind:d,basis:u.includes(e.basis)?e.basis:u[0]})}}
+            @change=${c=>{let d=c.target.value,u=de(d);a({kind:d,basis:u.includes(e.basis)?e.basis:u[0]})}}
           >
-            ${Ds(r.category,e.kind).map(c=>l`<option value=${c} ?selected=${e.kind===c}>${n(`option.component_kind.${c}`)}</option>`)}
+            ${Ps(n.category,e.kind).map(c=>l`<option value=${c} ?selected=${e.kind===c}>${t(`option.component_kind.${c}`)}</option>`)}
           </select>
         </div>
         <div class="field">
-          <label for="${i}-basis">${n("field.basis")}</label>
+          <label for="${i}-basis">${t("field.basis")}</label>
           <select id="${i}-basis" @change=${c=>a({basis:c.target.value})}>
-            ${Ms(e.kind,e.basis).map(c=>l`<option value=${c} ?selected=${e.basis===c}>${n(`option.basis.${c}`)}</option>`)}
+            ${Os(e.kind,e.basis).map(c=>l`<option value=${c} ?selected=${e.basis===c}>${t(`option.basis.${c}`)}</option>`)}
           </select>
         </div>
         ${e.kind==="other_fixed"?l`<div class="field">
-              <label for="${i}-label">${n("field.component_label")}</label>
+              <label for="${i}-label">${t("field.component_label")}</label>
               <input
                 id="${i}-label"
                 maxlength=${100}
@@ -1182,23 +1214,23 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
             type="checkbox"
             .checked=${e.taxed}
             @change=${c=>a({taxed:c.target.checked})}
-          />${n("field.taxed")}</label
+          />${t("field.taxed")}</label
         >
       </div>
       <div class="component-grid">
         <div class="field">
-          <label for="${i}-mode">${n("field.entry_mode")}</label>
+          <label for="${i}-mode">${t("field.entry_mode")}</label>
           <select
             id="${i}-mode"
             ?disabled=${!e.taxed}
-            @change=${c=>r.onMode(t,c.target.value)}
+            @change=${c=>n.onMode(r,c.target.value)}
           >
-            <option value="gross" ?selected=${e.mode==="gross"}>${n("price.includes_tax")}</option>
-            <option value="net" ?selected=${e.mode==="net"}>${n("price.excludes_tax")}</option>
+            <option value="gross" ?selected=${e.mode==="gross"}>${t("price.includes_tax")}</option>
+            <option value="net" ?selected=${e.mode==="net"}>${t("price.excludes_tax")}</option>
           </select>
         </div>
         <div class="field">
-          <label for="${i}-amount">${n("field.amount")} *</label>
+          <label for="${i}-amount">${t("field.amount")} *</label>
           <input
             id="${i}-amount"
             inputmode="decimal"
@@ -1211,14 +1243,14 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
         </div>
         <div class="field">
           <span class="hint" id="${i}-amount-other" aria-live="polite"
-            >${e.taxed?l`${e.mode==="gross"?n("price.net"):n("price.gross")}:
-                ${o===null?"–":N(Ue(o),r.locale)}`:n("price.untaxed")}</span
+            >${e.taxed?l`${e.mode==="gross"?t("price.net"):t("price.gross")}:
+                ${o===null?"–":N(Ue(o),n.locale)}`:t("price.untaxed")}</span
           >
-          <button type="button" class="small danger" @click=${()=>r.onRemove(t)}>${n("action.remove_component")}</button>
+          <button type="button" class="small danger" @click=${()=>n.onRemove(r)}>${t("action.remove_component")}</button>
         </div>
       </div>
       ${V(`${i}-amount-msg`,s.own,s.found)}
-    </div>`})}var No=new Set(["start","end","minimum_term","first_term_end","notice_period","renewal_notice","renewal_months","billing_first_end","billing_months","outcome","special_cancellation","source_ref"]),Uo=0,dr=class extends R{constructor(){super();this.uid=`f${Uo+=1}`;this.initialized=!1;this.findings=new Map,this.t=e=>e,this.values={},this.rows=[],this.submitted=!1,this.submitLabel=""}static{this.properties={kind:{attribute:!1},item:{attribute:!1},context:{attribute:!1},findings:{attribute:!1},t:{attribute:!1},submitLabel:{attribute:!1},values:{state:!0},rows:{state:!0},submitted:{state:!0}}}static{this.styles=[A,E`
+    </div>`})}var zo=new Set(["start","end","minimum_term","first_term_end","notice_period","renewal_notice","renewal_months","billing_first_end","billing_months","outcome","special_cancellation","source_ref"]),Vo=0,dr=class extends R{constructor(){super();this.uid=`f${Vo+=1}`;this.initialized=!1;this.findings=new Map,this.t=e=>e,this.values={},this.rows=[],this.submitted=!1,this.submitLabel=""}static{this.properties={kind:{attribute:!1},item:{attribute:!1},context:{attribute:!1},findings:{attribute:!1},t:{attribute:!1},submitLabel:{attribute:!1},values:{state:!0},rows:{state:!0},submitted:{state:!0}}}static{this.styles=[A,E`
       form {
         display: grid;
         gap: 14px;
@@ -1290,17 +1322,17 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
         gap: 8px;
         padding-top: 8px;
       }
-    `]}willUpdate(){if(!(this.initialized||!this.item||!this.kind)&&(this.initialized=!0,this.values=Di(this.kind,this.item,this.context.decimalSign),this.kind==="price_period")){let e=this.rate(this.values);this.rows=(this.item.components??[]).map(t=>Rs(t,e,this.context.decimalSign))}}rate(e){return He(this.context.taxPeriods,e.valid_from||null)}fieldId(e){return`${this.uid}-${e.replace(/[^a-z0-9_-]/gi,"_")}`}build(){let{item:e,problems:t}=Mi(this.kind,this.item,this.values);if(this.kind==="price_period"){let i=this.rate(this.values),s=[];this.rows.forEach((o,a)=>{let c=o.edited===!1?null:Ts(o);c&&t.push({field:`components[${a}].amount`,code:c}),s.push(lr(o,i)??ar(o))}),e.components=s}return{item:e,problems:t}}changed(){let{item:e,problems:t}=this.build();this.dispatchEvent(new CustomEvent("hc-form-input",{detail:{item:e,problems:t},bubbles:!0,composed:!0}))}setValue(e,t){this.values={...this.values,[e]:t},this.changed()}submit(e){e.preventDefault(),this.submitted=!0;let{item:t,problems:i}=this.build();if(i.length>0){this.updateComplete.then(()=>{this.renderRoot.querySelector("[aria-invalid='true']")?.focus()});return}this.dispatchEvent(new CustomEvent("hc-form-submit",{detail:{item:t},bubbles:!0,composed:!0}))}cancel(){this.dispatchEvent(new CustomEvent("hc-form-cancel",{bubbles:!0,composed:!0}))}render(){if(!this.kind)return p;let e=this.submitted?this.build().problems:[];return l`<form @submit=${this.submit} novalidate>
+    `]}willUpdate(){if(!(this.initialized||!this.item||!this.kind)&&(this.initialized=!0,this.values=Di(this.kind,this.item,this.context.decimalSign),this.kind==="price_period")){let e=this.rate(this.values);this.rows=(this.item.components??[]).map(r=>Is(r,e,this.context.decimalSign))}}rate(e){return He(this.context.taxPeriods,e.valid_from||null)}fieldId(e){return`${this.uid}-${e.replace(/[^a-z0-9_-]/gi,"_")}`}build(){let{item:e,problems:r}=Mi(this.kind,this.item,this.values);if(this.kind==="price_period"){let i=this.rate(this.values),s=[];this.rows.forEach((o,a)=>{let c=o.edited===!1?null:Fs(o);c&&r.push({field:`components[${a}].amount`,code:c}),s.push(lr(o,i)??ar(o))}),e.components=s}return{item:e,problems:r}}changed(){let{item:e,problems:r}=this.build();this.dispatchEvent(new CustomEvent("hc-form-input",{detail:{item:e,problems:r},bubbles:!0,composed:!0}))}setValue(e,r){this.values={...this.values,[e]:r},this.changed()}submit(e){e.preventDefault(),this.submitted=!0;let{item:r,problems:i}=this.build();if(i.length>0){this.updateComplete.then(()=>{this.renderRoot.querySelector("[aria-invalid='true']")?.focus()});return}this.dispatchEvent(new CustomEvent("hc-form-submit",{detail:{item:r},bubbles:!0,composed:!0}))}cancel(){this.dispatchEvent(new CustomEvent("hc-form-cancel",{bubbles:!0,composed:!0}))}render(){if(!this.kind)return p;let e=this.submitted?this.build().problems:[];return l`<form @submit=${this.submit} novalidate>
       ${this.renderMessages(this.findings.get(null)??[],[])}
-      ${Nt[this.kind].map(t=>t.visible&&!t.visible(this.values)?p:this.renderField(t,e))}
+      ${Nt[this.kind].map(r=>r.visible&&!r.visible(this.values)?p:this.renderField(r,e))}
       <div class="buttons">
         <button type="button" @click=${this.cancel}>${this.t("action.cancel")}</button>
         <button type="submit" class="primary">${this.submitLabel||this.t("action.apply")}</button>
       </div>
-    </form>`}messagesFor(e,t){return{server:this.findings.get(e)??[],own:t.filter(i=>i.field===e)}}renderMessages(e,t,i){return e.length===0&&t.length===0?p:l`<ul class="messages" id=${i??p} role="alert">
-      ${t.map(s=>l`<li>${this.t(`problem.${s.code}`)}</li>`)}
+    </form>`}messagesFor(e,r){return{server:this.findings.get(e)??[],own:r.filter(i=>i.field===e)}}renderMessages(e,r,i){return e.length===0&&r.length===0?p:l`<ul class="messages" id=${i??p} role="alert">
+      ${r.map(s=>l`<li>${this.t(`problem.${s.code}`)}</li>`)}
       ${e.map(s=>l`<li>${s.message||s.code}</li>`)}
-    </ul>`}renderField(e,t){let i=this.t,{server:s,own:o}=this.messagesFor(e.name,t),a={id:this.fieldId(e.name),label:i(`field.${e.label??e.name}`),required:e.required,own:o.map(d=>i(`problem.${d.code}`)),found:s,help:No.has(e.name)?i(`help.${e.name}`):void 0},c=this.values[e.name];switch(e.type){case"components":return this.renderComponents(t);case"boolean":return bs({...a,label:i(`field.${e.name}`),help:e.name==="in_arrears"?i("help.in_arrears"):void 0,checked:c===!0,onChange:d=>this.setValue(e.name,d)});case"select":case"tristate":return gs({...a,value:String(c??""),options:this.optionsFor(e),onChange:d=>this.setValue(e.name,d)});case"duration":{let d=c??{number:"",unit:"months"};return Gt({...a,number:d.number??"",unit:d.unit,units:at.map(u=>[u,i(`unit.${u}`)]),numberLabel:i("field.duration_number"),unitLabel:i("field.duration_unit"),onChange:u=>this.setValue(e.name,{...d,...u})})}case"lead_days":{let d=c??{},u={...a,help:i("help.lead_days")},m=Re(u)?"true":"false";return l`<fieldset aria-describedby=${Xe(u)}>
+    </ul>`}renderField(e,r){let i=this.t,{server:s,own:o}=this.messagesFor(e.name,r),a={id:this.fieldId(e.name),label:i(`field.${e.label??e.name}`),required:e.required,own:o.map(d=>i(`problem.${d.code}`)),found:s,help:zo.has(e.name)?i(`help.${e.name}`):void 0},c=this.values[e.name];switch(e.type){case"components":return this.renderComponents(r);case"boolean":return bs({...a,label:i(`field.${e.name}`),help:e.name==="in_arrears"?i("help.in_arrears"):void 0,checked:c===!0,onChange:d=>this.setValue(e.name,d)});case"select":case"tristate":return gs({...a,value:String(c??""),options:this.optionsFor(e),onChange:d=>this.setValue(e.name,d)});case"duration":{let d=c??{number:"",unit:"months"};return Zt({...a,number:d.number??"",unit:d.unit,units:at.map(u=>[u,i(`unit.${u}`)]),numberLabel:i("field.duration_number"),unitLabel:i("field.duration_unit"),onChange:u=>this.setValue(e.name,{...d,...u})})}case"lead_days":{let d=c??{},u={...a,help:i("help.lead_days")},m=Re(u)?"true":"false";return l`<fieldset aria-describedby=${Xe(u)}>
           <legend>${u.label}</legend>
           <span class="hint" id="${u.id}-help">${u.help}</span>
           <div class="lead">
@@ -1320,15 +1352,15 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
               </div>`})}
           </div>
           ${V(`${u.id}-msg`,u.own,u.found)}
-        </fieldset>`}default:return Je({...a,type:e.type==="date"||e.type==="integer"||e.type==="decimal"?e.type:"text",value:String(c??""),min:e.type==="date"?Ae:e.type==="integer"?e.min:void 0,max:e.type==="date"?Fe:e.type==="integer"?e.max:void 0,maxlength:e.type==="text"?e.max:void 0,onInput:d=>this.setValue(e.name,d)})}}optionsFor(e){let t=this.t;if(e.type==="tristate")return[["",t("option.default")],["yes",t("option.yes")],["no",t("option.no")]];if(e.name==="period_id"){let s=this.context.periods??[];return[["",t("option.none")],...s.filter(o=>o.period_id).map(o=>[o.period_id,t("notice.period_option",{from:o.valid_from})])]}let i=(e.options??[]).map(s=>[String(s),t(`option.${e.name}.${s}`)]);if(e.empty){let s=e.name==="special_preset"?"option.category_default":"option.not_set";i.unshift(["",t(s)])}return i}setRow(e,t){let i=this.rows.slice();i[e]={...i[e],...t},this.rows=i,this.changed()}switchMode(e,t){this.setRow(e,Qt(this.rows[e],t,this.rate(this.values),this.context.decimalSign))}addComponent(){this.rows=[...this.rows,Es(Z(this.context.category)[0])],this.changed()}removeComponent(e){this.rows=this.rows.filter((t,i)=>i!==e),this.changed()}rowMessages(e,t){let i=`components[${e}]`,s=this.messagesFor(`${i}.amount`,t),o=["kind","basis","label","taxed"].flatMap(a=>this.findings.get(`${i}.${a}`)??[]);return{own:s.own.map(a=>this.t(`problem.${a.code}`)),found:[...this.findings.get(i)??[],...o,...s.server],amountInvalid:s.own.length+s.server.length>0}}renderComponents(e){let t=this.t,i=this.rate(this.values),{server:s,own:o}=this.messagesFor("components",e);return l`<fieldset>
-      <legend>${t("field.components")}</legend>
-      ${i===null?l`<p class="hint">${t("price.no_tax_rate")}</p>`:l`<p class="hint">${t("price.tax_rate",{rate:N(i,this.context.locale)})}</p>`}
-      ${en({rows:this.rows,category:this.context.category,rate:i,locale:this.context.locale,t,idOf:a=>this.fieldId(`components[${a}]`),messagesOf:a=>this.rowMessages(a,e),onChange:(a,c)=>this.setRow(a,c),onMode:(a,c)=>this.switchMode(a,c),onRemove:a=>this.removeComponent(a)})}
+        </fieldset>`}default:return Je({...a,type:e.type==="date"||e.type==="integer"||e.type==="decimal"?e.type:"text",value:String(c??""),min:e.type==="date"?Ae:e.type==="integer"?e.min:void 0,max:e.type==="date"?Ie:e.type==="integer"?e.max:void 0,maxlength:e.type==="text"?e.max:void 0,onInput:d=>this.setValue(e.name,d)})}}optionsFor(e){let r=this.t;if(e.type==="tristate")return[["",r("option.default")],["yes",r("option.yes")],["no",r("option.no")]];if(e.name==="period_id"){let s=this.context.periods??[];return[["",r("option.none")],...s.filter(o=>o.period_id).map(o=>[o.period_id,r("notice.period_option",{from:o.valid_from})])]}let i=(e.options??[]).map(s=>[String(s),r(`option.${e.name}.${s}`)]);if(e.empty){let s=e.name==="special_preset"?"option.category_default":"option.not_set";i.unshift(["",r(s)])}return i}setRow(e,r){let i=this.rows.slice();i[e]={...i[e],...r},this.rows=i,this.changed()}switchMode(e,r){this.setRow(e,en(this.rows[e],r,this.rate(this.values),this.context.decimalSign))}addComponent(){this.rows=[...this.rows,As(Z(this.context.category)[0])],this.changed()}removeComponent(e){this.rows=this.rows.filter((r,i)=>i!==e),this.changed()}rowMessages(e,r){let i=`components[${e}]`,s=this.messagesFor(`${i}.amount`,r),o=["kind","basis","label","taxed"].flatMap(a=>this.findings.get(`${i}.${a}`)??[]);return{own:s.own.map(a=>this.t(`problem.${a.code}`)),found:[...this.findings.get(i)??[],...o,...s.server],amountInvalid:s.own.length+s.server.length>0}}renderComponents(e){let r=this.t,i=this.rate(this.values),{server:s,own:o}=this.messagesFor("components",e);return l`<fieldset>
+      <legend>${r("field.components")}</legend>
+      ${i===null?l`<p class="hint">${r("price.no_tax_rate")}</p>`:l`<p class="hint">${r("price.tax_rate",{rate:N(i,this.context.locale)})}</p>`}
+      ${tn({rows:this.rows,category:this.context.category,rate:i,locale:this.context.locale,t:r,idOf:a=>this.fieldId(`components[${a}]`),messagesOf:a=>this.rowMessages(a,e),onChange:(a,c)=>this.setRow(a,c),onMode:(a,c)=>this.switchMode(a,c),onRemove:a=>this.removeComponent(a)})}
       <div class="actions" style="margin-top:10px">
-        <button type="button" class="small" @click=${this.addComponent}>${t("action.add_component")}</button>
+        <button type="button" class="small" @click=${this.addComponent}>${r("action.add_component")}</button>
       </div>
       ${this.renderMessages(s,o)}
-    </fieldset>`}};M("household-contracts-item-form",dr);var qo=0,ur=class extends R{constructor(){super();this.inputKey="";this.answeredKey="";this.uid=`o${qo+=1}`;this.requested=null;this.initialized=!1;this.t=e=>e,this.locale="en",this.category="other",this.unit=null,this.meter=!1,this.taxPeriods=[],this.form=ir("other"),this.touched=new Set,this.result=null,this.resultKey="",this.findings=new Map,this.pending=!1,this.error=null,this.comparer=new ge({validate:e=>(this.requested=e,this.pending=!0,Br(this.hass,this.serviceId,e.offer,e.consumption)),onResult:e=>this.onResult(e),onError:e=>{this.pending=!1,this.error=L(e,this.t,Qi)}})}static{this.properties={hass:{attribute:!1},serviceId:{attribute:!1},category:{attribute:!1},unit:{attribute:!1},meter:{attribute:!1},taxPeriods:{attribute:!1},today:{attribute:!1},currency:{attribute:!1},t:{attribute:!1},locale:{attribute:!1},form:{state:!0},touched:{state:!0},result:{state:!0},resultKey:{state:!0},findings:{state:!0},pending:{state:!0},error:{state:!0}}}willUpdate(){!this.initialized&&this.category&&(this.initialized=!0,this.form=ir(this.category))}disconnectedCallback(){this.comparer.cancel(),super.disconnectedCallback()}static{this.styles=[A,E`
+    </fieldset>`}};M("household-contracts-item-form",dr);var Wo=0,ur=class extends R{constructor(){super();this.inputKey="";this.answeredKey="";this.uid=`o${Wo+=1}`;this.requested=null;this.initialized=!1;this.t=e=>e,this.locale="en",this.category="other",this.unit=null,this.meter=!1,this.taxPeriods=[],this.form=Gn("other"),this.touched=new Set,this.result=null,this.resultKey="",this.findings=new Map,this.pending=!1,this.error=null,this.comparer=new ge({validate:e=>(this.requested=e,this.pending=!0,Br(this.hass,this.serviceId,e.offer,e.consumption)),onResult:e=>this.onResult(e),onError:e=>{this.pending=!1,this.error=O(e,this.t,Li)}})}static{this.properties={hass:{attribute:!1},serviceId:{attribute:!1},category:{attribute:!1},unit:{attribute:!1},meter:{attribute:!1},taxPeriods:{attribute:!1},today:{attribute:!1},currency:{attribute:!1},t:{attribute:!1},locale:{attribute:!1},form:{state:!0},touched:{state:!0},result:{state:!0},resultKey:{state:!0},findings:{state:!0},pending:{state:!0},error:{state:!0}}}willUpdate(){!this.initialized&&this.category&&(this.initialized=!0,this.form=Gn(this.category))}disconnectedCallback(){this.comparer.cancel(),super.disconnectedCallback()}static{this.styles=[A,E`
       :host {
         display: grid;
         gap: 16px;
@@ -1518,60 +1550,60 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
         width: 18px;
         height: 12px;
       }
-    `]}todayDate(){return this.today??ue()}change(e,t){this.form={...this.form,...e},this.touched.has(t)||(this.touched=new Set([...this.touched,t])),this.schedule()}schedule(){let{offer:e,consumption:t,problems:i}=Yt(this.form,this.category),s=JSON.stringify([e,t]);if(this.inputKey=s,i.length>0){this.comparer.cancel(),this.pending=!1;return}if(s===this.answeredKey){this.comparer.cancel(),this.pending=!1;return}this.pending=!0,this.error=null,this.comparer.schedule({key:s,offer:e,consumption:t})}onResult(e){this.pending=!1,this.error=null;let t=ns(e),i=this.requested?.key??"";if(this.answeredKey=i,!t.valid){this.findings=ts(t.findings);return}this.findings=new Map,this.result=t,this.resultKey=i}setComponent(e,t){let i=this.form.components.slice();i[e]={...i[e],...t},this.change({components:i},`components[${e}].amount`)}setBonus(e,t,i){let s=this.form.bonuses.slice();s[e]={...s[e],...t},this.change({bonuses:s},`bonuses[${e}].${i}`)}rateDay(){return this.form.start||this.result?.switchDates.earliestStart||I(this.todayDate(),1)}take(){let e=this.result;if(!e?.contract)return;let t={contract:e.contract,contractKey:e.current?.contractKey??null,start:e.start};this.dispatchEvent(new CustomEvent("hc-offer-take",{detail:t,bubbles:!0,composed:!0}))}back(){this.dispatchEvent(new CustomEvent("hc-offer-back",{bubbles:!0,composed:!0}))}problems(){return Yt(this.form,this.category).problems.filter(e=>this.touched.has(e.field)||e.code!=="required")}state(e,t,i){return{id:`${this.uid}-${e}`,label:t,own:i.filter(s=>s.field===e).map(s=>this.t(`problem.${s.code}`)),found:this.findings.get(e)??[]}}messages(e,t){let i=this.state(e,"",t);return V(`${i.id}-msg`,i.own,i.found)}invalid(e,t){return t.some(i=>i.field===e)||(this.findings.get(e)?.length??0)>0}input(e,t,i,s,o,a={}){let c=a.type==="date"?"date":a.decimal?"decimal":a.numeric?"integer":"text";return Je({...this.state(e,t,o),required:a.required,help:a.help,type:c,numberInput:a.type==="number",value:i,min:a.min,max:a.max,maxlength:c==="text"?100:void 0,onInput:s})}durationField(e,t){let i=this.t,s=this.form[e];return Gt({...this.state(e,i(`field.${e}`),t),number:s.number,unit:s.unit,units:at.map(o=>[o,i(`unit.${o}`)]),numberLabel:i("field.duration_number"),unitLabel:i("field.duration_unit"),onChange:o=>this.change({[e]:o},e)})}renderForm(e){let t=this.t,i=this.form,s=this.todayDate(),o=B(this.category),a=this.result?.switchDates.earliestStart,c=this.findings.get(null)??[];return l`<form class="section" novalidate @submit=${d=>d.preventDefault()}>
+    `]}todayDate(){return this.today??pe()}change(e,r){this.form={...this.form,...e},this.touched.has(r)||(this.touched=new Set([...this.touched,r])),this.schedule()}schedule(){let{offer:e,consumption:r,problems:i}=Ht(this.form,this.category),s=JSON.stringify([e,r]);if(this.inputKey=s,i.length>0){this.comparer.cancel(),this.pending=!1;return}if(s===this.answeredKey){this.comparer.cancel(),this.pending=!1;return}this.pending=!0,this.error=null,this.comparer.schedule({key:s,offer:e,consumption:r})}onResult(e){this.pending=!1,this.error=null;let r=Ui(e),i=this.requested?.key??"";if(this.answeredKey=i,!r.valid){this.findings=Ni(r.findings);return}this.findings=new Map,this.result=r,this.resultKey=i}setComponent(e,r){let i=this.form.components.slice();i[e]={...i[e],...r},this.change({components:i},`components[${e}].amount`)}setBonus(e,r,i){let s=this.form.bonuses.slice();s[e]={...s[e],...r},this.change({bonuses:s},`bonuses[${e}].${i}`)}rateDay(){return this.form.start||this.result?.switchDates.earliestStart||F(this.todayDate(),1)}take(){let e=this.result;if(!e?.contract)return;let r={contract:e.contract,contractKey:e.current?.contractKey??null,start:e.start};this.dispatchEvent(new CustomEvent("hc-offer-take",{detail:r,bubbles:!0,composed:!0}))}back(){this.dispatchEvent(new CustomEvent("hc-offer-back",{bubbles:!0,composed:!0}))}problems(){return Ht(this.form,this.category).problems.filter(e=>this.touched.has(e.field)||e.code!=="required")}state(e,r,i){return{id:`${this.uid}-${e}`,label:r,own:i.filter(s=>s.field===e).map(s=>this.t(`problem.${s.code}`)),found:this.findings.get(e)??[]}}messages(e,r){let i=this.state(e,"",r);return V(`${i.id}-msg`,i.own,i.found)}invalid(e,r){return r.some(i=>i.field===e)||(this.findings.get(e)?.length??0)>0}input(e,r,i,s,o,a={}){let c=a.type==="date"?"date":a.decimal?"decimal":a.numeric?"integer":"text";return Je({...this.state(e,r,o),required:a.required,help:a.help,type:c,numberInput:a.type==="number",value:i,min:a.min,max:a.max,maxlength:c==="text"?100:void 0,onInput:s})}durationField(e,r){let i=this.t,s=this.form[e];return Zt({...this.state(e,i(`field.${e}`),r),number:s.number,unit:s.unit,units:at.map(o=>[o,i(`unit.${o}`)]),numberLabel:i("field.duration_number"),unitLabel:i("field.duration_unit"),onChange:o=>this.change({[e]:o},e)})}renderForm(e){let r=this.t,i=this.form,s=this.todayDate(),o=B(this.category),a=this.result?.switchDates.earliestStart,c=this.findings.get(null)??[];return l`<form class="section" novalidate @submit=${d=>d.preventDefault()}>
       ${c.length?l`<ul class="messages" role="alert">${c.map(d=>l`<li>${d.message||d.code}</li>`)}</ul>`:p}
       <div class="grid">
-        ${this.input("supplier",t("field.supplier"),i.supplier,d=>this.change({supplier:d},"supplier"),e,{required:!0})}
-        ${this.input("tariff",t("field.tariff"),i.tariff,d=>this.change({tariff:d},"tariff"),e)}
-        ${this.input("start",t("field.start"),i.start,d=>this.change({start:d},"start"),e,{type:"date",min:I(s,1),max:ps(s),help:a?t("offer.help.start",{date:v(a,this.locale)}):t("offer.help.start_unknown")})}
-        ${o?this.input("consumption",t("offer.field.consumption",{unit:this.unit??""}),i.consumption,d=>this.change({consumption:d},"consumption"),e,{decimal:!0,help:t(this.meter?"offer.help.consumption_meter":"offer.help.consumption_no_meter")}):p}
+        ${this.input("supplier",r("field.supplier"),i.supplier,d=>this.change({supplier:d},"supplier"),e,{required:!0})}
+        ${this.input("tariff",r("field.tariff"),i.tariff,d=>this.change({tariff:d},"tariff"),e)}
+        ${this.input("start",r("field.start"),i.start,d=>this.change({start:d},"start"),e,{type:"date",min:F(s,1),max:Ji(s),help:a?r("offer.help.start",{date:v(a,this.locale)}):r("offer.help.start_unknown")})}
+        ${o?this.input("consumption",r("offer.field.consumption",{unit:this.unit??""}),i.consumption,d=>this.change({consumption:d},"consumption"),e,{decimal:!0,help:r(this.meter?"offer.help.consumption_meter":"offer.help.consumption_no_meter")}):p}
       </div>
       ${this.renderComponents(e)}
       <div class="grid">
-        ${this.input("minimum_term",t("offer.field.minimum_term"),i.minimum_term,d=>this.change({minimum_term:d},"minimum_term"),e,{type:"number",min:"0",max:String(fe),numeric:!0,help:t("offer.help.minimum_term")})}
+        ${this.input("minimum_term",r("offer.field.minimum_term"),i.minimum_term,d=>this.change({minimum_term:d},"minimum_term"),e,{type:"number",min:"0",max:String(fe),numeric:!0,help:r("offer.help.minimum_term")})}
         <div class="field">
-          <label for="${this.uid}-renewal">${t("field.renewal")}</label>
+          <label for="${this.uid}-renewal">${r("field.renewal")}</label>
           <select id="${this.uid}-renewal" @change=${d=>this.change({renewal:d.target.value},"renewal")}>
-            ${ot.map(d=>l`<option value=${d} ?selected=${i.renewal===d}>${t(`option.renewal.${d}`)}</option>`)}
+            ${ot.map(d=>l`<option value=${d} ?selected=${i.renewal===d}>${r(`option.renewal.${d}`)}</option>`)}
           </select>
           ${this.messages("renewal",e)}
         </div>
         ${this.durationField("notice_period",e)}
         ${i.renewal==="indefinite"?this.durationField("renewal_notice",e):p}
-        ${i.renewal==="fixed"?this.input("renewal_months",t("field.renewal_months"),i.renewal_months,d=>this.change({renewal_months:d},"renewal_months"),e,{type:"number",min:"1",numeric:!0}):p}
+        ${i.renewal==="fixed"?this.input("renewal_months",r("field.renewal_months"),i.renewal_months,d=>this.change({renewal_months:d},"renewal_months"),e,{type:"number",min:"1",numeric:!0}):p}
         <div class="field">
-          <label for="${this.uid}-gt">${t("field.guarantee_type")}</label>
+          <label for="${this.uid}-gt">${r("field.guarantee_type")}</label>
           <select id="${this.uid}-gt" @change=${d=>this.change({guarantee_type:d.target.value},"guarantee_type")}>
-            <option value="" ?selected=${i.guarantee_type===""}>${t("option.not_set")}</option>
-            ${lt.map(d=>l`<option value=${d} ?selected=${i.guarantee_type===d}>${t(`option.guarantee_type.${d}`)}</option>`)}
+            <option value="" ?selected=${i.guarantee_type===""}>${r("option.not_set")}</option>
+            ${lt.map(d=>l`<option value=${d} ?selected=${i.guarantee_type===d}>${r(`option.guarantee_type.${d}`)}</option>`)}
           </select>
           ${this.messages("guarantee_type",e)}
         </div>
-        ${this.input("guarantee_months",t("offer.field.guarantee_months"),i.guarantee_months,d=>this.change({guarantee_months:d},"guarantee_months"),e,{type:"number",min:"0",max:String(fe),numeric:!0})}
+        ${this.input("guarantee_months",r("offer.field.guarantee_months"),i.guarantee_months,d=>this.change({guarantee_months:d},"guarantee_months"),e,{type:"number",min:"0",max:String(fe),numeric:!0})}
       </div>
       ${this.renderBonuses(e)}
-    </form>`}rowMessages(e,t){let i=`components[${e}]`,s=[i,`${i}.label`,`${i}.amount`];return{own:t.filter(o=>s.includes(o.field)).map(o=>this.t(`problem.${o.code}`)),found:s.flatMap(o=>this.findings.get(o)??[]),amountInvalid:this.invalid(`${i}.amount`,t)}}renderComponents(e){let t=this.t,i=this.rateDay(),s=He(this.taxPeriods,i),o=Z(this.category);return l`<fieldset>
-      <legend>${t("field.components")} *</legend>
+    </form>`}rowMessages(e,r){let i=`components[${e}]`,s=[i,`${i}.label`,`${i}.amount`];return{own:r.filter(o=>s.includes(o.field)).map(o=>this.t(`problem.${o.code}`)),found:s.flatMap(o=>this.findings.get(o)??[]),amountInvalid:this.invalid(`${i}.amount`,r)}}renderComponents(e){let r=this.t,i=this.rateDay(),s=He(this.taxPeriods,i),o=Z(this.category);return l`<fieldset>
+      <legend>${r("field.components")} *</legend>
       <span class="hint"
-        >${s===null?t("offer.help.no_tax_rate",{date:v(i,this.locale)}):t("offer.help.tax_rate",{date:v(i,this.locale),rate:N(s,this.locale)})}</span
+        >${s===null?r("offer.help.no_tax_rate",{date:v(i,this.locale)}):r("offer.help.tax_rate",{date:v(i,this.locale),rate:N(s,this.locale)})}</span
       >
-      ${en({rows:this.form.components,category:this.category,rate:s,locale:this.locale,t,idOf:a=>`${this.uid}-c${a}`,messagesOf:a=>this.rowMessages(a,e),onChange:(a,c)=>this.setComponent(a,c),onMode:(a,c)=>this.setComponent(a,Qt(this.form.components[a],c,s,Ie(this.locale))),onRemove:a=>this.change({components:this.form.components.filter((c,d)=>d!==a)},"components")})}
+      ${tn({rows:this.form.components,category:this.category,rate:s,locale:this.locale,t:r,idOf:a=>`${this.uid}-c${a}`,messagesOf:a=>this.rowMessages(a,e),onChange:(a,c)=>this.setComponent(a,c),onMode:(a,c)=>this.setComponent(a,en(this.form.components[a],c,s,Fe(this.locale))),onRemove:a=>this.change({components:this.form.components.filter((c,d)=>d!==a)},"components")})}
       <div class="actions">
-        <button type="button" class="small" @click=${()=>this.change({components:[...this.form.components,rr(o[0])]},"components")}>
-          ${t("action.add_component")}
+        <button type="button" class="small" @click=${()=>this.change({components:[...this.form.components,Jn(o[0])]},"components")}>
+          ${r("action.add_component")}
         </button>
       </div>
       ${this.messages("components",e)}
-    </fieldset>`}renderBonuses(e){let t=this.t,i=this.form.bonuses;return l`<fieldset>
-      <legend>${t("section.bonuses")}</legend>
-      <span class="hint">${t("offer.help.bonuses")}</span>
-      ${i.map((s,o)=>{let a=`bonuses[${o}]`;return l`<div class="row" role="group" aria-label=${t("offer.bonus_n",{n:o+1})}>
-          ${this.input(`${a}.label`,t("field.label"),s.label,c=>this.setBonus(o,{label:c},"label"),e,{required:!0})}
-          ${this.input(`${a}.amount`,t("field.amount"),s.amount,c=>this.setBonus(o,{amount:c},"amount"),e,{required:!0,decimal:!0})}
-          ${this.input(`${a}.after_months`,t("offer.field.after_months"),s.after_months,c=>this.setBonus(o,{after_months:c},"after_months"),e,{type:"number",min:"0",max:String(fe),numeric:!0,required:!0})}
+    </fieldset>`}renderBonuses(e){let r=this.t,i=this.form.bonuses;return l`<fieldset>
+      <legend>${r("section.bonuses")}</legend>
+      <span class="hint">${r("offer.help.bonuses")}</span>
+      ${i.map((s,o)=>{let a=`bonuses[${o}]`;return l`<div class="row" role="group" aria-label=${r("offer.bonus_n",{n:o+1})}>
+          ${this.input(`${a}.label`,r("field.label"),s.label,c=>this.setBonus(o,{label:c},"label"),e,{required:!0})}
+          ${this.input(`${a}.amount`,r("field.amount"),s.amount,c=>this.setBonus(o,{amount:c},"amount"),e,{required:!0,decimal:!0})}
+          ${this.input(`${a}.after_months`,r("offer.field.after_months"),s.after_months,c=>this.setBonus(o,{after_months:c},"after_months"),e,{type:"number",min:"0",max:String(fe),numeric:!0,required:!0})}
           <div class="field">
             <button type="button" class="small danger" @click=${()=>this.change({bonuses:i.filter((c,d)=>d!==o)},"bonuses")}>
-              ${t("offer.action.remove_bonus")}
+              ${r("offer.action.remove_bonus")}
             </button>
           </div>
           ${this.messages(a,e)}
@@ -1580,48 +1612,48 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
         <button
           type="button"
           class="small"
-          ?disabled=${i.length>=tr}
+          ?disabled=${i.length>=Xn}
           @click=${()=>this.change({bonuses:[...i,{label:"",amount:"",after_months:"0"}]},"bonuses")}
         >
-          ${t("offer.action.add_bonus")}
+          ${r("offer.action.add_bonus")}
         </button>
       </div>
       ${this.messages("bonuses",e)}
-    </fieldset>`}status(e){let t=this.t;return this.pending?t("offer.status.computing"):Yt(this.form,this.category).problems.length>0?e.length>0?t("offer.status.findings"):t("offer.status.incomplete_form"):this.findings.size>0?t("offer.status.findings"):this.result&&this.resultKey!==this.inputKey?t("offer.status.outdated"):""}money(e){return T(e,this.result?.currency??this.currency,this.locale)}monthRef(e,t){let i=this.t;return e?e.last?i("offer.result.month_ref",{month:e.month,date:v(e.last,this.locale)}):i("offer.result.month_only",{month:e.month}):i("offer.result.none_within",{count:t})}renderResult(e){let t=this.t,i=this.locale,s=ss(e,this.category),o=is(e),a=e.current,c=f=>l`<td class="num">${this.money(f)}</td>`,d=(f,g,$,w=!1)=>l`<tr>
-        <th scope="row">${w?l`<strong>${t(f)}</strong>`:t(f)}</th>
+    </fieldset>`}status(e){let r=this.t;return this.pending?r("offer.status.computing"):Ht(this.form,this.category).problems.length>0?e.length>0?r("offer.status.findings"):r("offer.status.incomplete_form"):this.findings.size>0?r("offer.status.findings"):this.result&&this.resultKey!==this.inputKey?r("offer.status.outdated"):""}money(e){return T(e,this.result?.currency??this.currency,this.locale)}monthRef(e,r){let i=this.t;return e?e.last?i("offer.result.month_ref",{month:e.month,date:v(e.last,this.locale)}):i("offer.result.month_only",{month:e.month}):i("offer.result.none_within",{count:r})}renderResult(e){let r=this.t,i=this.locale,s=Ki(e,this.category),o=Hi(e),a=e.current,c=f=>l`<td class="num">${this.money(f)}</td>`,d=(f,g,$,w=!1)=>l`<tr>
+        <th scope="row">${w?l`<strong>${r(f)}</strong>`:r(f)}</th>
         ${a?c(g):l`<td class="num">–</td>`} ${c($)}
-      </tr>`,u=f=>rs(f),m=[["offer.result.saving_per_year",e.savingPerYear,{}],["offer.result.saving_over_term",e.savingOverTerm,{count:e.termMonths}]],h=e.currency??this.currency;return l`<div class="section ${this.resultKey!==this.inputKey?"outdated":""}">
+      </tr>`,u=f=>qi(f),m=[["offer.result.saving_per_year",e.savingPerYear,{}],["offer.result.saving_over_term",e.savingOverTerm,{count:e.termMonths}]],h=e.currency??this.currency;return l`<div class="section ${this.resultKey!==this.inputKey?"outdated":""}">
       ${s.length?l`<ul class="marks">
-            ${s.map(f=>l`<li class=${f.level}>${t(f.key,{count:f.count??0,date:f.date?v(f.date,i):"–"})}</li>`)}
+            ${s.map(f=>l`<li class=${f.level}>${r(f.key,{count:f.count??0,date:f.date?v(f.date,i):"–"})}</li>`)}
           </ul>`:p}
       ${a?l`<dl class="terms">
             ${m.map(([f,g,$])=>{let w=u(g);return l`<div>
-                <dt>${t(f,$)}</dt>
+                <dt>${r(f,$)}</dt>
                 <dd class="saving ${w}">${j(g,h,i)}</dd>
-                <dd class="hint">${w==="none"?"–":t(`offer.result.${w}`)}</dd>
+                <dd class="hint">${w==="none"?"–":r(`offer.result.${w}`)}</dd>
               </div>`})}
             <div>
-              <dt>${t("offer.result.break_even")}</dt>
+              <dt>${r("offer.result.break_even")}</dt>
               <dd>${this.monthRef(e.breakEven,e.horizonMonths)}</dd>
             </div>
             <div>
-              <dt>${t("offer.result.advantage_ends")}</dt>
+              <dt>${r("offer.result.advantage_ends")}</dt>
               <dd>${this.monthRef(e.advantageEnds,e.horizonMonths)}</dd>
             </div>
           </dl>`:p}
       <div class="table-wrap">
         <table>
           <caption class="hint" style="text-align:start;padding-bottom:4px">
-            ${t("offer.result.first_year",{first:v(e.firstYear.first,i),last:v(e.firstYear.last,i)})}
-            · ${t("offer.result.term",{count:e.termMonths})}
+            ${r("offer.result.first_year",{first:v(e.firstYear.first,i),last:v(e.firstYear.last,i)})}
+            · ${r("offer.result.term",{count:e.termMonths})}
           </caption>
           <thead>
             <tr>
-              <th scope="col"><span class="visually-hidden">${t("offer.column.item")}</span></th>
+              <th scope="col"><span class="visually-hidden">${r("offer.column.item")}</span></th>
               <th scope="col" class="num">
-                ${t("offer.column.current")}${a?l`<br /><span class="hint">${re(a.supplier,a.tariff)}</span>`:p}
+                ${r("offer.column.current")}${a?l`<br /><span class="hint">${re(a.supplier,a.tariff)}</span>`:p}
               </th>
-              <th scope="col" class="num">${t("offer.column.offer")}<br /><span class="hint">${re(this.form.supplier.trim(),this.form.tariff.trim())}</span></th>
+              <th scope="col" class="num">${r("offer.column.offer")}<br /><span class="hint">${re(this.form.supplier.trim(),this.form.tariff.trim())}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -1629,7 +1661,7 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
             ${d("offer.row.consumption_costs",a?.consumptionCosts??null,e.offer.consumptionCosts)}
             ${d("offer.row.total",a?.total??null,e.offer.total,!0)}
             <tr>
-              <th scope="row">${t("offer.row.bonuses")}</th>
+              <th scope="row">${r("offer.row.bonuses")}</th>
               <td class="num">–</td>
               <td class="num">${this.money(e.bonusesInTerm)}</td>
             </tr>
@@ -1638,59 +1670,59 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
         </table>
       </div>
       <p>
-        <strong>${t("offer.basis.label")}:</strong>
-        ${t(os(e,this.category),{count:e.basis.basisDays??0,consumption:ke(e.basis.consumption,e.unit??this.unit,i)})}
+        <strong>${r("offer.basis.label")}:</strong>
+        ${r(zi(e,this.category),{count:e.basis.basisDays??0,consumption:ke(e.basis.consumption,e.unit??this.unit,i)})}
       </p>
       ${this.renderSwitch(e)} ${this.renderChart(e)}
-      <p class="note">${t("offer.note")}</p>
+      <p class="note">${r("offer.note")}</p>
       <div class="actions">
-        <button class="primary" ?disabled=${!e.contract||this.resultKey!==this.inputKey} @click=${this.take}>${t("offer.action.take")}</button>
-        <span class="hint">${t("offer.help.take")}</span>
+        <button class="primary" ?disabled=${!e.contract||this.resultKey!==this.inputKey} @click=${this.take}>${r("offer.action.take")}</button>
+        <span class="hint">${r("offer.help.take")}</span>
       </div>
-    </div>`}renderSwitch(e){let t=this.t,i=as(e),s=i.filter(a=>a.date===void 0&&a.count===void 0),o=i.filter(a=>a.date!==void 0||a.count!==void 0);return l`<div class="section">
-      <h3>${t("offer.switch.title")}</h3>
+    </div>`}renderSwitch(e){let r=this.t,i=Vi(e),s=i.filter(a=>a.date===void 0&&a.count===void 0),o=i.filter(a=>a.date!==void 0||a.count!==void 0);return l`<div class="section">
+      <h3>${r("offer.switch.title")}</h3>
       <dl class="terms">
         ${o.map(a=>l`<div>
-            <dt>${t(a.key)}</dt>
-            <dd>${a.count!==void 0?t("offer.switch.days",{count:a.count}):v(a.date,this.locale)}</dd>
+            <dt>${r(a.key)}</dt>
+            <dd>${a.count!==void 0?r("offer.switch.days",{count:a.count}):v(a.date,this.locale)}</dd>
           </div>`)}
       </dl>
-      ${s.map(a=>l`<p style="margin:0">${t(a.key)}</p>`)}
-      <p class="note">${t("offer.switch.note")}</p>
-    </div>`}renderChart(e){if(!e.current||e.months.length===0)return p;let t=this.t,i=ls(e),s=e.currency??this.currency,o=d=>Ft(d,s,this.locale),a=i.left+i.plotWidth,c=i.top+i.plotHeight;return l`<figure class="chart">
-      <figcaption><h3>${t("offer.chart.title")}</h3></figcaption>
+      ${s.map(a=>l`<p style="margin:0">${r(a.key)}</p>`)}
+      <p class="note">${r("offer.switch.note")}</p>
+    </div>`}renderChart(e){if(!e.current||e.months.length===0)return p;let r=this.t,i=Wi(e),s=e.currency??this.currency,o=d=>It(d,s,this.locale),a=i.left+i.plotWidth,c=i.top+i.plotHeight;return l`<figure class="chart">
+      <figcaption><h3>${r("offer.chart.title")}</h3></figcaption>
       <svg viewBox="0 0 ${i.width} ${i.height}" aria-hidden="true" focusable="false">
-        ${i.ticks.map(d=>O`<line class=${d.value===0?"axis":"grid"} x1=${i.left} x2=${a} y1=${d.y} y2=${d.y}></line>
+        ${i.ticks.map(d=>L`<line class=${d.value===0?"axis":"grid"} x1=${i.left} x2=${a} y1=${d.y} y2=${d.y}></line>
             <text x=${i.left-6} y=${d.y+4} text-anchor="end">${o(d.value)}</text>`)}
-        ${i.bonuses.map(d=>O`<line class="bonus" x1=${d.x} x2=${d.x} y1=${i.top} y2=${c}></line>`)}
+        ${i.bonuses.map(d=>L`<line class="bonus" x1=${d.x} x2=${d.x} y1=${i.top} y2=${c}></line>`)}
         <path class="line" d=${ut(i.points)}></path>
-        ${i.bonuses.map(d=>{let u=i.points[e.months.findIndex(m=>m.month===d.month)];return u?O`<circle class="bonus-dot" cx=${u.x} cy=${u.y} r="3.5"></circle>`:p})}
-        ${i.labels.map(d=>O`<text x=${d.x} y=${i.height-6} text-anchor="middle">${d.month}</text>`)}
+        ${i.bonuses.map(d=>{let u=i.points[e.months.findIndex(m=>m.month===d.month)];return u?L`<circle class="bonus-dot" cx=${u.x} cy=${u.y} r="3.5"></circle>`:p})}
+        ${i.labels.map(d=>L`<text x=${d.x} y=${i.height-6} text-anchor="middle">${d.month}</text>`)}
       </svg>
       <ul class="legend">
         <li>
-          <svg viewBox="0 0 18 12" aria-hidden="true"><path d="M1 6H17" style="stroke:var(--primary-color);stroke-width:2;fill:none"></path></svg>${t("offer.chart.line")}
+          <svg viewBox="0 0 18 12" aria-hidden="true"><path d="M1 6H17" style="stroke:var(--primary-color);stroke-width:2;fill:none"></path></svg>${r("offer.chart.line")}
         </li>
         ${i.bonuses.length?l`<li>
-              <svg viewBox="0 0 18 12" aria-hidden="true"><circle cx="9" cy="6" r="3.5" style="fill:var(--accent-color, #ff9800)"></circle></svg>${t("offer.chart.bonus")}
+              <svg viewBox="0 0 18 12" aria-hidden="true"><circle cx="9" cy="6" r="3.5" style="fill:var(--accent-color, #ff9800)"></circle></svg>${r("offer.chart.bonus")}
             </li>`:p}
-        <li>${t("offer.chart.axis")}</li>
+        <li>${r("offer.chart.axis")}</li>
       </ul>
       <div class="visually-hidden">
         <table>
-        <caption>${t("offer.chart.values")}</caption>
+        <caption>${r("offer.chart.values")}</caption>
         <thead>
           <tr>
-            <th scope="col">${t("offer.chart.month")}</th>
-            <th scope="col">${t("offer.column.current")}</th>
-            <th scope="col">${t("offer.column.offer")}</th>
-            <th scope="col">${t("section.bonuses")}</th>
-            <th scope="col">${t("offer.chart.cumulative")}</th>
+            <th scope="col">${r("offer.chart.month")}</th>
+            <th scope="col">${r("offer.column.current")}</th>
+            <th scope="col">${r("offer.column.offer")}</th>
+            <th scope="col">${r("section.bonuses")}</th>
+            <th scope="col">${r("offer.chart.cumulative")}</th>
           </tr>
         </thead>
         <tbody>
           ${e.months.map(d=>l`<tr>
-              <th scope="row">${d.last?t("offer.result.month_ref",{month:d.month,date:v(d.last,this.locale)}):d.month}</th>
+              <th scope="row">${d.last?r("offer.result.month_ref",{month:d.month,date:v(d.last,this.locale)}):d.month}</th>
               <td>${this.money(d.current)}</td>
               <td>${this.money(d.offer)}</td>
               <td>${d.bonuses?this.money(d.bonuses):"–"}</td>
@@ -1699,13 +1731,13 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
         </tbody>
         </table>
       </div>
-    </figure>`}render(){let e=this.t,t=this.problems(),i=this.status(t);return l`<section class="card section" aria-labelledby="${this.uid}-h">
+    </figure>`}render(){let e=this.t,r=this.problems(),i=this.status(r);return l`<section class="card section" aria-labelledby="${this.uid}-h">
         <div class="section-head">
           <h2 id="${this.uid}-h">${e("offer.title")}</h2>
           <button @click=${this.back}>${e("action.back")}</button>
         </div>
         <p class="muted" style="margin:0">${e("offer.intro")}</p>
-        ${this.renderForm(t)}
+        ${this.renderForm(r)}
       </section>
       <section class="card section" aria-labelledby="${this.uid}-r">
         <div class="section-head">
@@ -1714,7 +1746,7 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
         </div>
         ${this.error?l`<p class="error-text" role="alert">${this.error}</p>`:p}
         ${this.result?this.renderResult(this.result):l`<p class="muted">${e("offer.result.empty")}</p>`}
-      </section>`}};M("household-contracts-offer",ur);var pr=class extends R{static{this.properties={timeline:{attribute:!1},selected:{attribute:!1},t:{attribute:!1},locale:{attribute:!1}}}constructor(){super(),this.timeline=null,this.selected=null,this.t=n=>n,this.locale="en"}static{this.styles=[A,E`
+      </section>`}};M("household-contracts-offer",ur);var pr=class extends R{static{this.properties={timeline:{attribute:!1},selected:{attribute:!1},t:{attribute:!1},locale:{attribute:!1}}}constructor(){super(),this.timeline=null,this.selected=null,this.t=t=>t,this.locale="en"}static{this.styles=[A,E`
       .scroll {
         overflow-x: auto;
       }
@@ -1816,31 +1848,31 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
         border-radius: 2px;
         background: var(--swatch);
       }
-    `]}render(){let n=this.timeline;if(!n||n.bars.length===0)return l`<p class="muted">${this.t("service.no_contracts")}</p>`;let e=this.t;return l`<div class="scroll" role="group" aria-label=${e("timeline.title")}>
+    `]}render(){let t=this.timeline;if(!t||t.bars.length===0)return l`<p class="muted">${this.t("service.no_contracts")}</p>`;let e=this.t;return l`<div class="scroll" role="group" aria-label=${e("timeline.title")}>
         <div class="track">
-          ${n.ticks.map(t=>l`<div class="tick" style="left:${t.left}%;top:76px;height:20px">${t.label}</div>`)}
+          ${t.ticks.map(r=>l`<div class="tick" style="left:${r.left}%;top:76px;height:20px">${r.label}</div>`)}
           <div class="axis"></div>
-          ${n.gaps.map(t=>l`<div
+          ${t.gaps.map(r=>l`<div
               class="gap"
-              style="left:${t.left}%;width:${t.width}%"
-              title=${e("timeline.gap",{first:v(t.first,this.locale),last:v(t.last,this.locale)})}
+              style="left:${r.left}%;width:${r.width}%"
+              title=${e("timeline.gap",{first:v(r.first,this.locale),last:v(r.last,this.locale)})}
             ></div>`)}
-          ${n.bars.map(t=>{let i=re(t.supplier,t.tariff),s=`${v(t.start,this.locale)} – ${t.openEnded?e("timeline.open_ended"):v(t.end,this.locale)}`;return l`<button
-              class="bar ${t.outcome??""} ${t.openEnded?"open":""}"
-              style="left:${t.left}%;width:${t.width}%"
-              aria-pressed=${this.selected===t.index?"true":"false"}
+          ${t.bars.map(r=>{let i=re(r.supplier,r.tariff),s=`${v(r.start,this.locale)} – ${r.openEnded?e("timeline.open_ended"):v(r.end,this.locale)}`;return l`<button
+              class="bar ${r.outcome??""} ${r.openEnded?"open":""}"
+              style="left:${r.left}%;width:${r.width}%"
+              aria-pressed=${this.selected===r.index?"true":"false"}
               title="${i}, ${s}"
               aria-label="${i}, ${s}"
-              @click=${()=>this.select(t.index)}
+              @click=${()=>this.select(r.index)}
             >
               ${i}
             </button>`})}
-          ${n.marks.map(t=>l`<div
-              class="mark ${t.kind==="guarantee"?"guarantee":t.state==="open"?"open-deadline":""}"
-              style="left:${t.left}%"
-              title="${t.kind==="guarantee"?e("timeline.guarantee_end"):e(`deadline_kind.${t.kind}`)}: ${v(t.date,this.locale)}"
+          ${t.marks.map(r=>l`<div
+              class="mark ${r.kind==="guarantee"?"guarantee":r.state==="open"?"open-deadline":""}"
+              style="left:${r.left}%"
+              title="${r.kind==="guarantee"?e("timeline.guarantee_end"):e(`deadline_kind.${r.kind}`)}: ${v(r.date,this.locale)}"
             ></div>`)}
-          ${n.today!==null?l`<div class="today" style="left:${n.today}%" title=${e("timeline.today")}></div>`:p}
+          ${t.today!==null?l`<div class="today" style="left:${t.today}%" title=${e("timeline.today")}></div>`:p}
         </div>
       </div>
       <div class="legend" aria-hidden="true">
@@ -1849,7 +1881,7 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
         <span style="--swatch: var(--secondary-text-color)">${e("outcome.switched")}</span>
         <span style="--swatch: var(--warning-color)">${e("outcome.cancelled")}</span>
         <span style="--swatch: var(--error-color)">${e("timeline.gap_legend")}</span>
-      </div>`}select(n){this.dispatchEvent(new CustomEvent("hc-select",{detail:{index:n},bubbles:!0,composed:!0}))}};M("household-contracts-timeline",pr);var Ho={byItem:new Map,general:[]},Ko={codes:{not_found:"service.not_found",unknown_service:"service.not_found"}},mr=class extends R{constructor(){super();this.data=new Zt(this);this.reported=[null,null];this.t=e=>e,this.locale="en",this.narrow=!1,this.selected=null,this.dialog=null,this.message=null,this.view="sections"}static{this.properties={hass:{attribute:!1},serviceId:{attribute:!1},t:{attribute:!1},locale:{attribute:!1},narrow:{attribute:!1},selected:{state:!0},dialog:{state:!0},message:{state:!0},view:{state:!0}}}static{this.styles=[A,E`
+      </div>`}select(t){this.dispatchEvent(new CustomEvent("hc-select",{detail:{index:t},bubbles:!0,composed:!0}))}};M("household-contracts-timeline",pr);var jo={byItem:new Map,general:[]},Yo={codes:{not_found:"service.not_found",unknown_service:"service.not_found"}},mr=class extends R{constructor(){super();this.data=new Qt(this);this.reported=[null,null];this.t=e=>e,this.locale="en",this.narrow=!1,this.selected=null,this.dialog=null,this.message=null,this.view="sections"}static{this.properties={hass:{attribute:!1},serviceId:{attribute:!1},t:{attribute:!1},locale:{attribute:!1},narrow:{attribute:!1},selected:{state:!0},dialog:{state:!0},message:{state:!0},view:{state:!0}}}static{this.styles=[A,E`
       :host {
         display: block;
       }
@@ -1964,13 +1996,13 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
         font-size: 13px;
         color: var(--secondary-text-color);
       }
-    `]}get result(){return this.data.result}get draft(){return this.data.draft}get validation(){return this.data.validation}get balance(){return this.data.balance}today(){return this.data.today()}get dirty(){return this.data.dirty}willUpdate(e){e.has("serviceId")&&this.serviceId&&this.serviceId!==this.data.loadedId&&(this.reset(),this.load()),e.has("narrow")&&this.toggleAttribute("narrow",this.narrow)}updated(){let[e,t]=this.reported;(e!==this.data.draft||t!==this.data.original)&&(this.reported=[this.data.draft,this.data.original],this.dispatchEvent(new CustomEvent("hc-dirty",{detail:{dirty:this.dirty},bubbles:!0,composed:!0})))}reset(){this.data.reset(),this.view="sections",this.selected=null,this.dialog=null,this.message=null}async load(){this.message=null,!(!await this.data.load()||!this.draft)&&(this.dialog=null,(this.selected===null||!this.draft.contracts[this.selected])&&(this.selected=Kn(this.draft,this.today())))}setDraft(e){this.message=null,this.data.setDraft(e)}placed(){return this.validation?Ii(this.validation.findings??[]):Ho}openItem(e,t=!1,i){if(!this.draft)return;let s=this.today(),o=i??Ce(this.draft,e),a=e;if(t){let c=e.contract!==void 0?this.draft.contracts[e.contract]:void 0;o=i??Ti(e.kind,{day:e.kind==="contract"?s:c?.start??s});let d=e.contract!==void 0?this.draft.contracts[e.contract][qe[e.kind]]:this.draft[qe[e.kind]];a={...e,index:d.length}}o&&(this.dialog={type:"item",ref:a,item:o,isNew:t})}onFormInput(e){let t=this.dialog;!this.draft||t?.type!=="item"||e.detail.problems.length>0||this.data.check(me(this.draft,t.ref,e.detail.item).data)}onFormSubmit(e){let t=this.dialog;if(!this.draft||t?.type!=="item")return;let{data:i,ref:s}=me(this.draft,t.ref,e.detail.item);this.dialog=null,s.kind==="contract"&&(this.selected=s.index),this.setDraft(i)}closeDialog(){this.dialog=null,this.data.dropCandidate()}confirmDelete(e){if(!this.draft)return;let t=xi(this.draft,e);this.dialog=null,e.kind==="contract"&&(this.selected=t.contracts.length?Kn(t,this.today()):null),this.setDraft(t)}followUp(e,t){if(!this.draft)return;let{data:i,ref:s}=Ci(this.draft,e,t);this.selected=s.index,this.setDraft(i),this.openItem(s)}startFollowUp(e){this.draft&&(Si(this.draft.contracts[e])?this.dialog={type:"follow_up",contract:e}:this.followUp(e))}copyPeriod(e,t){if(!this.draft||e.contract===void 0)return;let{data:i,ref:s}=Ei(this.draft,e.contract,e.index,t);this.setDraft(i),this.openItem(s)}onOfferTake(e){if(!this.draft)return;let t=e.detail,i=Xt(this.draft,t.contractKey);i!==null&&cs(this.draft,t.contractKey)?this.dialog={type:"offer_end",contract:i,take:t}:this.takeOffer(t)}takeOffer(e,t){if(!this.draft)return;let{data:i,ref:s}=us(this.draft,e.contract,e.contractKey,t);this.view="sections",this.selected=s.index,this.setDraft(i),this.openItem(s)}async preview(){if(!this.draft)return;this.dialog={type:"preview",result:null};let e=await this.data.preview();e&&this.dialog?.type==="preview"&&(this.dialog={type:"preview",...e})}async save(){let e=await this.data.save();switch(e.kind){case"invalid":this.dialog={type:"preview",result:e.result};return;case"saved":this.dialog=null,await this.load(),e.stale&&this.data.markStale(),this.message=this.t("service.saved");return;case"stale":this.dialog=null;return;case"failed":this.dialog={type:"preview",result:null,error:e.error};return}}discard(){this.dialog=null,this.data.discard()}render(){let e=this.t;if(this.data.loadError)return l`<div class="page"><div class="banner error" role="alert">${L(this.data.loadError,e,Ko)}</div></div>`;if(!this.result||!this.draft)return l`<div class="page"><p class="muted" role="status">${e("common.loading")}</p></div>`;let t=this.placed(),i=this.draft,s=this.selected!==null?i.contracts[this.selected]:void 0,o=this.sectionContext(i);if(this.view==="offer"){let a=this.result;return l`<div class="page">
+    `]}get result(){return this.data.result}get draft(){return this.data.draft}get validation(){return this.data.validation}get balance(){return this.data.balance}today(){return this.data.today()}get dirty(){return this.data.dirty}willUpdate(e){e.has("serviceId")&&this.serviceId&&this.serviceId!==this.data.loadedId&&(this.reset(),this.load()),e.has("narrow")&&this.toggleAttribute("narrow",this.narrow)}updated(){let[e,r]=this.reported;(e!==this.data.draft||r!==this.data.original)&&(this.reported=[this.data.draft,this.data.original],this.dispatchEvent(new CustomEvent("hc-dirty",{detail:{dirty:this.dirty},bubbles:!0,composed:!0})))}reset(){this.data.reset(),this.view="sections",this.selected=null,this.dialog=null,this.message=null}async load(){this.message=null,!(!await this.data.load()||!this.draft)&&(this.dialog=null,(this.selected===null||!this.draft.contracts[this.selected])&&(this.selected=zn(this.draft,this.today())))}setDraft(e){this.message=null,this.data.setDraft(e)}placed(){return this.validation?Zi(this.validation.findings??[]):jo}openItem(e,r=!1,i){if(!this.draft)return;let s=this.today(),o=i??Ce(this.draft,e),a=e;if(r){let c=e.contract!==void 0?this.draft.contracts[e.contract]:void 0;o=i??Ti(e.kind,{day:e.kind==="contract"?s:c?.start??s});let d=e.contract!==void 0?this.draft.contracts[e.contract][qe[e.kind]]:this.draft[qe[e.kind]];a={...e,index:d.length}}o&&(this.dialog={type:"item",ref:a,item:o,isNew:r})}onFormInput(e){let r=this.dialog;!this.draft||r?.type!=="item"||e.detail.problems.length>0||this.data.check(se(this.draft,r.ref,e.detail.item).data)}onFormSubmit(e){let r=this.dialog;if(!this.draft||r?.type!=="item")return;let{data:i,ref:s}=se(this.draft,r.ref,e.detail.item);this.dialog=null,s.kind==="contract"&&(this.selected=s.index),this.setDraft(i)}closeDialog(){this.dialog=null,this.data.dropCandidate()}confirmDelete(e){if(!this.draft)return;let r=xi(this.draft,e);this.dialog=null,e.kind==="contract"&&(this.selected=r.contracts.length?zn(r,this.today()):null),this.setDraft(r)}followUp(e,r){if(!this.draft)return;let{data:i,ref:s}=Ci(this.draft,e,r);this.selected=s.index,this.setDraft(i),this.openItem(s)}startFollowUp(e){this.draft&&(Si(this.draft.contracts[e])?this.dialog={type:"follow_up",contract:e}:this.followUp(e))}copyPeriod(e,r){if(!this.draft||e.contract===void 0)return;let{data:i,ref:s}=Ei(this.draft,e.contract,e.index,r);this.setDraft(i),this.openItem(s)}onOfferTake(e){if(!this.draft)return;let r=e.detail,i=Kt(this.draft,r.contractKey);i!==null&&ji(this.draft,r.contractKey)?this.dialog={type:"offer_end",contract:i,take:r}:this.takeOffer(r)}takeOffer(e,r){if(!this.draft)return;let{data:i,ref:s}=Xi(this.draft,e.contract,e.contractKey,r);this.view="sections",this.selected=s.index,this.setDraft(i),this.openItem(s)}async preview(){if(!this.draft)return;this.dialog={type:"preview",result:null};let e=await this.data.preview();e&&this.dialog?.type==="preview"&&(this.dialog={type:"preview",...e})}async save(){let e=await this.data.save();switch(e.kind){case"invalid":this.dialog={type:"preview",result:e.result};return;case"saved":this.dialog=null,await this.load(),e.stale&&this.data.markStale(),this.message=this.t("service.saved");return;case"stale":this.dialog=null;return;case"failed":this.dialog={type:"preview",result:null,error:e.error};return}}discard(){this.dialog=null,this.data.discard()}render(){let e=this.t;if(this.data.loadError)return l`<div class="page"><div class="banner error" role="alert">${O(this.data.loadError,e,Yo)}</div></div>`;if(!this.result||!this.draft)return l`<div class="page"><p class="muted" role="status">${e("common.loading")}</p></div>`;let r=this.placed(),i=this.draft,s=this.selected!==null?i.contracts[this.selected]:void 0,o=this.sectionContext(i);if(this.view==="offer"){let a=this.result;return l`<div class="page">
         ${this.renderHead()} ${this.renderBanners()}
         <household-contracts-offer
           .hass=${this.hass}
           .serviceId=${this.serviceId}
           .category=${i.category}
-          .unit=${nr(i.category,a.gas_unit)}
+          .unit=${qt(i.category,a.gas_unit)}
           .meter=${!!a.meter}
           .taxPeriods=${i.tax_periods}
           .today=${a.today}
@@ -1980,7 +2012,7 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
           @hc-offer-back=${()=>this.view="sections"}
           @hc-offer-take=${this.onOfferTake}
         ></household-contracts-offer>
-        ${this.renderDialog(t)}
+        ${this.renderDialog(r,o)}
       </div>`}return l`<div class="page">
       ${this.renderHead()} ${this.renderBanners()} ${this.renderFindings()}
       <section class="card section" aria-labelledby="timeline-h">
@@ -1989,106 +2021,74 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
           <button @click=${()=>this.openItem({kind:"contract",index:-1},!0)}>${e("action.add_contract")}</button>
         </div>
         <household-contracts-timeline
-          .timeline=${hs(i,this.result.deadlines??[],this.today())}
+          .timeline=${ts(i,this.result.deadlines??[],this.today())}
           .selected=${this.selected}
           .t=${e}
           .locale=${this.locale}
           @hc-select=${a=>this.selected=a.detail.index}
         ></household-contracts-timeline>
       </section>
-      ${s&&this.selected!==null?xs(o,s,this.selected,t):p}
-      ${ks(o,t)} ${Ss(o,t)} ${Cs(o)}
-      ${this.renderDialog(t)}
-    </div>`}renderHead(){let e=this.t,t=this.result,i=this.dirty,s=this.validation?.findings?.length??0,o="";this.data.saving?o=e("status.saving"):i&&this.data.validating?o=e("status.checking"):i&&s>0?o=l`<span class="error-text">${e("status.findings",{count:s})}</span>`:i?o=e("status.unsaved"):this.message&&(o=this.message);let a=t.name??this.serviceId;return l`<div class="head">
+      ${s&&this.selected!==null?Es(o,s,this.selected,r):p}
+      ${Ts(o,r)} ${Ds(o,r)} ${Ms(o)}
+      ${this.renderDialog(r,o)}
+    </div>`}renderHead(){let e=this.t,r=this.result,i=this.dirty,s=this.validation?.findings?.length??0,o="";this.data.saving?o=e("status.saving"):i&&this.data.validating?o=e("status.checking"):i&&s>0?o=l`<span class="error-text">${e("status.findings",{count:s})}</span>`:i?o=e("status.unsaved"):this.message&&(o=this.message);let a=r.name??this.serviceId;return l`<div class="head">
       <div class="title">
         <h1 style="font-size:22px">${a}</h1>
         <div class="actions">
-          <span class="badge">${e(`category.${t.category??zo(this.draft)}`)}</span>
-          ${t.link?.url?l`<a href=${t.link.url}>${e("service.manage_link")}</a>`:p}
+          <span class="badge">${e(`category.${r.category??Xo(this.draft)}`)}</span>
+          ${r.link?.url?l`<a href=${r.link.url}>${e("service.manage_link")}</a>`:p}
         </div>
       </div>
       <div class="actions">
         <span class="status muted" role="status" aria-live="polite">${o}</span>
-        ${this.view==="sections"&&es(t.category??this.draft?.category)?l`<button @click=${()=>this.view="offer"}>${e("offer.action.open")}</button>`:p}
+        ${this.view==="sections"&&Bi(r.category??this.draft?.category)?l`<button @click=${()=>this.view="offer"}>${e("offer.action.open")}</button>`:p}
         <button ?disabled=${!i||this.data.saving} @click=${()=>this.dialog={type:"discard"}}>${e("action.discard")}</button>
         <button class="primary" ?disabled=${!i||this.data.saving||this.data.stale} @click=${this.preview}>${e("action.save")}</button>
       </div>
-    </div>`}renderBanners(){let e=this.t,t=[];return this.data.stale&&t.push(l`<div class="banner" role="alert">
+    </div>`}renderBanners(){let e=this.t,r=[];return this.data.stale&&r.push(l`<div class="banner" role="alert">
         <span>${this.dirty?e("stale.with_draft"):e("stale.without_draft")}</span>
         <button class="primary" @click=${()=>this.dirty?this.dialog={type:"reload"}:this.load()}>${e("action.reload")}</button>
-      </div>`),this.data.validateError&&t.push(l`<div class="banner error" role="alert">${e("status.validate_failed")}: ${L(this.data.validateError,e)}</div>`),t.length?l`${t}`:p}renderFindings(){let e=this.t,t=this.dirty?this.validation?.findings??[]:[];return t.length===0?p:l`<section class="card findings" aria-labelledby="findings-h" role="region">
-      <h2 id="findings-h" class="error-text">${e("findings.title",{count:t.length})}</h2>
+      </div>`),this.data.validateError&&r.push(l`<div class="banner error" role="alert">${e("status.validate_failed")}: ${O(this.data.validateError,e)}</div>`),r.length?l`${r}`:p}renderFindings(){let e=this.t,r=this.dirty?this.validation?.findings??[]:[];return r.length===0?p:l`<section class="card findings" aria-labelledby="findings-h" role="region">
+      <h2 id="findings-h" class="error-text">${e("findings.title",{count:r.length})}</h2>
       <ul>
-        ${t.map(i=>{let{ref:s}=qt(i.path??""),o=s?this.describeRef(s):e("findings.service");return l`<li>
+        ${r.map(i=>{let{ref:s}=Vt(i.path??""),o=s?this.describeRef(s):e("findings.service");return l`<li>
             <span>${o}: ${i.message||i.code}</span>
             ${s&&this.draft&&Ce(this.draft,s)?l` <button class="small" @click=${()=>this.showRef(s)}>${e("action.show")}</button>`:p}
           </li>`})}
       </ul>
-    </section>`}showRef(e){e.contract!==void 0&&(this.selected=e.contract),e.kind==="contract"&&(this.selected=e.index),this.openItem(e)}describeRef(e){let t=this.t,i=this.draft,s=Ce(i,e),o=t(`kind.${e.kind}`);if(!s)return o;switch(e.kind){case"contract":return`${o} ${Ge(s)}`;case"tax_period":case"conversion_period":case"price_period":case"advance":return`${o} ${t("common.from_date",{date:v(s.valid_from,this.locale)})}`;case"notice":return`${o} ${v(s.effective,this.locale)}`;case"bonus":return`${o} ${s.label}`;case"bill":return`${o} ${v(s.period_end,this.locale)}`}}sectionContext(e){return{t:this.t,locale:this.locale,today:this.today(),currency:this.currency(),draft:e,result:this.result,balance:this.balance,dirty:this.dirty,open:(t,i,s)=>this.openItem(t,i,s),ask:t=>this.dialog=t,select:t=>this.selected=t,describe:t=>this.describeRef(t),followUp:t=>this.startFollowUp(t),compare:(t,i)=>{this.compare(t,i)},takeAdvance:(t,i)=>this.takeNewAdvance(t,i)}}takeNewAdvance(e,t){if(!this.draft)return;let i=(this.draft.contracts[e].bills??[])[t];if(!i)return;let s=Wt(this.draft,e,i);if(s.state!=="ready"||s.contract===null||!s.advance)return;let{data:o,ref:a}=me(this.draft,{kind:"advance",contract:s.contract,index:-1},s.advance);this.selected=s.contract,this.setDraft(o),this.openItem(a)}async compare(e,t){if(!this.draft)return;let i=this.draft.contracts[e],s=(i.bills??[])[t];if(!i.contract_id||!s)return;this.dialog={type:"compare",contract:e,index:t,result:null};let o=()=>this.dialog?.type==="compare"&&this.dialog.contract===e&&this.dialog.index===t;try{let a=Vt(await Mt(this.hass,this.serviceId,i.contract_id,Gn(s)));if(!o())return;this.dialog=a.valid?{type:"compare",contract:e,index:t,result:a}:{type:"compare",contract:e,index:t,result:null,findings:a.findings}}catch(a){if(!o())return;this.dialog={type:"compare",contract:e,index:t,result:null,error:a??new Error("unknown")}}}currency(){return this.result?.currency??this.hass?.config?.currency}formContext(e){let t=this.draft,i=Ie(this.locale);return{category:t.category,taxPeriods:t.tax_periods,periods:e.contract!==void 0?t.contracts[e.contract]?.price_periods:void 0,locale:this.locale,decimalSign:i}}renderDialog(e){let t=this.dialog,i=this.t;if(!t||!this.draft)return p;switch(t.type){case"item":{let s=Pi(e.byItem.get(vt(t.ref))??[]),o=i(t.isNew?`dialog.add.${t.ref.kind}`:`dialog.edit.${t.ref.kind}`);return t.ref.kind==="bill"?this.renderBillForm(t.ref,t.item,o,s):l`<household-contracts-dialog
+    </section>`}showRef(e){e.contract!==void 0&&(this.selected=e.contract),e.kind==="contract"&&(this.selected=e.index),this.openItem(e)}describeRef(e){let r=this.t,i=this.draft,s=Ce(i,e),o=r(`kind.${e.kind}`);if(!s)return o;switch(e.kind){case"contract":return`${o} ${Ge(s)}`;case"tax_period":case"conversion_period":case"price_period":case"advance":return`${o} ${r("common.from_date",{date:v(s.valid_from,this.locale)})}`;case"notice":return`${o} ${v(s.effective,this.locale)}`;case"bonus":return`${o} ${s.label}`;case"bill":return`${o} ${v(s.period_end,this.locale)}`}}sectionContext(e){return{t:this.t,locale:this.locale,today:this.today(),currency:this.currency(),draft:e,result:this.result,balance:this.balance,dirty:this.dirty,open:(r,i,s)=>this.openItem(r,i,s),ask:r=>this.dialog=r,select:r=>this.selected=r,describe:r=>this.describeRef(r),followUp:r=>this.startFollowUp(r),compare:(r,i)=>{this.compare(r,i)},takeAdvance:(r,i)=>this.takeNewAdvance(r,i)}}takeNewAdvance(e,r){let i=this.draft?$s(this.draft,e,r):null;i&&(this.selected=i.contract,this.setDraft(i.data),this.openItem(i.ref))}async compare(e,r){if(!this.draft||!_s(this.draft,e,r))return;this.dialog={type:"compare",contract:e,index:r,result:null};let i=await xs(this.hass,this.serviceId,this.draft,e,r);this.dialog?.type==="compare"&&this.dialog.contract===e&&this.dialog.index===r&&(this.dialog={type:"compare",contract:e,index:r,...i})}currency(){return this.result?.currency??this.hass?.config?.currency}formContext(e){let r=this.draft,i=Fe(this.locale);return{category:r.category,taxPeriods:r.tax_periods,periods:e.contract!==void 0?r.contracts[e.contract]?.price_periods:void 0,locale:this.locale,decimalSign:i}}renderDialog(e,r){let i=this.dialog,s=this.t;if(!i||!this.draft)return p;switch(i.type){case"item":{let o=Qi(e.byItem.get(vt(i.ref))??[]),a=s(i.isNew?`dialog.add.${i.ref.kind}`:`dialog.edit.${i.ref.kind}`);return i.ref.kind==="bill"?ws(r,{hass:this.hass,serviceId:this.serviceId,gasUnit:this.result?.gas_unit??null,decimalSign:this.formContext(i.ref).decimalSign,ref:i.ref,item:i.item,heading:a,findings:o,onInput:c=>this.onFormInput(c),onSubmit:c=>this.onFormSubmit(c),onClose:()=>this.closeDialog()}):l`<household-contracts-dialog
           open
-          .heading=${o}
-          ?wide=${t.ref.kind==="contract"||t.ref.kind==="price_period"}
+          .heading=${a}
+          ?wide=${i.ref.kind==="contract"||i.ref.kind==="price_period"}
           @hc-dialog-cancel=${this.closeDialog}
         >
           <household-contracts-item-form
-            .kind=${t.ref.kind}
-            .item=${t.item}
-            .context=${this.formContext(t.ref)}
-            .findings=${s}
-            .t=${i}
-            .submitLabel=${i("action.apply")}
+            .kind=${i.ref.kind}
+            .item=${i.item}
+            .context=${this.formContext(i.ref)}
+            .findings=${o}
+            .t=${s}
+            .submitLabel=${s("action.apply")}
             @hc-form-input=${this.onFormInput}
             @hc-form-submit=${this.onFormSubmit}
             @hc-form-cancel=${this.closeDialog}
           ></household-contracts-item-form>
-          <p class="muted" style="margin:8px 0 0;font-size:12px">${i("dialog.draft_hint")}</p>
-        </household-contracts-dialog>`}case"delete":{let s=_i(this.draft,t.ref),o=Object.entries(s).filter(([,a])=>(a??0)>0).map(([a,c])=>i(`delete.with.${a}`,{count:c??0}));return Ne({heading:i("delete.title"),body:l`<p>${i("delete.question",{item:this.describeRef(t.ref)})}</p>
-            ${o.length?l`<p>${i("delete.with_it")}</p><ul>${o.map(a=>l`<li>${a}</li>`)}</ul>`:p}
-            <p class="muted">${i("dialog.draft_hint")}</p>`,cancel:i("action.cancel"),confirm:i("action.delete"),onCancel:()=>this.closeDialog(),onConfirm:()=>this.confirmDelete(t.ref)})}case"follow_up":return this.renderDateDialog(i("follow_up.title"),i("follow_up.question",{contract:Ge(this.draft.contracts[t.contract])}),i("follow_up.end"),this.draft.contracts[t.contract].start,s=>{this.dialog=null,this.followUp(t.contract,s)});case"copy_period":{let s=Ce(this.draft,t.ref);return this.renderDateDialog(i("copy.title"),i("copy.question",{date:v(s?.valid_from,this.locale)}),i("field.valid_from"),s?.valid_from??"",o=>{this.dialog=null,this.copyPeriod(t.ref,o)})}case"offer_end":return this.renderDateDialog(i("offer.end.title"),i("offer.end.question",{contract:Ge(this.draft.contracts[t.contract])}),i("follow_up.end"),this.draft.contracts[t.contract].start,s=>{this.dialog=null,this.takeOffer(t.take,s)},ds(t.take.start));case"compare":return this.renderCompare(t);case"preview":return this.renderPreview(t.result,t.error);case"discard":return Ne({heading:i("discard.title"),body:l`<p>${i("discard.question")}</p>`,cancel:i("action.keep_editing"),confirm:i("action.discard"),onCancel:()=>this.closeDialog(),onConfirm:()=>this.discard()});case"reload":return Ne({heading:i("reload.title"),body:l`<p>${i("reload.question")}</p>`,cancel:i("action.cancel"),confirm:i("action.reload"),onCancel:()=>this.closeDialog(),onConfirm:()=>{this.load()}})}}renderBillForm(e,t,i,s){let o=this.t,a=this.draft,c=this.result,d=a.contracts[e.contract??-1];return l`<household-contracts-dialog open wide .heading=${i} @hc-dialog-cancel=${this.closeDialog}>
-      <household-contracts-bill-form
-        .hass=${this.hass}
-        .serviceId=${this.serviceId}
-        .contractId=${d?.contract_id??null}
-        .item=${t}
-        .context=${{category:a.category,gasUnit:c.gas_unit??null}}
-        .findings=${s}
-        .t=${o}
-        .locale=${this.locale}
-        .decimalSign=${this.formContext(e).decimalSign}
-        .currency=${this.currency()}
-        .unit=${nr(a.category,c.gas_unit)}
-        .today=${this.today()}
-        .submitLabel=${o("action.apply")}
-        @hc-form-input=${this.onFormInput}
-        @hc-form-submit=${this.onFormSubmit}
-        @hc-form-cancel=${this.closeDialog}
-      ></household-contracts-bill-form>
-      <p class="muted" style="margin:8px 0 0;font-size:12px">${o("dialog.draft_hint")}</p>
-    </household-contracts-dialog>`}renderCompare(e){let t=this.t,i=this.draft,s={kind:"bill",contract:e.contract,index:e.index},o=()=>e.error?l`<p class="error-text" role="alert">${L(e.error,t,zt)}</p>`:e.findings?l`<p class="error-text" role="alert">${t("billing.compare.invalid")}</p>
-          <ul>${e.findings.map(a=>l`<li>${a.message||a.code}</li>`)}</ul>`:e.result?l`<household-contracts-bill-comparison
-        .view=${e.result}
-        .category=${i.category}
-        .t=${t}
-        .locale=${this.locale}
-        .currency=${this.currency()}
-      ></household-contracts-bill-comparison>`:l`<p class="muted" role="status">${t("billing.status.comparing")}</p>`;return l`<household-contracts-dialog open wide .heading=${t("billing.compare.heading",{bill:this.describeRef(s)})} @hc-dialog-cancel=${this.closeDialog}>
-      ${o()}
-      <div class="buttons">
-        <button class="primary" @click=${this.closeDialog}>${t("billing.action.close")}</button>
-      </div>
-    </household-contracts-dialog>`}renderDateDialog(e,t,i,s,o,a=""){let c=this.t,d=u=>{u.preventDefault();let m=u.target.querySelector("input");if(!m.value){m.setAttribute("aria-invalid","true"),m.focus();return}o(m.value)};return l`<household-contracts-dialog open .heading=${e} @hc-dialog-cancel=${this.closeDialog}>
+          <p class="muted" style="margin:8px 0 0;font-size:12px">${s("dialog.draft_hint")}</p>
+        </household-contracts-dialog>`}case"delete":{let o=_i(this.draft,i.ref),a=Object.entries(o).filter(([,c])=>(c??0)>0).map(([c,d])=>s(`delete.with.${c}`,{count:d??0}));return Ne({heading:s("delete.title"),body:l`<p>${s("delete.question",{item:this.describeRef(i.ref)})}</p>
+            ${a.length?l`<p>${s("delete.with_it")}</p><ul>${a.map(c=>l`<li>${c}</li>`)}</ul>`:p}
+            <p class="muted">${s("dialog.draft_hint")}</p>`,cancel:s("action.cancel"),confirm:s("action.delete"),onCancel:()=>this.closeDialog(),onConfirm:()=>this.confirmDelete(i.ref)})}case"follow_up":return this.renderDateDialog(s("follow_up.title"),s("follow_up.question",{contract:Ge(this.draft.contracts[i.contract])}),s("follow_up.end"),this.draft.contracts[i.contract].start,o=>{this.dialog=null,this.followUp(i.contract,o)});case"copy_period":{let o=Ce(this.draft,i.ref);return this.renderDateDialog(s("copy.title"),s("copy.question",{date:v(o?.valid_from,this.locale)}),s("field.valid_from"),o?.valid_from??"",a=>{this.dialog=null,this.copyPeriod(i.ref,a)})}case"offer_end":return this.renderDateDialog(s("offer.end.title"),s("offer.end.question",{contract:Ge(this.draft.contracts[i.contract])}),s("follow_up.end"),this.draft.contracts[i.contract].start,o=>{this.dialog=null,this.takeOffer(i.take,o)},Yi(i.take.start));case"compare":return ks(r,i.contract,i.index,i,()=>this.closeDialog());case"preview":return this.renderPreview(i.result,i.error);case"discard":return Ne({heading:s("discard.title"),body:l`<p>${s("discard.question")}</p>`,cancel:s("action.keep_editing"),confirm:s("action.discard"),onCancel:()=>this.closeDialog(),onConfirm:()=>this.discard()});case"reload":return Ne({heading:s("reload.title"),body:l`<p>${s("reload.question")}</p>`,cancel:s("action.cancel"),confirm:s("action.reload"),onCancel:()=>this.closeDialog(),onConfirm:()=>{this.load()}})}}renderDateDialog(e,r,i,s,o,a=""){let c=this.t,d=u=>{u.preventDefault();let m=u.target.querySelector("input");if(!m.value){m.setAttribute("aria-invalid","true"),m.focus();return}o(m.value)};return l`<household-contracts-dialog open .heading=${e} @hc-dialog-cancel=${this.closeDialog}>
       <form @submit=${d} novalidate>
-        <p>${t}</p>
+        <p>${r}</p>
         <div class="field">
           <label for="date-input">${i} *</label>
-          <input id="date-input" type="date" required aria-required="true" min=${s||Ae} max=${Fe} .value=${a} />
+          <input id="date-input" type="date" required aria-required="true" min=${s||Ae} max=${Ie} .value=${a} />
         </div>
         <div class="buttons">
           <button type="button" @click=${this.closeDialog}>${c("action.cancel")}</button>
           <button type="submit" class="primary">${c("action.continue")}</button>
         </div>
       </form>
-    </household-contracts-dialog>`}renderPreview(e,t){let i=this.t,s=this.locale,o=()=>{if(t)return l`<p class="error-text" role="alert">${L(t,i)}</p>`;if(!e)return l`<p class="muted" role="status">${i("status.checking")}</p>`;let c=e.findings??[],d=e.changes??[],u=e.deadlines??{},m=e.gaps??[],h=(f,g)=>g&&g.length?l`<h3>${f}</h3><ul>${g.map($=>l`<li>${v($.date,s)}: ${$.title??i(`deadline_kind.${$.kind}`)}</li>`)}</ul>`:p;return l`
+    </household-contracts-dialog>`}renderPreview(e,r){let i=this.t,s=this.locale,o=()=>{if(r)return l`<p class="error-text" role="alert">${O(r,i)}</p>`;if(!e)return l`<p class="muted" role="status">${i("status.checking")}</p>`;let c=e.findings??[],d=e.changes??[],u=e.deadlines??{},m=e.gaps??[],h=(f,g)=>g&&g.length?l`<h3>${f}</h3><ul>${g.map($=>l`<li>${v($.date,s)}: ${$.title??i(`deadline_kind.${$.kind}`)}</li>`)}</ul>`:p;return l`
         ${c.length?l`<p class="error-text" role="alert">${i("preview.invalid",{count:c.length})}</p>
               <ul>${c.map(f=>l`<li>${f.message||f.code}</li>`)}</ul>`:p}
         <h3>${i("preview.changes")}</h3>
@@ -2098,7 +2098,7 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
         ${h(i("preview.deadlines_changed"),u.changed)}
         ${h(i("preview.deadlines_removed"),u.removed)}
         ${m.length?l`<h3>${i("preview.gaps")}</h3><ul>${m.map(f=>l`<li>${i(`gap.${f.kind}`)}: ${v(f.first,s)} – ${f.last?v(f.last,s):i("contract.open_ended")}</li>`)}</ul>`:p}
-      `},a=!!e?.valid&&!t;return l`<household-contracts-dialog open wide .heading=${i("preview.title")} @hc-dialog-cancel=${this.closeDialog}>
+      `},a=!!e?.valid&&!r;return l`<household-contracts-dialog open wide .heading=${i("preview.title")} @hc-dialog-cancel=${this.closeDialog}>
       <div class="preview">${o()}</div>
       <div class="buttons">
         <button @click=${this.closeDialog} ?disabled=${this.data.saving}>${i("action.back")}</button>
@@ -2106,7 +2106,7 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
           ${this.data.saving?i("status.saving"):i("action.confirm_save")}
         </button>
       </div>
-    </household-contracts-dialog>`}};function zo(r){return r?.category??"other"}M("household-contracts-service",mr);var kt=["contracts","costs"],Vo="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z",Wo="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z";function As(r){let n=(r??"").split("/").filter(Boolean)[0];if(!n)return null;try{return decodeURIComponent(n)}catch{return null}}var fr=class extends R{constructor(){super();this.loadedLanguage=null;this.routeReady=!1;this.translator=null;this.translatorFor=null;this.narrow=!1,this.localize=null,this.serviceId=null,this.dirty=!1,this.pendingPath=null,this.tab="contracts",this.onLinkClick=this.onLinkClick.bind(this),this.onBeforeUnload=this.onBeforeUnload.bind(this)}static{this.properties={hass:{attribute:!1},narrow:{attribute:!1},route:{attribute:!1},panel:{attribute:!1},localize:{state:!0},serviceId:{state:!0},dirty:{state:!0},pendingPath:{state:!0},tab:{state:!0}}}static{this.styles=[A,E`
+    </household-contracts-dialog>`}};function Xo(n){return n?.category??"other"}M("household-contracts-service",mr);var kt=["contracts","costs"],Jo="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z",Go="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z";function Ls(n){let t=(n??"").split("/").filter(Boolean)[0];if(!t)return null;try{return decodeURIComponent(t)}catch{return null}}var fr=class extends R{constructor(){super();this.loadedLanguage=null;this.routeReady=!1;this.translator=null;this.translatorFor=null;this.narrow=!1,this.localize=null,this.serviceId=null,this.dirty=!1,this.pendingPath=null,this.tab="contracts",this.onLinkClick=this.onLinkClick.bind(this),this.onBeforeUnload=this.onBeforeUnload.bind(this)}static{this.properties={hass:{attribute:!1},narrow:{attribute:!1},route:{attribute:!1},panel:{attribute:!1},localize:{state:!0},serviceId:{state:!0},dirty:{state:!0},pendingPath:{state:!0},tab:{state:!0}}}static{this.styles=[A,E`
       :host {
         display: block;
         min-height: 100vh;
@@ -2177,7 +2177,7 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
         gap: 8px;
         padding-top: 12px;
       }
-    `]}get t(){return(this.translatorFor!==this.localize||!this.translator)&&(this.translatorFor=this.localize,this.translator=gn(this.localize)),this.translator}connectedCallback(){super.connectedCallback(),window.addEventListener("click",this.onLinkClick,!0),window.addEventListener("beforeunload",this.onBeforeUnload)}disconnectedCallback(){window.removeEventListener("click",this.onLinkClick,!0),window.removeEventListener("beforeunload",this.onBeforeUnload),super.disconnectedCallback()}willUpdate(e){if(e.has("hass")&&this.hass){let t=this.hass.language??wn(this.hass);bn(this.loadedLanguage,t)&&(this.loadedLanguage=t,this.loadTranslations(t))}e.has("route")&&this.applyRoute()}async loadTranslations(e){try{let t=await this.hass.loadBackendTranslation?.("config_panel",G);if(this.loadedLanguage!==e)return;this.localize=t??this.hass.localize?.bind(this.hass)??null}catch{this.localize=this.hass.localize?.bind(this.hass)??null}}basePath(){return this.route?.prefix??"/household-contracts"}pathOf(e){return e?`${this.basePath()}/${encodeURIComponent(e)}`:this.basePath()}applyRoute(){let e=As(this.route?.path);if(!this.routeReady){this.routeReady=!0,this.serviceId=e;return}if(e!==this.serviceId){if(Wr(this.dirty,this.serviceId,e)){this.pendingPath=this.pathOf(e),hr(this.pathOf(this.serviceId),!0);return}this.serviceId=e}}go(e){let t=this.pathOf(this.serviceId);if(e!==t&&this.dirty){this.pendingPath=e;return}hr(e)}leave(){let e=this.pendingPath;this.pendingPath=null,this.dirty=!1,e&&(e.startsWith(this.basePath())&&(this.serviceId=As(e.slice(this.basePath().length))),hr(e))}onLinkClick(e){if(!this.dirty||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;let t=e.composedPath().find(o=>o instanceof HTMLAnchorElement&&o.hasAttribute("href"));if(!t)return;let i=t.getAttribute("href");if(!Vr(i,{dirty:this.dirty,origin:window.location.origin,currentPath:window.location.pathname,target:t.target}))return;e.preventDefault(),e.stopPropagation();let s=new URL(i,window.location.origin);this.pendingPath=s.pathname+s.search+s.hash}onBeforeUnload(e){this.dirty&&(e.preventDefault(),e.returnValue="")}onTabKey(e){let t=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(!t)return;e.preventDefault();let i=(kt.indexOf(this.tab)+t+kt.length)%kt.length;this.tab=kt[i],this.updateComplete.then(()=>this.renderRoot.querySelector(`#tab-${this.tab}`)?.focus())}renderStart(e){let t=this.t;return l`<div role="tablist" aria-label=${t("panel.title")} @keydown=${this.onTabKey}>
+    `]}get t(){return(this.translatorFor!==this.localize||!this.translator)&&(this.translatorFor=this.localize,this.translator=bn(this.localize)),this.translator}connectedCallback(){super.connectedCallback(),window.addEventListener("click",this.onLinkClick,!0),window.addEventListener("beforeunload",this.onBeforeUnload)}disconnectedCallback(){window.removeEventListener("click",this.onLinkClick,!0),window.removeEventListener("beforeunload",this.onBeforeUnload),super.disconnectedCallback()}willUpdate(e){if(e.has("hass")&&this.hass){let r=this.hass.language??kn(this.hass);vn(this.loadedLanguage,r)&&(this.loadedLanguage=r,this.loadTranslations(r))}e.has("route")&&this.applyRoute()}async loadTranslations(e){try{let r=await this.hass.loadBackendTranslation?.("config_panel",G);if(this.loadedLanguage!==e)return;this.localize=r??this.hass.localize?.bind(this.hass)??null}catch{this.localize=this.hass.localize?.bind(this.hass)??null}}basePath(){return this.route?.prefix??"/household-contracts"}pathOf(e){return e?`${this.basePath()}/${encodeURIComponent(e)}`:this.basePath()}applyRoute(){let e=Ls(this.route?.path);if(!this.routeReady){this.routeReady=!0,this.serviceId=e;return}if(e!==this.serviceId){if(Wr(this.dirty,this.serviceId,e)){this.pendingPath=this.pathOf(e),hr(this.pathOf(this.serviceId),!0);return}this.serviceId=e}}go(e){let r=this.pathOf(this.serviceId);if(e!==r&&this.dirty){this.pendingPath=e;return}hr(e)}leave(){let e=this.pendingPath;this.pendingPath=null,this.dirty=!1,e&&(e.startsWith(this.basePath())&&(this.serviceId=Ls(e.slice(this.basePath().length))),hr(e))}onLinkClick(e){if(!this.dirty||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;let r=e.composedPath().find(o=>o instanceof HTMLAnchorElement&&o.hasAttribute("href"));if(!r)return;let i=r.getAttribute("href");if(!Vr(i,{dirty:this.dirty,origin:window.location.origin,currentPath:window.location.pathname,target:r.target}))return;e.preventDefault(),e.stopPropagation();let s=new URL(i,window.location.origin);this.pendingPath=s.pathname+s.search+s.hash}onBeforeUnload(e){this.dirty&&(e.preventDefault(),e.returnValue="")}onTabKey(e){let r=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(!r)return;e.preventDefault();let i=(kt.indexOf(this.tab)+r+kt.length)%kt.length;this.tab=kt[i],this.updateComplete.then(()=>this.renderRoot.querySelector(`#tab-${this.tab}`)?.focus())}renderStart(e){let r=this.t;return l`<div role="tablist" aria-label=${r("panel.title")} @keydown=${this.onTabKey}>
         ${kt.map(i=>l`<button
             role="tab"
             id="tab-${i}"
@@ -2186,18 +2186,18 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
             tabindex=${this.tab===i?"0":"-1"}
             @click=${()=>this.tab=i}
           >
-            ${t(`tab.${i}`)}
+            ${r(`tab.${i}`)}
           </button>`)}
       </div>
       <div role="tabpanel" id="tabpanel" aria-labelledby="tab-${this.tab}">
-        ${this.tab==="costs"?l`<household-contracts-costs .hass=${this.hass} .t=${t} .locale=${e} .narrow=${this.narrow}></household-contracts-costs>`:l`<household-contracts-overview .hass=${this.hass} .t=${t} .locale=${e} .basePath=${this.basePath()}></household-contracts-overview>`}
-      </div>`}toggleMenu(){this.dispatchEvent(new CustomEvent("hass-toggle-menu",{bubbles:!0,composed:!0}))}render(){let e=this.t,t=wn(this.hass);return l`
+        ${this.tab==="costs"?l`<household-contracts-costs .hass=${this.hass} .t=${r} .locale=${e} .narrow=${this.narrow}></household-contracts-costs>`:l`<household-contracts-overview .hass=${this.hass} .t=${r} .locale=${e} .basePath=${this.basePath()}></household-contracts-overview>`}
+      </div>`}toggleMenu(){this.dispatchEvent(new CustomEvent("hass-toggle-menu",{bubbles:!0,composed:!0}))}render(){let e=this.t,r=kn(this.hass);return l`
       <header>
         ${this.narrow?l`<button class="icon" aria-label=${e("panel.menu")} title=${e("panel.menu")} @click=${this.toggleMenu}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d=${Vo}></path></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d=${Jo}></path></svg>
             </button>`:p}
         ${this.serviceId?l`<button class="icon" aria-label=${e("panel.back")} title=${e("panel.back")} @click=${()=>this.go(this.basePath())}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d=${Wo}></path></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d=${Go}></path></svg>
             </button>`:p}
         <h1>${e("panel.title")}</h1>
       </header>
@@ -2206,10 +2206,10 @@ var St=globalThis,Ct=St.ShadowRoot&&(St.ShadyCSS===void 0||St.ShadyCSS.nativeSha
               .hass=${this.hass}
               .serviceId=${this.serviceId}
               .t=${e}
-              .locale=${t}
+              .locale=${r}
               .narrow=${this.narrow}
               @hc-dirty=${i=>this.dirty=i.detail.dirty}
-            ></household-contracts-service>`:this.renderStart(t)}
+            ></household-contracts-service>`:this.renderStart(r)}
       </main>
       ${this.pendingPath?Ne({heading:e("leave.title"),body:l`<p>${e("leave.question")}</p>`,cancel:e("action.keep_editing"),confirm:e("action.leave"),onCancel:()=>this.pendingPath=null,onConfirm:()=>this.leave()}):p}
-    `}};function hr(r,n=!1){n?window.history.replaceState(window.history.state,"",r):window.history.pushState(null,"",r),window.dispatchEvent(new CustomEvent("location-changed",{detail:{replace:n}}))}M("household-contracts-panel",fr);export{fr as HouseholdContractsPanel,kt as TABS,hr as navigate,As as serviceOf};
+    `}};function hr(n,t=!1){t?window.history.replaceState(window.history.state,"",n):window.history.pushState(null,"",n),window.dispatchEvent(new CustomEvent("location-changed",{detail:{replace:t}}))}M("household-contracts-panel",fr);export{fr as HouseholdContractsPanel,kt as TABS,hr as navigate,Ls as serviceOf};
