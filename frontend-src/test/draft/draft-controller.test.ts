@@ -17,7 +17,7 @@ const ID = electricity().service_id;
 
 function host(hass: FakeHass): DraftHost & { updates: number } {
   return {
-    hass,
+    ws: hass,
     serviceId: ID,
     isConnected: true,
     updates: 0,

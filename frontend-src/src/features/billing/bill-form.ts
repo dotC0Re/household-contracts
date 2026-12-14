@@ -9,7 +9,7 @@
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 
 import type { Translate } from "../../core/i18n.ts";
-import { compareBill, describeError, type Hass } from "../../core/api.ts";
+import { compareBill, describeError, type Ws } from "../../core/api.ts";
 import {
   type BillComparison,
   type BillContext,
@@ -103,7 +103,7 @@ const billFormStyles = css`
  */
 export class HcBillForm extends LitElement {
   static override properties = {
-    hass: { attribute: false },
+    ws: { attribute: false },
     serviceId: { attribute: false },
     contractId: { attribute: false },
     item: { attribute: false },
@@ -128,7 +128,7 @@ export class HcBillForm extends LitElement {
     error: { state: true },
   };
 
-  declare hass: Hass;
+  declare ws: Ws;
   declare serviceId: string;
   /** The stored contract's ID; null for a contract of the draft not yet saved. */
   declare contractId: string | null;
@@ -189,7 +189,7 @@ export class HcBillForm extends LitElement {
       request: (request) => {
         this.requested = request;
         this.pending = true;
-        return compareBill(this.hass, this.serviceId, this.contractId as string, request.bill);
+        return compareBill(this.ws, this.serviceId, this.contractId as string, request.bill);
       },
       onResult: (value) => this.onResult(value),
       onError: (error) => {

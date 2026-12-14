@@ -14,7 +14,7 @@
 
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 
-import { errorCode, fetchOverview, fetchService, type Hass, saveDraft, subscribeChanges, validateDraft } from "../core/api.ts";
+import { errorCode, fetchOverview, fetchService, type Ws, saveDraft, subscribeChanges, validateDraft } from "../core/api.ts";
 import { type BalanceView, readBalance } from "../core/balance.ts";
 import { localToday } from "../core/dates.ts";
 import { createDraft, isDirty, toPayload } from "./draft.ts";
@@ -28,7 +28,7 @@ const SUBSCRIBE_RETRY_MAX_MS = 300_000;
 
 /** The element that owns the controller. */
 export interface DraftHost extends ReactiveControllerHost {
-  hass: Hass;
+  ws: Ws;
   serviceId: string;
   readonly isConnected: boolean;
 }
@@ -74,14 +74,14 @@ export class DraftController implements ReactiveController {
   private readonly validator: LatestRequest<ServiceData, ValidateResult>;
   private unsubscribe: (() => Promise<void> | void) | null = null;
   private subscribing = false;
-  private seenHass: Hass | null = null;
+  private seenWs: Ws | null = null;
   /**
    * A failed subscription waits for a timer or a reconnect (U-25) instead of
    * being repeated on every state change of Home Assistant.
    */
   private subscribeFailures = 0;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
-  private readyConnection: Hass["connection"] | null = null;
+  private readyConnection: Ws["connection"] | null = null;
   private readonly onReady = (): void => {
     if (this.unsubscribe || this.subscribing) return;
     this.clearRetry();
@@ -95,7 +95,7 @@ export class DraftController implements ReactiveController {
       request: (draft) => {
         this.validating = true;
         this.changed();
-        return validateDraft(this.host.hass, this.host.serviceId, toPayload(draft));
+        return validateDraft(this.host.ws, this.host.serviceId, toPayload(draft));
       },
       onResult: (result) => {
         this.validating = false;
@@ -122,15 +122,15 @@ export class DraftController implements ReactiveController {
   }
 
   hostConnected(): void {
-    if (this.host.hass) void this.subscribe();
+    if (this.host.ws) void this.subscribe();
   }
 
   hostUpdate(): void {
-    // `hass` changes with every state change; only a new object can bring a connection.
-    if (this.host.hass !== this.seenHass && this.host.hass && this.host.isConnected && this.retryTimer === null) {
+    // The panel hands over a new `ws` only with a new connection or language.
+    if (this.host.ws !== this.seenWs && this.host.ws && this.host.isConnected && this.retryTimer === null) {
       void this.subscribe();
     }
-    this.seenHass = this.host.hass;
+    this.seenWs = this.host.ws;
   }
 
   hostDisconnected(): void {
@@ -177,8 +177,8 @@ export class DraftController implements ReactiveController {
     try {
       // The balance of today comes with the overview (IFC-14); without it the section shows none.
       const [result, overview] = await Promise.all([
-        fetchService(this.host.hass, serviceId),
-        fetchOverview(this.host.hass).catch(() => null),
+        fetchService(this.host.ws, serviceId),
+        fetchOverview(this.host.ws).catch(() => null),
       ]);
       if (sequence !== this.loadSequence) return false;
       this.result = result;
@@ -281,7 +281,7 @@ export class DraftController implements ReactiveController {
     this.changed();
     tracker.startSave();
     try {
-      const result = await saveDraft(this.host.hass, this.host.serviceId, toPayload(this.draft), tracker.revision);
+      const result = await saveDraft(this.host.ws, this.host.serviceId, toPayload(this.draft), tracker.revision);
       if (!result.saved) {
         // Invalid after all: nothing was stored; show the findings.
         if (tracker.failed()) this.stale = true;
@@ -315,7 +315,7 @@ export class DraftController implements ReactiveController {
     this.listenForReconnect();
     this.subscribing = true;
     try {
-      const unsubscribe = await subscribeChanges(this.host.hass, (message) => {
+      const unsubscribe = await subscribeChanges(this.host.ws, (message) => {
         if (message.service_id !== this.host.serviceId || !this.tracker) return;
         if (this.tracker.onMessage(message.revision)) this.markStale();
       });
@@ -338,7 +338,7 @@ export class DraftController implements ReactiveController {
     this.subscribeFailures += 1;
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null;
-      if (this.host.isConnected && this.host.hass) void this.subscribe();
+      if (this.host.isConnected && this.host.ws) void this.subscribe();
     }, delay);
   }
 
@@ -349,7 +349,7 @@ export class DraftController implements ReactiveController {
 
   /** A reconnect retries at once; Home Assistant renews working subscriptions itself. */
   private listenForReconnect(): void {
-    const connection = this.host.hass?.connection;
+    const connection = this.host.ws?.connection;
     if (!connection || connection === this.readyConnection) return;
     this.readyConnection?.removeEventListener?.("ready", this.onReady);
     connection.addEventListener?.("ready", this.onReady);

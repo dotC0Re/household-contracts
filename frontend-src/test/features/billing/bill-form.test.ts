@@ -14,7 +14,7 @@ type Form = HTMLElement & { updateComplete: Promise<unknown> };
 
 async function form(hass = new FakeHass(), contractId: string | null = null): Promise<Form> {
   return mount<Form>("household-contracts-bill-form", {
-    hass,
+    ws: hass,
     contractId,
     serviceId: "s1",
     item: { period_end: "", total: "" },

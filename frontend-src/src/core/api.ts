@@ -37,6 +37,28 @@ export interface Hass {
   localize?(key: string, values?: Record<string, string | number>): string;
 }
 
+/**
+ * What the pages need of `hass` (CFG-08, review U-23): the commands, the
+ * connection for the change subscription, and the user's language for the
+ * finding messages. The panel hands its pages this narrow object instead of
+ * `hass`, and a new one only when one of these changes, so the pages are not
+ * updated on every state change of Home Assistant.
+ */
+export type Ws = Pick<Hass, "callWS" | "connection" | "language">;
+
+/**
+ * The pages' `Ws` for the `hass` of now: its connection and language, and
+ * commands sent through whichever `hass` is newest when they are sent.
+ */
+export function pageWs(current: () => Hass): Ws {
+  const hass = current();
+  return {
+    callWS: <T>(message: Record<string, unknown>) => current().callWS<T>(message),
+    connection: hass.connection,
+    language: hass.language,
+  };
+}
+
 export const DOMAIN = "household_contracts";
 
 /** An error of a command: Home Assistant gives `code` and `message`. */
@@ -120,44 +142,44 @@ export function errorMessage(error: unknown): string {
 // one place each.
 
 /** The services with their current price, next deadline and balance (IFC-14). */
-export function fetchOverview(hass: Hass): Promise<OverviewResult> {
-  return hass.callWS<OverviewResult>({ type: `${DOMAIN}/overview` });
+export function fetchOverview(ws: Ws): Promise<OverviewResult> {
+  return ws.callWS<OverviewResult>({ type: `${DOMAIN}/overview` });
 }
 
 /** One service with its draft data, deadlines and revision (IFC-15). */
-export function fetchService(hass: Hass, serviceId: string): Promise<ServiceResult> {
-  return hass.callWS<ServiceResult>({ type: `${DOMAIN}/service`, service_id: serviceId });
+export function fetchService(ws: Ws, serviceId: string): Promise<ServiceResult> {
+  return ws.callWS<ServiceResult>({ type: `${DOMAIN}/service`, service_id: serviceId });
 }
 
 /** The language of the finding messages: the user's, not the system's. */
-function language(hass: Hass): Record<string, string> {
-  return hass.language ? { language: hass.language } : {};
+function language(ws: Ws): Record<string, string> {
+  return ws.language ? { language: ws.language } : {};
 }
 
 /** The check of a draft without saving it (IFC-16). */
-export function validateDraft(hass: Hass, serviceId: string, data: ServiceData): Promise<ValidateResult> {
-  return hass.callWS<ValidateResult>({ type: `${DOMAIN}/validate`, service_id: serviceId, data, ...language(hass) });
+export function validateDraft(ws: Ws, serviceId: string, data: ServiceData): Promise<ValidateResult> {
+  return ws.callWS<ValidateResult>({ type: `${DOMAIN}/validate`, service_id: serviceId, data, ...language(ws) });
 }
 
 /** Save a draft against the revision it was loaded at (IFC-17). */
 export function saveDraft(
-  hass: Hass,
+  ws: Ws,
   serviceId: string,
   data: ServiceData,
   revision: string,
 ): Promise<SaveResult> {
-  return hass.callWS<SaveResult>({
+  return ws.callWS<SaveResult>({
     type: `${DOMAIN}/save`,
     service_id: serviceId,
     data,
     revision,
-    ...language(hass),
+    ...language(ws),
   });
 }
 
 /** The household cost overview of a calendar year (IFC-19). */
-export function fetchCosts(hass: Hass, year: number): Promise<CostsResult> {
-  return hass.callWS<CostsResult>({ type: `${DOMAIN}/costs`, year, ...language(hass) });
+export function fetchCosts(ws: Ws, year: number): Promise<CostsResult> {
+  return ws.callWS<CostsResult>({ type: `${DOMAIN}/costs`, year, ...language(ws) });
 }
 
 /**
@@ -165,17 +187,17 @@ export function fetchCosts(hass: Hass, year: number): Promise<CostsResult> {
  * nothing; the offer is sent and forgotten (F-52, SEC-10).
  */
 export function compareOffer(
-  hass: Hass,
+  ws: Ws,
   serviceId: string,
   offer: Record<string, unknown>,
   consumption: number | null,
 ): Promise<unknown> {
-  return hass.callWS<unknown>({
+  return ws.callWS<unknown>({
     type: `${DOMAIN}/compare_offer`,
     service_id: serviceId,
     offer,
     ...(consumption === null ? {} : { consumption }),
-    ...language(hass),
+    ...language(ws),
   });
 }
 
@@ -185,23 +207,23 @@ export function compareOffer(
  * as stored (SEC-11).
  */
 export function compareBill(
-  hass: Hass,
+  ws: Ws,
   serviceId: string,
   contractId: string,
   bill: Record<string, unknown>,
 ): Promise<unknown> {
-  return hass.callWS<unknown>({
+  return ws.callWS<unknown>({
     type: `${DOMAIN}/compare_bill`,
     service_id: serviceId,
     contract_id: contractId,
     bill,
-    ...language(hass),
+    ...language(ws),
   });
 }
 
 export function subscribeChanges(
-  hass: Hass,
+  ws: Ws,
   callback: (message: ChangeMessage) => void,
 ): Promise<() => Promise<void> | void> {
-  return hass.connection.subscribeMessage<ChangeMessage>(callback, { type: `${DOMAIN}/subscribe` });
+  return ws.connection.subscribeMessage<ChangeMessage>(callback, { type: `${DOMAIN}/subscribe` });
 }

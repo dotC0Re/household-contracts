@@ -18,7 +18,7 @@ type Offer = HTMLElement & { updateComplete: Promise<unknown> };
 
 async function offer(hass: FakeHass): Promise<Offer> {
   return mount<Offer>("household-contracts-offer", {
-    hass,
+    ws: hass,
     serviceId: "s1",
     category: "internet",
     t: (key: string) => key,
@@ -75,7 +75,7 @@ test("the offer shows prices first, terms and bonuses in groups, and its result 
     const example = JSON.parse(readFileSync(join(import.meta.dirname, "../../fixtures/ifc20-example.json"), "utf8"));
     const hass = new FakeHass().answer("compare_offer", example.result);
     const element = await mount<Offer>("household-contracts-offer", {
-      hass,
+      ws: hass,
       serviceId: "s1",
       category: "internet",
       t: translator("en"),

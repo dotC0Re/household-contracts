@@ -12,7 +12,7 @@
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 
 import type { Translate } from "../../core/i18n.ts";
-import { compareOffer, describeError, type Hass } from "../../core/api.ts";
+import { compareOffer, describeError, type Ws } from "../../core/api.ts";
 import { addDays, localToday } from "../../core/dates.ts";
 import { define } from "../../core/define.ts";
 import { switchMode } from "../../forms/component-entry.ts";
@@ -91,7 +91,7 @@ let counter = 0;
 
 export class HcOffer extends LitElement {
   static override properties = {
-    hass: { attribute: false },
+    ws: { attribute: false },
     serviceId: { attribute: false },
     category: { attribute: false },
     unit: { attribute: false },
@@ -110,7 +110,7 @@ export class HcOffer extends LitElement {
     error: { state: true },
   };
 
-  declare hass: Hass;
+  declare ws: Ws;
   declare serviceId: string;
   declare category: string;
   declare unit: string | null;
@@ -154,7 +154,7 @@ export class HcOffer extends LitElement {
       request: (request) => {
         this.requested = request;
         this.pending = true;
-        return compareOffer(this.hass, this.serviceId, request.offer, request.consumption);
+        return compareOffer(this.ws, this.serviceId, request.offer, request.consumption);
       },
       onResult: (value) => this.onResult(value),
       onError: (error) => {

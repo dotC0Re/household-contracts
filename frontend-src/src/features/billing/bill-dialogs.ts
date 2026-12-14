@@ -8,7 +8,7 @@
 
 import { html, type TemplateResult } from "lit";
 
-import { compareBill, describeError, type Hass } from "../../core/api.ts";
+import { compareBill, describeError, type Ws } from "../../core/api.ts";
 import { type BillComparison, billRequest, BILL_ERROR_TEXTS, readBillComparison, takeAdvance } from "./billing.ts";
 import { type ItemRef, putItem } from "../../draft/draft.ts";
 import { serviceUnit } from "../offer/offer.ts";
@@ -35,11 +35,11 @@ export function canCompareBill(draft: ServiceData, c: number, b: number): boolea
 }
 
 /** Compare a bill as it is in the draft (CFG-21); never throws. */
-export async function compareOnRequest(hass: Hass, serviceId: string, draft: ServiceData, c: number, b: number): Promise<CompareState> {
+export async function compareOnRequest(ws: Ws, serviceId: string, draft: ServiceData, c: number, b: number): Promise<CompareState> {
   const contract = draft.contracts[c];
   const bill = (contract.bills ?? [])[b] as Bill;
   try {
-    const outcome = readBillComparison(await compareBill(hass, serviceId, contract.contract_id as string, billRequest(bill)));
+    const outcome = readBillComparison(await compareBill(ws, serviceId, contract.contract_id as string, billRequest(bill)));
     return outcome.valid ? { result: outcome } : { result: null, findings: outcome.findings };
   } catch (error) {
     return { result: null, error: error ?? new Error("unknown") };
@@ -47,7 +47,7 @@ export async function compareOnRequest(hass: Hass, serviceId: string, draft: Ser
 }
 
 export interface BillFormDialog {
-  hass: Hass;
+  ws: Ws;
   serviceId: string;
   gasUnit: string | null;
   decimalSign: string;
@@ -65,7 +65,7 @@ export function renderBillFormDialog(ctx: SectionContext, dialog: BillFormDialog
   const draft = ctx.draft;
   const contract = draft.contracts[dialog.ref.contract ?? -1];
   return html`<household-contracts-bill-form
-    .hass=${dialog.hass}
+    .ws=${dialog.ws}
     .serviceId=${dialog.serviceId}
     .contractId=${contract?.contract_id ?? null}
     .item=${dialog.item}

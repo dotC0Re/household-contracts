@@ -12,7 +12,7 @@
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { counted, type Translate } from "../../core/i18n.ts";
 
-import { describeError, fetchCosts, type Hass } from "../../core/api.ts";
+import { describeError, fetchCosts, type Ws } from "../../core/api.ts";
 import { costsChartStyles, renderChart } from "./costs-chart.ts";
 import { costsCsv, csvFileName } from "./costs-csv.ts";
 import {
@@ -58,7 +58,8 @@ function columnValue(value: Figures | null, column: Column, basis: TotalsBasis):
 
 export class HcCosts extends LitElement {
   static override properties = {
-    hass: { attribute: false },
+    ws: { attribute: false },
+    currency: { attribute: false },
     t: { attribute: false },
     locale: { attribute: false },
     year: { state: true },
@@ -70,7 +71,9 @@ export class HcCosts extends LitElement {
     basis: { state: true },
   };
 
-  declare hass: Hass;
+  declare ws: Ws;
+  /** Home Assistant's currency, used where an answer brings none. */
+  declare currency: string | undefined;
   declare t: Translate;
   declare locale: string;
   declare year: number;
@@ -297,14 +300,14 @@ export class HcCosts extends LitElement {
   ];
 
   protected override willUpdate(): void {
-    if (this.hass && !this.result && !this.loading && !this.error) void this.load(this.year);
+    if (this.ws && !this.result && !this.loading && !this.error) void this.load(this.year);
   }
 
   async load(year: number): Promise<void> {
     const request = ++this.request;
     this.loading = true;
     try {
-      const result = await fetchCosts(this.hass, year);
+      const result = await fetchCosts(this.ws, year);
       if (request !== this.request) return;
       this.result = result;
       this.view = normalizeCosts(result);
@@ -347,7 +350,7 @@ export class HcCosts extends LitElement {
   }
 
   private money(value: number | null): string {
-    return formatMoney(value, this.view?.currency ?? this.hass?.config?.currency, this.locale);
+    return formatMoney(value, this.view?.currency ?? this.currency, this.locale);
   }
 
   /**

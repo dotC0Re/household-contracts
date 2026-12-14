@@ -34,7 +34,7 @@ test("the cost chart is laid out at its width with 12 px text and fewer month la
   assert.match(sheet, new RegExp(`\\.chart text \\{ fill: [^}]*font-size: ${CHART_FONT_PX}px;`));
   assert.equal(CHART_FONT_PX >= 12, true);
 
-  const element = await mount<WithChart>("household-contracts-costs", { hass: new FakeHass().answer("costs", () => pastYear()) });
+  const element = await mount<WithChart>("household-contracts-costs", { ws: new FakeHass().answer("costs", () => pastYear()) });
   const root = shadow(element);
   element.chartWidth.measured(900);
   await settle(element as never);
@@ -49,7 +49,7 @@ test("the cost chart is laid out at its width with 12 px text and fewer month la
 
 test("a mark of the Costs table opens its text by touch or keyboard (CFG-33)", async () => {
   viewport(1280);
-  const element = await mount("household-contracts-costs", { hass: new FakeHass().answer("costs", () => pastYear()) });
+  const element = await mount("household-contracts-costs", { ws: new FakeHass().answer("costs", () => pastYear()) });
   const mark = shadow(element).querySelector("details.mark") as HTMLDetailsElement;
   assert.equal(mark !== null, true, "a mark");
   const summary = mark.querySelector("summary");
@@ -106,7 +106,7 @@ test("the overview card shows the expected balance as amount and direction (CFG-
     ],
   });
   const t = translator("en");
-  const element = await mount("household-contracts-overview", { hass, t, locale: "en" });
+  const element = await mount("household-contracts-overview", { ws: hass, t, locale: "en" });
   const card = text(shadow(element).querySelector(".card dl"));
   assert.match(card, /€90\.00 \(Back-payment\)/);
   assert.match(card, /between €240\.00 \(Back-payment\) and €60\.00 \(Refund\)/);

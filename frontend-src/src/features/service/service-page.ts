@@ -11,7 +11,7 @@ import { css, html, LitElement, nothing, type PropertyValues, type TemplateResul
 
 import type { Translate } from "../../core/i18n.ts";
 import { define } from "../../core/define.ts";
-import { describeError, type Hass } from "../../core/api.ts";
+import { describeError, type Ws } from "../../core/api.ts";
 import type { BalanceView } from "../../core/balance.ts";
 import { defaultContract, currentIndex } from "../../draft/contract-rules.ts";
 import {
@@ -79,7 +79,8 @@ const LOAD_ERRORS = { codes: { not_found: "service.not_found", unknown_service: 
 
 export class HcService extends LitElement {
   static override properties = {
-    hass: { attribute: false },
+    ws: { attribute: false },
+    currency: { attribute: false },
     serviceId: { attribute: false },
     t: { attribute: false },
     locale: { attribute: false },
@@ -91,7 +92,9 @@ export class HcService extends LitElement {
     formDirty: { state: true },
   };
 
-  declare hass: Hass;
+  declare ws: Ws;
+  /** Home Assistant's currency, used where an answer brings none. */
+  declare currency: string | undefined;
   declare serviceId: string;
   declare t: Translate;
   declare locale: string;
@@ -457,14 +460,14 @@ export class HcService extends LitElement {
       return html`<div class="page" @hc-form-dirty=${this.onFormDirty}>
         ${this.renderHead(result)} ${this.renderBanners()}
         <household-contracts-offer
-          .hass=${this.hass}
+          .ws=${this.ws}
           .serviceId=${this.serviceId}
           .category=${draft.category}
           .unit=${serviceUnit(draft.category, result.gas_unit)}
           .meter=${Boolean(result.meter)}
           .taxPeriods=${draft.tax_periods}
           .today=${result.today}
-          .currency=${this.currency()}
+          .currency=${this.shownCurrency()}
           .t=${t}
           .locale=${this.locale}
           @hc-offer-back=${() => (this.view = "sections")}
@@ -616,7 +619,7 @@ export class HcService extends LitElement {
       t: this.t,
       locale: this.locale,
       today: this.today(),
-      currency: this.currency(),
+      currency: this.shownCurrency(),
       draft,
       result: this.result,
       balance: this.balance,
@@ -645,15 +648,15 @@ export class HcService extends LitElement {
   private async compare(c: number, b: number): Promise<void> {
     if (!this.draft || !canCompareBill(this.draft, c, b)) return;
     this.dialog = { type: "compare", contract: c, index: b, result: null };
-    const state = await compareOnRequest(this.hass, this.serviceId, this.draft, c, b);
+    const state = await compareOnRequest(this.ws, this.serviceId, this.draft, c, b);
     // A closed dialog, or another bill's comparison, keeps what it shows.
     if (this.dialog?.type === "compare" && this.dialog.contract === c && this.dialog.index === b) {
       this.dialog = { type: "compare", contract: c, index: b, ...state };
     }
   }
 
-  private currency(): string | undefined {
-    return this.result?.currency ?? this.hass?.config?.currency;
+  private shownCurrency(): string | undefined {
+    return this.result?.currency ?? this.currency;
   }
 
   private formContext(draft: ServiceData, ref: ItemRef): FormContext {
@@ -664,7 +667,7 @@ export class HcService extends LitElement {
       periods: ref.contract !== undefined ? draft.contracts[ref.contract]?.price_periods : undefined,
       locale: this.locale,
       decimalSign: sign,
-      currency: this.currency(),
+      currency: this.shownCurrency(),
     };
   }
 
@@ -678,7 +681,7 @@ export class HcService extends LitElement {
         const heading = t(dialog.isNew ? `dialog.add.${dialog.ref.kind}` : `dialog.edit.${dialog.ref.kind}`);
         if (dialog.ref.kind === "bill") {
           return renderBillFormDialog(ctx, {
-            hass: this.hass,
+            ws: this.ws,
             serviceId: this.serviceId,
             gasUnit: this.result?.gas_unit ?? null,
             decimalSign: this.formContext(this.draft, dialog.ref).decimalSign,

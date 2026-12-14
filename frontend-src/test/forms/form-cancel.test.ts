@@ -126,7 +126,7 @@ test("the footer's submit button belongs to the form in the same tree (CFG-25)",
 
 test("a changed bill form asks on the close button (CFG-32)", async () => {
   const element = await mount<Form>("household-contracts-bill-form", {
-    hass: new FakeHass(),
+    ws: new FakeHass(),
     serviceId: "s1",
     item: { period_end: "2026-11-30", total: "900" },
     context: { category: "electricity" },
@@ -148,7 +148,7 @@ test("a changed bill form asks on the close button (CFG-32)", async () => {
 
 test("the leave guard counts a changed open form as unsaved (CFG-12, CFG-32)", async () => {
   const hass = new FakeHass().answer("overview", { services: [] }).answer("service", serviceAnswer(electricity()));
-  const page = await mount<HTMLElement & { unsaved: boolean }>("household-contracts-service", { hass, serviceId: "s1" });
+  const page = await mount<HTMLElement & { unsaved: boolean }>("household-contracts-service", { ws: hass, serviceId: "s1" });
   const reported: boolean[] = [];
   page.addEventListener("hc-dirty", (event) => reported.push((event as CustomEvent).detail.dirty));
   const root = shadow(page);

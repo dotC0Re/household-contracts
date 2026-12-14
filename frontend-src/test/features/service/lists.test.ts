@@ -32,7 +32,7 @@ function withBill(saved: boolean): ServiceData {
 async function servicePage(width: number, data: ServiceData = electricity()): Promise<HTMLElement> {
   viewport(width);
   const hass = new FakeHass().answer("service", () => serviceAnswer(data));
-  return mount("household-contracts-service", { hass, serviceId: data.service_id });
+  return mount("household-contracts-service", { ws: hass, serviceId: data.service_id });
 }
 
 function labels(root: ShadowRoot, menu: string): string[] {
@@ -97,7 +97,7 @@ test("an action that is not possible stays in the menu, disabled with its reason
 test("the Costs tab is one card per service with its marks as notes below PAR-27 (T-CFG-16, CFG-30)", async () => {
   viewport(375);
   const hass = new FakeHass().answer("costs", () => pastYear());
-  const element = await mount("household-contracts-costs", { hass });
+  const element = await mount("household-contracts-costs", { ws: hass });
   const root = shadow(element);
   // The chart keeps its table of values for screen readers only.
   assert.equal(root.querySelector('[aria-labelledby="table-title"] table') === null, true, "no year table");
@@ -114,7 +114,7 @@ test("the Costs tab is one card per service with its marks as notes below PAR-27
   element.remove();
 
   viewport(1280);
-  const wide = await mount("household-contracts-costs", { hass: new FakeHass().answer("costs", () => currentYear()) });
+  const wide = await mount("household-contracts-costs", { ws: new FakeHass().answer("costs", () => currentYear()) });
   assert.equal(shadow(wide).querySelector('[aria-labelledby="table-title"] table') !== null, true);
   assert.equal(shadow(wide).querySelector(".cost-card") === null, true);
   wide.remove();

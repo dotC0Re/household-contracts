@@ -9,7 +9,7 @@ import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 
 import type { Translate } from "../../core/i18n.ts";
 import { define } from "../../core/define.ts";
-import { describeError, fetchOverview, type Hass } from "../../core/api.ts";
+import { describeError, fetchOverview, type Ws } from "../../core/api.ts";
 import { balanceText, readBalance } from "../../core/balance.ts";
 import { contractLabel, formatDate, formatMoney } from "../../core/format.ts";
 import { CATEGORIES } from "../../core/domain.ts";
@@ -22,7 +22,8 @@ export const INTEGRATION_PAGE = "/config/integrations/integration/household_cont
 
 export class HcOverview extends LitElement {
   static override properties = {
-    hass: { attribute: false },
+    ws: { attribute: false },
+    currency: { attribute: false },
     t: { attribute: false },
     locale: { attribute: false },
     basePath: { attribute: false },
@@ -30,7 +31,9 @@ export class HcOverview extends LitElement {
     error: { state: true },
   };
 
-  declare hass: Hass;
+  declare ws: Ws;
+  /** Home Assistant's currency, used where an answer brings none. */
+  declare currency: string | undefined;
   declare t: Translate;
   declare locale: string;
   declare basePath: string;
@@ -104,17 +107,17 @@ export class HcOverview extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    if (this.hass && !this.result) void this.load();
+    if (this.ws && !this.result) void this.load();
   }
 
   protected override willUpdate(): void {
-    if (this.hass && !this.result && !this.loading && !this.error) void this.load();
+    if (this.ws && !this.result && !this.loading && !this.error) void this.load();
   }
 
   async load(): Promise<void> {
     this.loading = true;
     try {
-      this.result = await fetchOverview(this.hass);
+      this.result = await fetchOverview(this.ws);
       this.error = null;
     } catch (error) {
       this.error = error ?? new Error("unknown");
@@ -149,7 +152,7 @@ export class HcOverview extends LitElement {
   private renderCard(service: OverviewService): TemplateResult {
     const t = this.t;
     const loc = this.locale;
-    const currency = this.result?.currency ?? this.hass?.config?.currency;
+    const currency = this.result?.currency ?? this.currency;
     const contract = service.contract;
     const deadline = service.next_deadline;
     const gaps = service.gaps?.length ?? 0;

@@ -14,7 +14,7 @@ function costs(message: Record<string, unknown>): Record<string, unknown> {
 
 test("after a failed load of another year, the CSV of the previous year cannot be downloaded (U-27)", async () => {
   const hass = new FakeHass().answer("costs", costs);
-  const element = await mount("household-contracts-costs", { hass });
+  const element = await mount("household-contracts-costs", { ws: hass });
   const root = shadow(element);
   assert.equal(button(root, "costs.download").disabled, false);
   enter(root.querySelector("select"), "2025", "change");

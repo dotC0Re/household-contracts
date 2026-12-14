@@ -15,28 +15,28 @@ const notLoaded = commandError("not_loaded", "hub_not_loaded", "The household is
 
 test("the overview shows the text of the error's code", async () => {
   const hass = new FakeHass().fail("overview", notLoaded);
-  const element = await mount("household-contracts-overview", { hass });
+  const element = await mount("household-contracts-overview", { ws: hass });
   assert.equal(text(shadow(element).querySelector("[role=alert]")), "error.not_loaded");
 });
 
 test("the costs show the text of the error's code", async () => {
   const hass = new FakeHass().fail("costs", commandError("year_out_of_range"));
-  const element = await mount("household-contracts-costs", { hass });
+  const element = await mount("household-contracts-costs", { ws: hass });
   assert.equal(text(shadow(element).querySelector("[role=alert]")), "error.year_out_of_range");
 });
 
 test("an unknown code shows the general text with the message", async () => {
   const hass = new FakeHass().fail("overview", { code: "home_assistant_error", message: "Boom" });
-  const element = await mount("household-contracts-overview", { hass });
+  const element = await mount("household-contracts-overview", { ws: hass });
   assert.equal(text(shadow(element).querySelector("[role=alert]")), "error.other");
 });
 
 test("loading a service shows the text of the error's code", async () => {
   const hass = new FakeHass().fail("service", notLoaded).answer("overview", { services: [] });
-  const element = await mount("household-contracts-service", { hass, serviceId: "s1" });
+  const element = await mount("household-contracts-service", { ws: hass, serviceId: "s1" });
   assert.equal(text(shadow(element).querySelector("[role=alert]")), "error.not_loaded");
   const gone = new FakeHass().fail("service", commandError("unknown_service")).answer("overview", { services: [] });
-  const other = await mount("household-contracts-service", { hass: gone, serviceId: "s1" });
+  const other = await mount("household-contracts-service", { ws: gone, serviceId: "s1" });
   assert.equal(text(shadow(other).querySelector("[role=alert]")), "service.not_found");
 });
 
@@ -47,7 +47,7 @@ test("validating and saving the draft show the text of the error's code", async 
       .answer("service", serviceAnswer(electricity()))
       .answer("overview", { services: [] })
       .fail("validate", notLoaded);
-    const element = await mount("household-contracts-service", { hass, serviceId: "s1" });
+    const element = await mount("household-contracts-service", { ws: hass, serviceId: "s1" });
     const root = shadow(element);
     button(root, "action.add_tax_period").click();
     await settle(element as never);

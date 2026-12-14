@@ -21,7 +21,7 @@ const example = JSON.parse(readFileSync(join(import.meta.dirname, "../../fixture
 
 async function form(hass: FakeHass, contractId: string | null = "c1"): Promise<Form> {
   return mount<Form>("household-contracts-bill-form", {
-    hass,
+    ws: hass,
     contractId,
     serviceId: "s1",
     item: { period_end: "", total: "" },
@@ -67,7 +67,7 @@ test("the key figures are open and the other fields sit in More details (CFG-29)
 
 test("a gas bill keeps the unit choice and its note visible (F-65)", async () => {
   const element = await mount<Form>("household-contracts-bill-form", {
-    hass: new FakeHass(),
+    ws: new FakeHass(),
     contractId: "c1",
     serviceId: "s1",
     item: { period_end: "", total: "" },

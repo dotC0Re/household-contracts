@@ -3,14 +3,17 @@
  * sets `hass`, `narrow`, `route` and `panel`; the panel routes between the
  * overview, a service page and the costs, loads its texts from the
  * integration's translations, and asks before unsaved changes are left. It
- * keeps nothing after it is closed.
+ * keeps nothing after it is closed. Its pages get a narrow context instead of
+ * `hass` (commands, language, locale, currency, translator), and the panel
+ * renders again only when that context or its own state changes, not on
+ * every state change of Home Assistant.
  *
- * Spec: ARC-07, CFG-08, CFG-12, SEC-08.
+ * Spec: ARC-07, CFG-08, CFG-12, SEC-08, U-23.
  */
 
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 
-import { DOMAIN, type Hass } from "./core/api.ts";
+import { DOMAIN, type Hass, pageWs, type Ws } from "./core/api.ts";
 import { define } from "./core/define.ts";
 import { type LocalizeFunc, makeTranslator, needsTranslations, type Translate } from "./core/i18n.ts";
 import { localeOf } from "./core/format.ts";
@@ -71,6 +74,10 @@ export class HouseholdContractsPanel extends LitElement {
   declare tab: Tab;
   private loadedLanguage: string | null = null;
   private routeReady = false;
+  /** The narrow context of the pages, read from `hass` (CFG-08). */
+  private ws: Ws | null = null;
+  private locale = "en";
+  private currency: string | undefined = undefined;
 
   constructor() {
     super();
@@ -167,14 +174,46 @@ export class HouseholdContractsPanel extends LitElement {
     super.disconnectedCallback();
   }
 
-  protected override willUpdate(changed: PropertyValues): void {
-    if (changed.has("hass") && this.hass) {
-      const language = this.hass.language ?? localeOf(this.hass);
-      if (needsTranslations(this.loadedLanguage, language)) {
-        this.loadedLanguage = language;
-        void this.loadTranslations(language);
-      }
+  /**
+   * A new `hass` updates the panel only when the pages' context changed: a
+   * new connection, language, locale or currency (CFG-08, U-23).
+   */
+  protected override shouldUpdate(changed: PropertyValues): boolean {
+    if (!changed.has("hass")) return true;
+    const contextChanged = this.readContext();
+    return contextChanged || changed.size > 1;
+  }
+
+  /** Read the pages' context from `hass`; true when any part of it changed. */
+  private readContext(): boolean {
+    const hass = this.hass;
+    if (!hass) return false;
+    const language = hass.language ?? localeOf(hass);
+    if (needsTranslations(this.loadedLanguage, language)) {
+      this.loadedLanguage = language;
+      void this.loadTranslations(language);
     }
+    let changed = false;
+    // A new object only with a new connection or language: the pages
+    // subscribe again on a new one (DraftController).
+    if (!this.ws || this.ws.connection !== hass.connection || this.ws.language !== hass.language) {
+      this.ws = pageWs(() => this.hass);
+      changed = true;
+    }
+    const locale = localeOf(hass);
+    if (locale !== this.locale) {
+      this.locale = locale;
+      changed = true;
+    }
+    const currency = hass.config?.currency;
+    if (currency !== this.currency) {
+      this.currency = currency;
+      changed = true;
+    }
+    return changed;
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
     if (changed.has("route")) this.applyRoute();
   }
 
@@ -296,8 +335,14 @@ export class HouseholdContractsPanel extends LitElement {
       </div>
       <div role="tabpanel" id="tabpanel" aria-labelledby="tab-${this.tab}">
         ${this.tab === "costs"
-          ? html`<household-contracts-costs .hass=${this.hass} .t=${t} .locale=${locale}></household-contracts-costs>`
-          : html`<household-contracts-overview .hass=${this.hass} .t=${t} .locale=${locale} .basePath=${this.basePath()}></household-contracts-overview>`}
+          ? html`<household-contracts-costs .ws=${this.ws} .currency=${this.currency} .t=${t} .locale=${locale}></household-contracts-costs>`
+          : html`<household-contracts-overview
+              .ws=${this.ws}
+              .currency=${this.currency}
+              .t=${t}
+              .locale=${locale}
+              .basePath=${this.basePath()}
+            ></household-contracts-overview>`}
       </div>`;
   }
 
@@ -307,7 +352,7 @@ export class HouseholdContractsPanel extends LitElement {
 
   protected override render() {
     const t = this.t;
-    const locale = localeOf(this.hass);
+    const locale = this.locale;
     return html`
       <header>
         ${this.narrow
@@ -321,7 +366,8 @@ export class HouseholdContractsPanel extends LitElement {
       <main @hc-navigate=${(e: CustomEvent<{ path: string }>) => this.go(e.detail.path)}>
         ${this.serviceId
           ? html`<household-contracts-service
-              .hass=${this.hass}
+              .ws=${this.ws}
+              .currency=${this.currency}
               .serviceId=${this.serviceId}
               .t=${t}
               .locale=${locale}

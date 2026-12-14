@@ -11,7 +11,7 @@ import { button, menuItem, mount, settle, shadow, text } from "../../helpers/dom
 import { commandError, FakeHass } from "../../helpers/fake-hass.ts";
 import type { ServiceData } from "../../../src/core/types.ts";
 
-type Page = HTMLElement & { serviceId: string; hass: FakeHass; load(): Promise<void> };
+type Page = HTMLElement & { serviceId: string; ws: FakeHass; load(): Promise<void> };
 
 function service(id: string): ServiceData {
   return { ...electricity(), service_id: id };
@@ -24,7 +24,7 @@ function hassFor(...services: ServiceData[]): FakeHass {
 }
 
 async function page(hass: FakeHass, serviceId = "s1"): Promise<Page> {
-  return mount<Page>("household-contracts-service", { hass, serviceId });
+  return mount<Page>("household-contracts-service", { ws: hass, serviceId });
 }
 
 function shownContract(element: Element): string {
@@ -135,7 +135,7 @@ test("a failed change subscription is retried after a delay and after a reconnec
     const element = await page(hass);
     assert.equal(hass.subscribeCalls, 1);
     for (let i = 0; i < 3; i += 1) {
-      element.hass = hass.next();
+      element.ws = hass.next();
       await settle(element as never);
     }
     assert.equal(hass.subscribeCalls, 1, "no retry on a state change");
