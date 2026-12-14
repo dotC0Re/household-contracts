@@ -20,3 +20,6 @@ Thumbs.db
 .claude/worktrees/
 .env
 secrets.yaml
+
+# Frontend build tools (frontend-src)
+node_modules/

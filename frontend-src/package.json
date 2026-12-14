@@ -1,0 +1,22 @@
+{
+  "name": "household-contracts-panel",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Management panel of the Home Assistant integration Household Contracts",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "tsc --noEmit && node --test \"test/**/*.test.ts\"",
+    "check": "npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
+    "lit": "3.3.3",
+    "typescript": "7.0.2"
+  }
+}

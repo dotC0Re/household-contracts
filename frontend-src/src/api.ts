@@ -1,0 +1,91 @@
+/**
+ * The panel commands (IFC-14 to IFC-18) over Home Assistant's websocket.
+ * The panel talks to nothing else (SEC-08).
+ */
+
+import type {
+  ChangeMessage,
+  OverviewResult,
+  SaveResult,
+  ServiceData,
+  ServiceResult,
+  ValidateResult,
+} from "./types.ts";
+
+/** The part of Home Assistant's `hass` object the panel uses. */
+export interface Hass {
+  language?: string;
+  locale?: { language?: string };
+  user?: { is_admin?: boolean };
+  config?: { currency?: string };
+  callWS<T>(message: Record<string, unknown>): Promise<T>;
+  connection: {
+    subscribeMessage<T>(callback: (message: T) => void, message: Record<string, unknown>): Promise<() => Promise<void> | void>;
+  };
+  loadBackendTranslation?(
+    category: string,
+    integration?: string | string[],
+    configFlow?: boolean,
+  ): Promise<(key: string, values?: Record<string, string | number>) => string>;
+  localize?(key: string, values?: Record<string, string | number>): string;
+}
+
+export const DOMAIN = "household_contracts";
+
+/** An error of a command: Home Assistant gives `code` and `message`. */
+export interface CommandError {
+  code?: string;
+  message?: string;
+  translation_key?: string;
+}
+
+/** The error code of a failed command. */
+export function errorCode(error: unknown): string {
+  const value = error as CommandError | null;
+  return value?.translation_key ?? value?.code ?? "unknown_error";
+}
+
+/** The message of a failed command. */
+export function errorMessage(error: unknown): string {
+  const value = error as CommandError | null;
+  return value?.message ?? String(error);
+}
+
+export function fetchOverview(hass: Hass): Promise<OverviewResult> {
+  return hass.callWS<OverviewResult>({ type: `${DOMAIN}/overview` });
+}
+
+export function fetchService(hass: Hass, serviceId: string): Promise<ServiceResult> {
+  return hass.callWS<ServiceResult>({ type: `${DOMAIN}/service`, service_id: serviceId });
+}
+
+/** The language of the finding messages: the user's, not the system's. */
+function language(hass: Hass): Record<string, string> {
+  return hass.language ? { language: hass.language } : {};
+}
+
+export function validateDraft(hass: Hass, serviceId: string, data: ServiceData): Promise<ValidateResult> {
+  return hass.callWS<ValidateResult>({ type: `${DOMAIN}/validate`, service_id: serviceId, data, ...language(hass) });
+}
+
+export function saveDraft(
+  hass: Hass,
+  serviceId: string,
+  data: ServiceData,
+  revision: string,
+): Promise<SaveResult> {
+  return hass.callWS<SaveResult>({
+    type: `${DOMAIN}/save`,
+    service_id: serviceId,
+    data,
+    revision,
+    ...language(hass),
+  });
+}
+
+export function subscribeChanges(
+  hass: Hass,
+  callback: (message: ChangeMessage) => void,
+): Promise<() => Promise<void> | void> {
+  return hass.connection.subscribeMessage<ChangeMessage>(callback, { type: `${DOMAIN}/subscribe` });
+}

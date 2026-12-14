@@ -1,0 +1,293 @@
+/**
+ * `household-contracts-panel`: the sidebar panel "Contracts" (ARC-07,
+ * CFG-08). Home Assistant sets `hass`, `narrow`, `route` and `panel`.
+ * The panel routes between the overview and a service page, loads its texts
+ * from the integration's translations, and asks before unsaved changes are
+ * left (CFG-12). It keeps nothing after it is closed (SEC-08).
+ */
+
+import { css, html, LitElement, nothing, type PropertyValues } from "lit";
+
+import { DOMAIN, type Hass } from "./api.ts";
+import { define } from "./define.ts";
+import { localeOf, type LocalizeFunc, makeTranslator, needsTranslations } from "./format.ts";
+import { guardsLink, guardsRoute } from "./guard.ts";
+import { baseStyles } from "./styles.ts";
+import "./dialog.ts";
+import "./overview.ts";
+import "./service-page.ts";
+
+interface Route {
+  prefix: string;
+  path: string;
+}
+
+/** mdi:menu, inline: the panel loads nothing from outside (SEC-08). */
+const MENU_ICON = "M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z";
+/** mdi:arrow-left. */
+const BACK_ICON = "M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z";
+
+/** The service of a route path, `/<service_id>`, or null for the overview. */
+export function serviceOf(path: string | undefined): string | null {
+  const part = (path ?? "").split("/").filter(Boolean)[0];
+  return part ? decodeURIComponent(part) : null;
+}
+
+export class HouseholdContractsPanel extends LitElement {
+  static override properties = {
+    hass: { attribute: false },
+    narrow: { attribute: false },
+    route: { attribute: false },
+    panel: { attribute: false },
+    localize: { state: true },
+    serviceId: { state: true },
+    dirty: { state: true },
+    pendingPath: { state: true },
+  };
+
+  declare hass: Hass;
+  declare narrow: boolean;
+  declare route: Route | undefined;
+  declare panel: unknown;
+  declare localize: LocalizeFunc | null;
+  declare serviceId: string | null;
+  declare dirty: boolean;
+  declare pendingPath: string | null;
+  private loadedLanguage: string | null = null;
+  private routeReady = false;
+
+  constructor() {
+    super();
+    this.narrow = false;
+    this.localize = null;
+    this.serviceId = null;
+    this.dirty = false;
+    this.pendingPath = null;
+    this.onLinkClick = this.onLinkClick.bind(this);
+    this.onBeforeUnload = this.onBeforeUnload.bind(this);
+  }
+
+  static override styles = [
+    baseStyles,
+    css`
+      :host {
+        display: block;
+        min-height: 100vh;
+        background: var(--primary-background-color);
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: var(--header-height, 56px);
+        padding: 0 12px;
+        background: var(--app-header-background-color);
+        color: var(--app-header-text-color);
+        border-bottom: 1px solid var(--divider-color);
+      }
+      header h1 {
+        font-size: 20px;
+        font-weight: 400;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .icon {
+        border: 0;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        min-height: 0;
+        padding: 8px;
+        color: inherit;
+        justify-content: center;
+      }
+      .icon svg {
+        width: 24px;
+        height: 24px;
+        fill: currentColor;
+      }
+      .icon:focus-visible {
+        outline-color: currentColor;
+      }
+      .buttons {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding-top: 12px;
+      }
+    `,
+  ];
+
+  /** Texts of the panel in the user's language. */
+  private get t() {
+    return makeTranslator(this.localize);
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // Capture phase: runs before Home Assistant's own link handling.
+    window.addEventListener("click", this.onLinkClick, true);
+    window.addEventListener("beforeunload", this.onBeforeUnload);
+  }
+
+  override disconnectedCallback(): void {
+    window.removeEventListener("click", this.onLinkClick, true);
+    window.removeEventListener("beforeunload", this.onBeforeUnload);
+    super.disconnectedCallback();
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has("hass") && this.hass) {
+      const language = this.hass.language ?? localeOf(this.hass);
+      if (needsTranslations(this.loadedLanguage, language)) {
+        this.loadedLanguage = language;
+        void this.loadTranslations(language);
+      }
+    }
+    if (changed.has("route")) this.applyRoute();
+  }
+
+  private async loadTranslations(language: string): Promise<void> {
+    try {
+      const localize = await this.hass.loadBackendTranslation?.("config_panel", DOMAIN);
+      if (this.loadedLanguage !== language) return;
+      this.localize = localize ?? this.hass.localize?.bind(this.hass) ?? null;
+    } catch {
+      this.localize = this.hass.localize?.bind(this.hass) ?? null;
+    }
+  }
+
+  private basePath(): string {
+    return this.route?.prefix ?? "/household-contracts";
+  }
+
+  private pathOf(serviceId: string | null): string {
+    return serviceId ? `${this.basePath()}/${encodeURIComponent(serviceId)}` : this.basePath();
+  }
+
+  private applyRoute(): void {
+    const target = serviceOf(this.route?.path);
+    if (!this.routeReady) {
+      this.routeReady = true;
+      this.serviceId = target;
+      return;
+    }
+    if (target === this.serviceId) return;
+    if (guardsRoute(this.dirty, this.serviceId, target)) {
+      // Back button or a link: keep the page and ask first.
+      this.pendingPath = this.pathOf(target);
+      navigate(this.pathOf(this.serviceId), true);
+      return;
+    }
+    this.serviceId = target;
+  }
+
+  /** Go to `path` in Home Assistant, asking first with unsaved changes. */
+  private go(path: string): void {
+    const current = this.pathOf(this.serviceId);
+    if (path !== current && this.dirty) {
+      this.pendingPath = path;
+      return;
+    }
+    navigate(path);
+  }
+
+  private leave(): void {
+    const path = this.pendingPath;
+    this.pendingPath = null;
+    this.dirty = false;
+    if (!path) return;
+    if (path.startsWith(this.basePath())) {
+      this.serviceId = serviceOf(path.slice(this.basePath().length));
+    }
+    navigate(path);
+  }
+
+  private onLinkClick(event: MouseEvent): void {
+    if (!this.dirty || event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const anchor = event
+      .composedPath()
+      .find((node): node is HTMLAnchorElement => node instanceof HTMLAnchorElement && node.hasAttribute("href"));
+    if (!anchor) return;
+    const href = anchor.getAttribute("href");
+    if (
+      !guardsLink(href, {
+        dirty: this.dirty,
+        origin: window.location.origin,
+        currentPath: window.location.pathname,
+        target: anchor.target,
+      })
+    ) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const url = new URL(href as string, window.location.origin);
+    this.pendingPath = url.pathname + url.search + url.hash;
+  }
+
+  private onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (!this.dirty) return;
+    event.preventDefault();
+    event.returnValue = "";
+  }
+
+  private toggleMenu(): void {
+    this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true }));
+  }
+
+  protected override render() {
+    const t = this.t;
+    const locale = localeOf(this.hass);
+    return html`
+      <header>
+        ${this.narrow
+          ? html`<button class="icon" aria-label=${t("panel.menu")} title=${t("panel.menu")} @click=${this.toggleMenu}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d=${MENU_ICON}></path></svg>
+            </button>`
+          : nothing}
+        ${this.serviceId
+          ? html`<button class="icon" aria-label=${t("panel.back")} title=${t("panel.back")} @click=${() => this.go(this.basePath())}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d=${BACK_ICON}></path></svg>
+            </button>`
+          : nothing}
+        <h1>${t("panel.title")}</h1>
+      </header>
+      <main @hc-navigate=${(e: CustomEvent<{ path: string }>) => this.go(e.detail.path)}>
+        ${this.serviceId
+          ? html`<household-contracts-service
+              .hass=${this.hass}
+              .serviceId=${this.serviceId}
+              .t=${t}
+              .locale=${locale}
+              .narrow=${this.narrow}
+              @hc-dirty=${(e: CustomEvent<{ dirty: boolean }>) => (this.dirty = e.detail.dirty)}
+            ></household-contracts-service>`
+          : html`<household-contracts-overview .hass=${this.hass} .t=${t} .locale=${locale} .basePath=${this.basePath()}></household-contracts-overview>`}
+      </main>
+      ${this.pendingPath
+        ? html`<household-contracts-dialog open .heading=${t("leave.title")} @hc-dialog-cancel=${() => (this.pendingPath = null)}>
+            <p>${t("leave.question")}</p>
+            <div class="buttons">
+              <button @click=${() => (this.pendingPath = null)}>${t("action.keep_editing")}</button>
+              <button class="primary" @click=${this.leave}>${t("action.leave")}</button>
+            </div>
+          </household-contracts-dialog>`
+        : nothing}
+    `;
+  }
+}
+
+/** Navigate inside Home Assistant's frontend, as its own links do. */
+export function navigate(path: string, replace = false): void {
+  if (replace) window.history.replaceState(window.history.state, "", path);
+  else window.history.pushState(null, "", path);
+  window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace } }));
+}
+
+define("household-contracts-panel", HouseholdContractsPanel);

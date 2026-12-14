@@ -1,0 +1,100 @@
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+
+import {
+  ADVANCE_INTERVALS,
+  CATEGORIES,
+  COMPONENT_KINDS,
+  DEADLINE_KINDS,
+  DURATION_UNITS,
+  FIXED_BASES,
+  FORMS,
+  GUARANTEE_TYPES,
+  NOTICE_KINDS,
+  OUTCOMES,
+  PRESETS,
+  RENEWALS,
+} from "../src/forms.ts";
+
+const root = join(import.meta.dirname, "..");
+const translations = join(root, "../custom_components/household_contracts/translations");
+
+function flatten(tree: Record<string, unknown>, prefix = ""): Map<string, string> {
+  const result = new Map<string, string>();
+  for (const [key, value] of Object.entries(tree)) {
+    if (value !== null && typeof value === "object") {
+      for (const [k, v] of flatten(value as Record<string, unknown>, `${prefix}${key}.`)) result.set(k, v);
+    } else {
+      result.set(`${prefix}${key}`, String(value));
+    }
+  }
+  return result;
+}
+
+function panelTexts(language: string): Map<string, string> {
+  const data = JSON.parse(readFileSync(join(translations, `${language}.json`), "utf8"));
+  return flatten(data.config_panel ?? {});
+}
+
+const en = panelTexts("en");
+const de = panelTexts("de");
+
+test("English and German have the same panel keys (CFG-13)", () => {
+  assert.deepEqual([...de.keys()].sort(), [...en.keys()].sort());
+  for (const [key, value] of [...en, ...de]) {
+    assert.notEqual(value.trim(), "", key);
+    assert.equal(value, value.trim(), key);
+  }
+});
+
+test("placeholders are the same in both languages", () => {
+  const names = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+  for (const [key, value] of en) assert.deepEqual(names(de.get(key) ?? ""), names(value), key);
+});
+
+test("every text key the sources use exists", () => {
+  const dir = join(root, "src");
+  const used = new Set<string>();
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".ts"))) {
+    const source = readFileSync(join(dir, file), "utf8");
+    for (const match of source.matchAll(/\bt\(\s*"([a-z_.]+)"/g)) used.add(match[1]);
+  }
+  assert.ok(used.size > 100);
+  const missing = [...used].filter((key) => !en.has(key));
+  assert.deepEqual(missing, []);
+});
+
+test("texts of the generated keys exist", () => {
+  const keys: string[] = [];
+  const family = (prefix: string, values: readonly (string | number)[]) =>
+    values.forEach((value) => keys.push(`${prefix}.${value}`));
+  family("category", CATEGORIES);
+  family("deadline_kind", DEADLINE_KINDS);
+  family("deadline_state", ["open", "completed", "skipped"]);
+  family("outcome", [...OUTCOMES, "none"]);
+  family("option.renewal", RENEWALS);
+  family("option.guarantee_type", GUARANTEE_TYPES);
+  family("option.special_preset", PRESETS);
+  family("option.outcome", OUTCOMES);
+  family("option.kind", NOTICE_KINDS);
+  family("option.interval_months", ADVANCE_INTERVALS);
+  family("option.component_kind", COMPONENT_KINDS);
+  family("option.basis", [...FIXED_BASES, "per_unit"]);
+  family("unit", DURATION_UNITS);
+  family("unit_one", DURATION_UNITS);
+  family("problem", ["required", "invalid_value", "too_many_decimals", "text_too_long"]);
+  family("change", ["added", "changed", "removed"]);
+  family("gap", ["period_gap", "contract_gap"]);
+  family("delete.with", ["price_periods", "notices", "bonuses", "advances", "components", "linked_notices"]);
+  const kinds = Object.keys(FORMS);
+  family("kind", [...kinds, "service"]);
+  family("dialog.add", kinds);
+  family("dialog.edit", kinds);
+  for (const fields of Object.values(FORMS)) {
+    for (const field of fields) keys.push(`field.${field.label ?? field.name}`);
+  }
+  const missing = keys.filter((key) => !en.has(key));
+  assert.deepEqual(missing, []);
+});
