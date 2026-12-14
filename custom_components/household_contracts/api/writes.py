@@ -18,12 +18,13 @@ from copy import deepcopy
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
+from ..core.constants import SERVICES
 from ..core.errors import DataError
 from ..core.history import ImportPlan, apply_import, changes, plan_import
 from ..core.model.entities import Service
 from ..core.model.keys import CONTRACT_NUMBERS
 from ..core.model.validation import validate_service
-from ..infra.store import SERVICES, ServiceRecord, StoreData
+from ..infra.store import ServiceRecord, StoreData
 
 if TYPE_CHECKING:
     from ..infra.runtime.runtime import HouseholdRuntime

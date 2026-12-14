@@ -8,6 +8,7 @@ the websocket commands that differ from their translation key are mapped in
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Final
 
@@ -213,3 +214,15 @@ DOMAIN_CODES: Final = frozenset(
 # dates beyond what Python computes (B-07). A query reports these as
 # `calculation_failed` for the service concerned and goes on.
 CALCULATION_ERRORS: Final = (CalculationError, ArithmeticError, ValueError)
+
+
+def log_failure(
+    logger: logging.Logger, what: str, service_id: str, err: BaseException
+) -> None:
+    """Log that `what` is not available for one service, as a warning.
+
+    Only the error class is logged: the message of an arithmetic or recorder
+    error can contain amounts or meter readings, which logs must not show.
+    The caller goes on with the other services. [SEC-06, SEC-07, ARC-02]
+    """
+    logger.warning("No %s for service %s: %s", what, service_id, type(err).__name__)

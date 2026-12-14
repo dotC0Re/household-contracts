@@ -258,7 +258,9 @@ def apply_import(plan: ImportPlan, data: dict[str, Any]) -> Service:
     return service
 
 
-def preview(service: Service, today: date, lead_days: Mapping[str, int]) -> dict:
+def preview(
+    service: Service, today: date, lead_days: Mapping[str, int]
+) -> dict[str, Any]:
     """Deadlines the import would list and skip (DLN-04), on a copy."""
     copy = Service.from_parts(service.master_dict(), deepcopy(service.record_dict()))
     evaluation = evaluate_service(copy, today, lead_days)
@@ -329,12 +331,14 @@ def changes(old: Service, new: Service) -> list[dict[str, Any]]:
         }
 
     def own(contract: Any) -> dict[str, Any]:
-        data = contract.to_dict()
+        data: dict[str, Any] = contract.to_dict()
         for name in ("price_periods", "notices", "bonuses", "advances", "bills"):
             data.pop(name)
         return data
 
-    def children(service: Service, name: str, id_key: str):
+    def children(
+        service: Service, name: str, id_key: str
+    ) -> tuple[dict[str, Any], dict[str, dict[str, str]]]:
         values: dict[str, Any] = {}
         owners: dict[str, dict[str, str]] = {}
         for contract in service.contracts:

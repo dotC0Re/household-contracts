@@ -222,6 +222,10 @@ AMOUNT_MAX_DIGITS: Final = 9
 SOURCE_REF_MAX: Final = 200
 # PAR-09: maximum length of names and labels.
 LABEL_MAX: Final = 100
+# Service IDs (UUIDs) and deadline keys (contract key, kind and suffix) in
+# action and websocket calls. Both are far shorter; the bound only stops an
+# oversized value before it is looked up.
+ID_MAX: Final = 2 * LABEL_MAX
 # PAR-10: maximum decimal places of an entered amount (DAT-09, CFG-04).
 DECIMALS_MAX: Final = 6
 # Stored net amounts converted from a gross entry are rounded half-even to

@@ -43,7 +43,7 @@ from ..const import (
     SERVICE_REOPEN_DEADLINE,
 )
 from ..core.categories import meter_unit
-from ..core.constants import DECISIONS, LABEL_MAX, RANGE_MAX_DAYS
+from ..core.constants import DECISIONS, ID_MAX, RANGE_MAX_DAYS
 from ..core.deadlines.actions import (
     Completion,
     Reopening,
@@ -89,7 +89,7 @@ from .writes import (
 )
 
 # A deadline key: contract key, kind and suffix (DLN-03).
-_KEY = probatio.All(cv.string, probatio.Length(min=1, max=2 * LABEL_MAX))
+_KEY = probatio.All(cv.string, probatio.Length(min=1, max=ID_MAX))
 
 COMPLETE_SCHEMA = probatio.Schema(
     {

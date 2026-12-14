@@ -17,11 +17,11 @@ from homeassistant.helpers import issue_registry as ir
 from .const import DOMAIN, INTERFACE_VERSION, STORAGE_MINOR_VERSION, STORAGE_VERSION
 from .core.billing import is_matched
 from .core.constants import STATE_COMPLETED, STATE_OPEN
-from .core.model.entities import Contract, Service
+from .core.model.entities import Contract, DeadlineState, Service
 from .infra.runtime.runtime import HouseholdConfigEntry, HouseholdRuntime
 
 
-def _state(state: Any) -> dict[str, Any]:
+def _state(state: DeadlineState) -> dict[str, Any]:
     """A deadline state without its dates."""
     if state.is_completed:
         name = "completed"

@@ -32,7 +32,12 @@ from homeassistant.helpers.selector import (
 from homeassistant.helpers.translation import async_get_translations
 
 from ..const import DOMAIN
-from ..core.constants import DURATION_UNITS, LEAD_DAYS_MAX, UNIT_MONTHS
+from ..core.constants import (
+    BASIS_PER_UNIT,
+    DURATION_UNITS,
+    LEAD_DAYS_MAX,
+    UNIT_MONTHS,
+)
 from ..core.deadlines.evaluation import Deadline
 from ..core.deadlines.records import diff_deadlines
 from ..core.errors import ERR_INVALID_VALUE, EntryError, Problem
@@ -64,7 +69,9 @@ def amount() -> NumberSelector:
     return NumberSelector(NumberSelectorConfig(mode=NumberSelectorMode.BOX, step="any"))
 
 
-def whole(minimum: int = 0, maximum: int = 1200, unit: str | None = None):
+def whole(
+    minimum: int = 0, maximum: int = 1200, unit: str | None = None
+) -> probatio.All[Any]:
     """A whole number field, coerced to `int`."""
     config = NumberSelectorConfig(
         min=minimum, max=maximum, step=1, mode=NumberSelectorMode.BOX
@@ -308,7 +315,7 @@ def component_line(
     kind = labels.get("component_kind", component.kind)
     if component.label:
         kind = f"{kind} ({component.label})"
-    if component.basis == "per_unit":
+    if component.basis == BASIS_PER_UNIT:
         basis = unit
     else:
         basis = labels.get("basis", component.basis)

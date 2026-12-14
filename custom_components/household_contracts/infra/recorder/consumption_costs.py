@@ -70,6 +70,8 @@ from .time import (
 if TYPE_CHECKING:
     from ..runtime.runtime import HouseholdRuntime, ServiceInfo
 
+from ...core.errors import log_failure
+
 _LOGGER = logging.getLogger(__name__)
 
 # Translations of the statistic name (ENE-07), category "entity".
@@ -257,12 +259,8 @@ class ConsumptionCosts:
                 await self._async_run_service(service_id, info, translations, hourly)
             except Exception as err:
                 # A recorder or computation error of one service must not stop
-                # the others (ARC-02, B-06). IDs and classes only (SEC-06).
-                _LOGGER.warning(
-                    "No consumption cost statistic for service %s: %s",
-                    service_id,
-                    type(err).__name__,
-                )
+                # the others.
+                log_failure(_LOGGER, "consumption cost statistic", service_id, err)
 
     async def _async_run_service(
         self,

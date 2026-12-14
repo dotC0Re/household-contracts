@@ -56,6 +56,8 @@ from .time import (
 if TYPE_CHECKING:
     from ..runtime.runtime import HouseholdRuntime
 
+from ...core.errors import log_failure
+
 _LOGGER = logging.getLogger(__name__)
 
 # Translation of "fixed costs" in the statistic name (ENE-02).
@@ -190,10 +192,8 @@ class FixedCosts:
                 )
             except Exception as err:
                 # A recorder or computation error of one service must not stop
-                # the others (ARC-02, B-06). IDs and classes only (SEC-03).
-                _LOGGER.warning(
-                    "No statistic for service %s: %s", service_id, type(err).__name__
-                )
+                # the others.
+                log_failure(_LOGGER, "statistic", service_id, err)
 
     def _service(self, service_id: str) -> Service:
         """The model of the last recomputation, read from the store record if

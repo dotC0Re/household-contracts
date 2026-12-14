@@ -1,4 +1,4 @@
-# Runs Ruff, the private-data check and pytest in a throwaway python:3.14
+# Runs Ruff, mypy, the private-data check and pytest in a throwaway python:3.14
 # container (QAS-01), then the panel's unit tests and build in a node:26
 # container (scripts/check_frontend.sh). Home Assistant tests do not run on
 # Windows. Extra arguments go to pytest, e.g. `scripts/check.ps1 -k config_flow`.

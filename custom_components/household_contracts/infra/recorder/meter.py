@@ -173,9 +173,9 @@ def _read_hours(
     ).get(meter.statistic_id, [])
     return [
         # The float is converted exactly (CAL-09).
-        MeterHour(dt_util.utc_from_timestamp(row["start"]), Fraction(row["change"]))
+        MeterHour(dt_util.utc_from_timestamp(row["start"]), Fraction(change))
         for row in rows
-        if row.get("change") is not None
+        if (change := row.get("change")) is not None
     ]
 
 

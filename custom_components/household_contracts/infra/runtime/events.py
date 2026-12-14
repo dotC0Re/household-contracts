@@ -162,10 +162,10 @@ class DeadlineEvents:
         for record in sort_records(list(records.values())):
             key = record["key"]
             service, deadline = listed[key]
-            contract = service.contract(deadline.contract_id)
-            if contract is None:
+            owner = service.contract(deadline.contract_id)
+            if owner is None:
                 continue
-            state = contract.ensure_state(key)
+            state = owner.ensure_state(key)
             previous = self.fired.get(key)
             if state.first_listed is None:
                 self.fire(CHANGE_ADDED, record)

@@ -33,7 +33,7 @@ from .const import (
 )
 from .core.categories import consumption_unit, policy
 from .core.constants import GAS_UNIT_KWH
-from .core.model.entities import Duration, Service
+from .core.model.entities import Contract, Duration, Service
 from .core.terms import contract_on, next_possible_end
 from .infra.runtime.runtime import HouseholdConfigEntry, HouseholdRuntime, ServiceInfo
 
@@ -185,7 +185,7 @@ class ContractSensor(ServiceEntity):
         """Contract entity of a service."""
         super().__init__(runtime, info, KEY_CONTRACT)
 
-    def _contract(self):
+    def _contract(self) -> Contract | None:
         service = self.service
         return None if service is None else contract_on(service, self.runtime.today())
 

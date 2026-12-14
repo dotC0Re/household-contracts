@@ -102,9 +102,11 @@ def evaluate_advance_checks(
         warning = balance.warning
         if warning is not None:
             key = advance_check_key(current, period)
-            state = current.state(key)
-            if state is None or (
-                state.raised is None and not state.is_completed and not state.skipped
+            existing = current.state(key)
+            if existing is None or (
+                existing.raised is None
+                and not existing.is_completed
+                and not existing.skipped
             ):
                 state = current.ensure_state(key)
                 state.raised = today

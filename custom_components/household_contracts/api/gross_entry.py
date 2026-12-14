@@ -56,7 +56,7 @@ def convert_gross(payload: Mapping[str, Any]) -> tuple[dict[str, Any], list[Prob
             if not isinstance(period, dict):
                 continue
             try:
-                valid_from = date.fromisoformat(period.get("valid_from"))
+                valid_from = date.fromisoformat(period["valid_from"])
             except TypeError, ValueError:
                 valid_from = None  # the import reports it
             for k, component in enumerate(_items(period.get("components"))):

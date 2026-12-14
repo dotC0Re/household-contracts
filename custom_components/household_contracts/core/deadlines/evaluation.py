@@ -7,9 +7,11 @@ DLN-06) and stores `first_listed` and `due_fired` when it fires them.
 
 from __future__ import annotations
 
+import datetime
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from typing import Any
 
 from ..billing import (
     BillingPeriod,
@@ -68,9 +70,9 @@ class Deadline:
 
     key: str
     kind: str
-    date: date
-    effective: date
-    remind_on: date
+    date: datetime.date
+    effective: datetime.date
+    remind_on: datetime.date
     service_id: str
     contract_id: str
     contract_key: str
@@ -81,15 +83,15 @@ class Deadline:
     source_ref: str | None = None
     balance_direction: str | None = None
 
-    def is_due(self, today: date) -> bool:
+    def is_due(self, today: datetime.date) -> bool:
         """`remind_on` ≤ today."""
         return self.remind_on <= today
 
-    def is_overdue(self, today: date) -> bool:
+    def is_overdue(self, today: datetime.date) -> bool:
         """`date` < today."""
         return self.date < today
 
-    def is_gone(self, today: date) -> bool:
+    def is_gone(self, today: datetime.date) -> bool:
         """Whether the chance has passed, so a listed deadline is removed.
 
         `cancel_by` and `special_cancel_by` are removed once their
@@ -153,7 +155,12 @@ class _Builder:
         self.defaults = defaults
 
     def _make(
-        self, kind: str, suffix: str | int | None, day: date, effective: date, **extra
+        self,
+        kind: str,
+        suffix: str | int | None,
+        day: date,
+        effective: date,
+        **extra: Any,
     ) -> Deadline:
         remind_on = day - timedelta(days=lead_days(self.contract, kind, self.defaults))
         notice = extra.pop("notice", None)

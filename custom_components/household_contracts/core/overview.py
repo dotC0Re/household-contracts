@@ -883,7 +883,7 @@ def overview_record(
         if not members:
             continue
         found = [i for i in members if not i.income]
-        income = [i for i in members if i.income]
+        earning = [i for i in members if i.income]
         groups.append(
             {
                 "group": group,
@@ -892,7 +892,7 @@ def overview_record(
                     aggregate(found, income=False) if found else None, year
                 ),
                 "income": aggregate_record(
-                    aggregate(income, income=True) if income else None, year
+                    aggregate(earning, income=True) if earning else None, year
                 ),
             }
         )

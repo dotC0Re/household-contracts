@@ -6,6 +6,7 @@ the first one, so that forms and imports show all findings at once.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from datetime import date
 from decimal import Decimal
 
@@ -109,7 +110,9 @@ class _Checker:
         if value is not None and not DATE_MIN <= value <= DATE_MAX:
             self.add(ERR_DATE_OUT_OF_RANGE, path)
 
-    def text(self, value: str | None, limit: int, path: str, *, required=False):
+    def text(
+        self, value: str | None, limit: int, path: str, *, required: bool = False
+    ) -> None:
         if value is None or not value.strip():
             if required:
                 self.add(ERR_REQUIRED, path)
@@ -133,7 +136,7 @@ class _Checker:
         if value.number < minimum:
             self.add(ERR_NOT_POSITIVE, f"{path}.number")
 
-    def choice(self, value: str | None, allowed, path: str) -> None:
+    def choice(self, value: str | None, allowed: Collection[str], path: str) -> None:
         if value is not None and value not in allowed:
             self.add(ERR_INVALID_VALUE, path)
 

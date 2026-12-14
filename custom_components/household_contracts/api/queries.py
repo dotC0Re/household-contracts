@@ -39,6 +39,7 @@ from ..core.errors import (
     DataError,
     Problem,
     ScaleError,
+    log_failure,
 )
 from ..core.model.entities import Bill, Contract, Service
 from ..core.model.validation import check_bill
@@ -129,9 +130,7 @@ async def async_calculate[T](
         _LOGGER.debug("No %s for service %s: scale not possible", what, service_id)
         raise QueryError(ERR_SCALE_NOT_POSSIBLE) from err
     except CALCULATION_ERRORS as err:
-        _LOGGER.warning(
-            "No %s for service %s: %s", what, service_id, type(err).__name__
-        )
+        log_failure(_LOGGER, what, service_id, err)
         raise QueryError(ERR_CALCULATION_FAILED) from err
 
 

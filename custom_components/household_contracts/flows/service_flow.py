@@ -15,7 +15,7 @@ the hub's update listener reloads it.
 from __future__ import annotations
 
 import copy
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
@@ -165,6 +165,12 @@ ADVANCE_FIELDS = ("valid_from", "amount", "interval_months", "in_arrears", "sour
 SPECIAL_DEFAULT = "default"
 SPECIAL_YES = "yes"
 SPECIAL_NO = "no"
+# The stored special cancellation as the form's choice.
+_SPECIAL_CHOICE: dict[bool | None, str] = {
+    True: SPECIAL_YES,
+    False: SPECIAL_NO,
+    None: SPECIAL_DEFAULT,
+}
 
 
 class ServiceSubentryFlow(CollectionEditor):
@@ -700,7 +706,7 @@ class ServiceSubentryFlow(CollectionEditor):
         self,
         step_id: str,
         user_input: dict[str, Any] | None,
-        then: Callable[[], Any],
+        then: Callable[[], Awaitable[SubentryFlowResult]],
     ) -> SubentryFlowResult:
         options = await self._contract_options()
         if user_input is not None:
@@ -1106,9 +1112,7 @@ class ServiceSubentryFlow(CollectionEditor):
                     "received": iso(old.received),
                     "effective": iso(old.effective),
                     "kind": old.kind,
-                    "special_cancellation": {True: SPECIAL_YES, False: SPECIAL_NO}.get(
-                        old.special_cancellation, SPECIAL_DEFAULT
-                    ),
+                    "special_cancellation": _SPECIAL_CHOICE[old.special_cancellation],
                     "period_id": old.period_id,
                     "source_ref": old.source_ref,
                 }
@@ -1296,11 +1300,12 @@ class ServiceSubentryFlow(CollectionEditor):
         entry = self._get_entry()
         if entry.state is not ConfigEntryState.LOADED:
             return None
-        return entry.runtime_data
+        runtime: HouseholdRuntime = entry.runtime_data
+        return runtime
 
     def _service_id(self) -> str:
         """The ID of the service being reconfigured."""
-        return self._get_reconfigure_subentry().data[CONF_SERVICE_ID]
+        return str(self._get_reconfigure_subentry().data[CONF_SERVICE_ID])
 
     def _current(self) -> Service:
         """The service as stored now: subentry data and store record."""
@@ -1461,7 +1466,7 @@ def _unit_text(service: Service) -> str:
     return f"/{policy(service.category).unit or UNIT_KWH}"
 
 
-def _component_values(old: Component | None, rate: Any) -> dict[str, Any]:
+def _component_values(old: Component | None, rate: Decimal | None) -> dict[str, Any]:
     """Suggested form values: the gross amount when taxed and a rate exists."""
     if old is None:
         return {}
@@ -1475,7 +1480,8 @@ def _component_values(old: Component | None, rate: Any) -> dict[str, Any]:
     shown = None
     if old.taxed and rate is not None:
         try:
-            shown = show(gross_of(old.net, True, rate))
+            gross = gross_of(old.net, True, rate)
+            shown = None if gross is None else show(gross)
         except ArithmeticError:
             # A stored amount beyond what can be shown (B-03): offer the net.
             shown = None
@@ -1492,7 +1498,7 @@ def _component_from(
     values: Mapping[str, Any],
     old: Component | None,
     suggested: Mapping[str, Any],
-    rate: Any,
+    rate: Decimal | None,
 ) -> Component:
     """A component from the form (CFG-04).
 

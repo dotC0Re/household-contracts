@@ -17,10 +17,14 @@ ONE_DAY = timedelta(days=1)
 
 
 class DurationLike(Protocol):
-    """A number with a unit: `days`, `weeks` or `months`."""
+    """A number with a unit: `days`, `weeks` or `months` (read-only, so a
+    frozen dataclass fits as well as the model's `Duration`)."""
 
-    number: int
-    unit: str
+    @property
+    def number(self) -> int: ...
+
+    @property
+    def unit(self) -> str: ...
 
 
 def days_in_month(day: date) -> int:

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs Ruff, the private-data check and pytest on Linux (QAS-01). Used by
+# Runs Ruff, mypy (ARC-15), the private-data check and pytest on Linux (QAS-01). Used by
 # scripts/check.ps1 inside a throwaway python:3.14 container; the virtual
 # environment lives in a Docker volume and is rebuilt when
 # requirements_test.txt changes. No Home Assistant instance is started.
@@ -20,5 +20,6 @@ git config --global --add safe.directory "*"
 
 ruff check .
 ruff format --check .
+mypy
 python scripts/check_private_data.py
 pytest "$@"

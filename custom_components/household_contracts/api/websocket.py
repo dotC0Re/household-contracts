@@ -33,8 +33,8 @@ from ..core.constants import (
     BASIS_PER_DAY,
     BASIS_PER_MONTH,
     BASIS_PER_YEAR,
+    ID_MAX,
     KIND_UNIT_PRICE,
-    LABEL_MAX,
     STATE_COMPLETED,
     STATE_OPEN,
     STATE_SKIPPED,
@@ -114,7 +114,7 @@ _ERROR_TEXTS = {
     ERR_SCALE_NOT_POSSIBLE: "The consumption cannot be distributed.",
     ERR_CALCULATION_FAILED: "The costs cannot be computed.",
 }
-_SERVICE_ID = probatio.All(cv.string, probatio.Length(min=1, max=2 * LABEL_MAX))
+_SERVICE_ID = probatio.All(cv.string, probatio.Length(min=1, max=ID_MAX))
 _REVISION = probatio.All(cv.string, probatio.Length(min=1, max=128))
 _LANGUAGE = probatio.All(cv.string, probatio.Length(min=1, max=35))
 _YEAR = probatio.All(int, probatio.Range(min=1, max=9999))
@@ -477,7 +477,9 @@ def _deadline_changes(
     }
 
 
-def _check(runtime: HouseholdRuntime, current: Service, payload: Mapping[str, Any]):
+def _check(
+    runtime: HouseholdRuntime, current: Service, payload: Mapping[str, Any]
+) -> tuple[ImportPlan, list[Problem]]:
     """The import plan of a draft and all its findings (IFC-16)."""
     # The draft as sent is measured, before the gross entries are converted.
     if (too_large := size_problem(payload)) is not None:
@@ -495,7 +497,7 @@ async def _validation(
     hass: HomeAssistant,
     runtime: HouseholdRuntime,
     current: Service,
-    plan: Any,
+    plan: ImportPlan,
     findings: list[Problem],
     language: str,
 ) -> dict[str, Any]:

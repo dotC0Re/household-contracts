@@ -49,6 +49,7 @@ from ...core.balance import (
 from ...core.constants import (
     CATEGORY_OTHER,
     DEADLINE_SPECIAL_CANCEL_BY,
+    SERVICES,
 )
 from ...core.consumption import MeterHour, daily_totals
 from ...core.costs import annual_cost_change, consumption_window
@@ -69,9 +70,9 @@ from ...core.deadlines.records import (
     DeadlineRecord,
     deadline_record,
 )
-from ...core.errors import DataError
+from ...core.errors import DataError, log_failure
 from ...core.forecast import basis_window
-from ...core.model.entities import DeadlineState, Service
+from ...core.model.entities import Contract, DeadlineState, Service
 from ...core.pricing import UnitPrice, unit_price_or_none
 from ..recorder import consumption_costs, fixed_costs
 from ..recorder.meter import (
@@ -85,7 +86,6 @@ from ..recorder.meter import (
 )
 from ..recorder.time import first_hour_of
 from ..store import (
-    SERVICES,
     HouseholdStore,
     ServiceRecord,
     StoreData,
@@ -248,7 +248,7 @@ class HouseholdRuntime:
             return None
         return unit_price_or_none(service, self.today())
 
-    def find_contract(self, contract_key: str) -> tuple[Service, Any] | None:
+    def find_contract(self, contract_key: str) -> tuple[Service, Contract] | None:
         """The service and contract with this `contract_key`, or None."""
         for service in self.models.values():
             contract = service.contract_by_key(contract_key)
@@ -367,7 +367,7 @@ class HouseholdRuntime:
             )
             for deadline in found
         }
-        return found, records, changed or advance.changed
+        return found, records, bool(changed) or advance.changed
 
     # --- Annual cost change (CAL-10, DLN-08) ------------------------------------------
 
@@ -399,12 +399,8 @@ class HouseholdRuntime:
                 consumption = await self._async_annual_consumption(service)
             change = annual_cost_change(service, contract, notice, consumption)
         except Exception as err:
-            # The class only (SEC-06); Δ is then not available.
-            _LOGGER.warning(
-                "No annual cost change for service %s: %s",
-                service.service_id,
-                type(err).__name__,
-            )
+            # Δ is then not shown; the deadline itself stays.
+            log_failure(_LOGGER, "annual cost change", service.service_id, err)
             return None
         return None if change is None else float(change)
 
@@ -478,12 +474,7 @@ class HouseholdRuntime:
             try:
                 balances[service_id] = await self.async_balance(service, today)
             except Exception as err:
-                # The error class only, no amount (SEC-07).
-                _LOGGER.warning(
-                    "No expected balance for service %s: %s",
-                    service_id,
-                    type(err).__name__,
-                )
+                log_failure(_LOGGER, "expected balance", service_id, err)
                 balances[service_id] = None
                 failed.add(service_id)
         self.balances = balances
