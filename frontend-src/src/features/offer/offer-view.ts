@@ -5,7 +5,7 @@
  * contract" hands the offer's contract to the service page (CFG-18).
  */
 
-import { css, html, LitElement, nothing, svg, type TemplateResult } from "lit";
+import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 
 import type { Translate } from "../../core/i18n.ts";
 import { compareOffer, describeError, type Hass } from "../../core/api.ts";
@@ -14,12 +14,11 @@ import { define } from "../../core/define.ts";
 import { switchMode } from "../../forms/component-entry.ts";
 import { componentRows, type RowMessages } from "../../forms/components-editor.ts";
 import { durationField, type FieldState, fieldMessages, inputField } from "../../forms/controls.ts";
-import { linePath } from "../../ui/chart.ts";
+import { renderSavingChart, savingChartStyles } from "./saving-chart.ts";
 import { rateOn } from "../../draft/contract-rules.ts";
 import {
   contractLabel,
   decimalSign,
-  formatAxisMoney,
   formatDate,
   formatDecimal,
   formatDelta,
@@ -52,7 +51,6 @@ import {
   offerFindings,
   offerInput,
   readComparison,
-  savingChart,
   savingTone,
   switchLines,
   termAfterBonuses,
@@ -176,6 +174,7 @@ export class HcOffer extends LitElement {
     layoutStyles,
     formStyles,
     chartStyles,
+    savingChartStyles,
     css`
       :host {
         display: grid;
@@ -252,20 +251,6 @@ export class HcOffer extends LitElement {
       caption.hint {
         text-align: start;
         padding-bottom: 4px;
-      }
-      .chart .line,
-      .legend .line {
-        fill: none;
-        stroke: var(--primary-color);
-        stroke-width: 2;
-      }
-      .chart .bonus {
-        stroke: var(--accent-color, #ff9800);
-        stroke-dasharray: 3 3;
-      }
-      .chart .bonus-dot,
-      .legend .bonus-dot {
-        fill: var(--accent-color, #ff9800);
       }
     `,
   ];
@@ -677,7 +662,7 @@ export class HcOffer extends LitElement {
           consumption: formatQuantity(view.basis.consumption, view.unit ?? this.unit, loc),
         })}
       </p>
-      ${this.renderSwitch(view)} ${this.renderChart(view)}
+      ${this.renderSwitch(view)} ${renderSavingChart(view, { t: this.t, locale: this.locale, currency: view.currency ?? this.currency })}
       <p class="note">${t("offer.note")}</p>
       <div class="actions">
         <button class="primary" ?disabled=${!view.contract || this.resultKey !== this.inputKey} @click=${this.take}>${t("offer.action.take")}</button>
@@ -704,68 +689,6 @@ export class HcOffer extends LitElement {
       ${sentences.map((line) => html`<p class="flush">${t(line.key)}</p>`)}
       <p class="note">${t("offer.switch.note")}</p>
     </div>`;
-  }
-
-  private renderChart(view: Comparison): TemplateResult | typeof nothing {
-    if (!view.current || view.months.length === 0) return nothing;
-    const t = this.t;
-    const chart = savingChart(view);
-    const currency = view.currency ?? this.currency;
-    const axisMoney = (value: number) => formatAxisMoney(value, currency, this.locale);
-    const right = chart.left + chart.plotWidth;
-    const bottom = chart.top + chart.plotHeight;
-    return html`<figure class="chart">
-      <figcaption><h3>${t("offer.chart.title")}</h3></figcaption>
-      <svg viewBox="0 0 ${chart.width} ${chart.height}" aria-hidden="true" focusable="false">
-        ${chart.ticks.map(
-          (tick) => svg`<line class=${tick.value === 0 ? "axis" : "grid"} x1=${chart.left} x2=${right} y1=${tick.y} y2=${tick.y}></line>
-            <text x=${chart.left - 6} y=${tick.y + 4} text-anchor="end">${axisMoney(tick.value)}</text>`,
-        )}
-        ${chart.bonuses.map((b) => svg`<line class="bonus" x1=${b.x} x2=${b.x} y1=${chart.top} y2=${bottom}></line>`)}
-        <path class="line" d=${linePath(chart.points)}></path>
-        ${chart.bonuses.map((b) => {
-          const point = chart.points[view.months.findIndex((m) => m.month === b.month)];
-          return point ? svg`<circle class="bonus-dot" cx=${point.x} cy=${point.y} r="3.5"></circle>` : nothing;
-        })}
-        ${chart.labels.map((l) => svg`<text x=${l.x} y=${chart.height - 6} text-anchor="middle">${l.month}</text>`)}
-      </svg>
-      <ul class="legend">
-        <li>
-          <svg viewBox="0 0 18 12" aria-hidden="true"><path class="line" d="M1 6H17"></path></svg>${t("offer.chart.line")}
-        </li>
-        ${chart.bonuses.length
-          ? html`<li>
-              <svg viewBox="0 0 18 12" aria-hidden="true"><circle class="bonus-dot" cx="9" cy="6" r="3.5"></circle></svg>${t("offer.chart.bonus")}
-            </li>`
-          : nothing}
-        <li>${t("offer.chart.axis")}</li>
-      </ul>
-      <div class="visually-hidden">
-        <table>
-        <caption>${t("offer.chart.values")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">${t("offer.chart.month")}</th>
-            <th scope="col">${t("offer.column.current")}</th>
-            <th scope="col">${t("offer.column.offer")}</th>
-            <th scope="col">${t("section.bonuses")}</th>
-            <th scope="col">${t("offer.chart.cumulative")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${view.months.map(
-            (m) => html`<tr>
-              <th scope="row">${m.last ? t("offer.result.month_ref", { month: m.month, date: formatDate(m.last, this.locale) }) : m.month}</th>
-              <td>${this.money(m.current)}</td>
-              <td>${this.money(m.offer)}</td>
-              <td>${m.bonuses ? this.money(m.bonuses) : "–"}</td>
-              <td>${formatDelta(m.cumulative, currency, this.locale)}</td>
-            </tr>`,
-          )}
-        </tbody>
-        </table>
-      </div>
-    </figure>`;
   }
 
   protected override render() {
