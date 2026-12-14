@@ -429,11 +429,14 @@ async def test_gross_entry_is_converted(
     data["tax_periods"] = [{"valid_from": "2028-01-01", "rate": "19"}]
     shown[0] = {**shown[0], "gross": "0.40", "includes_tax": True}
     shown[1] = {**shown[1], "gross": "1.1234567", "includes_tax": True}
+    data["contracts"][1]["supplier"] = ""
     result = await client.result("validate", service_id=service_id(1), data=data)
     codes = {(f["path"], f["code"]) for f in result["findings"]}
     base = "contracts[1].price_periods[0].components"
     assert (f"{base}[0].gross", "no_tax_period") in codes
     assert (f"{base}[1].gross", "too_many_decimals") in codes
+    # The rest of the draft is still checked.
+    assert ("contracts[1].supplier", "required") in codes
     assert not any(path.endswith(".net") for path, _ in codes)
 
 

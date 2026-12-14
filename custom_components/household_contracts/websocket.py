@@ -270,6 +270,9 @@ def convert_gross(payload: Mapping[str, Any]) -> tuple[dict[str, Any], list[Prob
                 problem = _convert(component, entered, valid_from, rates)
                 if problem is not None:
                     problems.append(Problem(problem, f"{path}.gross"))
+                    # A stand-in, so the rest of the draft is still checked;
+                    # its findings at `net` are dropped (`_check`).
+                    component["net"] = "0"
     return data, problems
 
 
@@ -604,7 +607,8 @@ def _check(runtime: HouseholdRuntime, current: Service, payload: Mapping[str, An
     """The import plan of a draft and all its findings (IFC-16)."""
     data, problems = convert_gross(payload)
     plan = import_plan(runtime, current, data)
-    # A component whose gross entry failed has no net: report the entry only.
+    # A component whose gross entry failed has a stand-in net: report the
+    # entry only.
     failed = {p.path.removesuffix(".gross") + ".net" for p in problems}
     findings = [*problems, *(p for p in plan.findings if p.path not in failed)]
     return plan, findings
