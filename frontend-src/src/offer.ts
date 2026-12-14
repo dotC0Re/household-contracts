@@ -10,9 +10,10 @@
  */
 
 import { addDays, addMonths } from "./dates.ts";
-import { clone, type EntryMode, type ItemRef, putItem } from "./draft.ts";
+import { clone, type ItemRef, putItem } from "./draft.ts";
 import { basesFor, componentKindsFor, hasUnitPrices, LABEL_MAX, MONEY_TOLERANCE, MONTHS_MAX } from "./core/domain.ts";
 import type { LocalProblem } from "./forms.ts";
+import type { ComponentRow } from "./forms/component-entry.ts";
 import { parseAmountField, parseDateField, parseIntegerField, parseTextField } from "./forms/parse.ts";
 import type { Contract, Finding, ServiceData } from "./types.ts";
 import { errorTexts } from "./api.ts";
@@ -47,14 +48,8 @@ export function serviceUnit(category: string, gasUnit?: string | null): string |
 
 // ---------------------------------------------------------------- form
 
-export interface ComponentEntry {
-  kind: string;
-  basis: string;
-  taxed: boolean;
-  label: string;
-  mode: EntryMode;
-  text: string;
-}
+/** A component row of the offer form: the row model shared with the item form (U-08). */
+export type ComponentEntry = ComponentRow;
 
 export interface BonusEntry {
   label: string;

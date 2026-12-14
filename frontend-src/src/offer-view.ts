@@ -10,11 +10,12 @@ import { css, html, LitElement, nothing, svg, type TemplateResult } from "lit";
 import type { Translate } from "./core/i18n.ts";
 import { compareOffer, describeError, type Hass } from "./api.ts";
 import { addDays, localToday } from "./dates.ts";
-import { displayDec, parseAmount } from "./decimal.ts";
 import { define } from "./define.ts";
+import { switchMode } from "./forms/component-entry.ts";
+import { componentRows, type RowMessages } from "./forms/components-editor.ts";
 import { durationField, type FieldState, fieldMessages, inputField } from "./forms/controls.ts";
 import { linePath } from "./ui/chart.ts";
-import { componentAmounts, rateOn } from "./draft.ts";
+import { rateOn } from "./draft.ts";
 import {
   contractLabel,
   decimalSign,
@@ -25,7 +26,7 @@ import {
   formatMoney,
   formatQuantity,
 } from "./format.ts";
-import { basesFor, componentKindsFor, DURATION_UNITS, GUARANTEE_TYPES, hasUnitPrices, LABEL_MAX, RENEWALS } from "./core/domain.ts";
+import { componentKindsFor, DURATION_UNITS, GUARANTEE_TYPES, hasUnitPrices, LABEL_MAX, RENEWALS } from "./core/domain.ts";
 import type { LocalProblem } from "./forms.ts";
 import {
   basisKey,
@@ -50,7 +51,7 @@ import {
   termAfterBonuses,
 } from "./offer.ts";
 import { baseStyles } from "./styles.ts";
-import type { Component, Contract, Finding, TaxPeriod } from "./types.ts";
+import type { Contract, Finding, TaxPeriod } from "./types.ts";
 import { DebouncedValidator } from "./validator.ts";
 
 interface Request {
@@ -216,6 +217,22 @@ export class HcOffer extends LitElement {
       .row:first-of-type {
         border-top: 0;
         padding-top: 0;
+      }
+      .component {
+        display: grid;
+        gap: 8px;
+        border-top: 1px solid var(--divider-color);
+        padding-top: 10px;
+      }
+      .component:first-of-type {
+        border-top: 0;
+        padding-top: 0;
+      }
+      .component-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 8px;
+        align-items: end;
       }
       .check {
         display: flex;
@@ -550,6 +567,17 @@ export class HcOffer extends LitElement {
     </form>`;
   }
 
+  /** Own problems and findings of a component row and its label and amount (CFG-17). */
+  private rowMessages(index: number, local: LocalProblem[]): RowMessages {
+    const prefix = `components[${index}]`;
+    const fields = [prefix, `${prefix}.label`, `${prefix}.amount`];
+    return {
+      own: local.filter((p) => fields.includes(p.field)).map((p) => this.t(`problem.${p.code}`)),
+      found: fields.flatMap((field) => this.findings.get(field) ?? []),
+      amountInvalid: this.invalid(`${prefix}.amount`, local),
+    };
+  }
+
   private renderComponents(local: LocalProblem[]): TemplateResult {
     const t = this.t;
     const day = this.rateDay();
@@ -562,94 +590,18 @@ export class HcOffer extends LitElement {
           ? t("offer.help.no_tax_rate", { date: formatDate(day, this.locale) })
           : t("offer.help.tax_rate", { date: formatDate(day, this.locale), rate: formatDecimal(rate, this.locale) })}</span
       >
-      ${this.form.components.map((row, index) => {
-        const prefix = `components[${index}]`;
-        const id = `${this.uid}-c${index}`;
-        const amountField = `${prefix}.amount`;
-        const parsed = parseAmount(row.text);
-        const entered: Component | null =
-          parsed === null
-            ? null
-            : row.mode === "gross" && row.taxed
-              ? { kind: row.kind, basis: row.basis, taxed: true, gross: parsed, includes_tax: true }
-              : { kind: row.kind, basis: row.basis, taxed: row.taxed, net: parsed };
-        const amounts = entered ? componentAmounts(entered, rate) : { net: null, gross: null };
-        const other = row.mode === "gross" ? amounts.net : amounts.gross;
-        const invalid = this.invalid(amountField, local);
-        return html`<div class="row" role="group" aria-label=${t("price.component_n", { n: index + 1 })}>
-          <div class="field">
-            <label for="${id}-kind">${t("field.kind")}</label>
-            <select
-              id="${id}-kind"
-              @change=${(e: Event) => {
-                const kind = (e.target as HTMLSelectElement).value;
-                const bases = basesFor(kind);
-                this.setComponent(index, { kind, basis: bases.includes(row.basis) ? row.basis : bases[0] });
-              }}
-            >
-              ${kinds.map((k) => html`<option value=${k} ?selected=${row.kind === k}>${t(`option.component_kind.${k}`)}</option>`)}
-            </select>
-          </div>
-          <div class="field">
-            <label for="${id}-basis">${t("field.basis")}</label>
-            <select id="${id}-basis" @change=${(e: Event) => this.setComponent(index, { basis: (e.target as HTMLSelectElement).value })}>
-              ${basesFor(row.kind).map((b) => html`<option value=${b} ?selected=${row.basis === b}>${t(`option.basis.${b}`)}</option>`)}
-            </select>
-          </div>
-          ${row.kind === "other_fixed"
-            ? html`<div class="field">
-                <label for="${id}-label">${t("field.component_label")}</label>
-                <input id="${id}-label" maxlength=${LABEL_MAX} .value=${row.label} @input=${(e: Event) => this.setComponent(index, { label: (e.target as HTMLInputElement).value })} />
-              </div>`
-            : nothing}
-          <div class="field">
-            <label for="${id}-mode">${t("field.entry_mode")}</label>
-            <select
-              id="${id}-mode"
-              ?disabled=${!row.taxed}
-              @change=${(e: Event) => {
-                const mode = (e.target as HTMLSelectElement).value as ComponentEntry["mode"];
-                // Show the same amount in the other mode, so switching changes nothing.
-                const text = other === null ? row.text : displayDec(other).replace(".", decimalSign(this.locale));
-                this.setComponent(index, { mode, text });
-              }}
-            >
-              <option value="gross" ?selected=${row.mode === "gross"}>${t("price.includes_tax")}</option>
-              <option value="net" ?selected=${row.mode === "net"}>${t("price.excludes_tax")}</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="${id}-amount">${t("field.amount")} *</label>
-            <input
-              id="${id}-amount"
-              inputmode="decimal"
-              aria-required="true"
-              aria-invalid=${invalid ? "true" : "false"}
-              aria-describedby=${invalid ? `${this.uid}-${amountField}-msg` : `${id}-other`}
-              .value=${row.text}
-              @input=${(e: Event) => this.setComponent(index, { text: (e.target as HTMLInputElement).value })}
-            />
-            <span class="hint" id="${id}-other"
-              >${row.taxed
-                ? html`${row.mode === "gross" ? t("price.net") : t("price.gross")}:
-                  ${other === null ? "–" : formatDecimal(displayDec(other), this.locale)}`
-                : t("price.untaxed")}</span
-            >
-          </div>
-          <div class="field">
-            <label class="check"
-              ><input
-                type="checkbox"
-                .checked=${row.taxed}
-                @change=${(e: Event) => this.setComponent(index, { taxed: (e.target as HTMLInputElement).checked })}
-              />${t("field.taxed")}</label
-            >
-            <button type="button" class="small danger" @click=${() => this.change({ components: this.form.components.filter((_, i) => i !== index) }, "components")}>
-              ${t("action.remove_component")}
-            </button>
-          </div>
-          ${this.messages(prefix, local)} ${this.messages(`${prefix}.label`, local)} ${this.messages(amountField, local)}
-        </div>`;
+      ${componentRows({
+        rows: this.form.components,
+        category: this.category,
+        rate,
+        locale: this.locale,
+        t,
+        idOf: (index) => `${this.uid}-c${index}`,
+        messagesOf: (index) => this.rowMessages(index, local),
+        onChange: (index, patch) => this.setComponent(index, patch),
+        onMode: (index, mode) =>
+          this.setComponent(index, switchMode(this.form.components[index], mode, rate, decimalSign(this.locale))),
+        onRemove: (index) => this.change({ components: this.form.components.filter((_, i) => i !== index) }, "components"),
       })}
       <div class="actions">
         <button type="button" class="small" @click=${() => this.change({ components: [...this.form.components, componentEntry(kinds[0])] }, "components")}>
