@@ -1,10 +1,11 @@
-"""Websocket commands of the management panel (ARC-09, IFC-14 to IFC-18).
+"""Websocket commands of the management panel (ARC-09, IFC-14 to IFC-19).
 
 Registered once in `async_setup`; for administrators only (F-38). They read
 through the runtime and write through the import path of IFC-06
 (`services.async_apply_import`), so a change made by the panel has exactly
 the effects of the same change made by `import_history`. They are not part of
-interface version 1 (D-54). Logs carry IDs, counts and codes only (SEC-08).
+interface version 1 (D-54). Logs carry IDs, counts and codes only (SEC-08,
+SEC-09).
 """
 
 from __future__ import annotations
@@ -37,7 +38,7 @@ from .calculator import (
     tax_rate_on,
 )
 from .const import DOMAIN
-from .consumption import meter_unit, service_meter
+from .consumption import async_daily_consumption, meter_unit, service_meter
 from .deadlines import (
     Deadline,
     DeadlineError,
@@ -58,6 +59,14 @@ from .domain_const import (
 from .flow_forms import EntryError, entered_decimal, gross_of, gross_to_net, show
 from .history import changes, export_history, gap_findings
 from .model import DataError, Problem, Service, TaxPeriod
+from .overview import (
+    ServiceInput,
+    compute_overview,
+    first_year,
+    overview_record,
+    read_end,
+    read_start,
+)
 from .runtime import HouseholdConfigEntry, HouseholdRuntime
 from .services import async_apply_import, import_plan, planned_service
 from .store import SERVICES
@@ -72,17 +81,23 @@ SIGNAL_STORE_CHANGED = f"{DOMAIN}_store_changed"
 ERR_NOT_LOADED = "not_loaded"
 ERR_STALE = "stale"
 ERR_UNKNOWN_SERVICE = "unknown_service"
+ERR_YEAR_OUT_OF_RANGE = "year_out_of_range"
 # Translation keys of those errors (`exceptions`).
 _ERROR_KEYS = {
     ERR_NOT_LOADED: "hub_not_loaded",
     ERR_STALE: "stale",
     ERR_UNKNOWN_SERVICE: "unknown_service",
+    ERR_YEAR_OUT_OF_RANGE: "year_out_of_range",
 }
 _ERROR_TEXTS = {
     ERR_NOT_LOADED: "The household is not loaded.",
     ERR_STALE: "The service was changed elsewhere; reload it.",
     ERR_UNKNOWN_SERVICE: "No such service.",
+    ERR_YEAR_OUT_OF_RANGE: "No cost overview for this year.",
 }
+# Codes of services left out of the cost overview (IFC-19).
+COSTS_UNREADABLE = "unreadable"
+COSTS_CALCULATION_FAILED = "calculation_failed"
 
 # Deadline states in the service read (IFC-15).
 STATE_OPEN = "open"
@@ -92,17 +107,19 @@ STATE_SKIPPED = "skipped"
 _SERVICE_ID = probatio.All(cv.string, probatio.Length(min=1, max=2 * LABEL_MAX))
 _REVISION = probatio.All(cv.string, probatio.Length(min=1, max=128))
 _LANGUAGE = probatio.All(cv.string, probatio.Length(min=1, max=35))
+_YEAR = probatio.All(int, probatio.Range(min=1, max=9999))
 
 
 @callback
 def async_setup_websocket(hass: HomeAssistant) -> None:
-    """Register the commands of IFC-14 to IFC-18."""
+    """Register the commands of IFC-14 to IFC-19."""
     for command in (
         ws_overview,
         ws_service,
         ws_validate,
         ws_save,
         ws_subscribe,
+        ws_costs,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -777,3 +794,121 @@ def ws_subscribe(
         hass, SIGNAL_STORE_CHANGED, changed
     )
     connection.send_result(msg["id"])
+
+
+# --- Cost overview (IFC-19, CAL-15 to CAL-18) -----------------------------------------
+
+
+async def async_cost_overview(
+    hass: HomeAssistant, runtime: HouseholdRuntime, year: int
+) -> dict[str, Any]:
+    """The cost overview of `year`; the caller checked the year.
+
+    Each meter is read once, only when a base must be computed or the year
+    is current; the computation runs in the executor (ARC-03). The bases of
+    past years are cached per service revision (D-65).
+    """
+    today = runtime.today()
+    current = year == today.year
+    cache = runtime.costs_cache
+    generation = cache.generation
+    entries: list[ServiceInput] = []
+    revisions: dict[str, str] = {}
+    errors: list[dict[str, Any]] = []
+    units: dict[str, str | None] = {}
+    cached = 0
+    for service_id, info in list(runtime.services.items()):
+        service = runtime.models.get(service_id)
+        if service is None:
+            errors.append(
+                {"service_id": service_id, "name": info.name, "code": COSTS_UNREADABLE}
+            )
+            continue
+        found = revisions[service_id] = revision(runtime, service_id)
+        base = None if current else cache.get(year, service_id, found)
+        previous = cache.get(year - 1, service_id, found)
+        cached += (base is not None) + (previous is not None)
+        meter = service_meter(info.data)
+        meter_days = None
+        if meter is not None and (current or base is None or previous is None):
+            meter_days = await async_daily_consumption(
+                hass,
+                service,
+                meter,
+                read_start(year, today),
+                read_end(year, today),
+            )
+        unit = meter_unit(service.category, service.gas_unit)
+        units[service_id] = None if unit is None else unit[1]
+        entries.append(
+            ServiceInput(service, meter is not None, meter_days, base, previous)
+        )
+    outputs = await hass.async_add_executor_job(compute_overview, entries, year, today)
+    items = []
+    for entry, output in zip(entries, outputs, strict=True):
+        service_id = entry.service.service_id
+        if output.error is not None:
+            # The error class only (SEC-09).
+            _LOGGER.warning(
+                "No cost overview for service %s: %s", service_id, output.error
+            )
+            errors.append(
+                {
+                    "service_id": service_id,
+                    "name": entry.service.name,
+                    "code": COSTS_CALCULATION_FAILED,
+                }
+            )
+            continue
+        if output.item is not None:
+            items.append(output.item)
+        if cache.generation != generation:
+            continue
+        if not current and entry.base is None and output.base is not None:
+            cache.put(year, service_id, revisions[service_id], output.base)
+        if entry.previous is None and output.previous is not None:
+            cache.put(year - 1, service_id, revisions[service_id], output.previous)
+    _LOGGER.debug(
+        "Cost overview of %d: %d services, %d bases from the cache, %d errors",
+        year,
+        len(items),
+        cached,
+        len(errors),
+    )
+    return {
+        "year": year,
+        "today": today.isoformat(),
+        "currency": runtime.currency,
+        "current": current,
+        "first_year": first_year(runtime.models.values(), today),
+        **overview_record(year, today, items, units),
+        "errors": sorted(errors, key=lambda e: (e["name"].casefold(), e["service_id"])),
+    }
+
+
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{PREFIX}costs",
+        probatio.Required("year"): _YEAR,
+        probatio.Optional("language"): _LANGUAGE,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_costs(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """The household cost overview of a calendar year (IFC-19)."""
+    runtime = _runtime(hass)
+    if runtime is None:
+        _send_error(connection, msg["id"], ERR_NOT_LOADED)
+        return
+    year = msg["year"]
+    today = runtime.today()
+    if not first_year(runtime.models.values(), today) <= year <= today.year:
+        _LOGGER.debug("Cost overview of %d rejected: out of range", year)
+        _send_error(connection, msg["id"], ERR_YEAR_OUT_OF_RANGE, str(year))
+        return
+    connection.send_result(msg["id"], await async_cost_overview(hass, runtime, year))

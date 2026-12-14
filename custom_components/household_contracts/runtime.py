@@ -83,6 +83,7 @@ from .domain_const import (
 )
 from .forecast import basis_window
 from .model import DataError, Service, find_gaps
+from .overview import YearCache
 from .store import (
     SERVICES,
     HouseholdStore,
@@ -191,6 +192,8 @@ class HouseholdRuntime:
         self._unsub_hourly: CALLBACK_TYPE | None = None
         # Expected balance per service of the last recomputation (IFC-12).
         self.balances: dict[str, Balance | None] = {}
+        # Bases of past years of the cost overview (IFC-19, PAR-16).
+        self.costs_cache = YearCache()
 
     @property
     def lead_days(self) -> dict[str, int]:
@@ -761,6 +764,8 @@ class HouseholdRuntime:
             # are priced by their local date: rewrite them all too (ENE-08).
             await async_clear_all_statistics(self.hass)
             self.consumption_costs.forget()
+            # Days are local dates: the cost overview's years change too.
+            self.costs_cache.drop()
         await self.async_recompute()
 
 

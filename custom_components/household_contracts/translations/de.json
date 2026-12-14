@@ -180,6 +180,9 @@
     },
     "date_in_future": {
       "message": "Das Datum darf nicht nach heute liegen."
+    },
+    "year_out_of_range": {
+      "message": "Für {key} gibt es keine Kostenübersicht. Wähle ein Jahr vom Beginn des frühesten Vertrags bis zum laufenden Jahr."
     }
   },
   "selector": {

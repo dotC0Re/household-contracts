@@ -38,7 +38,7 @@ from .test_service_flow import Flow, add_tax
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
 
-COMMANDS = ("overview", "service", "validate", "save", "subscribe")
+COMMANDS = ("overview", "service", "validate", "save", "subscribe", "costs")
 
 
 @pytest.fixture(autouse=True)
@@ -260,6 +260,7 @@ def _command(name: str) -> dict[str, Any]:
         "validate": {"service_id": service_id(1), "data": {}},
         "save": {"service_id": service_id(1), "data": {}, "revision": "x"},
         "subscribe": {},
+        "costs": {"year": 2027},
     }[name]
 
 

@@ -180,6 +180,9 @@
     },
     "date_in_future": {
       "message": "The date must not lie after today."
+    },
+    "year_out_of_range": {
+      "message": "There is no cost overview for {key}. Choose a year from the start of the earliest contract to the current year."
     }
   },
   "selector": {

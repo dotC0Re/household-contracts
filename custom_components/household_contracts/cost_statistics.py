@@ -378,6 +378,8 @@ class ConsumptionCosts:
             if stored.start is not None or stored.name is not None:
                 get_instance(self.hass).async_clear_statistics([stat_id])
             start_index = 0
+            # The meter may have changed anywhere (IFC-19).
+            self._runtime.costs_cache.drop(info.service_id)
         elif start_index == len(rows.data) and stored.name != name:
             # The name is updated by an import, so the last row is written again.
             start_index -= 1
@@ -428,6 +430,8 @@ class ConsumptionCosts:
             if series.last is not None and series.last[0] < start:
                 kept_last = series.last
         self._import(info.service_id, stat_id, name, rows.data)
+        # The meter's days from `since` on were read again (IFC-19).
+        self._runtime.costs_cache.drop(info.service_id, since)
         merged = _Rows(rows.data, kept_bases | rows.bases, kept_rows | rows.rows)
         self._remember(info, meter, name, first, today, segments, merged, kept_last)
 
