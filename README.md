@@ -114,6 +114,19 @@ are marked as incomplete. Selecting a service shows its twelve months; a
 monthly bar chart and "Download CSV" (made in the browser, nothing is sent
 or stored) complete the tab.
 
+From release 0.6.0 a service's page has "Compare an offer" (not for water
+and feed-in): type in another supplier's offer with its prices, bonuses,
+minimum term, price guarantee and notice period. The panel prices it with
+the household's consumption of the last 365 days, or an annual consumption
+you type in, and compares it with the current contract continued at its
+prices: the saving per year without bonuses, the saving over the minimum
+term with bonuses, the month the offer breaks even and a chart of the
+cumulative saving. It also shows the last day to cancel the current
+contract, its end, the earliest start of the offer and any gap or overlap.
+Nothing is stored; "Take as follow-up contract" puts the offer into the
+draft, saved only through "Save". The comparison is not advice: prices after
+a guarantee and conditions not entered are unknown.
+
 Creating, renaming and deleting services, the meter and the hub options stay
 on the integration page, which the panel links to, and the menus of a
 service's settings ("Reconfigure") remain and edit the same data. The
