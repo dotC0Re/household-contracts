@@ -10,13 +10,7 @@ import { define } from "./define.ts";
 import {
   compareBill,
   describeError,
-  errorCode,
-  fetchOverview,
-  fetchService,
   type Hass,
-  saveDraft,
-  subscribeChanges,
-  validateDraft,
 } from "./api.ts";
 import {
   balanceDirection,
@@ -32,23 +26,20 @@ import {
   readBillComparison,
   takeAdvance,
 } from "./bill.ts";
-import { type BalanceView, readBalance } from "./core/balance.ts";
+import type { BalanceView } from "./core/balance.ts";
 import { BILLING_MONTHS_DEFAULT, CUBIC_METRE, DATE_MAX, DATE_MIN } from "./core/domain.ts";
-import { localToday } from "./dates.ts";
 import { displayDec } from "./decimal.ts";
 import {
   applyCopyPeriod,
   applyFollowUp,
   COLLECTION,
   componentAmounts,
-  createDraft,
   defaultContract,
   dependents,
   followUpNeedsEnd,
   getItem,
   isAdvanceInactive,
   isAfterEnd,
-  isDirty,
   type Item,
   type ItemRef,
   lastDay,
@@ -56,13 +47,11 @@ import {
   rateOn,
   refKey,
   removeItem,
-  toPayload,
 } from "./draft.ts";
 import { emptyItem } from "./forms.ts";
 import { applyOffer, canCompare, currentIndex, defaultEnd, offerNeedsEnd, serviceUnit } from "./offer.ts";
 import type { OfferTake } from "./offer-view.ts";
 import { contractLabel, decimalSign, formatDate, formatDecimal, formatDelta, formatMoney, formatPercent } from "./format.ts";
-import { RevisionTracker } from "./guard.ts";
 import type { FormContext } from "./item-form.ts";
 import { findingsByField, hasFindings, locate, type PlacedFindings, placeFindings } from "./paths.ts";
 import { baseStyles } from "./styles.ts";
@@ -82,8 +71,8 @@ import type {
   TaxPeriod,
   ValidateResult,
 } from "./types.ts";
-import { DebouncedValidator } from "./validator.ts";
 import "./bill-view.ts";
+import { DraftController } from "./draft/draft-controller.ts";
 import { confirmDialog } from "./ui/dialog.ts";
 import "./item-form.ts";
 import "./offer-view.ts";
@@ -102,10 +91,6 @@ type DialogState =
 
 const EMPTY_PLACED: PlacedFindings = { byItem: new Map(), general: [] };
 
-/** First and longest wait before a failed change subscription is retried (U-25). */
-export const SUBSCRIBE_RETRY_MS = 30_000;
-const SUBSCRIBE_RETRY_MAX_MS = 300_000;
-
 /** A service that does not exist has the page's own text. */
 const LOAD_ERRORS = { codes: { not_found: "service.not_found", unknown_service: "service.not_found" } };
 
@@ -116,20 +101,10 @@ export class HcService extends LitElement {
     t: { attribute: false },
     locale: { attribute: false },
     narrow: { attribute: false },
-    result: { state: true },
-    draft: { state: true },
-    original: { state: true },
-    validation: { state: true },
-    validating: { state: true },
     selected: { state: true },
     dialog: { state: true },
-    stale: { state: true },
-    saving: { state: true },
     message: { state: true },
-    loadError: { state: true },
-    validateError: { state: true },
     view: { state: true },
-    balance: { state: true },
   };
 
   declare hass: Hass;
@@ -137,84 +112,26 @@ export class HcService extends LitElement {
   declare t: Translate;
   declare locale: string;
   declare narrow: boolean;
-  declare result: ServiceResult | null;
-  declare draft: ServiceData | null;
-  declare original: ServiceData | null;
-  declare validation: ValidateResult | null;
-  declare validating: boolean;
   declare selected: number | null;
   declare dialog: DialogState | null;
-  declare stale: boolean;
-  declare saving: boolean;
   declare message: string | null;
-  /** Errors of the commands, described at render in the current language (U-28). */
-  declare loadError: unknown;
-  declare validateError: unknown;
   /** The sections of the service, or the offer comparison in their place (CFG-17). */
   declare view: "sections" | "offer";
-  /** The expected balance of today with its range and warning (IFC-14, CFG-20). */
-  declare balance: BalanceView | null;
 
-  private tracker: RevisionTracker | null = null;
-  private unsubscribe: (() => Promise<void> | void) | null = null;
-  private subscribing = false;
-  /**
-   * A failed subscription waits for a timer or a reconnect (U-25) instead of
-   * being repeated on every state change of Home Assistant.
-   */
-  private subscribeFailures = 0;
-  private retryTimer: ReturnType<typeof setTimeout> | null = null;
-  private readyConnection: Hass["connection"] | null = null;
-  private readonly onReady = (): void => {
-    if (this.unsubscribe || this.subscribing) return;
-    this.clearRetry();
-    void this.subscribe();
-  };
-  private loadedId: string | null = null;
-  /**
-   * Sequence numbers of the latest load and save preview (U-22, U-26): a
-   * slower answer of an older request is dropped, never shown over a newer one.
-   */
-  private loadSequence = 0;
-  private previewSequence = 0;
-  private validator: DebouncedValidator<ServiceData, ValidateResult>;
-  /** The candidate draft of an open item form, validated while typing. */
-  private candidate: ServiceData | null = null;
+  /** The loaded service, its draft, validation and saving (U-01). */
+  private readonly data = new DraftController(this);
+  /** The draft and original of the last `hc-dirty` event. */
+  private reported: [ServiceData | null, ServiceData | null] = [null, null];
 
   constructor() {
     super();
     this.t = (key) => key;
     this.locale = "en";
     this.narrow = false;
-    this.result = null;
-    this.draft = null;
-    this.original = null;
-    this.validation = null;
-    this.validating = false;
     this.selected = null;
     this.dialog = null;
-    this.stale = false;
-    this.saving = false;
     this.message = null;
-    this.loadError = null;
-    this.validateError = null;
     this.view = "sections";
-    this.balance = null;
-    this.validator = new DebouncedValidator<ServiceData, ValidateResult>({
-      validate: (draft) => {
-        this.validating = true;
-        return validateDraft(this.hass, this.serviceId, toPayload(draft));
-      },
-      onResult: (result) => {
-        this.validating = false;
-        this.validateError = null;
-        this.validation = result;
-      },
-      onError: (error) => {
-        this.validating = false;
-        this.validateError = error ?? new Error("unknown");
-      },
-    });
   }
 
   static override styles = [
@@ -337,96 +254,43 @@ export class HcService extends LitElement {
     `,
   ];
 
-  /** Today in Home Assistant's time zone, else the browser's. */
+  // The controller's state, read by the render code.
+  private get result(): ServiceResult | null {
+    return this.data.result;
+  }
+  private get draft(): ServiceData | null {
+    return this.data.draft;
+  }
+  private get validation(): ValidateResult | null {
+    return this.data.validation;
+  }
+  private get balance(): BalanceView | null {
+    return this.data.balance;
+  }
+
   private today(): string {
-    return this.result?.today ?? localToday();
+    return this.data.today();
   }
 
   /** Whether the draft has unsaved changes. */
   get dirty(): boolean {
-    return isDirty(this.original, this.draft);
-  }
-
-  override connectedCallback(): void {
-    super.connectedCallback();
-    if (this.hass) void this.subscribe();
-  }
-
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.validator.cancel();
-    const unsubscribe = this.unsubscribe;
-    this.unsubscribe = null;
-    this.subscribing = false;
-    this.subscribeFailures = 0;
-    this.clearRetry();
-    this.readyConnection?.removeEventListener?.("ready", this.onReady);
-    this.readyConnection = null;
-    if (unsubscribe) void Promise.resolve(unsubscribe()).catch(() => undefined);
+    return this.data.dirty;
   }
 
   protected override willUpdate(changed: PropertyValues): void {
-    if (changed.has("serviceId") && this.serviceId && this.serviceId !== this.loadedId) {
+    if (changed.has("serviceId") && this.serviceId && this.serviceId !== this.data.loadedId) {
       this.reset();
       void this.load();
     }
-    if (changed.has("hass") && this.hass && this.isConnected && this.retryTimer === null) void this.subscribe();
     if (changed.has("narrow")) this.toggleAttribute("narrow", this.narrow);
   }
 
-  protected override updated(changed: PropertyValues): void {
-    if (changed.has("draft") || changed.has("original")) {
-      this.dispatchEvent(
-        new CustomEvent("hc-dirty", { detail: { dirty: this.dirty }, bubbles: true, composed: true }),
-      );
+  protected override updated(): void {
+    const [draft, original] = this.reported;
+    if (draft !== this.data.draft || original !== this.data.original) {
+      this.reported = [this.data.draft, this.data.original];
+      this.dispatchEvent(new CustomEvent("hc-dirty", { detail: { dirty: this.dirty }, bubbles: true, composed: true }));
     }
-  }
-
-  /** Subscribe once per connection to the changes of IFC-18. */
-  private async subscribe(): Promise<void> {
-    if (this.subscribing || this.unsubscribe) return;
-    this.listenForReconnect();
-    this.subscribing = true;
-    try {
-      const unsubscribe = await subscribeChanges(this.hass, (message) => {
-        if (message.service_id !== this.serviceId || !this.tracker) return;
-        if (this.tracker.onMessage(message.revision)) this.stale = true;
-      });
-      if (this.isConnected && this.subscribing) {
-        this.unsubscribe = unsubscribe;
-        this.subscribeFailures = 0;
-      } else void Promise.resolve(unsubscribe()).catch(() => undefined);
-    } catch {
-      // Until a retry works, a change from elsewhere shows at save (stale).
-      if (this.isConnected && this.subscribing) this.scheduleRetry();
-    } finally {
-      this.subscribing = false;
-    }
-  }
-
-  /** Retry a failed subscription after a delay that doubles up to a limit (U-25). */
-  private scheduleRetry(): void {
-    this.clearRetry();
-    const delay = Math.min(SUBSCRIBE_RETRY_MS * 2 ** this.subscribeFailures, SUBSCRIBE_RETRY_MAX_MS);
-    this.subscribeFailures += 1;
-    this.retryTimer = setTimeout(() => {
-      this.retryTimer = null;
-      if (this.isConnected && this.hass) void this.subscribe();
-    }, delay);
-  }
-
-  private clearRetry(): void {
-    if (this.retryTimer !== null) clearTimeout(this.retryTimer);
-    this.retryTimer = null;
-  }
-
-  /** A reconnect retries at once; Home Assistant renews working subscriptions itself. */
-  private listenForReconnect(): void {
-    const connection = this.hass?.connection;
-    if (!connection || connection === this.readyConnection) return;
-    this.readyConnection?.removeEventListener?.("ready", this.onReady);
-    connection.addEventListener?.("ready", this.onReady);
-    this.readyConnection = connection;
   }
 
   /**
@@ -435,71 +299,28 @@ export class HcService extends LitElement {
    * selection, dialog, revision and draft belong to the old one.
    */
   private reset(): void {
-    this.validator.cancel();
+    this.data.reset();
     this.view = "sections";
-    this.result = null;
-    this.draft = null;
-    this.original = null;
-    this.validation = null;
-    this.validating = false;
-    this.validateError = null;
     this.selected = null;
     this.dialog = null;
-    this.stale = false;
     this.message = null;
-    this.balance = null;
-    this.tracker = null;
-    this.candidate = null;
   }
 
   /** Load the service and start a new draft; drops the old draft. */
   async load(): Promise<void> {
-    const serviceId = this.serviceId;
-    const sequence = ++this.loadSequence;
-    this.loadedId = serviceId;
-    this.validator.cancel();
-    this.loadError = null;
     this.message = null;
-    try {
-      // The balance of today comes with the overview (IFC-14); without it the section shows none.
-      const [result, overview] = await Promise.all([
-        fetchService(this.hass, serviceId),
-        fetchOverview(this.hass).catch(() => null),
-      ]);
-      if (sequence !== this.loadSequence) return;
-      this.result = result;
-      this.balance = readBalance(overview?.services?.find((s) => s.service_id === serviceId)?.balance);
-      this.original = createDraft(result.data);
-      this.draft = this.original;
-      this.validation = null;
-      this.validateError = null;
-      this.validating = false;
-      this.stale = false;
-      this.dialog = null;
-      this.tracker = new RevisionTracker(result.revision);
-      const today = this.today();
-      if (this.selected === null || !this.draft.contracts[this.selected]) {
-        this.selected = defaultContract(this.draft, today);
-      }
-    } catch (error) {
-      if (sequence !== this.loadSequence) return;
-      this.loadError = error ?? new Error("unknown");
+    if (!(await this.data.load()) || !this.draft) return;
+    this.dialog = null;
+    if (this.selected === null || !this.draft.contracts[this.selected]) {
+      this.selected = defaultContract(this.draft, this.today());
     }
   }
 
   // --- Draft changes ---------------------------------------------------------------
 
   private setDraft(draft: ServiceData): void {
-    this.draft = draft;
-    this.candidate = null;
     this.message = null;
-    if (isDirty(this.original, draft)) {
-      this.validator.schedule(draft);
-    } else {
-      this.validator.cancel();
-      this.validation = null;
-      this.validating = false;
-    }
+    this.data.setDraft(draft);
   }
 
   private placed(): PlacedFindings {
@@ -529,8 +350,7 @@ export class HcService extends LitElement {
     if (!this.draft || dialog?.type !== "item") return;
     if (event.detail.problems.length > 0) return;
     // Validate the draft with this entry while typing (CFG-12, PAR-15).
-    this.candidate = putItem(this.draft, dialog.ref, event.detail.item).data;
-    this.validator.schedule(this.candidate);
+    this.data.check(putItem(this.draft, dialog.ref, event.detail.item).data);
   }
 
   private onFormSubmit(event: CustomEvent<{ item: Item }>): void {
@@ -543,18 +363,8 @@ export class HcService extends LitElement {
   }
 
   private closeDialog(): void {
-    const hadCandidate = this.candidate !== null;
     this.dialog = null;
-    this.candidate = null;
-    // The findings shown were those of the dropped entry: check the draft again.
-    if (hadCandidate && this.draft) {
-      if (this.dirty) this.validator.schedule(this.draft);
-      else {
-        this.validator.cancel();
-        this.validation = null;
-        this.validating = false;
-      }
-    }
+    this.data.dropCandidate();
   }
 
   private confirmDelete(ref: ItemRef): void {
@@ -618,68 +428,45 @@ export class HcService extends LitElement {
 
   private async preview(): Promise<void> {
     if (!this.draft) return;
-    const sequence = ++this.previewSequence;
     this.dialog = { type: "preview", result: null };
-    const current = () => sequence === this.previewSequence && this.dialog?.type === "preview";
-    try {
-      const result = await this.validator.now(this.draft);
-      this.validating = false;
-      if (current()) this.dialog = { type: "preview", result };
-    } catch (error) {
-      this.validating = false;
-      if (current()) this.dialog = { type: "preview", result: null, error: error ?? new Error("unknown") };
-    }
+    const outcome = await this.data.preview();
+    // A newer preview, or a closed dialog, keeps what it shows (U-22).
+    if (outcome && this.dialog?.type === "preview") this.dialog = { type: "preview", ...outcome };
   }
 
   private async save(): Promise<void> {
-    if (!this.draft || !this.tracker || this.saving) return;
-    this.saving = true;
-    this.tracker.startSave();
-    try {
-      const result = await saveDraft(this.hass, this.serviceId, toPayload(this.draft), this.tracker.revision);
-      if (!result.saved) {
-        // Invalid after all: nothing was stored; show the findings (IFC-17).
-        if (this.tracker.failed()) this.stale = true;
-        this.validation = result;
-        this.dialog = { type: "preview", result };
+    const outcome = await this.data.save();
+    switch (outcome.kind) {
+      case "invalid":
+        this.dialog = { type: "preview", result: outcome.result };
         return;
-      }
-      this.tracker.saved(result.revision);
-      this.dialog = null;
-      const stale = this.tracker.isStale;
-      // Reload: the saved data has the IDs and keys the server gave.
-      await this.load();
-      if (stale) this.stale = true;
-      this.message = this.t("service.saved");
-    } catch (error) {
-      if (errorCode(error) === "stale") {
-        this.tracker.rejectedStale();
-        this.stale = true;
+      case "saved":
         this.dialog = null;
-      } else {
-        if (this.tracker.failed()) this.stale = true;
-        this.dialog = { type: "preview", result: null, error: error ?? new Error("unknown") };
-        if (this.draft) this.validator.schedule(this.draft);
-      }
-    } finally {
-      this.saving = false;
+        // Reload: the saved data has the IDs and keys the server gave.
+        await this.load();
+        if (outcome.stale) this.data.markStale();
+        this.message = this.t("service.saved");
+        return;
+      case "stale":
+        this.dialog = null;
+        return;
+      case "failed":
+        this.dialog = { type: "preview", result: null, error: outcome.error };
+        return;
     }
   }
 
   private discard(): void {
-    this.validator.cancel();
-    this.validation = null;
-    this.validating = false;
     this.dialog = null;
-    this.draft = this.original;
+    this.data.discard();
   }
 
   // --- Rendering -------------------------------------------------------------------
 
   protected override render() {
     const t = this.t;
-    if (this.loadError) {
-      return html`<div class="page"><div class="banner error" role="alert">${describeError(this.loadError, t, LOAD_ERRORS)}</div></div>`;
+    if (this.data.loadError) {
+      return html`<div class="page"><div class="banner error" role="alert">${describeError(this.data.loadError, t, LOAD_ERRORS)}</div></div>`;
     }
     if (!this.result || !this.draft) {
       return html`<div class="page"><p class="muted" role="status">${t("common.loading")}</p></div>`;
@@ -735,8 +522,8 @@ export class HcService extends LitElement {
     const dirty = this.dirty;
     const findings = this.validation?.findings?.length ?? 0;
     let status: TemplateResult | string = "";
-    if (this.saving) status = t("status.saving");
-    else if (dirty && this.validating) status = t("status.checking");
+    if (this.data.saving) status = t("status.saving");
+    else if (dirty && this.data.validating) status = t("status.checking");
     else if (dirty && findings > 0) status = html`<span class="error-text">${t("status.findings", { count: findings })}</span>`;
     else if (dirty) status = t("status.unsaved");
     else if (this.message) status = this.message;
@@ -754,8 +541,8 @@ export class HcService extends LitElement {
         ${this.view === "sections" && canCompare(result.category ?? this.draft?.category)
           ? html`<button @click=${() => (this.view = "offer")}>${t("offer.action.open")}</button>`
           : nothing}
-        <button ?disabled=${!dirty || this.saving} @click=${() => (this.dialog = { type: "discard" })}>${t("action.discard")}</button>
-        <button class="primary" ?disabled=${!dirty || this.saving || this.stale} @click=${this.preview}>${t("action.save")}</button>
+        <button ?disabled=${!dirty || this.data.saving} @click=${() => (this.dialog = { type: "discard" })}>${t("action.discard")}</button>
+        <button class="primary" ?disabled=${!dirty || this.data.saving || this.data.stale} @click=${this.preview}>${t("action.save")}</button>
       </div>
     </div>`;
   }
@@ -763,14 +550,14 @@ export class HcService extends LitElement {
   private renderBanners(): TemplateResult | typeof nothing {
     const t = this.t;
     const parts: TemplateResult[] = [];
-    if (this.stale) {
+    if (this.data.stale) {
       parts.push(html`<div class="banner" role="alert">
         <span>${this.dirty ? t("stale.with_draft") : t("stale.without_draft")}</span>
         <button class="primary" @click=${() => (this.dirty ? (this.dialog = { type: "reload" }) : this.load())}>${t("action.reload")}</button>
       </div>`);
     }
-    if (this.validateError) {
-      parts.push(html`<div class="banner error" role="alert">${t("status.validate_failed")}: ${describeError(this.validateError, t)}</div>`);
+    if (this.data.validateError) {
+      parts.push(html`<div class="banner error" role="alert">${t("status.validate_failed")}: ${describeError(this.data.validateError, t)}</div>`);
     }
     return parts.length ? html`${parts}` : nothing;
   }
@@ -1533,9 +1320,9 @@ export class HcService extends LitElement {
     return html`<household-contracts-dialog open wide .heading=${t("preview.title")} @hc-dialog-cancel=${this.closeDialog}>
       <div class="preview">${body()}</div>
       <div class="buttons">
-        <button @click=${this.closeDialog} ?disabled=${this.saving}>${t("action.back")}</button>
-        <button class="primary" ?disabled=${!valid || this.saving || this.stale} @click=${this.save}>
-          ${this.saving ? t("status.saving") : t("action.confirm_save")}
+        <button @click=${this.closeDialog} ?disabled=${this.data.saving}>${t("action.back")}</button>
+        <button class="primary" ?disabled=${!valid || this.data.saving || this.data.stale} @click=${this.save}>
+          ${this.data.saving ? t("status.saving") : t("action.confirm_save")}
         </button>
       </div>
     </household-contracts-dialog>`;

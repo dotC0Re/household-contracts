@@ -3,7 +3,8 @@ import "../helpers/dom.ts";
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 
-import { SUBSCRIBE_RETRY_MS } from "../../src/service-page.ts";
+import "../../src/service-page.ts";
+import { SUBSCRIBE_RETRY_MS } from "../../src/draft/draft-controller.ts";
 import { electricity, serviceAnswer } from "../fixtures.ts";
 import { button, mount, settle, shadow, text } from "../helpers/dom.ts";
 import { commandError, FakeHass } from "../helpers/fake-hass.ts";

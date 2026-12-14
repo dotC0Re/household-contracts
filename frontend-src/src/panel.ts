@@ -10,7 +10,7 @@ import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 
 import { DOMAIN, type Hass } from "./api.ts";
 import { define } from "./define.ts";
-import { type LocalizeFunc, makeTranslator, needsTranslations } from "./core/i18n.ts";
+import { type LocalizeFunc, makeTranslator, needsTranslations, type Translate } from "./core/i18n.ts";
 import { localeOf } from "./format.ts";
 import { guardsLink, guardsRoute } from "./guard.ts";
 import { baseStyles } from "./styles.ts";
@@ -163,9 +163,19 @@ export class HouseholdContractsPanel extends LitElement {
   ];
 
   /** Texts of the panel in the user's language. */
-  private get t() {
-    return makeTranslator(this.localize);
+  /**
+   * One translator per loaded language: a new function on every render would
+   * re-render every child on each state change of Home Assistant (U-23).
+   */
+  private get t(): Translate {
+    if (this.translatorFor !== this.localize || !this.translator) {
+      this.translatorFor = this.localize;
+      this.translator = makeTranslator(this.localize);
+    }
+    return this.translator;
   }
+  private translator: Translate | null = null;
+  private translatorFor: LocalizeFunc | null = null;
 
   override connectedCallback(): void {
     super.connectedCallback();
