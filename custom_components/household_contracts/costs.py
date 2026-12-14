@@ -14,22 +14,18 @@ from decimal import Decimal
 from fractions import Fraction
 from typing import TYPE_CHECKING, Any, Final
 
-from .calculator import (
-    ONE_DAY,
-    CalculationError,
-    active_period,
+from .core.constants import KIND_UNIT_PRICE
+from .core.dates import ONE_DAY
+from .core.errors import CalculationError
+from .core.money import taxed
+from .core.pricing import (
     component_day_net,
-    contract_last_day,
-    contract_on,
-    conversion_factor_on,
-    gross,
-    sorted_contracts,
+    gas_factor,
+    period_daily_fixed,
+    period_unit_gross,
     tax_rate_on,
 )
-from .core.constants import (
-    GAS_UNIT_M3,
-    KIND_UNIT_PRICE,
-)
+from .core.terms import active_period, contract_last_day, contract_on, sorted_contracts
 
 if TYPE_CHECKING:
     from .consumption import DayConsumption
@@ -64,43 +60,6 @@ def notice_periods(
     return old, new
 
 
-def _taxed(net: Fraction, taxed: bool, rate: Decimal | None) -> Fraction:
-    if not taxed:
-        return net
-    if rate is None:
-        raise CalculationError("taxed component on a day without a tax period")
-    return gross(net, rate)
-
-
-def period_unit_gross(
-    period: PricePeriod, rate: Decimal | None, factor: Fraction | None
-) -> Fraction:
-    """Gross unit price of a period with a given tax rate and gas factor."""
-    total = sum(
-        (
-            _taxed(Fraction(c.net), c.taxed, rate)
-            for c in period.components
-            if c.kind == KIND_UNIT_PRICE
-        ),
-        Fraction(0),
-    )
-    return total if factor is None else total * factor
-
-
-def period_daily_fixed(
-    period: PricePeriod, day: date, rate: Decimal | None
-) -> Fraction:
-    """Gross fixed costs of a period on `day` with a given tax rate."""
-    return sum(
-        (
-            _taxed(component_day_net(c, day), c.taxed, rate)
-            for c in period.components
-            if c.kind != KIND_UNIT_PRICE
-        ),
-        Fraction(0),
-    )
-
-
 def annual_cost_change(
     service: Service,
     contract: Contract,
@@ -127,11 +86,7 @@ def annual_cost_change(
             return change
         if consumption is None:
             return None
-        factor = None
-        if service.gas_unit == GAS_UNIT_M3:
-            factor = conversion_factor_on(service, day)
-            if factor is None:
-                return None
+        factor = gas_factor(service, day)
         unit = period_unit_gross(new, rate, factor) - period_unit_gross(
             old, rate, factor
         )
@@ -198,9 +153,9 @@ class _Day:
 _UNTAXED = Decimal(0)
 
 
-def _group(taxed: bool, rate: Decimal | None) -> Decimal:
+def _group(is_taxed: bool, rate: Decimal | None) -> Decimal:
     """The tax rate an amount is listed under; untaxed amounts under 0."""
-    if not taxed or rate is None:
+    if not is_taxed or rate is None:
         return _UNTAXED
     return rate
 
@@ -228,15 +183,11 @@ def _day(
     priced = bool(units) if service.has_unit_prices else period is not None
     net_total = gross_total = Fraction(0)
     if units:
-        factor = Fraction(1)
-        if service.gas_unit == GAS_UNIT_M3:
-            found = conversion_factor_on(service, day)
-            if found is None:
-                raise CalculationError("gas in m³ on a day without a conversion period")
-            factor = found
+        found = gas_factor(service, day)
+        factor = Fraction(1) if found is None else found
         for component in units:
             net = Fraction(component.net) * factor * billed
-            amount = _taxed(net, component.taxed, rate)
+            amount = taxed(net, component.taxed, rate)
             net_total += net
             gross_total += amount
             taxes.append((_group(component.taxed, rate), net, amount - net))
@@ -245,7 +196,7 @@ def _day(
             if component.kind == KIND_UNIT_PRICE:
                 continue
             net = component_day_net(component, day)
-            amount = _taxed(net, component.taxed, rate)
+            amount = taxed(net, component.taxed, rate)
             fixed.append((component.kind, net, amount))
             taxes.append((_group(component.taxed, rate), net, amount - net))
     return contract, _Day(

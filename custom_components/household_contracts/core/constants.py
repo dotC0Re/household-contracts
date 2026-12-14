@@ -33,26 +33,6 @@ CATEGORIES: Final = (
     CATEGORY_INSURANCE,
     CATEGORY_OTHER,
 )
-# Categories whose contracts may have `unit_price` components.
-UNIT_PRICE_CATEGORIES: Final = frozenset(
-    {
-        CATEGORY_ELECTRICITY,
-        CATEGORY_ELECTRICITY_FEED_IN,
-        CATEGORY_GAS,
-        CATEGORY_HEAT,
-        CATEGORY_WATER,
-    }
-)
-# Categories with a price entity in 0.1 (heat has unit prices from 0.2).
-PRICE_ENTITY_CATEGORIES: Final = frozenset(
-    {
-        CATEGORY_ELECTRICITY,
-        CATEGORY_ELECTRICITY_FEED_IN,
-        CATEGORY_GAS,
-        CATEGORY_WATER,
-    }
-)
-
 # Top-level key of the service records in the store content (STO-01).
 SERVICES: Final = "services"
 

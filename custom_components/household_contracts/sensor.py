@@ -21,7 +21,6 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .calculator import contract_on, next_possible_end
 from .const import (
     DOMAIN,
     INTERFACE_VERSION,
@@ -32,22 +31,13 @@ from .const import (
     KEY_PRICE,
     OPEN_DEADLINES_ENTITY_ID,
 )
-from .core.constants import (
-    CATEGORY_GAS,
-    GAS_UNIT_KWH,
-    GAS_UNIT_M3,
-)
+from .core.categories import consumption_unit, policy
+from .core.constants import GAS_UNIT_KWH
+from .core.terms import contract_on, next_possible_end
 from .model import Duration, Service
 from .runtime import HouseholdConfigEntry, HouseholdRuntime, ServiceInfo
 
 PARALLEL_UPDATES = 0
-
-# Unit counted by the meter per category with a price entity (DAT-03).
-_PRICE_UNITS = {
-    "electricity": "kWh",
-    "electricity_feed_in": "kWh",
-    "water": GAS_UNIT_M3,
-}
 
 
 async def async_setup_entry(
@@ -64,7 +54,7 @@ async def async_setup_entry(
             NextDeadlineSensor(runtime, info),
             ExpectedBalanceSensor(runtime, info),
         ]
-        if info.data.get("category") in (*_PRICE_UNITS, CATEGORY_GAS):
+        if policy(info.data.get("category")).price_entity:
             entities.insert(0, PriceSensor(runtime, info))
         async_add_entities(entities, config_subentry_id=info.subentry_id)
 
@@ -160,11 +150,8 @@ class PriceSensor(ServiceEntity):
     def __init__(self, runtime: HouseholdRuntime, info: ServiceInfo) -> None:
         """Unit `<currency>/<unit>` (DAT-03)."""
         super().__init__(runtime, info, KEY_PRICE)
-        category = info.data.get("category")
-        unit = (
-            (info.data.get("gas_unit") or GAS_UNIT_KWH)
-            if category == CATEGORY_GAS
-            else _PRICE_UNITS[category]
+        unit = consumption_unit(
+            info.data.get("category"), info.data.get("gas_unit") or GAS_UNIT_KWH
         )
         self._attr_native_unit_of_measurement = f"{runtime.currency}/{unit}"
 

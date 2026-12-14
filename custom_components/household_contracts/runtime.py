@@ -44,7 +44,6 @@ from .balance import (
     billing_inputs,
     expected_balance,
 )
-from .calculator import CalculationError, UnitPrice, add_months, unit_price_on
 from .const import (
     CHANGE_ADDED,
     CHANGE_COMPLETED,
@@ -87,13 +86,10 @@ from .core.constants import (
     CATEGORY_OTHER,
     DEADLINE_SPECIAL_CANCEL_BY,
 )
+from .core.dates import add_months
+from .core.pricing import UnitPrice, unit_price_or_none
 from .costs import annual_cost_change, consumption_window
-from .deadline_calendar import (
-    LABELS,
-    CalendarTexts,
-    DeadlineEvent,
-    deadline_events,
-)
+from .deadline_calendar import LABELS, CalendarTexts, DeadlineEvent, deadline_events
 from .deadlines import (
     Deadline,
     DeadlineError,
@@ -312,7 +308,7 @@ class HouseholdRuntime:
         service = self.models.get(service_id)
         if service is None or not service.has_price_entity:
             return None
-        return _unit_price(service, self.today())
+        return unit_price_or_none(service, self.today())
 
     def find_contract(self, contract_key: str) -> tuple[Service, Any] | None:
         """The service and contract with this `contract_key`, or None."""
@@ -815,7 +811,10 @@ class HouseholdRuntime:
                 )
             for service_id, service in self.models.items():
                 subentry_id = self.services[service_id].subentry_id
-                if service.has_price_entity and _unit_price(service, today) is None:
+                if (
+                    service.has_price_entity
+                    and unit_price_or_none(service, today) is None
+                ):
                     self._service_issue(
                         ISSUE_NO_PRICE,
                         service_id,
@@ -1050,14 +1049,6 @@ def _balance_job(
         day,
         settings,
     )
-
-
-def _unit_price(service: Service, day: date) -> UnitPrice | None:
-    """`unit_price_on`, None where it cannot be computed."""
-    try:
-        return unit_price_on(service, day)
-    except CalculationError:
-        return None
 
 
 def _gone_record(

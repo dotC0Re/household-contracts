@@ -12,8 +12,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
-from decimal import ROUND_HALF_EVEN, Context, Decimal, localcontext
-from fractions import Fraction
+from decimal import Decimal
 from typing import Any
 
 import probatio
@@ -32,27 +31,12 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.helpers.translation import async_get_translations
 
-from .calculator import gross
 from .const import DOMAIN
-from .core.constants import (
-    DECIMALS_MAX,
-    DURATION_UNITS,
-    LEAD_DAYS_MAX,
-    UNIT_MONTHS,
-)
-from .core.errors import (
-    ERR_INVALID_VALUE,
-    ERR_TOO_MANY_DECIMALS,
-    EntryError,
-)
+from .core.constants import DURATION_UNITS, LEAD_DAYS_MAX, UNIT_MONTHS
+from .core.errors import ERR_INVALID_VALUE, EntryError
+from .core.money import gross_of, show, show_decimal
 from .deadlines import Deadline
-from .model import Duration, Problem, decimal_places, within_bound
-
-# Stored net amounts converted from a gross entry (CFG-04, D-21).
-NET_QUANTUM = Decimal("1E-10")
-# Amounts are shown with at most PAR-10 decimal places.
-DISPLAY_QUANTUM = Decimal(1).scaleb(-DECIMALS_MAX)
-_CONTEXT = Context(prec=60, rounding=ROUND_HALF_EVEN)
+from .model import Duration, Problem
 
 BASE = "base"
 NONE_TEXT = "–"
@@ -126,58 +110,6 @@ def boolean() -> BooleanSelector:
 
 
 # --- Values ---------------------------------------------------------------------------
-
-
-def entered_decimal(value: Any, field: str) -> Decimal:
-    """A number from a number selector as `Decimal(repr(value))` (CFG-04).
-
-    At most PAR-10 decimal places and an absolute value below 10⁹ (PAR-26)
-    are accepted; raises `EntryError` otherwise.
-    """
-    if isinstance(value, bool) or not isinstance(value, int | float | str):
-        raise EntryError(field, ERR_INVALID_VALUE)
-    try:
-        result = Decimal(repr(value)) if isinstance(value, float) else Decimal(value)
-    except ArithmeticError:
-        raise EntryError(field, ERR_INVALID_VALUE) from None
-    if not within_bound(result):
-        raise EntryError(field, ERR_INVALID_VALUE)
-    if decimal_places(result) > DECIMALS_MAX:
-        raise EntryError(field, ERR_TOO_MANY_DECIMALS)
-    # Without trailing zeros and a negative zero: 7.0 is stored as 7.
-    return result.normalize() + 0
-
-
-def gross_to_net(entered: Decimal, rate: Decimal) -> Decimal:
-    """Net of a gross entry, rounded half-even to 10 places (CFG-04, D-21)."""
-    with localcontext(_CONTEXT):
-        net = entered / (1 + rate / 100)
-        return net.quantize(NET_QUANTUM).normalize() + 0
-
-
-def show(value: Fraction | Decimal | int) -> str:
-    """An amount at display precision (PAR-10 places, trailing zeros removed)."""
-    with localcontext(_CONTEXT):
-        if isinstance(value, Fraction):
-            number = Decimal(value.numerator) / Decimal(value.denominator)
-        else:
-            number = Decimal(value)
-        rounded = number.quantize(DISPLAY_QUANTUM).normalize() + 0
-    return format(rounded, "f")
-
-
-def show_decimal(value: Decimal) -> str:
-    """A stored decimal without trailing zeros."""
-    return format(value.normalize() + 0, "f")
-
-
-def gross_of(net: Decimal, taxed: bool, rate: Decimal | None) -> Fraction | None:
-    """Gross of a net amount with the rate on a day; None without a rate."""
-    if not taxed:
-        return Fraction(net)
-    if rate is None:
-        return None
-    return gross(net, rate)
 
 
 def opt_text(values: Mapping[str, Any], field: str) -> str | None:

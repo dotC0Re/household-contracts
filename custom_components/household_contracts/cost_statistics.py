@@ -39,10 +39,8 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
-from .calculator import ONE_DAY, UnitPrice, first_contract_start
 from .const import CONF_CURRENCY, DOMAIN, ISSUE_METER_MISSING
 from .consumption import (
-    METER_CATEGORIES,
     Meter,
     PriceSegments,
     async_meter_problem,
@@ -54,9 +52,9 @@ from .consumption import (
     price_segments,
     service_meter,
 )
-from .core.constants import (
-    CATEGORY_ELECTRICITY_FEED_IN,
-)
+from .core.categories import METER_CATEGORIES, is_income
+from .core.dates import ONE_DAY
+from .core.pricing import UnitPrice, first_contract_start
 from .model import Service
 from .statistics import async_read_stored
 
@@ -83,7 +81,7 @@ _AFTER_ALL_ROWS = datetime(2200, 1, 1, tzinfo=UTC)
 
 def _kind(category: str) -> str:
     """The statistic's kind: revenue for feed-in, costs otherwise."""
-    if category == CATEGORY_ELECTRICITY_FEED_IN:
+    if is_income(category):
         return KEY_FEED_IN_REVENUE
     return KEY_CONSUMPTION_COSTS
 

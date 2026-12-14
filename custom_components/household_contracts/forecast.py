@@ -28,18 +28,10 @@ from datetime import date, timedelta
 from fractions import Fraction
 from typing import TYPE_CHECKING, Final
 
-from .calculator import (
-    ONE_DAY,
-    CalculationError,
-    UnitPrice,
-    add_months,
-    fixed_cost_on,
-    period_spans,
-    unit_price_on,
-)
-from .core.constants import (
-    KIND_UNIT_PRICE,
-)
+from .core.constants import KIND_UNIT_PRICE
+from .core.dates import ONE_DAY, add_months
+from .core.pricing import fixed_cost_on, unit_price_or_none
+from .core.terms import period_spans
 
 if TYPE_CHECKING:
     from .model import Service
@@ -180,13 +172,6 @@ def average_daily(
 # --- Prices ---------------------------------------------------------------------------
 
 
-def _unit_price(service: Service, day: date) -> UnitPrice | None:
-    try:
-        return unit_price_on(service, day)
-    except CalculationError:
-        return None
-
-
 def last_priced_day(service: Service, before: date) -> date | None:
     """The latest day before `before` with a unit price period, or None.
 
@@ -222,9 +207,9 @@ class _Prices:
             self._started = True
             earlier = last_priced_day(self._service, self._first)
             if earlier is not None:
-                price = _unit_price(self._service, earlier)
+                price = unit_price_or_none(self._service, earlier)
                 self._last = None if price is None else price.gross
-        price = _unit_price(self._service, day)
+        price = unit_price_or_none(self._service, day)
         if price is not None:
             self._last = price.gross
             return price.gross, False
@@ -234,14 +219,25 @@ class _Prices:
 # --- Projection (CAL-13) -------------------------------------------------------------
 
 
-def _counterpart(
-    meter_days: Mapping[date, Fraction], day: date, as_of: date
-) -> Fraction | None:
-    found = counterpart_days(day, as_of)
-    values = [meter_days.get(d) for d in found]
-    if any(v is None for v in values):
-        return None
-    return sum((v for v in values if v is not None), Fraction(0)) / len(values)
+def day_consumption(
+    meter_days: Mapping[date, Fraction],
+    day: date,
+    as_of: date,
+    average: tuple[Fraction, int] | None,
+) -> tuple[Fraction, str] | None:
+    """The assumed consumption of `day` and its source (CAL-13).
+
+    The mean of the day's counterparts in earlier years, else the average of
+    `average_daily`; None with neither. The forecast and the offer
+    comparison (CAL-19) share this rule.
+    """
+    values = [meter_days.get(d) for d in counterpart_days(day, as_of)]
+    if all(v is not None for v in values):
+        found = sum((v for v in values if v is not None), Fraction(0))
+        return found / len(values), PROJECTION_PREVIOUS_YEAR
+    if average is not None:
+        return average[0], PROJECTION_AVERAGE
+    return None
 
 
 def project(
@@ -275,13 +271,11 @@ def project(
         price, is_assumed = (None, False) if prices is None else prices.on(day)
         consumption = source = None
         if consumption_based and meter_days is not None:
-            consumption = _counterpart(meter_days, day, as_of)
-            if consumption is not None:
-                source = PROJECTION_PREVIOUS_YEAR
-            elif average is not None:
-                consumption, source = average[0], PROJECTION_AVERAGE
-            else:
+            found = day_consumption(meter_days, day, as_of, average)
+            if found is None:
                 unavailable = True
+            else:
+                consumption, source = found
         if source is not None:
             basis[source] += 1
         # An assumed price only matters where consumption is priced.

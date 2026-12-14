@@ -35,14 +35,14 @@ from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
-from .calculator import (
+from .const import CONF_CURRENCY, DOMAIN, KEY_FIXED_COSTS
+from .core.constants import SERVICES
+from .core.pricing import (
     DailyCost,
     first_contract_start,
     fixed_cost_series,
     has_fixed_components,
 )
-from .const import CONF_CURRENCY, DOMAIN, KEY_FIXED_COSTS
-from .core.constants import SERVICES
 from .model import Service
 
 if TYPE_CHECKING:

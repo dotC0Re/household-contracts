@@ -21,16 +21,9 @@ from datetime import date
 from fractions import Fraction
 from typing import TYPE_CHECKING, Any, Final, Protocol
 
-from .billing import (
-    advance_on,
-    billing_period_on,
-    period_instalments,
-    sorted_advances,
-)
-from .calculator import ONE_DAY, contract_last_day, contract_on, fixed_cost_on
+from .billing import advance_on, billing_period_on, period_instalments, sorted_advances
 from .core.constants import (
     ADVANCE_WARNING_RELEASE,
-    CATEGORY_ELECTRICITY_FEED_IN,
     DEFAULT_ADVANCE_INTERVAL,
     DIRECTION_SHORTFALL,
     DIRECTION_SURPLUS,
@@ -39,6 +32,9 @@ from .core.constants import (
     RANGE_SHARE_PREVIOUS_YEAR,
     YEAR_MONTHS,
 )
+from .core.dates import ONE_DAY
+from .core.pricing import fixed_cost_on
+from .core.terms import contract_last_day, contract_on
 from .forecast import (
     PROJECTION_AVERAGE,
     PROJECTION_FIXED_ONLY,
@@ -52,8 +48,6 @@ from .forecast import (
 
 if TYPE_CHECKING:
     from .model import Service
-
-# Months in the year a recommended advance covers (CAL-14).
 
 
 class InstalmentLike(Protocol):
@@ -300,11 +294,6 @@ def billing_inputs(service: Service, day: date) -> BillingInputs | None:
     )
 
 
-def is_feed_in(service: Service) -> bool:
-    """Whether amounts are received, not paid (DAT-15)."""
-    return service.category == CATEGORY_ELECTRICITY_FEED_IN
-
-
 def whole(amount: Fraction, feed_in: bool) -> int:
     """Rounded to a whole currency unit: up, for feed-in down (CAL-14)."""
     return math.floor(amount) if feed_in else math.ceil(amount)
@@ -403,7 +392,7 @@ def expected_balance(
     """
     if not period_start <= as_of <= period_end:
         raise ValueError("as_of lies outside the billing period")
-    feed_in = is_feed_in(service)
+    feed_in = service.is_income
     due = tuple(
         sorted(
             (

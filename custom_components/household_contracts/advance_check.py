@@ -17,10 +17,8 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 from .billing import BillingPeriod, billing_period_on
-from .calculator import contract_on
-from .core.constants import (
-    DEADLINE_ADVANCE_CHECK,
-)
+from .core.constants import DEADLINE_ADVANCE_CHECK
+from .core.terms import contract_on
 from .deadlines import (
     Deadline,
     DeadlineError,

@@ -17,15 +17,9 @@ from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from typing import Any
 
-from .calculator import (
-    contract_last_day,
-    has_term,
-    period_spans,
-    sorted_contracts,
-)
+from .core.categories import policy
 from .core.constants import (
     ADVANCE_INTERVALS,
-    AMOUNT_MAX_DIGITS,
     BASIS_PER_UNIT,
     BILL_UNITS,
     BILLING_MONTHS_MAX,
@@ -62,7 +56,6 @@ from .core.constants import (
     PRESET_NONE,
     PRESET_WINDOW,
     PRESETS,
-    PRICE_ENTITY_CATEGORIES,
     RANGE_MAX_DAYS,
     RENEWAL_FIXED,
     RENEWAL_INDEFINITE,
@@ -70,7 +63,6 @@ from .core.constants import (
     RENEWALS,
     SOURCE_REF_MAX,
     STORED_DECIMALS_MAX,
-    UNIT_PRICE_CATEGORIES,
 )
 from .core.errors import (
     ERR_ADVANCE_OUTSIDE_CONTRACT,
@@ -110,6 +102,8 @@ from .core.errors import (
     Problem,
     ValidationError,
 )
+from .core.money import decimal_places, within_bound
+from .core.terms import contract_last_day, has_term, period_spans, sorted_contracts
 
 # Keys of the service master data held by the subentry (DAT-02).
 MASTER_KEYS = ("service_id", "name", "category", "gas_unit")
@@ -230,23 +224,6 @@ def _iso(value: date | None) -> str | None:
 
 def _dec(value: Decimal) -> str:
     return format(value, "f")
-
-
-def within_bound(value: Decimal) -> bool:
-    """Whether a finite value is below 10⁹ in absolute value (PAR-26).
-
-    Decided on the exponent, so that a value such as `1E+999999` is never
-    expanded into its digits.
-    """
-    return value.is_finite() and (
-        value.is_zero() or value.adjusted() < AMOUNT_MAX_DIGITS
-    )
-
-
-def decimal_places(value: Decimal) -> int:
-    """Decimal places of a value, ignoring trailing zeros."""
-    exponent = value.normalize().as_tuple().exponent
-    return -exponent if isinstance(exponent, int) and exponent < 0 else 0
 
 
 def short_ids(ids: Any) -> dict[str, str]:
@@ -1070,12 +1047,17 @@ class Service:
     @property
     def has_price_entity(self) -> bool:
         """Whether the category has a price entity in 0.1 (DAT-03)."""
-        return self.category in PRICE_ENTITY_CATEGORIES
+        return policy(self.category).price_entity
 
     @property
     def has_unit_prices(self) -> bool:
         """Whether `unit_price` components are allowed (DAT-03)."""
-        return self.category in UNIT_PRICE_CATEGORIES
+        return policy(self.category).unit_prices
+
+    @property
+    def is_income(self) -> bool:
+        """Whether amounts are received, not paid: feed-in (DAT-15, CAL-18)."""
+        return policy(self.category).income
 
     def contract(self, contract_id: str) -> Contract | None:
         """The contract with this ID, or None."""

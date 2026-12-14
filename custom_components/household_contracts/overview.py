@@ -25,17 +25,11 @@ from datetime import date
 from fractions import Fraction
 from typing import TYPE_CHECKING, Any, Final
 
-from .calculator import ONE_DAY, CalculationError, contract_last_day
-from .core.constants import (
-    CATEGORY_ELECTRICITY,
-    CATEGORY_ELECTRICITY_FEED_IN,
-    CATEGORY_GAS,
-    CATEGORY_HEAT,
-    CATEGORY_INSURANCE,
-    CATEGORY_INTERNET,
-    CATEGORY_MOBILE,
-    CATEGORY_WATER,
-)
+from .core.categories import GROUPS, category_group
+from .core.constants import YEAR_MONTHS
+from .core.dates import ONE_DAY
+from .core.errors import CalculationError
+from .core.terms import contract_last_day
 from .costs import RangeCosts, range_costs
 from .forecast import (
     PROJECTION_AVERAGE,
@@ -51,44 +45,12 @@ if TYPE_CHECKING:
     from .consumption import DayConsumption
     from .model import Bonus, Service
 
-# Category groups (CAL-15), in the order of the response.
-GROUP_ENERGY_WATER: Final = "energy_water"
-GROUP_TELECOMMUNICATION: Final = "telecommunication"
-GROUP_INSURANCE: Final = "insurance"
-GROUP_OTHER: Final = "other"
-GROUPS: Final = (
-    GROUP_ENERGY_WATER,
-    GROUP_TELECOMMUNICATION,
-    GROUP_INSURANCE,
-    GROUP_OTHER,
-)
-_CATEGORY_GROUPS: Final = {
-    CATEGORY_ELECTRICITY: GROUP_ENERGY_WATER,
-    CATEGORY_ELECTRICITY_FEED_IN: GROUP_ENERGY_WATER,
-    CATEGORY_GAS: GROUP_ENERGY_WATER,
-    CATEGORY_HEAT: GROUP_ENERGY_WATER,
-    CATEGORY_WATER: GROUP_ENERGY_WATER,
-    CATEGORY_INTERNET: GROUP_TELECOMMUNICATION,
-    CATEGORY_MOBILE: GROUP_TELECOMMUNICATION,
-    CATEGORY_INSURANCE: GROUP_INSURANCE,
-}
-
 # `kind` of a month (CAL-16).
 KIND_ACTUAL: Final = "actual"
 KIND_MIXED: Final = "mixed"
 KIND_PROJECTED: Final = "projected"
 
-MONTHS: Final = 12
-
-
-def category_group(category: str) -> str:
-    """The group of a category (CAL-15); unknown categories are `other`."""
-    return _CATEGORY_GROUPS.get(category, GROUP_OTHER)
-
-
-def is_income(service: Service) -> bool:
-    """Whether the service's amounts are income: feed-in (CAL-18)."""
-    return service.category == CATEGORY_ELECTRICITY_FEED_IN
+MONTHS: Final = YEAR_MONTHS
 
 
 def month_range(year: int, month: int) -> tuple[date, date]:
@@ -458,7 +420,7 @@ def service_year(
     """
     if not base.active:
         return None
-    income = is_income(service)
+    income = service.is_income
     current = year == today.year
     consumption = (
         None

@@ -31,23 +31,16 @@ from homeassistant.helpers.selector import StatisticSelector
 from . import cost_statistics
 from .api.writes import async_write_service
 from .billing import is_advance_active
-from .calculator import tax_rate_on
 from .const import CONF_SERVICE_ID
-from .consumption import (
-    CONF_METER,
-    METER_CATEGORIES,
-    async_first_meter_day,
-    async_meter_problem,
-    meter_unit,
-)
+from .consumption import CONF_METER, async_first_meter_day, async_meter_problem
 from .contract_keys import next_contract_key
+from .core.categories import UNIT_KWH, meter_unit, policy
 from .core.constants import (
     ADVANCE_INTERVALS,
     BASIS_PER_MONTH,
     BASIS_PER_UNIT,
     CATEGORIES,
     CATEGORY_GAS,
-    CATEGORY_WATER,
     COMPONENT_KINDS,
     DEADLINE_KINDS,
     DEFAULT_ADVANCE_INTERVAL,
@@ -67,16 +60,13 @@ from .core.constants import (
     TAX_PREFILL_DE,
     UNIT_MONTHS,
 )
-from .core.errors import (
-    ERR_INVALID_VALUE,
-    ERR_NO_TAX_PERIOD,
-    ERR_REQUIRED,
-)
+from .core.errors import ERR_INVALID_VALUE, ERR_NO_TAX_PERIOD, ERR_REQUIRED, EntryError
+from .core.money import entered_decimal, gross_of, gross_to_net, show, show_decimal
+from .core.pricing import tax_rate_on
 from .deadlines import evaluate_service
 from .flow_forms import (
     BASE,
     NONE_TEXT,
-    EntryError,
     Labels,
     amount,
     boolean,
@@ -88,10 +78,7 @@ from .flow_forms import (
     drop_none,
     duration_from,
     duration_values,
-    entered_decimal,
     form_errors,
-    gross_of,
-    gross_to_net,
     iso,
     labelled,
     lead_days,
@@ -99,8 +86,6 @@ from .flow_forms import (
     opt_int,
     opt_text,
     req_date,
-    show,
-    show_decimal,
     text,
     unit_choice,
     whole,
@@ -274,7 +259,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         options.append("contracts")
         if service.contracts:
             options += ["price_periods", "notices", "bonuses", "advances"]
-        if service.category in METER_CATEGORIES:
+        if policy(service.category).meter:
             options.append("meter")
         options.append("finish")
         return self.async_show_menu(
@@ -1888,7 +1873,7 @@ def _rate_for(service: Service, period: PricePeriod) -> Decimal | None:
 
 def _unit_text(service: Service) -> str:
     """Unit of a unit price as entered: per kWh, per m³ for water."""
-    return "/m³" if service.category == CATEGORY_WATER else "/kWh"
+    return f"/{policy(service.category).unit or UNIT_KWH}"
 
 
 def _component_values(old: Component | None, rate: Any) -> dict[str, Any]:

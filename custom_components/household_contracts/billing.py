@@ -15,7 +15,8 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from .calculator import add_months, contract_last_day, days_in_month, is_month_end
+from .core.dates import add_months, days_in_month, is_month_end
+from .core.terms import contract_last_day
 
 if TYPE_CHECKING:
     from .model import Advance, Bill, Contract

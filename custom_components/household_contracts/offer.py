@@ -22,39 +22,15 @@ from decimal import Decimal
 from fractions import Fraction
 from typing import Any, Final
 
-from .calculator import (
-    ONE_DAY,
-    CalculationError,
-    PeriodSpan,
-    add_duration,
-    add_months,
-    component_day_net,
-    conversion_factor_on,
-    gross,
-    has_term,
-    last_notice_day,
-    period_spans,
-    renewal_notice,
-    tax_rate_on,
-    term_end,
-)
 from .core.constants import (
-    CATEGORY_ELECTRICITY,
-    CATEGORY_GAS,
-    CATEGORY_HEAT,
-    CATEGORY_INSURANCE,
-    CATEGORY_INTERNET,
-    CATEGORY_MOBILE,
-    CATEGORY_OTHER,
     DEADLINE_SPECIAL_CANCEL_BY,
-    GAS_UNIT_M3,
-    KIND_UNIT_PRICE,
     RENEWAL_FIXED,
     RENEWAL_INDEFINITE,
     RENEWAL_NONE,
     UNIT_MONTHS,
     YEAR_MONTHS,
 )
+from .core.dates import ONE_DAY, add_duration, add_months, last_notice_day
 from .core.errors import (
     ERR_NO_TAX_PERIOD,
     ERR_NOT_POSITIVE,
@@ -63,9 +39,19 @@ from .core.errors import (
     ERR_OFFER_START,
     ERR_REQUIRED,
     ERR_TERM_REQUIRED,
+    CalculationError,
+    EntryError,
     ScaleError,
 )
-from .flow_forms import EntryError, entered_decimal, gross_of, gross_to_net, show
+from .core.money import entered_decimal, gross_of, gross_to_net, show
+from .core.pricing import (
+    gas_factor,
+    has_unit_price,
+    period_daily_fixed,
+    period_unit_gross,
+    tax_rate_on,
+)
+from .core.terms import PeriodSpan, has_term, period_spans, renewal_notice, term_end
 from .forecast import (
     PROJECTION_AVERAGE,
     PROJECTION_FIXED_ONLY,
@@ -73,7 +59,7 @@ from .forecast import (
     PROJECTION_UNAVAILABLE,
     SOURCES,
     average_daily,
-    counterpart_days,
+    day_consumption,
 )
 from .model import (
     Bonus,
@@ -99,27 +85,11 @@ OFFER_HORIZON_MONTHS: Final = 36
 OFFER_MONTHS_MAX: Final = 60
 # PAR-19: the most bonuses of one offer.
 OFFER_BONUSES_MAX: Final = 10
-# The first comparison year and the shortest term (CAL-21).
 
-# Categories an offer can be compared for (DAT-17): water cannot be switched
-# and feed-in is income.
-OFFER_CATEGORIES: Final = frozenset(
-    {
-        CATEGORY_ELECTRICITY,
-        CATEGORY_GAS,
-        CATEGORY_HEAT,
-        CATEGORY_INTERNET,
-        CATEGORY_MOBILE,
-        CATEGORY_INSURANCE,
-        CATEGORY_OTHER,
-    }
-)
 
 # Values of `basis.source` (CAL-19): the CAL-13 values and a typed consumption.
 BASIS_TYPED: Final = "typed"
 
-# Error codes of IFC-20 beyond the common ones, and finding codes of DAT-17;
-# all are translation keys (`exceptions`).
 
 OFFER = "offer"
 _CONTRACT_ID = "offer"
@@ -605,17 +575,11 @@ def _profile(
     counts = {source: 0 for source in SOURCES}
     values: dict[date, Fraction] = {}
     for day in days:
-        found = [meter_days.get(d) for d in counterpart_days(day, today)]
-        if all(v is not None for v in found):
-            values[day] = sum((v for v in found if v is not None), Fraction(0)) / len(
-                found
-            )
-            counts[PROJECTION_PREVIOUS_YEAR] += 1
-        elif average is not None:
-            values[day] = average[0]
-            counts[PROJECTION_AVERAGE] += 1
-        else:
+        found = day_consumption(meter_days, day, today, average)
+        if found is None:
             return None
+        values[day], source = found
+        counts[source] += 1
     return values, counts
 
 
@@ -665,14 +629,6 @@ def consumption_basis(
 # --- Costs (CAL-20) -------------------------------------------------------------------
 
 
-def _taxed(net: Fraction, taxed: bool, rate: Decimal | None) -> Fraction:
-    if not taxed:
-        return net
-    if rate is None:
-        raise CalculationError("taxed component on a day without a tax period")
-    return gross(net, rate)
-
-
 @dataclass(slots=True)
 class _Side:
     """The exact costs of one side per month and its day counts."""
@@ -707,27 +663,12 @@ def _day_costs(
     """
     rate = tax_rate_on(service, day)
     try:
-        fixed = sum(
-            (
-                _taxed(component_day_net(c, day), c.taxed, rate)
-                for c in period.components
-                if c.kind != KIND_UNIT_PRICE
-            ),
-            Fraction(0),
-        )
+        fixed = period_daily_fixed(period, day, rate)
         if consumption is None:
             return fixed, Fraction(0), True
-        units = [c for c in period.components if c.kind == KIND_UNIT_PRICE]
-        if not units:
+        if not has_unit_price(period):
             return fixed, Fraction(0), False
-        price = sum(
-            (_taxed(Fraction(c.net), c.taxed, rate) for c in units), Fraction(0)
-        )
-        if service.gas_unit == GAS_UNIT_M3:
-            factor = conversion_factor_on(service, day)
-            if factor is None:
-                raise CalculationError("gas in m³ on a day without a conversion period")
-            price *= factor
+        price = period_unit_gross(period, rate, gas_factor(service, day))
     except CalculationError:
         return Fraction(0), Fraction(0), False
     return fixed, consumption * price, True

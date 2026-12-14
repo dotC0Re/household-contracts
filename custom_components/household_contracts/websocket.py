@@ -31,16 +31,9 @@ from homeassistant.helpers.translation import async_get_translations
 
 from .api.writes import ImportRejected, StaleError, async_import, revision
 from .bills import closed_periods, compare_bill, read_range
-from .calculator import (
-    CalculationError,
-    active_period,
-    contract_on,
-    days_in_year,
-    next_possible_end,
-    tax_rate_on,
-)
 from .const import DOMAIN
-from .consumption import async_daily_consumption, meter_unit, service_meter
+from .consumption import async_daily_consumption, service_meter
+from .core.categories import meter_unit, policy
 from .core.constants import (
     BASIS_PER_DAY,
     BASIS_PER_MONTH,
@@ -51,6 +44,7 @@ from .core.constants import (
     STATE_OPEN,
     STATE_SKIPPED,
 )
+from .core.dates import days_in_year
 from .core.errors import (
     ERR_CALCULATION_FAILED,
     ERR_HUB_NOT_LOADED,
@@ -66,7 +60,12 @@ from .core.errors import (
     ERR_UNKNOWN_SERVICE,
     ERR_UNREADABLE,
     ERR_YEAR_OUT_OF_RANGE,
+    CalculationError,
+    EntryError,
 )
+from .core.money import entered_decimal, gross_of, gross_to_net, show
+from .core.pricing import rate_on, tax_rate_on
+from .core.terms import active_period, contract_on, next_possible_end
 from .deadlines import (
     Deadline,
     DeadlineError,
@@ -75,25 +74,9 @@ from .deadlines import (
     parse_key,
     resolve_deadline,
 )
-from .flow_forms import EntryError, entered_decimal, gross_of, gross_to_net, show
-from .history import (
-    ImportPlan,
-    changes,
-    export_history,
-    gap_findings,
-    size_problem,
-)
-from .model import (
-    Bill,
-    Component,
-    DataError,
-    Problem,
-    Service,
-    TaxPeriod,
-    check_bill,
-)
+from .history import ImportPlan, changes, export_history, gap_findings, size_problem
+from .model import Bill, Component, DataError, Problem, Service, TaxPeriod, check_bill
 from .offer import (
-    OFFER_CATEGORIES,
     ScaleError,
     basis_read_window,
     build_offer,
@@ -273,16 +256,6 @@ def _items(value: Any) -> list[Any]:
     return value if isinstance(value, list) else []
 
 
-def _rate_on(periods: list[TaxPeriod], day: date) -> Any:
-    best = None
-    for period in periods:
-        if period.valid_from <= day and (
-            best is None or period.valid_from > best.valid_from
-        ):
-            best = period
-    return None if best is None else best.rate
-
-
 def convert_gross(payload: Mapping[str, Any]) -> tuple[dict[str, Any], list[Problem]]:
     """The draft with every gross entry converted to net (IFC-16, D-52).
 
@@ -346,7 +319,7 @@ def _convert(
         return None
     if valid_from is None:
         return None
-    rate = _rate_on(rates, valid_from)
+    rate = rate_on(rates, valid_from)
     if rate is None:
         return ERR_NO_TAX_PERIOD
     try:
@@ -1127,7 +1100,7 @@ async def ws_compare_offer(
     if found is None:
         return
     runtime, service = found
-    if service.category not in OFFER_CATEGORIES:
+    if not policy(service.category).offer:
         _LOGGER.debug("Offer for service %s: not possible", service.service_id)
         _send_error(connection, msg["id"], ERR_OFFER_NOT_POSSIBLE, service.category)
         return

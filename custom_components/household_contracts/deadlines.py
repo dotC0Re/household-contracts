@@ -20,14 +20,6 @@ from .billing import (
     period_ending,
     period_instalments,
 )
-from .calculator import (
-    add_duration,
-    add_months,
-    contract_last_day,
-    has_term,
-    last_notice_day,
-    term_end,
-)
 from .core.constants import (
     BILL_CHECK_DAYS_OTHER,
     BILL_CHECK_DAYS_OTHER_KEY,
@@ -51,6 +43,7 @@ from .core.constants import (
     RENEWAL_INDEFINITE,
     TELECOM_WINDOW_MONTHS,
 )
+from .core.dates import add_duration, add_months, last_notice_day
 from .core.errors import (
     ERR_DECISION_CONFLICT,
     ERR_DECISION_NOT_ALLOWED,
@@ -64,6 +57,7 @@ from .core.errors import (
     ERR_UNKNOWN_KEY,
     DeadlineError,
 )
+from .core.terms import contract_last_day, has_term, term_end
 from .model import Bonus, Contract, PriceNotice, Service, validate_service
 
 ONE_DAY = timedelta(days=1)

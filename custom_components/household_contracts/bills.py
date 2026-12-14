@@ -16,12 +16,10 @@ from typing import Any
 
 from .billing import BillingPeriod, iter_billing_periods, period_ending
 from .billing import period_instalments as instalments_of
-from .calculator import ONE_DAY, conversion_factor_on
 from .consumption import DayConsumption
-from .core.constants import (
-    BILL_UNIT_KWH,
-    CATEGORY_ELECTRICITY_FEED_IN,
-)
+from .core.constants import BILL_UNIT_KWH
+from .core.dates import ONE_DAY
+from .core.pricing import conversion_factor_on
 from .costs import range_costs
 from .model import Bill, Contract, Service
 
@@ -232,7 +230,7 @@ def own_figures(
         days=costs.days,
         days_without_price=costs.days_without_price,
         days_without_meter=None if meter_days is None else costs.days_without_meter,
-        feed_in=service.category == CATEGORY_ELECTRICITY_FEED_IN,
+        feed_in=service.is_income,
     )
 
 
@@ -279,7 +277,7 @@ def compare_bill(
 
     Raises `CalculationError` where the costs cannot be computed.
     """
-    feed_in = service.category == CATEGORY_ELECTRICITY_FEED_IN
+    feed_in = service.is_income
     period, span = bill_range(contract, bill)
     own = own_figures(service, contract, bill, meter_days)
     balance, derived = bill_balance(bill, feed_in)

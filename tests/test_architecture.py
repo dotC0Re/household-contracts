@@ -37,7 +37,7 @@ ROOT_CORE = (
     "overview",
 )
 # Today's violations; this list only shrinks, and is empty from step 5 on.
-ALLOWED = {"bills", "costs", "offer", "overview"}
+ALLOWED = {"bills", "costs", "overview"}
 
 
 def _module_path(name: str) -> Path | None:

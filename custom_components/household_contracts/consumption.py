@@ -28,42 +28,20 @@ from homeassistant.components.recorder.statistics import (
     async_list_statistic_ids,
     statistics_during_period,
 )
-from homeassistant.const import UnitOfEnergy, UnitOfVolume
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from .calculator import (
-    ONE_DAY,
-    CalculationError,
-    UnitPrice,
-    contract_last_day,
-    period_spans,
-    unit_price_on,
-)
-from .core.constants import (
-    CATEGORY_ELECTRICITY,
-    CATEGORY_ELECTRICITY_FEED_IN,
-    CATEGORY_GAS,
-    CATEGORY_WATER,
-    GAS_UNIT_KWH,
-    GAS_UNIT_M3,
-)
+from .core.categories import meter_unit
+from .core.dates import ONE_DAY
 from .core.errors import ERR_METER_NO_SUM, ERR_METER_UNIT_CLASS, ERR_METER_UNKNOWN
+from .core.pricing import UnitPrice, unit_price_or_none
+from .core.terms import contract_last_day, period_spans
 from .model import Service
 from .statistics import async_wait_for_queue
 
 # Subentry key of the meter's statistic ID (DAT-13).
 CONF_METER: Final = "meter"
 
-# Categories that may have a meter (DAT-13).
-METER_CATEGORIES: Final = frozenset(
-    {CATEGORY_ELECTRICITY, CATEGORY_ELECTRICITY_FEED_IN, CATEGORY_GAS, CATEGORY_WATER}
-)
-
-UNIT_CLASS_ENERGY: Final = "energy"
-UNIT_CLASS_VOLUME: Final = "volume"
-
-# Problems of a meter binding (DAT-13); flow errors and repair causes.
 
 # Before any row: the lower bound of a read of the whole history.
 _BEFORE_ALL_ROWS = datetime(1970, 1, 1, tzinfo=UTC)
@@ -135,19 +113,6 @@ class DayConsumption:
 
 
 # --- Binding (DAT-13) -----------------------------------------------------------------
-
-
-def meter_unit(category: str | None, gas_unit: str | None) -> tuple[str, str] | None:
-    """Unit class and unit consumption is read in; None if no meter is allowed."""
-    if category in (CATEGORY_ELECTRICITY, CATEGORY_ELECTRICITY_FEED_IN):
-        return UNIT_CLASS_ENERGY, UnitOfEnergy.KILO_WATT_HOUR
-    if category == CATEGORY_GAS and gas_unit == GAS_UNIT_KWH:
-        return UNIT_CLASS_ENERGY, UnitOfEnergy.KILO_WATT_HOUR
-    if category == CATEGORY_GAS and gas_unit == GAS_UNIT_M3:
-        return UNIT_CLASS_VOLUME, UnitOfVolume.CUBIC_METERS
-    if category == CATEGORY_WATER:
-        return UNIT_CLASS_VOLUME, UnitOfVolume.CUBIC_METERS
-    return None
 
 
 def service_meter(data: Mapping[str, Any]) -> Meter | None:
@@ -280,18 +245,6 @@ def _read_hours(
 
 
 # --- Pricing (CAL-09) -----------------------------------------------------------------
-
-
-def unit_price_or_none(service: Service, day: date) -> UnitPrice | None:
-    """The unit price of `day`; None without one or where it cannot be computed.
-
-    Validation (DAT-12) prevents data that cannot be computed; such a day
-    counts as unpriced.
-    """
-    try:
-        return unit_price_on(service, day)
-    except CalculationError:
-        return None
 
 
 def price_hours(

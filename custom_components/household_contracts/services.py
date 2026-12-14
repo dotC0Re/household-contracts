@@ -27,7 +27,6 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.service import async_register_admin_service
 
 from .api.writes import ImportRejected, async_import, async_write_service
-from .calculator import CalculationError
 from .const import (
     ATTR_CONSUMPTION,
     ATTR_DATA,
@@ -48,11 +47,7 @@ from .const import (
     SERVICE_REOPEN_DEADLINE,
 )
 from .consumption import async_daily_consumption, meter_unit, service_meter
-from .core.constants import (
-    DECISIONS,
-    LABEL_MAX,
-    RANGE_MAX_DAYS,
-)
+from .core.constants import DECISIONS, LABEL_MAX, RANGE_MAX_DAYS
 from .core.errors import (
     ERR_CALCULATION_FAILED,
     ERR_CONSUMPTION_WITHOUT_METER,
@@ -65,6 +60,7 @@ from .core.errors import (
     ERR_SCALE_NOT_POSSIBLE,
     ERR_UNKNOWN_KEY,
     ERR_UNKNOWN_SERVICE,
+    CalculationError,
 )
 from .costs import cost_report
 from .deadlines import (
