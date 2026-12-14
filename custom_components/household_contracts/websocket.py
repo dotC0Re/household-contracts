@@ -1,8 +1,8 @@
 """Websocket commands of the management panel (ARC-09, IFC-14 to IFC-20, IFC-25).
 
 Registered once in `async_setup`; for administrators only (F-38). They read
-through the runtime and write through the import path of IFC-06
-(`services.async_apply_import`), so a change made by the panel has exactly
+through the runtime and write through the import of the one write path
+(`api.writes.async_import`, ARC-12), so a change made by the panel has exactly
 the effects of the same change made by `import_history`. They are not part of
 interface version 1 (D-54). Logs carry IDs, counts and codes only (SEC-08,
 SEC-09, SEC-10).
@@ -10,8 +10,6 @@ SEC-09, SEC-10).
 
 from __future__ import annotations
 
-import hashlib
-import json
 import logging
 from collections.abc import Mapping
 from copy import deepcopy
@@ -31,6 +29,7 @@ from homeassistant.helpers.dispatcher import (
 )
 from homeassistant.helpers.translation import async_get_translations
 
+from .api.writes import ImportRejected, StaleError, async_import, revision
 from .bills import closed_periods, compare_bill, read_range
 from .calculator import (
     CalculationError,
@@ -100,8 +99,7 @@ from .overview import (
     read_start,
 )
 from .runtime import HouseholdConfigEntry, HouseholdRuntime
-from .services import async_apply_import, import_plan, planned_service
-from .store import SERVICES
+from .services import import_plan, planned_service
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -221,13 +219,6 @@ def _service_or_error(
         _send_error(connection, msg["id"], ERR_UNKNOWN_SERVICE, msg["service_id"])
         return None
     return runtime, service
-
-
-def revision(runtime: HouseholdRuntime, service_id: str) -> str:
-    """A stable hash of the stored data of a service (D-53)."""
-    record = runtime.data.get(SERVICES, {}).get(service_id)
-    text = json.dumps(record, sort_keys=True, separators=(",", ":"), default=str)
-    return hashlib.sha256(text.encode()).hexdigest()[:32]
 
 
 def _revisions(runtime: HouseholdRuntime) -> dict[str, str]:
@@ -806,8 +797,29 @@ async def ws_save(
         )
         connection.send_result(msg["id"], {"saved": False, **result})
         return
-    # No await since the revision check: the draft applies to what it read.
-    found_changes = await async_apply_import(runtime, current, plan)
+    try:
+        # The revision is checked again under the write lock (ARC-12).
+        found_changes = await async_import(
+            runtime,
+            current.service_id,
+            convert_gross(msg["data"])[0],
+            expected_revision=msg["revision"],
+        )
+    except StaleError:
+        _LOGGER.debug("Save of service %s rejected: stale", current.service_id)
+        _send_error(connection, msg["id"], ERR_STALE, current.service_id)
+        return
+    except ImportRejected as err:
+        result = await _validation(
+            hass,
+            runtime,
+            current,
+            err.plan,
+            err.plan.findings,
+            msg.get("language") or hass.config.language,
+        )
+        connection.send_result(msg["id"], {"saved": False, **result})
+        return
     _LOGGER.debug(
         "Saved service %s: %d changes", current.service_id, len(found_changes)
     )

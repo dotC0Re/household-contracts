@@ -7,7 +7,7 @@ price notices, bonuses and advance payments of a contract (CFG-06, CFG-07),
 and bind or clear a meter (CFG-06).
 Every change is validated on the whole service (DAT-12) and shown
 in a confirmation step with the deadlines it adds, changes and removes, then
-written to the store through `async_save_and_recompute` (ARC-02). A rename or
+written through the one write path `api.writes` (ARC-12). A rename or
 a meter changes the subentry and ends the flow with `async_update_and_abort`;
 the hub's update listener reloads it.
 """
@@ -29,6 +29,7 @@ from homeassistant.config_entries import (
 from homeassistant.helpers.selector import StatisticSelector
 
 from . import cost_statistics
+from .api.writes import async_write_service
 from .billing import is_advance_active
 from .calculator import tax_rate_on
 from .const import CONF_SERVICE_ID
@@ -112,6 +113,7 @@ from .model import (
     Problem,
     Service,
     TaxPeriod,
+    ValidationError,
     check_service,
     new_id,
 )
@@ -1660,9 +1662,16 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         if problems:
             errors = form_errors(problems, None, (), only_fields=False)
         elif user_input is not None:
-            await self._write(pending.apply)
-            self._pending = None
-            return await self.async_step_reconfigure()
+            try:
+                await self._write(pending.apply)
+            except _Gone:
+                return self.async_abort(reason="item_gone")
+            except ValidationError as err:
+                # Changed elsewhere since the check above.
+                errors = form_errors(err.problems, None, (), only_fields=False)
+            else:
+                self._pending = None
+                return await self.async_step_reconfigure()
         today = runtime.today()
         lead = runtime.deadline_defaults
         changes = deadline_changes(
@@ -1683,22 +1692,20 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         )
 
     async def _write(self, apply: Apply) -> None:
-        """Apply the change to the store content and save it (ARC-02, STO-01).
+        """Apply the change through the write path (ARC-12, STO-01).
 
-        Validated on a copy right before, without an await in between, so
-        the same change is valid here; the contract key is allocated now.
+        The change is applied again to the record as it is under the write
+        lock, so the contract key is allocated only now. Raises `_Gone` and
+        `ValidationError`; nothing is stored then.
         """
         runtime = self._runtime()
         assert runtime is not None
-        service = self._current()
-        apply(service, runtime.data)
-        record = runtime.data.setdefault(SERVICES, {}).setdefault(
-            service.service_id, {}
-        )
-        new = service.record_dict()
-        record.clear()
-        record.update(new)
-        await runtime.async_save_and_recompute()
+
+        def change(service: Service, data: dict[str, Any]) -> tuple[Service, None]:
+            apply(service, data)
+            return service, None
+
+        await async_write_service(runtime, self._service_id(), change)
 
     # --- Helpers ----------------------------------------------------------------------
 
@@ -1708,6 +1715,10 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         if entry.state is not ConfigEntryState.LOADED:
             return None
         return entry.runtime_data
+
+    def _service_id(self) -> str:
+        """The ID of the service being reconfigured."""
+        return self._get_reconfigure_subentry().data[CONF_SERVICE_ID]
 
     def _current(self) -> Service:
         """The service as stored now: subentry data and store record."""

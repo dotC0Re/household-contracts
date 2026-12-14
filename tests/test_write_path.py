@@ -73,7 +73,6 @@ async def until(check: Callable[[], bool]) -> None:
     raise AssertionError("condition not reached")
 
 
-@pytest.mark.xfail(strict=True, reason="B-01")
 async def test_changes_saved_during_a_recomputation_are_kept(
     hass: HomeAssistant,
     hass_storage: dict[str, Any],

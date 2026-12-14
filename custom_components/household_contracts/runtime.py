@@ -20,6 +20,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Mapping
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import date, datetime
 from fractions import Fraction
@@ -103,7 +104,7 @@ from .domain_const import (
     DEADLINE_SPECIAL_CANCEL_BY,
 )
 from .forecast import basis_window
-from .model import DataError, Service, find_gaps
+from .model import DataError, DeadlineState, Service, find_gaps
 from .overview import YearCache
 from .store import (
     SERVICES,
@@ -170,10 +171,21 @@ def sort_records(records: list[DeadlineRecord]) -> list[DeadlineRecord]:
 class HouseholdRuntime:
     """State and behaviour of a loaded hub.
 
-    `data` is the content of the store. Writers change it in place, after
-    validating, and then await `async_save_and_recompute`. After each
-    recomputation `models` holds the domain model of every service that could
-    be read and `deadlines` the listed deadline records (DLN-02).
+    Ownership and concurrency (ARC-12):
+
+    - `data` is the content of the store. Only the write path of the
+      application layer (`api.writes`) and the recomputation change it, and
+      only while holding `write_lock`, which is never held across anything
+      but the change and the save. Nobody else changes it.
+    - `models` holds the domain model of every service that could be read and
+      evaluated, built by the last recomputation from a copy of `data`;
+      `deadlines` the listed deadline records (DLN-02). The models are
+      replaced as a whole by each recomputation and changed only by it; every
+      other reader treats them as read-only, and executor jobs get copies.
+    - The recomputation runs one at a time (`_lock`), computes without the
+      write lock and writes back, under it, only the deadline-state fields it
+      changed, into the record as it is then. A change saved meanwhile is
+      therefore kept; it is followed by a recomputation of its own.
     """
 
     def __init__(
@@ -192,7 +204,11 @@ class HouseholdRuntime:
         self.models: dict[str, Service] = {}
         self.deadlines: list[DeadlineRecord] = []
         self._listeners: list[CALLBACK_TYPE] = []
+        # One recomputation at a time; held across its awaits.
         self._lock = asyncio.Lock()
+        # Every change of `data`; held only while a change is applied and
+        # saved (ARC-12).
+        self.write_lock = asyncio.Lock()
         self._unsub_tick: CALLBACK_TYPE | None = None
         self._unsub_config: CALLBACK_TYPE | None = None
         self._unsub_started: CALLBACK_TYPE | None = None
@@ -306,15 +322,6 @@ class HouseholdRuntime:
                 return service, contract
         return None
 
-    def write_back(self, service: Service) -> None:
-        """Put a changed service model into the store content (STO-02).
-
-        The record is updated, not replaced, so keys unknown to this release
-        survive.
-        """
-        records: dict[str, ServiceRecord] = self.data.setdefault(SERVICES, {})
-        records.setdefault(service.service_id, {}).update(service.record_dict())
-
     @callback
     def async_add_listener(self, update: CALLBACK_TYPE) -> CALLBACK_TYPE:
         """Call `update` after every recomputation; returns the unsubscribe."""
@@ -337,6 +344,7 @@ class HouseholdRuntime:
             today = self.today()
             labels = await self.async_kind_labels()
             self._build_models()
+            before = {sid: _states(service) for sid, service in self.models.items()}
             # The advance checks use the balances of this recomputation
             # (DLN-06, D-89).
             await self._async_update_balances(today)
@@ -378,10 +386,14 @@ class HouseholdRuntime:
                 self.deadline_defaults,
                 today,
             )
-            if changed:
-                for service_id in changed:
-                    self.write_back(self.models[service_id])
-                await self.store.async_save(self.data)
+            await self._async_write_states(
+                {
+                    sid: diff
+                    for sid in changed
+                    if sid in self.models
+                    and (diff := _state_changes(before[sid], _states(self.models[sid])))
+                }
+            )
             await self._async_update_statistics()
             await self._async_update_consumption_costs()
             self._update_issues(today)
@@ -536,15 +548,53 @@ class HouseholdRuntime:
 
     async def async_save_and_recompute(self) -> None:
         """Save the store immediately (STO-01) and recompute (ARC-02)."""
-        await self.store.async_save(self.data)
+        async with self.write_lock:
+            await self.store.async_save(self.data)
         await self.async_recompute()
+
+    async def _async_write_states(
+        self, changes: Mapping[str, Mapping[str, Mapping[str, StateChange]]]
+    ) -> None:
+        """Write the deadline-state fields this recomputation changed (ARC-12).
+
+        `changes` is by service, contract ID and key. They are applied to the
+        record as it is now, which a writer may have changed meanwhile: a
+        deleted contract or service is skipped, and only the changed fields
+        of a state are set, so a writer's change of the same state keeps its
+        other fields. The record is written in the store format, as the
+        write path does.
+        """
+        if not changes:
+            return
+        async with self.write_lock:
+            records: dict[str, ServiceRecord] = self.data.setdefault(SERVICES, {})
+            for service_id, contracts in changes.items():
+                record = records.get(service_id)
+                info = self.services.get(service_id)
+                if record is None or info is None:
+                    continue
+                try:
+                    current = service_model(info, deepcopy(record))
+                except DataError:
+                    continue
+                for contract_id, keys in contracts.items():
+                    contract = current.contract(contract_id)
+                    if contract is None:
+                        continue
+                    for key, (old, new) in keys.items():
+                        _apply_state_change(contract.deadline_states, key, old, new)
+                record.update(current.record_dict())
+            await self.store.async_save(self.data)
 
     async def async_reconcile(self) -> None:
         """Match the store with the current service subentries (STO-04)."""
-        added, removed = reconcile_services(self.data, service_subentries(self.entry))
-        if not added and not removed:
-            return
-        await self.store.async_save(self.data)
+        async with self.write_lock:
+            added, removed = reconcile_services(
+                self.data, service_subentries(self.entry)
+            )
+            if not added and not removed:
+                return
+            await self.store.async_save(self.data)
         for service_id, record in removed.items():
             # Unknown if the subentry was removed while the hub was not loaded.
             service = self.services.get(service_id)
@@ -560,7 +610,11 @@ class HouseholdRuntime:
         self.unreadable = {}
         for service_id, info in self.services.items():
             try:
-                models[service_id] = service_model(info, records.get(service_id))
+                # A copy: the models must share nothing with `data`, which
+                # writers change while this recomputation awaits (ARC-12).
+                models[service_id] = service_model(
+                    info, deepcopy(records.get(service_id))
+                )
             except DataError as err:
                 # Codes and field paths only (SEC-03).
                 _LOGGER.warning(
@@ -919,6 +973,62 @@ class HouseholdRuntime:
             # Days are local dates: the cost overview's years change too.
             self.costs_cache.drop()
         await self.async_recompute()
+
+
+# A deadline state before and after a recomputation, as stored mappings; None
+# where the state did not exist.
+type StateChange = tuple[dict[str, Any] | None, dict[str, Any] | None]
+
+
+def _states(service: Service) -> dict[str, dict[str, dict[str, Any]]]:
+    """The deadline states of a service as stored, by contract ID and key."""
+    return {
+        contract.contract_id: {
+            key: state.to_dict() for key, state in contract.deadline_states.items()
+        }
+        for contract in service.contracts
+    }
+
+
+def _state_changes(
+    old: Mapping[str, Mapping[str, dict[str, Any]]],
+    new: Mapping[str, Mapping[str, dict[str, Any]]],
+) -> dict[str, dict[str, StateChange]]:
+    """The states that differ, by contract ID and key."""
+    result: dict[str, dict[str, StateChange]] = {}
+    for contract_id in old.keys() | new.keys():
+        before = old.get(contract_id, {})
+        after = new.get(contract_id, {})
+        for key in before.keys() | after.keys():
+            if before.get(key) != after.get(key):
+                result.setdefault(contract_id, {})[key] = (
+                    before.get(key),
+                    after.get(key),
+                )
+    return result
+
+
+def _apply_state_change(
+    states: dict[str, DeadlineState],
+    key: str,
+    old: dict[str, Any] | None,
+    new: dict[str, Any] | None,
+) -> None:
+    """Set the fields of one state that changed from `old` to `new`."""
+    if new is None:
+        states.pop(key, None)
+        return
+    current = states.get(key)
+    merged = current.to_dict() if current is not None else {}
+    old = old or {}
+    for name in old.keys() | new.keys():
+        if old.get(name) == new.get(name):
+            continue
+        if name in new:
+            merged[name] = new[name]
+        else:
+            merged.pop(name, None)
+    states[key] = DeadlineState.from_dict(merged)
 
 
 def _balance_job(

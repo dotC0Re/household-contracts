@@ -26,6 +26,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.service import async_register_admin_service
 
+from .api.writes import ImportRejected, async_import, async_write_service
 from .calculator import CalculationError
 from .const import (
     ATTR_CONSUMPTION,
@@ -49,7 +50,9 @@ from .const import (
 from .consumption import async_daily_consumption, meter_unit, service_meter
 from .costs import COST_RANGE_MAX, cost_report
 from .deadlines import (
+    Completion,
     DeadlineError,
+    Reopening,
     complete_deadline,
     deadline_record,
     parse_key,
@@ -73,7 +76,7 @@ from .history import (
 )
 from .model import Problem, Service, ValidationError, within_bound
 from .runtime import HouseholdConfigEntry, HouseholdRuntime
-from .store import SERVICES
+from .store import StoreData
 
 # A deadline key: contract key, kind and suffix (DLN-03).
 _KEY = probatio.All(cv.string, probatio.Length(min=1, max=2 * LABEL_MAX))
@@ -203,7 +206,7 @@ def _runtime(hass: HomeAssistant) -> HouseholdRuntime:
 
 
 def _service_of_key(runtime: HouseholdRuntime, key: str) -> Service:
-    """The service whose contract the deadline key names."""
+    """The service whose contract the deadline key names, as last computed."""
     try:
         parsed = parse_key(key)
     except DeadlineError as err:
@@ -244,24 +247,28 @@ async def _async_complete_deadline(call: ServiceCall) -> ServiceResponse:
     """Complete a listed deadline with a decision (IFC-04)."""
     runtime = _runtime(call.hass)
     key: str = call.data[ATTR_KEY]
-    service = _service_of_key(runtime, key)
+    service_id = _service_of_key(runtime, key).service_id
     today = runtime.today()
-    try:
+
+    def complete(
+        current: Service, data: StoreData
+    ) -> tuple[Service | None, tuple[Service, Completion]]:
         completion = complete_deadline(
-            service,
+            current,
             key,
             call.data[ATTR_DECISION],
             today=today,
             end=call.data.get(ATTR_END),
             lead_defaults=runtime.deadline_defaults,
         )
+        return (None if completion.repeated else current), (current, completion)
+
+    try:
+        service, completion = await async_write_service(runtime, service_id, complete)
     except DeadlineError as err:
         raise _error(err.code, key) from err
     except ValidationError as err:
         raise _problem_error(err.problems[0]) from err
-    if not completion.repeated:
-        runtime.write_back(service)
-        await runtime.async_save_and_recompute()
     labels = await runtime.async_kind_labels()
     kind = completion.deadline.kind
     record = deadline_record(
@@ -287,15 +294,17 @@ async def _async_reopen_deadline(call: ServiceCall) -> ServiceResponse:
     """Clear the completion of a completed deadline (IFC-08)."""
     runtime = _runtime(call.hass)
     key: str = call.data[ATTR_KEY]
-    service = _service_of_key(runtime, key)
+    service_id = _service_of_key(runtime, key).service_id
+
+    def reopen(current: Service, data: StoreData) -> tuple[Service, Reopening]:
+        return current, reopen_deadline(current, key)
+
     try:
-        reopening = reopen_deadline(service, key)
+        reopening = await async_write_service(runtime, service_id, reopen)
     except DeadlineError as err:
         raise _error(err.code, key) from err
     except ValidationError as err:
         raise _problem_error(err.problems[0]) from err
-    runtime.write_back(service)
-    await runtime.async_save_and_recompute()
     return _response(
         call,
         {
@@ -331,29 +340,6 @@ def planned_service(runtime: HouseholdRuntime, plan: ImportPlan) -> Service:
     return apply_import(plan, deepcopy(runtime.data))
 
 
-async def async_apply_import(
-    runtime: HouseholdRuntime, current: Service, plan: ImportPlan
-) -> list[dict[str, Any]]:
-    """Apply a valid import: one store write, recomputation and events.
-
-    The one write path of `import_history` and of the panel's save (IFC-06,
-    IFC-17, ARC-09). Nothing is awaited before the store content changes,
-    so a caller's checks made right before still hold. Returns the changes.
-    """
-    # An unchanged import changes nothing, not even the key counter.
-    unchanged = plan.service is not None and (
-        plan.service.record_dict() == current.record_dict()
-    )
-    found = [] if unchanged else changes(current, apply_import(plan, runtime.data))
-    if found and plan.service is not None:
-        record = runtime.data.setdefault(SERVICES, {}).setdefault(
-            current.service_id, {}
-        )
-        record.update(plan.service.record_dict())
-        await runtime.async_save_and_recompute()
-    return found
-
-
 async def _async_import_history(call: ServiceCall) -> ServiceResponse:
     """Replace the history of a service as a whole, or check it (`dry_run`)."""
     runtime = _runtime(call.hass)
@@ -382,7 +368,15 @@ async def _async_import_history(call: ServiceCall) -> ServiceResponse:
                 "deadlines": preview(new, runtime.today(), runtime.deadline_defaults),
             },
         )
-    found = await async_apply_import(runtime, current, plan)
+    try:
+        found = await async_import(runtime, current.service_id, call.data[ATTR_DATA])
+    except ImportRejected as err:
+        # The service changed since the check above and the import no longer
+        # fits it.
+        problems = err.plan.findings
+        if problems:
+            raise _problem_error(problems[0]) from err
+        raise _error(ERR_UNKNOWN_SERVICE, current.service_id) from err
     return _response(call, {"dry_run": False, "changes": found})
 
 
