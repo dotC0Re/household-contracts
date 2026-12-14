@@ -6,6 +6,7 @@ use it as its own ID; it never contains an amount or a name.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 
@@ -79,3 +80,44 @@ def period_end(suffix: str) -> date | None:
         return date(int(suffix[:4]), int(suffix[4:6]), int(suffix[6:]))
     except ValueError:
         return None
+
+
+# --- Keys in diagnostics and logs (SEC-07) --------------------------------------------
+
+
+def masked_keys(keys: Iterable[str]) -> dict[str, str]:
+    """Each key as diagnostics and logs show it.
+
+    The keys of bill and advance checks end with their period end, a date of
+    the household's billing that diagnostics must not show; events, entity
+    attributes and the calendar keep the key, which the task system needs.
+    The date part becomes `p<n>`, numbered per contract by period end among
+    the keys given, so `<contract_key>.bill_check_p1`; a bill and an advance
+    check of the same period get the same number. Other keys stay as they
+    are. [SEC-07 amended, F-72]
+    """
+    given = list(keys)
+    ends: dict[str, set[date]] = {}
+    periods: dict[str, tuple[ParsedKey, date]] = {}
+    for key in given:
+        try:
+            parsed = parse_key(key)
+        except DeadlineError:
+            continue
+        end = period_end(parsed.suffix or "")
+        if parsed.kind in _PERIOD_KINDS and end is not None:
+            ends.setdefault(parsed.contract_key, set()).add(end)
+            periods[key] = (parsed, end)
+    numbers = {
+        contract_key: {end: n for n, end in enumerate(sorted(found), start=1)}
+        for contract_key, found in ends.items()
+    }
+    masked: dict[str, str] = {}
+    for key in given:
+        if key not in periods:
+            masked[key] = key
+            continue
+        parsed, end = periods[key]
+        number = numbers[parsed.contract_key][end]
+        masked[key] = f"{parsed.contract_key}.{parsed.kind}_p{number}"
+    return masked

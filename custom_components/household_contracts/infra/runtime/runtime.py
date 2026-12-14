@@ -182,7 +182,7 @@ class HouseholdRuntime:
         self._unsub_config: CALLBACK_TYPE | None = None
         self._unsub_started: CALLBACK_TYPE | None = None
         # Deadline events, fired once Home Assistant has started (DLN-06).
-        self.events = DeadlineEvents(hass, entry.entry_id)
+        self.events = DeadlineEvents(hass, entry.entry_id, self.deadline_keys)
         # Consumption cost statistics (ENE-07, ENE-08).
         self.consumption_costs = consumption_costs.ConsumptionCosts(self)
         # Fixed-cost statistics (ENE-02, ENE-04).
@@ -247,6 +247,19 @@ class HouseholdRuntime:
         if service is None or not service.has_price_entity:
             return None
         return unit_price_or_none(service, self.today())
+
+    def deadline_keys(self) -> list[str]:
+        """The keys of the listed deadlines and of every stored state: the
+        set within which diagnostics and logs number period ends (SEC-07)."""
+        return [
+            *(record["key"] for record in self.deadlines),
+            *(
+                key
+                for service in self.models.values()
+                for contract in service.contracts
+                for key in contract.deadline_states
+            ),
+        ]
 
     def find_contract(self, contract_key: str) -> tuple[Service, Contract] | None:
         """The service and contract with this `contract_key`, or None."""

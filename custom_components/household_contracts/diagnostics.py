@@ -2,13 +2,16 @@
 
 Diagnostics are attached to public issues, so they hold only IDs (UUIDs,
 `contract_key`s, deadline keys), counts, categories, kinds and states: no
-amounts, names, labels, references or dates of the user's contracts. For a
+amounts, names, labels, references or dates of the user's contracts. The
+period end in the key of a bill or advance check is replaced by a running
+number (SEC-07 amended). For a
 meter they show whether one is bound, its unit class, the row count and the
 time of the last write, never the meter's statistic ID (SEC-06).
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -17,6 +20,7 @@ from homeassistant.helpers import issue_registry as ir
 from .const import DOMAIN, INTERFACE_VERSION, STORAGE_MINOR_VERSION, STORAGE_VERSION
 from .core.billing import is_matched
 from .core.constants import STATE_COMPLETED, STATE_OPEN
+from .core.deadlines.keys import masked_keys
 from .core.model.entities import Contract, DeadlineState, Service
 from .infra.runtime.runtime import HouseholdConfigEntry, HouseholdRuntime
 
@@ -42,7 +46,13 @@ def _state(state: DeadlineState) -> dict[str, Any]:
     }
 
 
-def _contract(contract: Contract) -> dict[str, Any]:
+def _contract(
+    contract: Contract, masked: Mapping[str, str] | None = None
+) -> dict[str, Any]:
+    """The contract part; `masked` maps deadline keys to the keys shown,
+    by default numbered among this contract's states."""
+    if masked is None:
+        masked = masked_keys(contract.deadline_states)
     return {
         "contract_id": contract.contract_id,
         "contract_key": contract.contract_key,
@@ -71,19 +81,20 @@ def _contract(contract: Contract) -> dict[str, Any]:
         "bills": len(contract.bills),
         "bills_matched": sum(is_matched(contract, bill) for bill in contract.bills),
         "deadline_states": {
-            key: _state(state) for key, state in contract.deadline_states.items()
+            masked.get(key, key): _state(state)
+            for key, state in contract.deadline_states.items()
         },
     }
 
 
-def _service(service: Service) -> dict[str, Any]:
+def _service(service: Service, masked: Mapping[str, str]) -> dict[str, Any]:
     return {
         "service_id": service.service_id,
         "category": service.category,
         "gas_unit": service.gas_unit,
         "tax_periods": len(service.tax_periods),
         "conversion_periods": len(service.conversion_periods),
-        "contracts": [_contract(c) for c in service.sorted_contracts()],
+        "contracts": [_contract(c, masked) for c in service.sorted_contracts()],
     }
 
 
@@ -113,6 +124,8 @@ async def async_get_config_entry_diagnostics(
 ) -> dict[str, Any]:
     """IDs, counts, categories, kinds and states of the household."""
     runtime = entry.runtime_data
+    # The period end in bill and advance check keys becomes a running number.
+    masked = masked_keys(runtime.deadline_keys())
     issues = [
         issue_id
         for (domain, issue_id), issue in ir.async_get(hass).issues.items()
@@ -125,7 +138,7 @@ async def async_get_config_entry_diagnostics(
         "services": [
             {"service_id": service_id, "loaded": service_id in runtime.models}
             | (
-                _service(runtime.models[service_id])
+                _service(runtime.models[service_id], masked)
                 if service_id in runtime.models
                 else {}
             )
@@ -135,7 +148,7 @@ async def async_get_config_entry_diagnostics(
         ],
         "open_deadlines": [
             {
-                "key": record["key"],
+                "key": masked[record["key"]],
                 "kind": record["kind"],
                 "due": record["due"],
                 "overdue": record["overdue"],

@@ -496,7 +496,9 @@ async def test_diagnostics_and_logs_with_bills_and_a_raised_check(
     }
     part = power["contracts"][0]
     assert (part["bills"], part["bills_matched"]) == (1, 1)
-    state = part["deadline_states"]["electricity_1.advance_check.20271231"]
+    # The period end is a running number in diagnostics (SEC-07 amended):
+    # the settled bill check of 2026 is p1, the period 2027 p2.
+    state = part["deadline_states"]["electricity_1.advance_check_p2"]
     assert state["raised"] is True
     assert "advance_check" in {d["kind"] for d in data["open_deadlines"]}
 

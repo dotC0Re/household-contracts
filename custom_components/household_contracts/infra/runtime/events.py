@@ -10,7 +10,7 @@ of services deleted before that wait with them.
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import date
 from typing import Any, Final
 
@@ -27,6 +27,7 @@ from ...const import (
     INTERFACE_VERSION,
 )
 from ...core.deadlines.evaluation import Deadline
+from ...core.deadlines.keys import masked_keys
 from ...core.deadlines.records import (
     UPDATE_FIELDS,
     DeadlineRecord,
@@ -68,9 +69,16 @@ def gone_record(
 class DeadlineEvents:
     """The deadline events of one config entry."""
 
-    def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
-        """Take the fired records kept over a reload."""
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry_id: str,
+        known_keys: Callable[[], Iterable[str]] = list,
+    ) -> None:
+        """Take the fired records kept over a reload. `known_keys` gives the
+        keys among which the debug log numbers period ends."""
         self.hass = hass
+        self._known_keys = known_keys
         self.fired: dict[str, DeadlineRecord] = hass.data.setdefault(
             DATA_FIRED_RECORDS, {}
         ).setdefault(entry_id, {})
@@ -98,7 +106,11 @@ class DeadlineEvents:
         }
         if change == CHANGE_COMPLETED:
             data["decision"] = decision
-        _LOGGER.debug("Deadline %s: %s", record["key"], change)
+        if _LOGGER.isEnabledFor(logging.DEBUG):
+            # The period end of a check key stays out of the log (SEC-07).
+            key = record["key"]
+            shown = masked_keys([*self._known_keys(), *self.fired, key])[key]
+            _LOGGER.debug("Deadline %s: %s", shown, change)
         self.hass.bus.async_fire(EVENT_DEADLINE, data)
 
     @callback
