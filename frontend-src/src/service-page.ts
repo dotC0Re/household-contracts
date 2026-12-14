@@ -342,7 +342,7 @@ export class HcService extends LitElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has("serviceId") && this.serviceId && this.serviceId !== this.loadedId) {
-      this.view = "sections";
+      this.reset();
       void this.load();
     }
     if (changed.has("hass") && this.hass && this.isConnected) void this.subscribe();
@@ -373,6 +373,29 @@ export class HcService extends LitElement {
     } finally {
       this.subscribing = false;
     }
+  }
+
+  /**
+   * Forget the shown service before another one loads (U-20): the panel
+   * reuses this element when the route goes to another service, and its
+   * selection, dialog, revision and draft belong to the old one.
+   */
+  private reset(): void {
+    this.validator.cancel();
+    this.view = "sections";
+    this.result = null;
+    this.draft = null;
+    this.original = null;
+    this.validation = null;
+    this.validating = false;
+    this.validateError = null;
+    this.selected = null;
+    this.dialog = null;
+    this.stale = false;
+    this.message = null;
+    this.balance = null;
+    this.tracker = null;
+    this.candidate = null;
   }
 
   /** Load the service and start a new draft; drops the old draft. */

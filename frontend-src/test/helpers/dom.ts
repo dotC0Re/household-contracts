@@ -93,3 +93,6 @@ export function submit(form: Element | null): void {
   if (!form) throw new Error("no form");
   form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
 }
+
+// Never hand an element to assert.equal or deepEqual: on a failure Node prints
+// its whole object graph, which in happy-dom does not end. Compare booleans or texts.

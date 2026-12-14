@@ -20,7 +20,7 @@ test("after a failed load of another year, the CSV of the previous year cannot b
   enter(root.querySelector("select"), "2025", "change");
   await settle(element as never);
   assert.equal(hass.calls("costs").at(-1)?.year, 2025);
-  assert.ok(root.querySelector("[role=alert]"));
+  assert.equal(root.querySelector("[role=alert]") !== null, true, "an alert");
   assert.equal(button(root, "costs.download").disabled, true);
   enter(root.querySelector("select"), "2026", "change");
   await settle(element as never);

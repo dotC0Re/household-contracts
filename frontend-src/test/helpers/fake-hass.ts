@@ -48,7 +48,9 @@ export class FakeHass implements Hass {
   private readonly errors = new Map<string, unknown>();
   private readonly held = new Map<string, Deferred<unknown>[]>();
 
-  /** Answer every command `type` (without the domain) with `answer`. */
+  /** Answer every command `type` (without the domain) with `answer`, a value or a function of the message. */
+  answer(type: string, answer: (message: Message) => unknown): this;
+  answer(type: string, answer: unknown): this;
   answer(type: string, answer: Answer): this {
     this.errors.delete(type);
     this.answers.set(type, answer);
