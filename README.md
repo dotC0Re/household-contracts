@@ -191,7 +191,12 @@ cost statistics.
 ## Development
 
 - `scripts/check.ps1` (Windows) or `scripts/check.sh` runs Ruff, the
-  private-data check and pytest in a throwaway `python:3.14` container.
+  private-data check and pytest in a throwaway `python:3.14` container;
+  `scripts/check.ps1` then runs the panel's unit tests and build in a
+  `node:26` container.
+- The panel's sources are in `frontend-src/` (TypeScript, Lit 3, esbuild);
+  see [frontend-src/README.md](frontend-src/README.md). The built bundle is
+  committed and must equal the build, which CI checks.
 - Install the pre-commit hook once per clone:
   `pre-commit install`.
 - An optional `.private-denylist` in the repository root lists your own
