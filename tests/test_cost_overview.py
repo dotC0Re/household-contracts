@@ -21,7 +21,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from pytest_homeassistant.typing import WebSocketGenerator
 
-from custom_components.household_contracts import overview, websocket
+from custom_components.household_contracts import overview
+from custom_components.household_contracts.api import queries
 from custom_components.household_contracts.calculator import CalculationError
 from custom_components.household_contracts.const import DOMAIN
 from custom_components.household_contracts.overview import YearBase, YearCache
@@ -631,9 +632,9 @@ async def test_cache_and_its_invalidation(
     entry = await setup(hass, hass_storage)
     runtime = entry.runtime_data
     with patch.object(
-        websocket,
+        queries,
         "async_daily_consumption",
-        wraps=websocket.async_daily_consumption,
+        wraps=queries.async_daily_consumption,
     ) as reads:
         first = await client.result("costs", year=2026)
         # One read per meter service.
@@ -683,9 +684,9 @@ async def test_cache_drop_by_rewrite_on_new_year(
     entry = await setup(hass, hass_storage)
     runtime = entry.runtime_data
     with patch.object(
-        websocket,
+        queries,
         "async_daily_consumption",
-        wraps=websocket.async_daily_consumption,
+        wraps=queries.async_daily_consumption,
     ) as reads:
         await client.result("costs", year=2027)
         assert reads.call_count == 3
@@ -763,6 +764,43 @@ async def test_failed_services_listed_in_errors(
         assert value not in text
 
 
+@pytest.mark.parametrize("error", [ArithmeticError, OverflowError, ValueError])
+async def test_arithmetic_error_of_one_service_listed_in_errors(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    client: Client,
+    caplog: pytest.LogCaptureFixture,
+    error: type[Exception],
+) -> None:
+    """Any calculation error of one service leaves out only that service,
+    as a `CalculationError` does (B-07)."""
+    await setup(hass, hass_storage)
+    caplog.clear()
+    year_base = overview.year_base
+
+    def failing_for_gas(service, *args, **kwargs):
+        if service.service_id == GAS:
+            raise error("synthetic failure at 12.34")
+        return year_base(service, *args, **kwargs)
+
+    with patch.object(overview, "year_base", failing_for_gas):
+        result = await client.result("costs", year=2026)
+
+    assert result["errors"] == [
+        {"service_id": GAS, "name": "Synthetic gas", "code": "calculation_failed"}
+    ]
+    services = set(by_id(result))
+    assert GAS not in services
+    assert {POWER, FEED_IN, INSURANCE} <= services
+    text = "\n".join(
+        record.getMessage()
+        for record in caplog.records
+        if record.name.startswith(f"custom_components.{DOMAIN}")
+    )
+    assert f"No cost overview for service {GAS}: {error.__name__}" in text
+    assert "synthetic failure" not in text
+
+
 @pytest.mark.parametrize("error", [HomeAssistantError, RuntimeError])
 async def test_unreadable_meter_listed_in_errors(
     hass: HomeAssistant,
@@ -775,7 +813,7 @@ async def test_unreadable_meter_listed_in_errors(
     caplog.set_level(logging.DEBUG, logger=f"custom_components.{DOMAIN}")
     await setup(hass, hass_storage)
     caplog.clear()
-    read = websocket.async_daily_consumption
+    read = queries.async_daily_consumption
 
     async def failing_for_feed_in(hass, service, *args, **kwargs):
         """The feed-in meter cannot be read; the message carries a value."""
@@ -783,7 +821,7 @@ async def test_unreadable_meter_listed_in_errors(
             raise error("synthetic read failure at 12.34 kWh")
         return await read(hass, service, *args, **kwargs)
 
-    with patch.object(websocket, "async_daily_consumption", failing_for_feed_in):
+    with patch.object(queries, "async_daily_consumption", failing_for_feed_in):
         failed = await client.result("costs", year=2026)
     messages = [
         record.getMessage()
@@ -833,10 +871,10 @@ async def test_meter_read_cancellation_propagates(
         raise asyncio.CancelledError
 
     with (
-        patch.object(websocket, "async_daily_consumption", cancelled),
+        patch.object(queries, "async_daily_consumption", cancelled),
         pytest.raises(asyncio.CancelledError),
     ):
-        await websocket.async_cost_overview(hass, entry.runtime_data, 2026)
+        await queries.async_cost_overview(hass, entry.runtime_data, 2026)
 
 
 def test_year_cache() -> None:

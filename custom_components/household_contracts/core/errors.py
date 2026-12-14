@@ -155,3 +155,10 @@ class EntryError(ValueError):
 
 class ScaleError(ValueError):
     """The profile's total is not positive, so Q cannot be distributed."""
+
+
+# What a calculation on stored data can raise: `CalculationError` where the
+# data does not allow it, `ArithmeticError` and `ValueError` for amounts or
+# dates beyond what Python computes (B-07). A query reports these as
+# `calculation_failed` for the service concerned and goes on.
+CALCULATION_ERRORS: Final = (CalculationError, ArithmeticError, ValueError)

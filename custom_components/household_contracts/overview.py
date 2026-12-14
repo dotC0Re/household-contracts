@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Any, Final
 from .core.categories import GROUPS, category_group
 from .core.constants import YEAR_MONTHS
 from .core.dates import ONE_DAY
-from .core.errors import CalculationError
+from .core.errors import CALCULATION_ERRORS
 from .core.terms import contract_last_day
 from .costs import RangeCosts, range_costs
 from .forecast import (
@@ -967,7 +967,7 @@ class ServiceOutput:
 
 
 def compute_service(entry: ServiceInput, year: int, today: date) -> ServiceOutput:
-    """The overview of one service; a `CalculationError` is returned as such."""
+    """The overview of one service; a calculation error is returned as such."""
     service = entry.service
     days = entry.meter_days if entry.meter_bound else None
     base = entry.base
@@ -988,7 +988,7 @@ def compute_service(entry: ServiceInput, year: int, today: date) -> ServiceOutpu
         item = service_year(
             service, year, today, base, previous, days, meter_bound=entry.meter_bound
         )
-    except CalculationError as err:
+    except CALCULATION_ERRORS as err:
         return ServiceOutput(service.service_id, None, None, None, type(err).__name__)
     return ServiceOutput(service.service_id, item, base, previous, None)
 

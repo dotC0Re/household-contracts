@@ -130,6 +130,20 @@ def other_services(
     return others
 
 
+def import_plan(
+    runtime: HouseholdRuntime, current: Service, data: Mapping[str, Any]
+) -> ImportPlan:
+    """Check an import of `data` into `current` (IFC-06, DAT-12)."""
+    others = [s for s in runtime.models.values() if s is not current]
+    return plan_import(current, data, others, runtime.today())
+
+
+def planned_service(runtime: HouseholdRuntime, plan: ImportPlan) -> Service:
+    """The service a valid import would store, with the keys it would hand
+    out, without touching the store."""
+    return apply_import(plan, deepcopy(runtime.data))
+
+
 async def async_import(
     runtime: HouseholdRuntime,
     service_id: str,

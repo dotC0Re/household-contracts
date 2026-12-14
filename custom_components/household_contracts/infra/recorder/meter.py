@@ -59,6 +59,19 @@ def service_meter(data: Mapping[str, Any]) -> Meter | None:
     return Meter(statistic_id, *unit)
 
 
+def calculation_meter(data: Mapping[str, Any] | None, service: Service) -> Meter | None:
+    """The meter a calculation reads for `service`, or None.
+
+    Only a category with unit prices prices its consumption (CAL-09), so a
+    meter of another category is never read; `data` is the subentry data.
+    One rule for the balance, the costs, the overview and the comparisons
+    (B-07).
+    """
+    if data is None or not service.has_unit_prices:
+        return None
+    return service_meter(data)
+
+
 def effective_unit_class(metadata: Mapping[str, Any]) -> str | None:
     """The unit class the recorder converts a statistic with.
 

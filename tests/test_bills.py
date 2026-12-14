@@ -568,7 +568,7 @@ async def test_errors_and_nothing_stored(
     assert message["error"]["code"] == "invalid_format"
 
     with patch(
-        "custom_components.household_contracts.websocket.async_daily_consumption",
+        "custom_components.household_contracts.api.queries.async_daily_consumption",
         side_effect=RuntimeError,
     ):
         message = await client.call(

@@ -17,7 +17,7 @@ from homeassistant import block_async_io
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.typing import WebSocketGenerator
 
-from custom_components.household_contracts import websocket
+from custom_components.household_contracts.api import queries
 from custom_components.household_contracts.const import DOMAIN
 from custom_components.household_contracts.diagnostics import (
     async_get_config_entry_diagnostics,
@@ -301,7 +301,7 @@ async def test_meter_read_failure(
     logged only."""
     await household(hass, hass_storage)
     with patch.object(
-        websocket,
+        queries,
         "async_daily_consumption",
         side_effect=OSError("synthetic failure"),
     ):
@@ -318,14 +318,14 @@ async def test_calculation_failure(
 ) -> None:
     """An error of the calculation gives `calculation_failed`."""
     await household(hass, hass_storage)
-    with patch.object(websocket, "compare", side_effect=ArithmeticError):
+    with patch.object(queries, "compare", side_effect=ArithmeticError):
         message = await client.call(
             "compare_offer", service_id=INSURANCE, offer=power_offer(components=[])
         )
     # The offer is invalid: findings, no calculation.
     assert message["result"]["valid"] is False
     offer = {"supplier": "Synthetic Offer", "components": [untaxed("base_fee", "9")]}
-    with patch.object(websocket, "compare", side_effect=ArithmeticError):
+    with patch.object(queries, "compare", side_effect=ArithmeticError):
         message = await client.call("compare_offer", service_id=INSURANCE, offer=offer)
     assert message["error"]["code"] == "calculation_failed"
 

@@ -15,6 +15,8 @@ from homeassistant.exceptions import ConfigEntryError, UnsupportedStorageVersion
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
+from .api.services import async_setup_services
+from .api.websocket import async_setup_websocket, async_store_changed
 from .const import DOMAIN
 from .panel import async_register_panel, async_remove_panel
 from .runtime import (
@@ -23,9 +25,7 @@ from .runtime import (
     HouseholdRuntime,
     async_clear_all_statistics,
 )
-from .services import async_setup_services
 from .store import HouseholdStore, empty_data
-from .websocket import async_setup_websocket, async_store_changed
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 

@@ -106,6 +106,7 @@ from .infra.recorder.meter import (
     async_first_meter_day,
     async_meter_problem,
     async_read_hours,
+    calculation_meter,
     service_meter,
 )
 from .infra.recorder.time import first_hour_of, local_date
@@ -511,19 +512,16 @@ class HouseholdRuntime:
         if inputs is None:
             return None
         info = self.services.get(service.service_id)
-        meter = (
-            service_meter(info.data)
-            if info is not None and service.has_unit_prices
-            else None
-        )
+        meter = calculation_meter(None if info is None else info.data, service)
         hours = None
         if meter is not None:
             first = min(add_months(inputs.start, -12), basis_window(day)[0])
             hours = await async_read_hours(
                 self.hass, meter, first_hour_of(first), first_hour_of(day)
             )
+        # A copy: the loop changes deadline states meanwhile (B-22).
         return await self.hass.async_add_executor_job(
-            _balance_job, service, inputs, hours, day, self.warning_settings
+            _balance_job, deepcopy(service), inputs, hours, day, self.warning_settings
         )
 
     async def _async_update_balances(self, today: date) -> None:
