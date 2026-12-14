@@ -262,7 +262,11 @@ same decision returns the stored result. A `bonus_check` is completed with
 `keep` only, which records the bonus as received today; a `bill_check` with
 `keep` only, meaning the bill was checked, and an `advance_check` with `keep`
 only, meaning the advance was checked or adjusted. `reopen_deadline`
-undoes a completion, including the end or the receipt it set. `service` is the service's device (or
+undoes a completion, including the end or the receipt it set. Because
+every user may complete a deadline, any household member who completes a
+`cancel_by` deadline with `switched` or `cancelled` changes the contract's
+end, and with it its deadlines and statistics; only an administrator can
+undo that with `reopen_deadline`. `service` is the service's device (or
 its `service_id`).
 
 `compute_costs` prices the range with the dated prices and the meter's
@@ -326,7 +330,11 @@ cost statistics.
 - `scripts/check.ps1` (Windows) or `scripts/check.sh` runs Ruff, the
   private-data check and pytest in a throwaway `python:3.14` container;
   `scripts/check.ps1` then runs the panel's unit tests and build in a
-  `node:26` container.
+  `node:26` container; the Python check includes mypy (strict for `core/`).
+- The package is layered: `core/` is pure Python without Home Assistant
+  imports (a test enforces it), `infra/` holds the store, recorder and
+  runtime, `api/` the one write path and the action and websocket handlers,
+  `flows/` the service flow; the platforms stay at the package root.
 - The panel's sources are in `frontend-src/` (TypeScript, Lit 3, esbuild);
   see [frontend-src/README.md](frontend-src/README.md). The built bundle is
   committed and must equal the build, which CI checks.
