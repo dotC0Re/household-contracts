@@ -4,7 +4,7 @@
 |---|---|
 | **Version** | 0.6 (document version, independent of the software version) |
 | **Date** | 2026-12-14 |
-| **Status** | Binding specification for releases 0.1 to 0.3. Releases 0.1 to 0.3 are built and installed; release 0.3.1 is built (18.2). Version 0.5 merges the release 0.3 specification (owner decisions F-31 to F-35, developer decisions D-44, D-45) and adds the decisions taken while building 0.3 (D-46 to D-51). Version 0.6 adds owner decision F-36 (advance payments collected in arrears) for release 0.3.1. Home Assistant facts are checked against Core 2026.12.2 (18.1). |
+| **Status** | Binding specification for releases 0.1 to 0.3. Releases 0.1 to 0.3.1 are built and installed (18.2). Version 0.5 merges the release 0.3 specification (owner decisions F-31 to F-35, developer decisions D-44, D-45) and adds the decisions taken while building 0.3 (D-46 to D-51). Version 0.6 adds owner decision F-36 (advance payments collected in arrears) for release 0.3.1. Home Assistant facts are checked against Core 2026.12.2 (18.1). |
 | **Integration domain** | `household_contracts` |
 | **Target platform** | Home Assistant Core 2026.12.x, minimum 2026.12.0 [F-11] |
 | **Scope of use** | Private households; one household per Home Assistant installation |
@@ -906,7 +906,10 @@ Release 0.2 is built (2026-12-13): all place P tests of 16.2 are in place and th
 
 Release 0.3 is built (2026-12-13), during own operation: all place P tests of 16.3 are in place and the check passes. Version `0.3.0` was released and installed on REF on 2026-12-13 with the owner's approval: store 1.3, an expected-balance entity per service (`unknown`, as no advance payments are entered yet, D-49), `forecast_balance` rejects with the translated `no_billing_period` error, diagnostics without names or dates, no repair issue and no log entry. Remaining: the REF parts of T-SEC-05 and T-CAL-13, once advance payments and billing periods of real contracts are entered on REF.
 
-Release 0.3.1 is built (2026-12-14): owner decision F-36 (advance payments collected in arrears, store 1.4); the amended place P tests of 16.3 are in place and the check passes. Not yet released or installed.
+Release 0.3.1 is built (2026-12-14): owner decision F-36 (advance payments collected in arrears, store 1.4); the amended place P tests of 16.3 are in place and the check passes. Version `0.3.1` was released and installed on REF on 2026-12-14 with the owner's approval (store 1.4, no repair issue, no log entry). The advance payment schedules of the two current energy contracts were then entered on REF through the reconfigure flow, both collected in arrears; each closed annual period counts 12 instalments, as the suppliers' bills do, and the bill check of the current periods is listed.
+
+- **T-SEC-05 (REF part) passed:** the downloaded diagnostics with advance payments entered contain no amount, label or contract date; only the advance count, the `projection` value and the statistics' last write time.
+- **T-CAL-13 passed:** `forecast_balance` for days inside the closed period 2025/26, compared with the actual bills (bonuses left out, F-28). Gas, a year without a structural change: the projected period costs were within 8 % of the actual costs from the first month on and within 4 % from the sixth month on, as in the backtest of 18.1. Electricity, a year with a structural change in consumption: 32 % too low after two months, 11 % after six months and 7 % after eight, as in the backtest for such years (R-14). With the date on the period's last day, the computed costs were within 0.3 % (electricity) and 2.3 % (gas) of the bills, and the recommended advance was within 8 % of the one the suppliers set.
 
 ### 18.3 Risks
 
