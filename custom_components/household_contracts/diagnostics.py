@@ -14,6 +14,7 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
+from .billing import is_matched
 from .const import DOMAIN, INTERFACE_VERSION, STORAGE_MINOR_VERSION, STORAGE_VERSION
 from .deadline_calendar import STATE_COMPLETED, STATE_OPEN
 from .model import Contract, Service
@@ -36,6 +37,8 @@ def _state(state: Any) -> dict[str, Any]:
         "due_fired": state.due_fired is not None,
         "changed_contract": state.changed_contract,
         "set_received": state.set_received,
+        # An advance check: whether it is raised, not the day (SEC-11).
+        "raised": state.raised is not None,
     }
 
 
@@ -64,6 +67,9 @@ def _contract(contract: Contract) -> dict[str, Any]:
         "bonuses_received": sum(b.received is not None for b in contract.bonuses),
         # A count only: no advance amount, date or reference (SEC-07).
         "advances": len(contract.advances),
+        # Counts only: no bill figure, date or reference (SEC-11).
+        "bills": len(contract.bills),
+        "bills_matched": sum(is_matched(contract, bill) for bill in contract.bills),
         "deadline_states": {
             key: _state(state) for key, state in contract.deadline_states.items()
         },
@@ -82,12 +88,16 @@ def _service(service: Service) -> dict[str, Any]:
 
 
 def _balance(runtime: HouseholdRuntime, service_id: str) -> dict[str, Any]:
-    """Whether a balance is available and its projection method (SEC-07)."""
+    """Whether a balance is available, its projection method, whether it has
+    a range and whether a warning is raised (SEC-07, SEC-11): no amount,
+    range, threshold or drift."""
     balance = runtime.balances.get(service_id)
     return {
         "balance": {
             "available": balance is not None,
             "projection": None if balance is None else balance.projection.projection,
+            "range": balance is not None and balance.uncertainty is not None,
+            "warning": balance is not None and balance.warning is not None,
         }
     }
 

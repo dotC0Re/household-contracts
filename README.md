@@ -141,11 +141,18 @@ price or terms notice), `price_guarantee_end`, `term_end`, `bonus_check`
 `bill_check` (check the bill of a billing period: 6 weeks after the period
 end, 3 weeks with monthly billing, and a set number of days, 42 by default,
 for services without unit prices; only for contracts with an advance payment
-or a first billing period end). Each has a stable key that never changes
+or a first billing period end; none for a period with a recorded bill) or
+`advance_check` (from release 0.7.0: the expected balance of the current
+billing period heads for a back-payment or a refund beyond the threshold
+of the hub options "Advance warning", in per cent of the period's advances
+and at least a minimum amount; dated on the next instalment due, and
+withdrawn once the expected balance is back within half the threshold).
+Each has a stable key that never changes
 when its dates change, such as `electricity_1.cancel_by.1`,
 `electricity_1.special_cancel_by.1a2b3c4d`, `gas_2.price_guarantee_end`,
 `gas_2.term_end`, `electricity_1.bonus_check.5e6f7a8b` or
-`electricity_1.bill_check.20271231` (the period end). Consumers must accept
+`electricity_1.bill_check.20271231` (the period end; an `advance_check`
+key has the same form). Consumers must accept
 kinds they do not know yet.
 
 Every change fires the event `household_contracts_deadline` with
@@ -158,7 +165,8 @@ started, so automations receive them.
 The record holds `key`, `kind`, `title` ("<service>: <kind> (<supplier>)"
 in the system language), `date`, `remind_on`, `effective`, `service`,
 `service_id`, `contract`, `contract_key`, `contract_id`, `guarantee_type`,
-`notice_id` or `bonus_id` where they apply, `source_ref` if set, and the flags `due`
+`notice_id` or `bonus_id` where they apply, `balance_direction` (`shortfall`
+or `surplus`) for an `advance_check`, `source_ref` if set, and the flags `due`
 and `overdue`. Dates are `YYYY-MM-DD`; event records never contain amounts.
 
 A `special_cancel_by` record in the sensor's `deadlines` attribute and in
@@ -187,7 +195,8 @@ or the day before a price change takes effect) and outcome; a later price
 period becomes inactive, not deleted. Completing the same key again with the
 same decision returns the stored result. A `bonus_check` is completed with
 `keep` only, which records the bonus as received today; a `bill_check` with
-`keep` only, meaning the bill was checked. `reopen_deadline`
+`keep` only, meaning the bill was checked, and an `advance_check` with `keep`
+only, meaning the advance was checked or adjusted. `reopen_deadline`
 undoes a completion, including the end or the receipt it set. `service` is the service's device (or
 its `service_id`).
 
@@ -204,7 +213,9 @@ no event is fired.
 
 `export_history` returns one service's tax periods, conversion periods and
 contracts with their price periods, components, notices, bonuses, advance
-payments, billing period fields, `outcome` and deadline states:
+payments, billing period fields, bills (from release 0.7.0: the key
+figures of a billing period's bill, amounts as strings), `outcome` and
+deadline states:
 
 ```yaml
 format_version: 1
@@ -235,7 +246,7 @@ it completely; run it with `dry_run: true` first. Entries with IDs keep them
 and their deadline states; entries without get new IDs and contracts a new
 key. Deadlines already past are stored as skipped and fire no event. An
 export imported unchanged changes nothing. Limits per service: 100
-contracts, 500 price periods, 100 notices. Amounts are net strings; field
+contracts, 500 price periods, 100 notices, 100 bills. Amounts are net strings; field
 names are those of the specification, chapter 3.
 
 ## Removal

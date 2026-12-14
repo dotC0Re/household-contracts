@@ -301,9 +301,19 @@ async def test_no_amounts_in_events_diagnostics_or_logs(
     attributes = hass.states.get(BALANCE).attributes
 
     power = next(s for s in diagnostics["services"] if s["service_id"] == service_id(1))
-    assert power["balance"] == {"available": True, "projection": "previous_year"}
+    assert power["balance"] == {
+        "available": True,
+        "projection": "previous_year",
+        "range": True,
+        "warning": False,
+    }
     other = next(s for s in diagnostics["services"] if s["service_id"] == service_id(2))
-    assert other["balance"] == {"available": False, "projection": None}
+    assert other["balance"] == {
+        "available": False,
+        "projection": None,
+        "range": False,
+        "warning": False,
+    }
 
     secrets = [
         today,

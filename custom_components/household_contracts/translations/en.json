@@ -69,7 +69,7 @@
       "message": "The deadline \"{key}\" is not completed, so it cannot be reopened."
     },
     "decision_not_allowed": {
-      "message": "A bonus check or bill check can only be completed with \"keep\", meaning the bonus was received or the bill was checked: \"{key}\"."
+      "message": "A bonus check, bill check or advance check can only be completed with \"keep\", meaning the bonus was received, the bill was checked or the advance was checked: \"{key}\"."
     },
     "unsupported_format_version": {
       "message": "The data has no supported format_version (field {field})."
@@ -860,7 +860,7 @@
   "services": {
     "complete_deadline": {
       "name": "Complete deadline",
-      "description": "Marks an open deadline as done with the decision taken. For a switch or cancellation it sets the contract's last day; for a bonus check, \"keep\" means the bonus was received today, for a bill check that the bill was checked.",
+      "description": "Marks an open deadline as done with the decision taken. For a switch or cancellation it sets the contract's last day; for a bonus check, \"keep\" means the bonus was received today, for a bill check that the bill was checked, for an advance check that the advance payment was checked.",
       "fields": {
         "key": {
           "name": "Key",

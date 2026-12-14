@@ -69,7 +69,7 @@
       "message": "Die Frist „{key}“ ist nicht erledigt und kann daher nicht wieder geöffnet werden."
     },
     "decision_not_allowed": {
-      "message": "Eine Bonusprüfung oder Rechnungsprüfung kann nur mit „behalten“ erledigt werden, das heißt, der Bonus ist eingegangen oder die Rechnung ist geprüft: „{key}“."
+      "message": "Eine Bonusprüfung, Rechnungsprüfung oder Abschlagsprüfung kann nur mit „behalten“ erledigt werden, das heißt, der Bonus ist eingegangen, die Rechnung ist geprüft oder der Abschlag ist geprüft: „{key}“."
     },
     "unsupported_format_version": {
       "message": "Die Daten haben keine unterstützte format_version (Feld {field})."
@@ -860,7 +860,7 @@
   "services": {
     "complete_deadline": {
       "name": "Frist erledigen",
-      "description": "Markiert eine offene Frist mit der getroffenen Entscheidung als erledigt. Bei Wechsel oder Kündigung setzt sie den letzten Vertragstag; bei einer Bonusprüfung bedeutet „behalten“, dass der Bonus heute eingegangen ist, bei einer Rechnungsprüfung, dass die Rechnung geprüft ist.",
+      "description": "Markiert eine offene Frist mit der getroffenen Entscheidung als erledigt. Bei Wechsel oder Kündigung setzt sie den letzten Vertragstag; bei einer Bonusprüfung bedeutet „behalten“, dass der Bonus heute eingegangen ist, bei einer Rechnungsprüfung, dass die Rechnung geprüft ist, bei einer Abschlagsprüfung, dass der Abschlag geprüft ist.",
       "fields": {
         "key": {
           "name": "Schlüssel",

@@ -165,6 +165,7 @@ async def test_diagnostics_hold_ids_counts_and_states_only(
         "due_fired": False,
         "set_received": False,
         "changed_contract": False,
+        "raised": False,
     }
     assert {d["key"] for d in data["open_deadlines"]} == {
         "electricity_1.cancel_by.2",
