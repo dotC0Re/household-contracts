@@ -32,6 +32,7 @@ The "Household" entry has one device; every service (a subentry such as
 | Entity | Device | State and attributes |
 |---|---|---|
 | Open deadlines, `sensor.household_contracts_open_deadlines` in every language | Household | Number of open deadlines; `deadlines` (the records below, sorted by `date`, then `key`; not recorded in the history) and `interface_version` |
+| Deadlines, `calendar.household_contracts_deadlines` in every language | Household | Read-only calendar: one all-day event per open deadline and per completed one (its title followed by "done"), with the kind, dates, contract and decision in the description and no amounts; on during a deadline's day. The event texts are not recorded in the history |
 | Price | Electricity, feed-in, gas and water services | Gross unit price in force today, e.g. `EUR/kWh` or `EUR/m³`, `unknown` without one; `valid_from`, `contract_key`, `net`, `tax_rate`, `factor` (gas in m³). Select it in the Energy dashboard as the price of grid import, grid export, gas or water; it stays the same across supplier switches |
 | Contract | Every service | Supplier and tariff of the contract in force; `contract_key`, `start`, `end`, `next_possible_end`, `notice_period`, `guarantee_type`, `guarantee_until`, `outcome`, `source_ref` |
 | Next deadline | Every service | Date of the service's earliest open deadline; `key`, `kind` |

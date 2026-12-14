@@ -1,5 +1,10 @@
 {
   "entity": {
+    "calendar": {
+      "deadlines": {
+        "default": "mdi:calendar-month"
+      }
+    },
     "sensor": {
       "open_deadlines": {
         "default": "mdi:calendar-alert"

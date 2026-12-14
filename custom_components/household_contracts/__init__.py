@@ -1,7 +1,8 @@
 """Household Contracts: supply and service contracts with prices and deadlines.
 
 The hub entry (ARC-01) owns the store (STO-01) and a runtime object (ARC-02)
-with the sensor platform (IFC-01); the actions (IFC-03) and the panel's
+with the sensor platform (IFC-01) and the deadline calendar (ARC-10,
+IFC-21); the actions (IFC-03) and the panel's
 websocket commands (IFC-14 to IFC-18) are registered once in `async_setup`; the
 sidebar panel (ARC-07) lives from the hub's setup to its unload.
 """
@@ -28,7 +29,7 @@ from .websocket import async_setup_websocket, async_store_changed
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-PLATFORMS: list[Platform] = [Platform.SENSOR]
+PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.CALENDAR]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:

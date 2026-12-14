@@ -786,6 +786,11 @@
     }
   },
   "entity": {
+    "calendar": {
+      "deadlines": {
+        "name": "Fristen"
+      }
+    },
     "sensor": {
       "open_deadlines": {
         "name": "Offene Fristen"
@@ -928,6 +933,14 @@
       "title": "{service}: Zähler nicht verfügbar",
       "description": "Die Zählerstatistik von {service} existiert nicht mehr, oder ihre Einheit passt nicht mehr zur Versorgung. Die Statistik der Verbrauchskosten wird solange nicht aktualisiert. Den Zähler wiederherstellen oder in den Einstellungen der Versorgung einen anderen oder keinen Zähler wählen."
     }
+  },
+  "common": {
+    "calendar_done": "erledigt",
+    "calendar_effective": "Wirksam ab",
+    "calendar_remind_on": "Erinnerung ab",
+    "calendar_contract": "Vertrag",
+    "calendar_decision": "Entscheidung",
+    "calendar_completed": "Erledigt am"
   },
   "config_panel": {
     "panel": {

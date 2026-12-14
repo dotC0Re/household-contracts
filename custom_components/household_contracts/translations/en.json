@@ -786,6 +786,11 @@
     }
   },
   "entity": {
+    "calendar": {
+      "deadlines": {
+        "name": "Deadlines"
+      }
+    },
     "sensor": {
       "open_deadlines": {
         "name": "Open deadlines"
@@ -928,6 +933,14 @@
       "title": "{service}: meter not available",
       "description": "The meter statistic of {service} no longer exists or its unit no longer fits the service. The consumption cost statistic is not updated meanwhile. Restore the meter, or choose another meter or no meter in the service's settings."
     }
+  },
+  "common": {
+    "calendar_done": "done",
+    "calendar_effective": "Takes effect",
+    "calendar_remind_on": "Reminder from",
+    "calendar_contract": "Contract",
+    "calendar_decision": "Decision",
+    "calendar_completed": "Completed on"
   },
   "config_panel": {
     "panel": {

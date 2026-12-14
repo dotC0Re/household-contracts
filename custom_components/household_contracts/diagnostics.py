@@ -15,6 +15,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN, INTERFACE_VERSION, STORAGE_MINOR_VERSION, STORAGE_VERSION
+from .deadline_calendar import STATE_COMPLETED, STATE_OPEN
 from .model import Contract, Service
 from .runtime import HouseholdConfigEntry, HouseholdRuntime
 
@@ -131,5 +132,10 @@ async def async_get_config_entry_diagnostics(
             }
             for record in runtime.deadlines
         ],
+        # The calendar's events by state, nothing more (SEC-10).
+        "calendar_events": {
+            state: sum(event.state == state for event in runtime.calendar_events)
+            for state in (STATE_OPEN, STATE_COMPLETED)
+        },
         "issues": sorted(issues),
     }

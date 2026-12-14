@@ -67,6 +67,12 @@ from .consumption import (
     service_meter,
 )
 from .costs import annual_cost_change, consumption_window
+from .deadline_calendar import (
+    LABELS,
+    CalendarTexts,
+    DeadlineEvent,
+    deadline_events,
+)
 from .deadlines import (
     Deadline,
     DeadlineError,
@@ -194,6 +200,8 @@ class HouseholdRuntime:
         self.balances: dict[str, Balance | None] = {}
         # Bases of past years of the cost overview (IFC-19, PAR-16).
         self.costs_cache = YearCache()
+        # Events of the deadline calendar of the last recomputation (IFC-22).
+        self.calendar_events: list[DeadlineEvent] = []
 
     @property
     def lead_days(self) -> dict[str, int]:
@@ -300,6 +308,13 @@ class HouseholdRuntime:
                     await self._async_shown_record(service, deadline, records[key])
                     for key, (service, deadline) in listed.items()
                 ]
+            )
+            self.calendar_events = deadline_events(
+                self.models.values(),
+                self.deadlines,
+                await self.async_calendar_texts(labels),
+                self.deadline_defaults,
+                today,
             )
             if changed:
                 for service_id in changed:
@@ -472,6 +487,27 @@ class HouseholdRuntime:
             for key, text in translations.items()
             if key.startswith(prefix)
         }
+
+    async def async_calendar_texts(self, kinds: Mapping[str, str]) -> CalendarTexts:
+        """The texts of the calendar events in the system language (IFC-22)."""
+        language = self.hass.config.language
+        selector = await async_get_translations(
+            self.hass, language, "selector", {DOMAIN}
+        )
+        common = await async_get_translations(self.hass, language, "common", {DOMAIN})
+        decisions = f"component.{DOMAIN}.selector.decision.options."
+        texts = f"component.{DOMAIN}.common."
+        return CalendarTexts(
+            kinds=kinds,
+            decisions={
+                key.removeprefix(decisions): text
+                for key, text in selector.items()
+                if key.startswith(decisions)
+            },
+            labels={
+                key: common[texts + key] for key in LABELS if texts + key in common
+            },
+        )
 
     def _fire_deadline_events(
         self,

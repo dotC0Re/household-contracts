@@ -68,8 +68,13 @@ CHANGE_REMOVED: Final = "removed"
 # Fixed entity ID of the open-deadlines entity in every language (IFC-01, D-16).
 OPEN_DEADLINES_ENTITY_ID: Final = "sensor.household_contracts_open_deadlines"
 
+# Fixed entity ID of the deadline calendar in every language (IFC-21, D-16).
+CALENDAR_ENTITY_ID: Final = "calendar.household_contracts_deadlines"
+
 # Entity keys: suffix of the unique ID and translation key (ARC-05, IFC-01).
 KEY_OPEN_DEADLINES: Final = "open_deadlines"
+# The deadline calendar (IFC-21): unique ID `<entry_id>_deadlines_calendar`.
+KEY_DEADLINES_CALENDAR: Final = "deadlines"
 KEY_PRICE: Final = "price"
 KEY_CONTRACT: Final = "contract"
 KEY_NEXT_DEADLINE: Final = "next_deadline"
