@@ -1,11 +1,11 @@
-"""Websocket commands of the management panel (ARC-09, IFC-14 to IFC-19).
+"""Websocket commands of the management panel (ARC-09, IFC-14 to IFC-20).
 
 Registered once in `async_setup`; for administrators only (F-38). They read
 through the runtime and write through the import path of IFC-06
 (`services.async_apply_import`), so a change made by the panel has exactly
 the effects of the same change made by `import_history`. They are not part of
 interface version 1 (D-54). Logs carry IDs, counts and codes only (SEC-08,
-SEC-09).
+SEC-09, SEC-10).
 """
 
 from __future__ import annotations
@@ -31,6 +31,7 @@ from homeassistant.helpers.dispatcher import (
 from homeassistant.helpers.translation import async_get_translations
 
 from .calculator import (
+    CalculationError,
     active_period,
     contract_on,
     days_in_year,
@@ -59,6 +60,20 @@ from .domain_const import (
 from .flow_forms import EntryError, entered_decimal, gross_of, gross_to_net, show
 from .history import changes, export_history, gap_findings
 from .model import DataError, Problem, Service, TaxPeriod
+from .offer import (
+    ERR_CALCULATION_FAILED,
+    ERR_METER_UNREADABLE,
+    ERR_OFFER_NOT_POSSIBLE,
+    ERR_SCALE_NOT_POSSIBLE,
+    OFFER_CATEGORIES,
+    ScaleError,
+    basis_read_window,
+    build_offer,
+    compare,
+    earliest_start,
+    read_consumption,
+    read_offer,
+)
 from .overview import (
     ServiceInput,
     compute_overview,
@@ -88,12 +103,20 @@ _ERROR_KEYS = {
     ERR_STALE: "stale",
     ERR_UNKNOWN_SERVICE: "unknown_service",
     ERR_YEAR_OUT_OF_RANGE: "year_out_of_range",
+    ERR_OFFER_NOT_POSSIBLE: ERR_OFFER_NOT_POSSIBLE,
+    ERR_METER_UNREADABLE: ERR_METER_UNREADABLE,
+    ERR_SCALE_NOT_POSSIBLE: ERR_SCALE_NOT_POSSIBLE,
+    ERR_CALCULATION_FAILED: ERR_CALCULATION_FAILED,
 }
 _ERROR_TEXTS = {
     ERR_NOT_LOADED: "The household is not loaded.",
     ERR_STALE: "The service was changed elsewhere; reload it.",
     ERR_UNKNOWN_SERVICE: "No such service.",
     ERR_YEAR_OUT_OF_RANGE: "No cost overview for this year.",
+    ERR_OFFER_NOT_POSSIBLE: "No offer can be compared for this service.",
+    ERR_METER_UNREADABLE: "The meter cannot be read.",
+    ERR_SCALE_NOT_POSSIBLE: "The consumption cannot be distributed.",
+    ERR_CALCULATION_FAILED: "The costs cannot be computed.",
 }
 # Codes of services left out of the cost overview (IFC-19).
 COSTS_UNREADABLE = "unreadable"
@@ -109,11 +132,12 @@ _SERVICE_ID = probatio.All(cv.string, probatio.Length(min=1, max=2 * LABEL_MAX))
 _REVISION = probatio.All(cv.string, probatio.Length(min=1, max=128))
 _LANGUAGE = probatio.All(cv.string, probatio.Length(min=1, max=35))
 _YEAR = probatio.All(int, probatio.Range(min=1, max=9999))
+_CONSUMPTION = probatio.Any(None, int, float, cv.string)
 
 
 @callback
 def async_setup_websocket(hass: HomeAssistant) -> None:
-    """Register the commands of IFC-14 to IFC-19."""
+    """Register the commands of IFC-14 to IFC-20."""
     for command in (
         ws_overview,
         ws_service,
@@ -121,6 +145,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
         ws_save,
         ws_subscribe,
         ws_costs,
+        ws_compare_offer,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -930,3 +955,136 @@ async def ws_costs(
         _send_error(connection, msg["id"], ERR_YEAR_OUT_OF_RANGE, str(year))
         return
     connection.send_result(msg["id"], await async_cost_overview(hass, runtime, year))
+
+
+# --- Offer comparison (IFC-20, CAL-19 to CAL-21, DLN-10) ------------------------------
+
+
+async def async_compare_offer(
+    hass: HomeAssistant,
+    runtime: HouseholdRuntime,
+    service: Service,
+    msg: Mapping[str, Any],
+) -> tuple[dict[str, Any] | None, str | None]:
+    """The IFC-20 result of an offer, or the error code.
+
+    The offer is checked first; a valid one is compared in the executor
+    (ARC-03) with one reading of the meter. Nothing is stored or cached.
+    """
+    today = runtime.today()
+    current = contract_on(service, today)
+    findings: list[Problem]
+    offer = None
+    typed, findings = read_consumption(msg.get("consumption"))
+    try:
+        entry = read_offer(msg["offer"])
+        start = entry.start or earliest_start(current, today)
+        offer, problems = build_offer(service, entry, start, today)
+        findings = [*problems, *findings]
+    except DataError as err:
+        findings = err.problems
+    if offer is None or findings:
+        language = msg.get("language") or hass.config.language
+        _LOGGER.debug(
+            "Offer for service %s is invalid: %d findings %s",
+            service.service_id,
+            len(findings),
+            sorted({p.code for p in findings}),
+        )
+        texts = await _finding_texts(hass, language)
+        return {
+            "valid": False,
+            "service_id": service.service_id,
+            "findings": _findings(findings, texts),
+        }, None
+    info = runtime.services.get(service.service_id)
+    meter = (
+        service_meter(info.data)
+        if info is not None and service.has_unit_prices
+        else None
+    )
+    meter_days = None
+    if meter is not None:
+        first, last = basis_read_window(today)
+        try:
+            days = await async_daily_consumption(hass, service, meter, first, last)
+        except Exception as err:
+            # The error class only (SEC-10). Cancellation is not an Exception.
+            _LOGGER.warning(
+                "No meter read for an offer of service %s: %s",
+                service.service_id,
+                type(err).__name__,
+            )
+            return None, ERR_METER_UNREADABLE
+        meter_days = {day: value.consumption for day, value in days.items()}
+    records = runtime.service_deadlines(service.service_id)
+    try:
+        result = await hass.async_add_executor_job(
+            compare, service, current, offer, today, meter_days, typed, records
+        )
+    except ScaleError:
+        _LOGGER.debug("Offer for service %s: scale not possible", service.service_id)
+        return None, ERR_SCALE_NOT_POSSIBLE
+    except (CalculationError, ArithmeticError, ValueError) as err:
+        _LOGGER.warning(
+            "No offer comparison for service %s: %s",
+            service.service_id,
+            type(err).__name__,
+        )
+        return None, ERR_CALCULATION_FAILED
+    _LOGGER.debug(
+        "Compared an offer for service %s: %d months, basis %s, complete %s",
+        service.service_id,
+        result["horizon_months"],
+        result["basis"]["source"],
+        result["complete"],
+    )
+    return {
+        "valid": True,
+        "service_id": service.service_id,
+        "today": today.isoformat(),
+        "currency": runtime.currency,
+        "unit": offer_unit(service),
+        **result,
+    }, None
+
+
+def offer_unit(service: Service) -> str | None:
+    """The unit of consumption and unit prices: kWh, or m³ for gas in m³."""
+    if not service.has_unit_prices:
+        return None
+    unit = meter_unit(service.category, service.gas_unit)
+    return "kWh" if unit is None else unit[1]
+
+
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{PREFIX}compare_offer",
+        probatio.Required("service_id"): _SERVICE_ID,
+        probatio.Required("offer"): dict,
+        probatio.Optional("consumption"): _CONSUMPTION,
+        probatio.Optional("language"): _LANGUAGE,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_compare_offer(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Compare an offer with the current contract of a service (IFC-20)."""
+    found = _service_or_error(hass, connection, msg)
+    if found is None:
+        return
+    runtime, service = found
+    if service.category not in OFFER_CATEGORIES:
+        _LOGGER.debug("Offer for service %s: not possible", service.service_id)
+        _send_error(connection, msg["id"], ERR_OFFER_NOT_POSSIBLE, service.category)
+        return
+    result, error = await async_compare_offer(hass, runtime, service, msg)
+    if error is not None:
+        subject = "consumption" if error == ERR_SCALE_NOT_POSSIBLE else "offer"
+        _send_error(connection, msg["id"], error, subject)
+        return
+    connection.send_result(msg["id"], result)
