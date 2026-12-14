@@ -11,8 +11,8 @@ import {
   applyOffer,
   basisKey,
   canCompare,
-  type Comparison,
-  comparisonMarks,
+  type OfferComparison,
+  offerMarks,
   defaultEnd,
   emptyOfferForm,
   latestStart,
@@ -122,10 +122,10 @@ function response(overrides: Record<string, unknown> = {}): Record<string, unkno
   };
 }
 
-function comparison(overrides: Record<string, unknown> = {}): Comparison {
+function comparison(overrides: Record<string, unknown> = {}): OfferComparison {
   const result = readComparison(response(overrides));
   assert.equal(result.valid, true);
-  return result as Comparison;
+  return result as OfferComparison;
 }
 
 test("offers can be compared for the categories of DAT-17 only", () => {
@@ -298,13 +298,13 @@ test("the response is read in one place, missing values are null", () => {
 });
 
 test("marks: assumed prices, guarantees, incomplete, missing current contract", () => {
-  const keys = (view: Comparison, category = "electricity") => comparisonMarks(view, category).map((m) => m.key);
+  const keys = (view: OfferComparison, category = "electricity") => offerMarks(view, category).map((m) => m.key);
   assert.deepEqual(keys(comparison()), [
     "offer.mark.assumed_prices",
     "offer.mark.beyond_guarantee_current",
     "offer.mark.no_guarantee_offer",
   ]);
-  const marks = comparisonMarks(comparison(), "electricity");
+  const marks = offerMarks(comparison(), "electricity");
   assert.equal(marks[1].date, "2027-02-28");
   assert.equal(marks[1].count, 366);
   // Days beyond a guarantee only for categories with unit prices.
@@ -451,7 +451,7 @@ test("the backend's real IFC-20 answer is read as the panel shows it", () => {
   const example = JSON.parse(readFileSync(join(import.meta.dirname, "../../fixtures/ifc20-example.json"), "utf8"));
   const view = readComparison(example.result);
   assert.equal(view.valid, true);
-  const result = view as Comparison;
+  const result = view as OfferComparison;
   assert.equal(result.start, "2027-08-01");
   assert.deepEqual(result.firstYear, { first: "2027-08-01", last: "2028-07-31" });
   assert.equal(result.unit, "kWh");
@@ -470,7 +470,7 @@ test("the backend's real IFC-20 answer is read as the panel shows it", () => {
     [result.months[0].bonuses, result.months[0].cumulative, result.months[1].cumulative],
     [50, 31.555, 13.705],
   );
-  assert.deepEqual(comparisonMarks(result, "electricity").map((m) => [m.key, m.count, m.date ?? null]), [
+  assert.deepEqual(offerMarks(result, "electricity").map((m) => [m.key, m.count, m.date ?? null]), [
     ["offer.mark.no_guarantee_current", 1096, null],
     ["offer.mark.beyond_guarantee_offer", 730, "2028-07-31"],
   ]);

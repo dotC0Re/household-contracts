@@ -27,7 +27,7 @@ export interface Span {
   width: number;
 }
 
-export interface Mark {
+export interface TimelineMark {
   kind: string;
   date: string;
   left: number;
@@ -46,7 +46,7 @@ export interface Timeline {
   to: string;
   bars: Bar[];
   gaps: Span[];
-  marks: Mark[];
+  marks: TimelineMark[];
   ticks: Tick[];
   today: number | null;
 }
@@ -108,7 +108,7 @@ export function buildTimeline(data: ServiceData, deadlines: Deadline[], today: s
     if (first <= last) gaps.push({ first, last, left: pos(first), width: len(first, last) });
   }
 
-  const marks: Mark[] = [];
+  const marks: TimelineMark[] = [];
   for (const bar of raw) {
     if (bar.guarantee) {
       marks.push({ kind: "guarantee", date: bar.guarantee, left: pos(bar.guarantee), contract: bar.index });

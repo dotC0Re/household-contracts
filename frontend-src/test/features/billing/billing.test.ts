@@ -19,7 +19,7 @@ import {
   billInput,
   billRequest,
   type BillForm,
-  comparisonMarks,
+  billMarks,
   comparisonRequest,
   comparisonRows,
   contractOfDeadline,
@@ -352,7 +352,7 @@ test("comparison table: rows, columns and the effects adding up to the total's d
     Math.round(((view.deviation.consumptionEffect ?? 0) + (view.deviation.priceEffect ?? 0)) * 100),
     Math.round((total?.deviation?.amount ?? 0) * 100),
   );
-  assert.deepEqual(comparisonMarks(view), []);
+  assert.deepEqual(billMarks(view), []);
   // An insurance: no consumption row, no costs at the billed consumption.
   const insurance = readBillComparison(answer({
     unit: null,
@@ -369,7 +369,7 @@ test("marks: incomplete own figures, derived balance, refused scaling, unmatched
     own: { costs: 800, days_without_price: 1, days_without_meter: 3, complete: false, scale_refused: true },
     bill: { total: 900, advances: 960, credits: 0, balance: 60, balance_derived: true },
   })) as BillComparison;
-  assert.deepEqual(comparisonMarks(view), [
+  assert.deepEqual(billMarks(view), [
     { key: "unmatched" },
     { key: "no_price_one", values: { count: 1 } },
     { key: "no_meter", values: { count: 3 } },
@@ -379,7 +379,7 @@ test("marks: incomplete own figures, derived balance, refused scaling, unmatched
   // No own figures: `own` and `range` are null (IFC-25).
   const unmatched = readBillComparison(answer({ period: { start: null, end: "2026-01-15", matched: false }, range: null, own: null })) as BillComparison;
   assert.equal(unmatched.own.costs, null);
-  assert.deepEqual(comparisonMarks(unmatched).map((m) => m.key), ["unmatched", "no_range"]);
+  assert.deepEqual(billMarks(unmatched).map((m) => m.key), ["unmatched", "no_range"]);
 });
 
 test("a gas bill in kWh shows both units", () => {
@@ -508,12 +508,12 @@ test("the backend's real IFC-25 answers are read as the panel shows them", () =>
     ],
   );
   assert.ok(Math.abs((view.deviation.consumptionEffect ?? 0) + (view.deviation.priceEffect ?? 0) - 71.325) < 1e-9);
-  assert.deepEqual(comparisonMarks(view), []);
+  assert.deepEqual(billMarks(view), []);
 
   const unmatched = readBillComparison(example.unmatched_without_billed_dates) as BillComparison;
   assert.equal(unmatched.range, null);
   assert.equal(unmatched.own.costs, null);
-  assert.deepEqual(comparisonMarks(unmatched).map((m) => m.key), ["unmatched", "no_range"]);
+  assert.deepEqual(billMarks(unmatched).map((m) => m.key), ["unmatched", "no_range"]);
   assert.deepEqual(comparisonRows(unmatched, "electricity").find((r) => r.key === "total"), {
     key: "total",
     bill: 1300,

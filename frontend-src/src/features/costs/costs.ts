@@ -30,7 +30,7 @@ export const INCOME_CATEGORY = "electricity_feed_in";
 
 export type MonthKind = "actual" | "mixed" | "projected";
 /** Which total the table, comparison and chart line use (F-47). */
-export type Basis = "before" | "after";
+export type TotalsBasis = "before" | "after";
 
 // ---------------------------------------------------------------- response
 
@@ -411,12 +411,12 @@ export function normalizeCosts(result: CostsResult): CostsView {
 // ---------------------------------------------------------------- comparison
 
 /** The total of the chosen basis. */
-export function totalOf(value: Figures | null, basis: Basis): number | null {
+export function totalOf(value: Figures | null, basis: TotalsBasis): number | null {
   if (!value) return null;
   return basis === "after" ? value.totalAfterBonuses : value.total;
 }
 
-export interface Comparison {
+export interface CostsComparison {
   previous: number | null;
   delta: number | null;
   /** None when the previous value is zero (CAL-17). */
@@ -425,7 +425,7 @@ export interface Comparison {
 }
 
 /** `value` against `previous` (CAL-17). */
-export function compare(value: Figures | null, previous: Figures | null, basis: Basis): Comparison {
+export function compare(value: Figures | null, previous: Figures | null, basis: TotalsBasis): CostsComparison {
   const a = totalOf(value, basis);
   const b = totalOf(previous, basis);
   if (a === null || b === null) {

@@ -12,7 +12,7 @@ import { describeError, fetchCosts, type Hass } from "../../core/api.ts";
 import { costsChartStyles, renderChart } from "./costs-chart.ts";
 import { costsCsv, csvFileName } from "./costs-csv.ts";
 import {
-  type Basis,
+  type TotalsBasis,
   type Block,
   type CostsResult,
   type CostsView,
@@ -42,7 +42,7 @@ const COLUMNS: Column[] = ["fixed", "consumption_costs", "bonuses", "total"];
 /** Codes of services left out of the overview (IFC-19 `errors`). */
 export const ERROR_CODES = new Set(["unreadable", "meter_unreadable", "calculation_failed"]);
 
-function columnValue(value: Figures | null, column: Column, basis: Basis): number | null {
+function columnValue(value: Figures | null, column: Column, basis: TotalsBasis): number | null {
   if (!value) return null;
   if (column === "fixed") return value.fixed;
   if (column === "consumption_costs") return value.consumptionCosts;
@@ -76,7 +76,7 @@ export class HcCosts extends LitElement {
   declare error: unknown;
   declare loading: boolean;
   declare selected: string | null;
-  declare basis: Basis;
+  declare basis: TotalsBasis;
   /** The newest year: the current year of the first answer. */
   private currentYear: number;
   private request = 0;
@@ -282,7 +282,7 @@ export class HcCosts extends LitElement {
         </label>
         <label>
           ${t("costs.basis")}
-          <select @change=${(e: Event) => (this.basis = (e.target as HTMLSelectElement).value as Basis)}>
+          <select @change=${(e: Event) => (this.basis = (e.target as HTMLSelectElement).value as TotalsBasis)}>
             <option value="before" ?selected=${this.basis === "before"}>${t("costs.basis_before")}</option>
             <option value="after" ?selected=${this.basis === "after"}>${t("costs.basis_after")}</option>
           </select>

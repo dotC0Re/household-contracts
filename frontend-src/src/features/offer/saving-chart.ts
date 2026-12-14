@@ -9,7 +9,7 @@ import { css, html, nothing, svg, type TemplateResult } from "lit";
 import type { Translate } from "../../core/i18n.ts";
 import { formatAxisMoney, formatDate, formatDelta, formatMoney } from "../../core/format.ts";
 import { linePath } from "../../ui/chart.ts";
-import { type Comparison, savingChart } from "./offer.ts";
+import { type OfferComparison, savingChart } from "./offer.ts";
 
 /** The colours of the saving line and the bonuses; axes and legend are the shared chart styles. */
 export const savingChartStyles = css`
@@ -35,7 +35,7 @@ export interface SavingChartOptions {
   currency: string | undefined;
 }
 
-export function renderSavingChart(view: Comparison, options: SavingChartOptions): TemplateResult | typeof nothing {
+export function renderSavingChart(view: OfferComparison, options: SavingChartOptions): TemplateResult | typeof nothing {
   if (!view.current || view.months.length === 0) return nothing;
   const { t, locale, currency } = options;
   const chart = savingChart(view);

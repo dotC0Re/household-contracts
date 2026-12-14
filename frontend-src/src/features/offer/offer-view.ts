@@ -38,8 +38,8 @@ import {
   basisKey,
   OFFER_ERROR_TEXTS,
   type BonusEntry,
-  type Comparison,
-  comparisonMarks,
+  type OfferComparison,
+  offerMarks,
   componentEntry,
   type ComponentEntry,
   type DurationEntry,
@@ -112,7 +112,7 @@ export class HcOffer extends LitElement {
   declare locale: string;
   declare form: OfferForm;
   declare touched: Set<string>;
-  declare result: Comparison | null;
+  declare result: OfferComparison | null;
   declare resultKey: string;
   declare findings: Map<string | null, Finding[]>;
   declare pending: boolean;
@@ -573,7 +573,7 @@ export class HcOffer extends LitElement {
     return formatMoney(value, this.result?.currency ?? this.currency, this.locale);
   }
 
-  private monthRef(ref: Comparison["breakEven"], horizon: number): string {
+  private monthRef(ref: OfferComparison["breakEven"], horizon: number): string {
     const t = this.t;
     if (!ref) return t("offer.result.none_within", { count: horizon });
     return ref.last
@@ -581,10 +581,10 @@ export class HcOffer extends LitElement {
       : t("offer.result.month_only", { month: ref.month });
   }
 
-  private renderResult(view: Comparison): TemplateResult {
+  private renderResult(view: OfferComparison): TemplateResult {
     const t = this.t;
     const loc = this.locale;
-    const marks = comparisonMarks(view, this.category);
+    const marks = offerMarks(view, this.category);
     const term = termAfterBonuses(view);
     const current = view.current;
     const cell = (value: number | null) => html`<td class="num">${this.money(value)}</td>`;
@@ -671,7 +671,7 @@ export class HcOffer extends LitElement {
     </div>`;
   }
 
-  private renderSwitch(view: Comparison): TemplateResult {
+  private renderSwitch(view: OfferComparison): TemplateResult {
     const t = this.t;
     const lines = switchLines(view);
     const sentences = lines.filter((l) => l.date === undefined && l.count === undefined);

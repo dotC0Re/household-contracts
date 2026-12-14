@@ -484,7 +484,7 @@ export function comparisonRows(view: BillComparison, category: string): Comparis
 }
 
 /** A mark of the comparison, with the values of its text. */
-export interface Mark {
+export interface BillMark {
   key: string;
   values?: Record<string, string | number>;
 }
@@ -495,8 +495,8 @@ export interface Mark {
  * data), a derived balance and a refused scaling. A deviation is never
  * marked good or bad.
  */
-export function comparisonMarks(view: BillComparison): Mark[] {
-  const marks: Mark[] = [];
+export function billMarks(view: BillComparison): BillMark[] {
+  const marks: BillMark[] = [];
   if (view.period === null || !view.period.matched) marks.push({ key: "unmatched" });
   if (view.range === null) marks.push({ key: "no_range" });
   if (view.own.daysWithoutPrice > 0) {

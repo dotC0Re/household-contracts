@@ -7,7 +7,7 @@
 import { css, html, LitElement, nothing } from "lit";
 
 import type { Translate } from "../../core/i18n.ts";
-import { type BillComparison, comparisonMarks, comparisonRows, type Deviation } from "./billing.ts";
+import { type BillComparison, billMarks, comparisonRows, type Deviation } from "./billing.ts";
 import { QUANTITY_TOLERANCE } from "../../core/domain.ts";
 import { define } from "../../core/define.ts";
 import { formatDate, formatDelta, formatMoney, formatPercent, formatQuantity } from "../../core/format.ts";
@@ -102,7 +102,7 @@ export class HcBillComparison extends LitElement {
     if (!view) return nothing;
     const unit = view.unit;
     const rows = comparisonRows(view, this.category);
-    const marks = comparisonMarks(view);
+    const marks = billMarks(view);
     const loc = this.locale;
     const billConsumption = (): string => {
       if (view.bill.consumptionUnit === "kWh") {

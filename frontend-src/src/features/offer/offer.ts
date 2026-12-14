@@ -334,14 +334,14 @@ export interface SwitchDates {
   cancelled: boolean;
 }
 
-export interface Basis {
+export interface OfferBasis {
   source: string;
   consumption: number | null;
   basisDays: number | null;
   scale: number | null;
 }
 
-export interface Comparison {
+export interface OfferComparison {
   valid: true;
   today: string | null;
   currency: string | undefined;
@@ -350,7 +350,7 @@ export interface Comparison {
   firstYear: { first: string | null; last: string | null };
   termMonths: number;
   horizonMonths: number;
-  basis: Basis;
+  basis: OfferBasis;
   current: CurrentSide | null;
   offer: OfferSide;
   savingPerYear: number | null;
@@ -365,7 +365,7 @@ export interface Comparison {
   contract: Contract | null;
 }
 
-export type CompareOutcome = { valid: false; findings: Finding[] } | Comparison;
+export type CompareOutcome = { valid: false; findings: Finding[] } | OfferComparison;
 
 /** First-year figures, flat on the side or in `first_year`. */
 function sideOf(raw: Raw, termTotal: number | null): Side {
@@ -512,7 +512,7 @@ export function savingTone(value: number | null): "better" | "worse" | "even" | 
 }
 
 /** Costs over the term with the bonuses deducted, per side (the offer only has bonuses). */
-export function termAfterBonuses(view: Comparison): { current: number | null; offer: number | null } {
+export function termAfterBonuses(view: OfferComparison): { current: number | null; offer: number | null } {
   return {
     current: view.current?.termTotal ?? null,
     offer: view.offer.termTotal === null ? null : view.offer.termTotal - view.bonusesInTerm,
@@ -520,7 +520,7 @@ export function termAfterBonuses(view: Comparison): { current: number | null; of
 }
 
 /** A mark of the result: a text key with its values; dates are ISO strings. */
-export interface Mark {
+export interface OfferMark {
   key: string;
   count?: number;
   date?: string | null;
@@ -528,8 +528,8 @@ export interface Mark {
 }
 
 /** The marks of CFG-17: missing current contract, assumed prices, guarantees, incomplete result. */
-export function comparisonMarks(view: Comparison, category: string): Mark[] {
-  const marks: Mark[] = [];
+export function offerMarks(view: OfferComparison, category: string): OfferMark[] {
+  const marks: OfferMark[] = [];
   const unitPrices = hasUnitPrices(category);
   if (!view.current) marks.push({ key: "offer.mark.no_current", level: "info" });
   if (!view.complete) {
@@ -566,7 +566,7 @@ export function comparisonMarks(view: Comparison, category: string): Mark[] {
 }
 
 /** The text key of the basis line (CFG-17). */
-export function basisKey(view: Comparison, category: string): string {
+export function basisKey(view: OfferComparison, category: string): string {
   const source = (BASIS_SOURCES as readonly string[]).includes(view.basis.source) ? view.basis.source : "unavailable";
   if (source === "fixed_only") return hasUnitPrices(category) ? "offer.basis.fixed_only_unit" : "offer.basis.fixed_only";
   return `offer.basis.${source}`;
@@ -580,7 +580,7 @@ export interface SwitchLine {
 }
 
 /** The switch dates in the order of CFG-17; lines without a value are left out. */
-export function switchLines(view: Comparison): SwitchLine[] {
+export function switchLines(view: OfferComparison): SwitchLine[] {
   const dates = view.switchDates;
   const lines: SwitchLine[] = [];
   if (view.current) {
@@ -628,7 +628,7 @@ function round(value: number): number {
 }
 
 /** The geometry of the cumulative saving line over the horizon (CFG-17). */
-export function savingChart(view: Comparison, width = CHART_WIDTH, height = 240): SavingChart {
+export function savingChart(view: OfferComparison, width = CHART_WIDTH, height = 240): SavingChart {
   const left = PLOT_LEFT;
   const top = PLOT_TOP;
   const bottom = PLOT_BOTTOM;
