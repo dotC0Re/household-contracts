@@ -6,11 +6,11 @@
 
 import { html, nothing, type TemplateResult } from "lit";
 
-import { displayDec } from "../../decimal.ts";
-import { componentAmounts, isAdvanceInactive, isAfterEnd, type ItemRef, rateOn } from "../../draft.ts";
-import { formatDate, formatDecimal, formatMoney } from "../../format.ts";
-import { hasFindings, type PlacedFindings } from "../../paths.ts";
-import type { Advance, Bonus, Contract, Notice } from "../../types.ts";
+import { displayDec } from "../../core/decimal.ts";
+import { componentAmounts, isAdvanceInactive, isAfterEnd, type ItemRef, rateOn } from "../../draft/draft.ts";
+import { formatDate, formatDecimal, formatMoney } from "../../core/format.ts";
+import { hasFindings, type PlacedFindings } from "../../draft/findings.ts";
+import type { Advance, Bonus, Contract, Notice } from "../../core/types.ts";
 import { renderBilling } from "../billing/billing-section.ts";
 import {
   contractName,

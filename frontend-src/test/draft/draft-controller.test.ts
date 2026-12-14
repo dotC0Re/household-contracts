@@ -7,9 +7,9 @@ import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 
 import { DraftController, type DraftHost } from "../../src/draft/draft-controller.ts";
-import { VALIDATE_DELAY_MS } from "../../src/validator.ts";
-import type { ServiceData } from "../../src/types.ts";
-import { electricity, serviceAnswer } from "../fixtures.ts";
+import { VALIDATE_DELAY_MS } from "../../src/draft/latest-request.ts";
+import type { ServiceData } from "../../src/core/types.ts";
+import { electricity, serviceAnswer } from "../fixtures/service.ts";
 import { settle } from "../helpers/dom.ts";
 import { commandError, FakeHass } from "../helpers/fake-hass.ts";
 

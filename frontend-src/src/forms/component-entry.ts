@@ -7,9 +7,9 @@
  */
 
 import { basesFor, componentKindsFor } from "../core/domain.ts";
-import { displayDec } from "../decimal.ts";
-import { componentAmounts, componentFromEntry, type EntryMode, entryText } from "../draft.ts";
-import type { Component } from "../types.ts";
+import { displayDec } from "../core/decimal.ts";
+import { componentAmounts, componentFromEntry, type EntryMode, entryText } from "../draft/draft.ts";
+import type { Component } from "../core/types.ts";
 import { parseAmountField } from "./parse.ts";
 
 export interface ComponentRow {

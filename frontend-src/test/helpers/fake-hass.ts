@@ -5,7 +5,7 @@
  * delivers change messages to the subscriptions (IFC-18).
  */
 
-import type { Hass } from "../../src/api.ts";
+import type { Hass } from "../../src/core/api.ts";
 
 type Message = Record<string, unknown>;
 type Answer = unknown | ((message: Message) => unknown);

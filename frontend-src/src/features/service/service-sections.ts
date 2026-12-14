@@ -7,10 +7,10 @@
 import { html, nothing, type TemplateResult } from "lit";
 
 import { CUBIC_METRE } from "../../core/domain.ts";
-import { type ItemRef } from "../../draft.ts";
-import { formatDate, formatDecimal } from "../../format.ts";
-import type { PlacedFindings } from "../../paths.ts";
-import type { ConversionPeriod, Deadline, ServiceData, TaxPeriod } from "../../types.ts";
+import { type ItemRef } from "../../draft/draft.ts";
+import { formatDate, formatDecimal } from "../../core/format.ts";
+import type { PlacedFindings } from "../../draft/findings.ts";
+import type { ConversionPeriod, Deadline, ServiceData, TaxPeriod } from "../../core/types.ts";
 import { recordFromCheck } from "../billing/billing-section.ts";
 import {
   deadlineState,

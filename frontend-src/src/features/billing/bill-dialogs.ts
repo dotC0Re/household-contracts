@@ -7,11 +7,11 @@
 
 import { html, type TemplateResult } from "lit";
 
-import { compareBill, describeError, type Hass } from "../../api.ts";
-import { type BillComparison, billRequest, BILL_ERROR_TEXTS, readBillComparison, takeAdvance } from "../../bill.ts";
-import { type ItemRef, putItem } from "../../draft.ts";
-import { serviceUnit } from "../../offer.ts";
-import type { Bill, Finding, ServiceData } from "../../types.ts";
+import { compareBill, describeError, type Hass } from "../../core/api.ts";
+import { type BillComparison, billRequest, BILL_ERROR_TEXTS, readBillComparison, takeAdvance } from "./billing.ts";
+import { type ItemRef, putItem } from "../../draft/draft.ts";
+import { serviceUnit } from "../offer/offer.ts";
+import type { Bill, Finding, ServiceData } from "../../core/types.ts";
 import type { SectionContext } from "../service/section-context.ts";
 
 /** What a comparison on request ends in: the table, the server's findings, or an error. */

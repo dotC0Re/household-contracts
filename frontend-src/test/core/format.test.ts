@@ -1,7 +1,7 @@
 // The shared formatting helpers (U-11).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { contractLabel, decimalSign, formatAxisMoney } from "../../src/format.ts";
+import { contractLabel, decimalSign, formatAxisMoney } from "../../src/core/format.ts";
 
 test("one decimal sign, axis amount and contract label for every view (U-11)", () => {
   assert.equal(decimalSign("en"), ".");

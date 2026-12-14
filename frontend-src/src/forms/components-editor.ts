@@ -9,10 +9,10 @@ import { html, nothing, type TemplateResult } from "lit";
 
 import { basesFor, LABEL_MAX } from "../core/domain.ts";
 import type { Translate } from "../core/i18n.ts";
-import { displayDec } from "../decimal.ts";
-import type { EntryMode } from "../draft.ts";
-import { formatDecimal } from "../format.ts";
-import type { Finding } from "../types.ts";
+import { displayDec } from "../core/decimal.ts";
+import type { EntryMode } from "../draft/draft.ts";
+import { formatDecimal } from "../core/format.ts";
+import type { Finding } from "../core/types.ts";
 import { basisOptions, type ComponentRow, kindOptions, otherAmount } from "./component-entry.ts";
 import { fieldMessages } from "./controls.ts";
 

@@ -16,11 +16,11 @@ import {
   OUTCOMES,
   PRESETS,
   RENEWALS,
-} from "../src/forms.ts";
-import { COMMAND_ERRORS } from "../src/api.ts";
-import { BILL_ERRORS } from "../src/bill-view.ts";
-import { GROUPS } from "../src/costs.ts";
-import { BASIS_SOURCES, OFFER_ERRORS } from "../src/offer.ts";
+} from "../src/forms/field-specs.ts";
+import { COMMAND_ERRORS } from "../src/core/api.ts";
+import { BILL_ERRORS } from "../src/features/billing/bill-form.ts";
+import { GROUPS } from "../src/features/costs/costs.ts";
+import { BASIS_SOURCES, OFFER_ERRORS } from "../src/features/offer/offer.ts";
 import { TABS } from "../src/panel.ts";
 import { SRC, sourceFiles } from "./helpers/sources.ts";
 

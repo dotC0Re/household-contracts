@@ -5,8 +5,8 @@
  * the caller's rule, since the forms differ in it.
  */
 
-import { isIsoDate } from "../dates.ts";
-import { decimalPlaces, DECIMALS_MAX, parseAmount } from "../decimal.ts";
+import { isIsoDate } from "../core/dates.ts";
+import { decimalPlaces, DECIMALS_MAX, parseAmount } from "../core/decimal.ts";
 
 /** A problem of a field before anything is sent: a key of `problem.<code>`. */
 export type ProblemCode = "invalid_value" | "too_many_decimals" | "text_too_long";

@@ -6,7 +6,7 @@
 
 import { css, html, LitElement, type PropertyValues, type TemplateResult } from "lit";
 
-import { define } from "../define.ts";
+import { define } from "../core/define.ts";
 import { baseStyles } from "./styles/base.ts";
 
 export class HcDialog extends LitElement {

@@ -7,14 +7,14 @@
 
 import { html, nothing, type TemplateResult } from "lit";
 
-import type { BillComparison } from "../../bill.ts";
+import type { BillComparison } from "../billing/billing.ts";
 import type { BalanceView } from "../../core/balance.ts";
 import type { Translate } from "../../core/i18n.ts";
-import type { Item, ItemRef } from "../../draft.ts";
-import { contractLabel } from "../../format.ts";
-import type { OfferTake } from "../../offer-view.ts";
-import { hasFindings, type PlacedFindings } from "../../paths.ts";
-import type { Contract, Deadline, Finding, ServiceData, ServiceResult, ValidateResult } from "../../types.ts";
+import type { Item, ItemRef } from "../../draft/draft.ts";
+import { contractLabel } from "../../core/format.ts";
+import type { OfferTake } from "../offer/offer-view.ts";
+import { hasFindings, type PlacedFindings } from "../../draft/findings.ts";
+import type { Contract, Deadline, Finding, ServiceData, ServiceResult, ValidateResult } from "../../core/types.ts";
 
 /** The dialogs of the service page; one is open at a time. */
 export type DialogState =

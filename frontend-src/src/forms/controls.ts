@@ -6,7 +6,7 @@
  */
 
 import { html, nothing, type TemplateResult } from "lit";
-import type { Finding } from "../types.ts";
+import type { Finding } from "../core/types.ts";
 
 type Content = string | TemplateResult;
 

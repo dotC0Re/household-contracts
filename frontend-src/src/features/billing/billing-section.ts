@@ -16,13 +16,13 @@ import {
   directionKey,
   hasBillingData,
   takeAdvance,
-} from "../../bill.ts";
+} from "./billing.ts";
 import type { BalanceView } from "../../core/balance.ts";
 import { BILLING_MONTHS_DEFAULT } from "../../core/domain.ts";
-import { type ItemRef, lastDay } from "../../draft.ts";
-import { formatDate, formatDelta, formatMoney, formatPercent } from "../../format.ts";
-import type { PlacedFindings } from "../../paths.ts";
-import type { Bill, Contract, Deadline, ServiceData } from "../../types.ts";
+import { type ItemRef, lastDay } from "../../draft/draft.ts";
+import { formatDate, formatDelta, formatMoney, formatPercent } from "../../core/format.ts";
+import type { PlacedFindings } from "../../draft/findings.ts";
+import type { Bill, Contract, Deadline, ServiceData } from "../../core/types.ts";
 import {
   deadlineState,
   rowActions,

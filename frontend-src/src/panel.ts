@@ -8,16 +8,16 @@
 
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 
-import { DOMAIN, type Hass } from "./api.ts";
-import { define } from "./define.ts";
+import { DOMAIN, type Hass } from "./core/api.ts";
+import { define } from "./core/define.ts";
 import { type LocalizeFunc, makeTranslator, needsTranslations, type Translate } from "./core/i18n.ts";
-import { localeOf } from "./format.ts";
-import { guardsLink, guardsRoute } from "./guard.ts";
+import { localeOf } from "./core/format.ts";
+import { guardsLink, guardsRoute } from "./leave-guard.ts";
 import { baseStyles } from "./ui/styles/base.ts";
-import "./costs-view.ts";
+import "./features/costs/costs-view.ts";
 import { confirmDialog } from "./ui/dialog.ts";
-import "./overview.ts";
-import "./service-page.ts";
+import "./features/overview/overview-view.ts";
+import "./features/service/service-page.ts";
 
 /** The tabs of the panel's start page (CFG-14). */
 export const TABS = ["contracts", "costs"] as const;
