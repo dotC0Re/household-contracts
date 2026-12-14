@@ -64,27 +64,25 @@ export function renderBillFormDialog(ctx: SectionContext, dialog: BillFormDialog
   const t = ctx.t;
   const draft = ctx.draft;
   const contract = draft.contracts[dialog.ref.contract ?? -1];
-  return html`<household-contracts-dialog open wide .heading=${dialog.heading} .t=${t} @hc-dialog-cancel=${dialog.onClose}>
-    <household-contracts-bill-form
-      .hass=${dialog.hass}
-      .serviceId=${dialog.serviceId}
-      .contractId=${contract?.contract_id ?? null}
-      .item=${dialog.item}
-      .context=${{ category: draft.category, gasUnit: dialog.gasUnit }}
-      .findings=${dialog.findings}
-      .t=${t}
-      .locale=${ctx.locale}
-      .decimalSign=${dialog.decimalSign}
-      .currency=${ctx.currency}
-      .unit=${serviceUnit(draft.category, dialog.gasUnit)}
-      .today=${ctx.today}
-      .submitLabel=${t("action.apply")}
-      @hc-form-input=${dialog.onInput}
-      @hc-form-submit=${dialog.onSubmit}
-      @hc-form-cancel=${dialog.onClose}
-    ></household-contracts-bill-form>
-    <p class="muted dialog-hint">${t("dialog.draft_hint")}</p>
-  </household-contracts-dialog>`;
+  return html`<household-contracts-bill-form
+    .hass=${dialog.hass}
+    .serviceId=${dialog.serviceId}
+    .contractId=${contract?.contract_id ?? null}
+    .item=${dialog.item}
+    .context=${{ category: draft.category, gasUnit: dialog.gasUnit }}
+    .findings=${dialog.findings}
+    .t=${t}
+    .locale=${ctx.locale}
+    .decimalSign=${dialog.decimalSign}
+    .currency=${ctx.currency}
+    .unit=${serviceUnit(draft.category, dialog.gasUnit)}
+    .today=${ctx.today}
+    .heading=${dialog.heading}
+    .submitLabel=${t("action.apply")}
+    @hc-form-input=${dialog.onInput}
+    @hc-form-submit=${dialog.onSubmit}
+    @hc-form-cancel=${dialog.onClose}
+  ></household-contracts-bill-form>`;
 }
 
 export function renderCompareDialog(ctx: SectionContext, contract: number, index: number, state: CompareState, onClose: () => void): TemplateResult {

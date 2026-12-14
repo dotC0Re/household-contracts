@@ -13,7 +13,6 @@ import type { Translate } from "../../core/i18n.ts";
 import { define } from "../../core/define.ts";
 import { describeError, type Hass } from "../../core/api.ts";
 import type { BalanceView } from "../../core/balance.ts";
-import { DATE_MAX, DATE_MIN } from "../../core/domain.ts";
 import { defaultContract, currentIndex } from "../../draft/contract-rules.ts";
 import {
   applyCopyPeriod,
@@ -68,6 +67,7 @@ import { contractName, type DialogState, type SectionContext } from "./section-c
 import { renderConversionPeriods, renderDeadlines, renderTaxPeriods } from "./service-sections.ts";
 import "../../forms/item-form.ts";
 import "../offer/offer-view.ts";
+import "./date-dialog.ts";
 import "./timeline-view.ts";
 
 const EMPTY_PLACED: PlacedFindings = { byItem: new Map(), general: [] };
@@ -86,6 +86,7 @@ export class HcService extends LitElement {
     dialog: { state: true },
     message: { state: true },
     view: { state: true },
+    formDirty: { state: true },
   };
 
   declare hass: Hass;
@@ -98,11 +99,13 @@ export class HcService extends LitElement {
   declare message: string | null;
   /** The sections of the service, or the offer comparison in their place (CFG-17). */
   declare view: "sections" | "offer";
+  /** The open form's input differs from what it was opened with (CFG-32). */
+  declare formDirty: boolean;
 
   /** The loaded service, its draft, validation and saving (U-01). */
   private readonly data = new DraftController(this);
-  /** The draft and original of the last `hc-dirty` event. */
-  private reported: [ServiceData | null, ServiceData | null] = [null, null];
+  /** The unsaved state of the last `hc-dirty` event. */
+  private reported: boolean | null = null;
 
   constructor() {
     super();
@@ -113,6 +116,7 @@ export class HcService extends LitElement {
     this.dialog = null;
     this.message = null;
     this.view = "sections";
+    this.formDirty = false;
   }
 
   static override styles = [
@@ -185,18 +189,6 @@ export class HcService extends LitElement {
         margin: 4px 0 12px;
         padding-inline-start: 18px;
       }
-      .buttons {
-        flex-wrap: wrap;
-      }
-      /* The date dialog's one field; the page has no other form. */
-      .field {
-        display: grid;
-        gap: 4px;
-      }
-      label {
-        font-size: 13px;
-        color: var(--secondary-text-color);
-      }
     `,
   ];
 
@@ -223,6 +215,11 @@ export class HcService extends LitElement {
     return this.data.dirty;
   }
 
+  /** Whether anything would be lost by leaving: a changed draft or a changed open form (CFG-12, CFG-32). */
+  get unsaved(): boolean {
+    return this.data.dirty || this.formDirty;
+  }
+
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has("serviceId") && this.serviceId && this.serviceId !== this.data.loadedId) {
       this.reset();
@@ -232,10 +229,10 @@ export class HcService extends LitElement {
   }
 
   protected override updated(): void {
-    const [draft, original] = this.reported;
-    if (draft !== this.data.draft || original !== this.data.original) {
-      this.reported = [this.data.draft, this.data.original];
-      this.dispatchEvent(new CustomEvent("hc-dirty", { detail: { dirty: this.dirty }, bubbles: true, composed: true }));
+    const unsaved = this.unsaved;
+    if (unsaved !== this.reported) {
+      this.reported = unsaved;
+      this.dispatchEvent(new CustomEvent("hc-dirty", { detail: { dirty: unsaved }, bubbles: true, composed: true }));
     }
   }
 
@@ -249,6 +246,7 @@ export class HcService extends LitElement {
     this.view = "sections";
     this.selected = null;
     this.dialog = null;
+    this.formDirty = false;
     this.message = null;
   }
 
@@ -306,12 +304,18 @@ export class HcService extends LitElement {
     if (!this.draft || dialog?.type !== "item") return;
     const { data, ref } = putItem(this.draft, dialog.ref, event.detail.item);
     this.dialog = null;
+    this.formDirty = false;
     if (ref.kind === "contract") this.selected = ref.index;
     this.setDraft(data);
   }
 
+  private onFormDirty(event: CustomEvent<{ dirty: boolean }>): void {
+    this.formDirty = event.detail.dirty;
+  }
+
   private closeDialog(): void {
     this.dialog = null;
+    this.formDirty = false;
     this.data.dropCandidate();
   }
 
@@ -425,7 +429,7 @@ export class HcService extends LitElement {
     const contract = this.selected !== null ? draft.contracts[this.selected] : undefined;
     const ctx = this.sectionContext(draft);
     if (this.view === "offer") {
-      return html`<div class="page">
+      return html`<div class="page" @hc-form-dirty=${this.onFormDirty}>
         ${this.renderHead(result)} ${this.renderBanners()}
         <household-contracts-offer
           .hass=${this.hass}
@@ -444,7 +448,7 @@ export class HcService extends LitElement {
         ${this.renderDialog(placed, ctx)}
       </div>`;
     }
-    return html`<div class="page">
+    return html`<div class="page" @hc-form-dirty=${this.onFormDirty}>
       ${this.renderHead(result)} ${this.renderBanners()} ${this.renderFindings()}
       <section class="card section" aria-labelledby="timeline-h">
         <div class="section-head">
@@ -640,26 +644,19 @@ export class HcService extends LitElement {
             onClose: () => this.closeDialog(),
           });
         }
-        return html`<household-contracts-dialog
-          open
-          .heading=${heading}
+        return html`<household-contracts-item-form
+          .kind=${dialog.ref.kind}
+          .item=${dialog.item}
+          .context=${this.formContext(this.draft, dialog.ref)}
+          .findings=${findings}
           .t=${t}
-          ?wide=${dialog.ref.kind === "contract" || dialog.ref.kind === "price_period"}
-          @hc-dialog-cancel=${this.closeDialog}
-        >
-          <household-contracts-item-form
-            .kind=${dialog.ref.kind}
-            .item=${dialog.item}
-            .context=${this.formContext(this.draft, dialog.ref)}
-            .findings=${findings}
-            .t=${t}
-            .submitLabel=${t("action.apply")}
-            @hc-form-input=${this.onFormInput}
-            @hc-form-submit=${this.onFormSubmit}
-            @hc-form-cancel=${this.closeDialog}
-          ></household-contracts-item-form>
-          <p class="muted dialog-hint">${t("dialog.draft_hint")}</p>
-        </household-contracts-dialog>`;
+          .heading=${heading}
+          .wide=${dialog.ref.kind === "contract" || dialog.ref.kind === "price_period"}
+          .submitLabel=${t("action.apply")}
+          @hc-form-input=${this.onFormInput}
+          @hc-form-submit=${this.onFormSubmit}
+          @hc-form-cancel=${this.closeDialog}
+        ></household-contracts-item-form>`;
       }
       case "delete": {
         const deps = dependents(this.draft, dialog.ref);
@@ -751,28 +748,19 @@ export class HcService extends LitElement {
     done: (value: string) => void,
     value = "",
   ): TemplateResult {
-    const t = this.t;
-    const submit = (event: Event) => {
-      event.preventDefault();
-      const input = (event.target as HTMLFormElement).querySelector("input") as HTMLInputElement;
-      if (!input.value) {
-        input.setAttribute("aria-invalid", "true");
-        input.focus();
-        return;
-      }
-      done(input.value);
-    };
-    return html`<household-contracts-dialog open .heading=${heading} .t=${t} @hc-dialog-cancel=${this.closeDialog}>
-      <form id="date-form" @submit=${submit} novalidate>
-        <p>${question}</p>
-        <div class="field">
-          <label for="date-input">${label} *</label>
-          <input id="date-input" type="date" required aria-required="true" min=${min || DATE_MIN} max=${DATE_MAX} .value=${value} />
-        </div>
-      </form>
-      <button slot="footer" type="button" @click=${this.closeDialog}>${t("action.cancel")}</button>
-      <button slot="footer" type="submit" form="date-form" class="primary">${t("action.continue")}</button>
-    </household-contracts-dialog>`;
+    return html`<household-contracts-date-dialog
+      .heading=${heading}
+      .question=${question}
+      .label=${label}
+      .min=${min}
+      .value=${value}
+      .t=${this.t}
+      @hc-date-submit=${(e: CustomEvent<{ value: string }>) => {
+        this.formDirty = false;
+        done(e.detail.value);
+      }}
+      @hc-form-cancel=${this.closeDialog}
+    ></household-contracts-date-dialog>`;
   }
 
   private renderPreview(result: ValidateResult | null, error?: unknown): TemplateResult {

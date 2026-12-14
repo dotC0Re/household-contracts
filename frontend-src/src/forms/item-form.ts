@@ -1,9 +1,11 @@
 /**
- * `household-contracts-item-form`: the form of one entry with native date
- * inputs, the limits of the flows, gross or net entry per price component,
- * and the findings of the draft at their fields.
+ * `household-contracts-item-form`: the form of one entry in its dialog, with
+ * native date inputs, the limits of the flows, gross or net entry per price
+ * component, and the findings of the draft at their fields. It knows whether
+ * its input differs from what it was opened with, and asks before a changed
+ * input is dropped.
  *
- * Spec: CFG-04, CFG-11, CFG-12.
+ * Spec: CFG-04, CFG-11, CFG-12, CFG-25, CFG-32.
  */
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
@@ -49,6 +51,7 @@ import {
   switchMode,
 } from "./component-entry.ts";
 import { componentRows, type RowMessages } from "./components-editor.ts";
+import { discardFormDialog } from "../ui/dialog.ts";
 import { baseStyles } from "../ui/styles/base.ts";
 import { formStyles } from "../ui/styles/form.ts";
 import type { Component, Finding, PricePeriod, TaxPeriod } from "../core/types.ts";
@@ -88,9 +91,12 @@ export class HcItemForm extends LitElement {
     findings: { attribute: false },
     t: { attribute: false },
     submitLabel: { attribute: false },
+    heading: { attribute: false },
+    wide: { attribute: false },
     values: { state: true },
     rows: { state: true },
     submitted: { state: true },
+    asking: { state: true },
   };
 
   declare kind: ItemKind;
@@ -102,8 +108,16 @@ export class HcItemForm extends LitElement {
   declare values: FormValues;
   declare rows: ComponentRow[];
   declare submitted: boolean;
+  /** The dialog's title. */
+  declare heading: string;
+  declare wide: boolean;
+  /** Whether "Discard changes?" is asked (CFG-32). */
+  declare asking: boolean;
   private readonly uid = `f${(formCounter += 1)}`;
   private initialized = false;
+  /** The input as opened, to tell a changed form (CFG-32). */
+  private opened = "";
+  private reportedDirty = false;
 
   constructor() {
     super();
@@ -113,6 +127,9 @@ export class HcItemForm extends LitElement {
     this.rows = [];
     this.submitted = false;
     this.submitLabel = "";
+    this.heading = "";
+    this.wide = false;
+    this.asking = false;
   }
 
   static override styles = [
@@ -157,6 +174,17 @@ export class HcItemForm extends LitElement {
         rowOf(component, rate, this.context.decimalSign),
       );
     }
+    this.opened = this.snapshot();
+  }
+
+  /** The typed input: what tells a changed form from an unchanged one. */
+  private snapshot(): string {
+    return JSON.stringify([this.values, this.rows.map((row) => [row.kind, row.basis, row.taxed, row.label, row.mode, row.text])]);
+  }
+
+  /** Whether the input differs from what the form was opened with (CFG-32). */
+  get dirty(): boolean {
+    return this.initialized && this.snapshot() !== this.opened;
   }
 
   private rate(values: FormValues): string | null {
@@ -189,6 +217,12 @@ export class HcItemForm extends LitElement {
     this.dispatchEvent(
       new CustomEvent("hc-form-input", { detail: { item, problems }, bubbles: true, composed: true }),
     );
+    const dirty = this.dirty;
+    if (dirty !== this.reportedDirty) {
+      this.reportedDirty = dirty;
+      // The leave guard counts a changed open form as unsaved (CFG-32).
+      this.dispatchEvent(new CustomEvent("hc-form-dirty", { detail: { dirty }, bubbles: true, composed: true }));
+    }
   }
 
   private setValue(name: string, value: FormValues[string]): void {
@@ -210,21 +244,35 @@ export class HcItemForm extends LitElement {
     this.dispatchEvent(new CustomEvent("hc-form-submit", { detail: { item }, bubbles: true, composed: true }));
   }
 
+  /**
+   * Cancel, the close button, Escape and the back gesture (CFG-32): an
+   * unchanged form closes at once, a changed one asks first.
+   */
+  requestCancel(): void {
+    if (this.dirty) this.asking = true;
+    else this.cancel();
+  }
+
   private cancel(): void {
+    this.asking = false;
     this.dispatchEvent(new CustomEvent("hc-form-cancel", { bubbles: true, composed: true }));
   }
 
   protected override render() {
     if (!this.kind) return nothing;
+    const t = this.t;
     const local = this.submitted ? this.build().problems : [];
-    return html`<form @submit=${this.submit} novalidate>
-      ${this.renderMessages(this.findings.get(null) ?? [], [])}
-      ${FORMS[this.kind].map((field) => (field.visible && !field.visible(this.values) ? nothing : this.renderField(field, local)))}
-      <div class="buttons">
-        <button type="button" @click=${this.cancel}>${this.t("action.cancel")}</button>
-        <button type="submit" class="primary">${this.submitLabel || this.t("action.apply")}</button>
-      </div>
-    </form>`;
+    const formId = `${this.uid}-form`;
+    return html`<household-contracts-dialog open .heading=${this.heading} .t=${t} ?wide=${this.wide} @hc-dialog-cancel=${this.requestCancel}>
+        <form id=${formId} @submit=${this.submit} novalidate>
+          ${this.renderMessages(this.findings.get(null) ?? [], [])}
+          ${FORMS[this.kind].map((field) => (field.visible && !field.visible(this.values) ? nothing : this.renderField(field, local)))}
+        </form>
+        <p class="muted dialog-hint">${t("dialog.draft_hint")}</p>
+        <button slot="footer" type="button" @click=${this.requestCancel}>${t("action.cancel")}</button>
+        <button slot="footer" type="submit" form=${formId} class="primary">${this.submitLabel || t("action.apply")}</button>
+      </household-contracts-dialog>
+      ${this.asking ? discardFormDialog(t, () => (this.asking = false), () => this.cancel()) : nothing}`;
   }
 
   private messagesFor(name: string, local: LocalProblem[]): { server: Finding[]; own: LocalProblem[] } {

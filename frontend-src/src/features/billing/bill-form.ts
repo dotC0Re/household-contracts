@@ -1,8 +1,9 @@
 /**
- * The bill form with its live comparison. The form edits one entry of the
- * draft; the comparison is held in memory only and dropped with the form.
+ * The bill form in its dialog, with its live comparison. The form edits one
+ * entry of the draft; the comparison is held in memory only and dropped with
+ * the form. A changed form asks before it is dropped.
  *
- * Spec: CFG-12, CFG-21, IFC-25, SEC-11.
+ * Spec: CFG-12, CFG-21, CFG-25, CFG-32, IFC-25, SEC-11.
  */
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
@@ -29,6 +30,7 @@ import { DATE_MAX, DATE_MIN, hasUnitPrices, SOURCE_REF_MAX } from "../../core/do
 import { addDays, localToday } from "../../core/dates.ts";
 import { define } from "../../core/define.ts";
 import type { LocalProblem } from "../../forms/field-specs.ts";
+import { discardFormDialog } from "../../ui/dialog.ts";
 import { baseStyles } from "../../ui/styles/base.ts";
 import { formStyles } from "../../ui/styles/form.ts";
 import type { Bill, Finding } from "../../core/types.ts";
@@ -93,7 +95,9 @@ export class HcBillForm extends LitElement {
     unit: { attribute: false },
     today: { attribute: false },
     submitLabel: { attribute: false },
+    heading: { attribute: false },
     form: { state: true },
+    asking: { state: true },
     touched: { state: true },
     submitted: { state: true },
     result: { state: true },
@@ -118,6 +122,10 @@ export class HcBillForm extends LitElement {
   declare unit: string | null;
   declare today: string | undefined;
   declare submitLabel: string;
+  /** The dialog's title. */
+  declare heading: string;
+  /** Whether "Discard changes?" is asked (CFG-32). */
+  declare asking: boolean;
   declare form: BillForm;
   declare touched: Set<string>;
   declare submitted: boolean;
@@ -129,6 +137,9 @@ export class HcBillForm extends LitElement {
   private inputKey = "";
   private requested: Request | null = null;
   private initialized = false;
+  /** The input as opened, to tell a changed form (CFG-32). */
+  private opened = "";
+  private reportedDirty = false;
   private readonly uid = `b${(counter += 1)}`;
   private readonly comparer: LatestRequest<Request, unknown>;
 
@@ -142,6 +153,8 @@ export class HcBillForm extends LitElement {
     this.decimalSign = ".";
     this.unit = null;
     this.submitLabel = "";
+    this.heading = "";
+    this.asking = false;
     this.form = billForm({ period_end: "", total: "" });
     this.touched = new Set();
     this.submitted = false;
@@ -187,6 +200,12 @@ export class HcBillForm extends LitElement {
     if (this.initialized || !this.item) return;
     this.initialized = true;
     this.form = billForm(this.item, this.decimalSign);
+    this.opened = JSON.stringify(this.form);
+  }
+
+  /** Whether the input differs from what the form was opened with (CFG-32). */
+  get dirty(): boolean {
+    return this.initialized && JSON.stringify(this.form) !== this.opened;
   }
 
   override disconnectedCallback(): void {
@@ -204,6 +223,12 @@ export class HcBillForm extends LitElement {
     const { bill, problems } = this.build();
     this.dispatchEvent(new CustomEvent("hc-form-input", { detail: { item: bill, problems }, bubbles: true, composed: true }));
     this.schedule(bill, problems);
+    const dirty = this.dirty;
+    if (dirty !== this.reportedDirty) {
+      this.reportedDirty = dirty;
+      // The leave guard counts a changed open form as unsaved (CFG-32).
+      this.dispatchEvent(new CustomEvent("hc-form-dirty", { detail: { dirty }, bubbles: true, composed: true }));
+    }
   }
 
   /** Send a changed bill without own problems, at most once per PAR-15 (CFG-21). */
@@ -246,7 +271,17 @@ export class HcBillForm extends LitElement {
     this.dispatchEvent(new CustomEvent("hc-form-submit", { detail: { item: bill }, bubbles: true, composed: true }));
   }
 
+  /**
+   * Cancel, the close button, Escape and the back gesture (CFG-32): an
+   * unchanged form closes at once, a changed one asks first.
+   */
+  requestCancel(): void {
+    if (this.dirty) this.asking = true;
+    else this.cancel();
+  }
+
   private cancel(): void {
+    this.asking = false;
     this.dispatchEvent(new CustomEvent("hc-form-cancel", { bubbles: true, composed: true }));
   }
 
@@ -319,7 +354,9 @@ export class HcBillForm extends LitElement {
     const balanceId = `${this.uid}-balance`;
     const directionId = `${this.uid}-direction`;
     const balanceInvalid = this.invalid("balance", local, server);
-    return html`<form @submit=${this.submit} novalidate>
+    const formId = `${this.uid}-form`;
+    return html`<household-contracts-dialog open wide .heading=${this.heading} .t=${t} @hc-dialog-cancel=${this.requestCancel}>
+      <form id=${formId} @submit=${this.submit} novalidate>
       ${general.length ? html`<ul class="messages" role="alert">${general.map((f) => html`<li>${f.message || f.code}</li>`)}</ul>` : nothing}
       <p class="hint flush">${t("billing.form.intro")}</p>
       <div class="grid">
@@ -392,11 +429,12 @@ export class HcBillForm extends LitElement {
       ${this.input("source_ref", "text", local, server, { label: t("field.source_ref") })}
       <span class="hint source-hint">${t("help.source_ref")}</span>
       ${this.renderComparison()}
-      <div class="buttons">
-        <button type="button" @click=${this.cancel}>${t("action.cancel")}</button>
-        <button type="submit" class="primary">${this.submitLabel || t("action.apply")}</button>
-      </div>
-    </form>`;
+      </form>
+      <p class="muted dialog-hint">${t("dialog.draft_hint")}</p>
+      <button slot="footer" type="button" @click=${this.requestCancel}>${t("action.cancel")}</button>
+      <button slot="footer" type="submit" form=${formId} class="primary">${this.submitLabel || t("action.apply")}</button>
+    </household-contracts-dialog>
+    ${this.asking ? discardFormDialog(t, () => (this.asking = false), () => this.cancel()) : nothing}`;
   }
 
   private renderComparison(): TemplateResult {
