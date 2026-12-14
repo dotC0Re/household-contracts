@@ -7,6 +7,7 @@ import { test } from "node:test";
 
 import { compareBill, errorCode, type Hass } from "../../../src/core/api.ts";
 import { BILL_ERRORS } from "../../../src/features/billing/bill-form.ts";
+import { contractInForce } from "../../../src/draft/contract-rules.ts";
 import {
   advanceInForce,
   type BillComparison,
@@ -21,7 +22,6 @@ import {
   comparisonMarks,
   comparisonRequest,
   comparisonRows,
-  contractInForce,
   contractOfDeadline,
   directionKey,
   hasBillingData,

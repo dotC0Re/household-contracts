@@ -5,9 +5,10 @@
  * IFC-14 (`balance`) and IFC-25 are read here and nowhere else.
  */
 
+import { contractInForce } from "../../draft/contract-rules.ts";
 import { isIsoDate } from "../../core/dates.ts";
 import { compareDec, formatDec, parseDec } from "../../core/decimal.ts";
-import { clone, lastDay } from "../../draft/draft.ts";
+import { clone } from "../../draft/draft.ts";
 import { errorTexts } from "../../core/api.ts";
 import { CUBIC_METRE, hasUnitPrices, SOURCE_REF_MAX } from "../../core/domain.ts";
 import type { LocalProblem } from "../../forms/field-specs.ts";
@@ -25,22 +26,6 @@ import type { Advance, Bill, BillingPeriod, Contract, Deadline, Finding, Service
 
 // The balance reader stays importable from here until the tests move (step 9).
 export { type BalanceView, readBalance } from "../../core/balance.ts";
-
-/** Whether `contract` is in force on `day`: started, and not past its known last day. */
-export function inForce(contract: Contract, day: string): boolean {
-  if (!contract.start || contract.start > day) return false;
-  const last = lastDay(contract);
-  return !last || day <= last;
-}
-
-/** The index of the contract in force on `day`, or null. */
-export function contractInForce(data: ServiceData, day: string): number | null {
-  let found: number | null = null;
-  data.contracts.forEach((contract, index) => {
-    if (inForce(contract, day) && (found === null || contract.start > data.contracts[found].start)) found = index;
-  });
-  return found;
-}
 
 /** Whether a contract has billing data: an advance payment entry or `billing_first_end` (DLN-09). */
 export function hasBillingData(contract: Contract): boolean {

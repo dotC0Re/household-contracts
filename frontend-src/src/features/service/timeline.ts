@@ -4,7 +4,7 @@
  */
 
 import { addDays, addMonths, daysBetween, maxDate, minDate } from "../../core/dates.ts";
-import { contractOrder, lastDay } from "../../draft/draft.ts";
+import { contractOrder, lastDay } from "../../draft/contract-rules.ts";
 import type { Deadline, ServiceData } from "../../core/types.ts";
 
 export interface Bar {

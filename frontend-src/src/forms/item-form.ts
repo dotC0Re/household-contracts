@@ -8,7 +8,8 @@ import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 
 import type { Translate } from "../core/i18n.ts";
 import { define } from "../core/define.ts";
-import { type EntryMode, type Item, type ItemKind, rateOn } from "../draft/draft.ts";
+import { rateOn } from "../draft/contract-rules.ts";
+import { type EntryMode, type Item, type ItemKind } from "../draft/draft.ts";
 import { formatDecimal } from "../core/format.ts";
 import {
   componentKindsFor,

@@ -10,11 +10,11 @@ import { define } from "../../core/define.ts";
 import { describeError, type Hass } from "../../core/api.ts";
 import type { BalanceView } from "../../core/balance.ts";
 import { DATE_MAX, DATE_MIN } from "../../core/domain.ts";
+import { defaultContract, currentIndex } from "../../draft/contract-rules.ts";
 import {
   applyCopyPeriod,
   applyFollowUp,
   COLLECTION,
-  defaultContract,
   dependents,
   followUpNeedsEnd,
   getItem,
@@ -25,7 +25,7 @@ import {
   removeItem,
 } from "../../draft/draft.ts";
 import { emptyItem } from "../../forms/field-specs.ts";
-import { applyOffer, canCompare, currentIndex, defaultEnd, offerNeedsEnd, serviceUnit } from "../offer/offer.ts";
+import { applyOffer, canCompare, defaultEnd, offerNeedsEnd, serviceUnit } from "../offer/offer.ts";
 import type { OfferTake } from "../offer/offer-view.ts";
 import { decimalSign, formatDate } from "../../core/format.ts";
 import type { FormContext } from "../../forms/item-form.ts";

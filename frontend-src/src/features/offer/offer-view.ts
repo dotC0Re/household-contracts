@@ -15,7 +15,7 @@ import { switchMode } from "../../forms/component-entry.ts";
 import { componentRows, type RowMessages } from "../../forms/components-editor.ts";
 import { durationField, type FieldState, fieldMessages, inputField } from "../../forms/controls.ts";
 import { linePath } from "../../ui/chart.ts";
-import { rateOn } from "../../draft/draft.ts";
+import { rateOn } from "../../draft/contract-rules.ts";
 import {
   contractLabel,
   decimalSign,
@@ -26,7 +26,14 @@ import {
   formatMoney,
   formatQuantity,
 } from "../../core/format.ts";
-import { componentKindsFor, DURATION_UNITS, GUARANTEE_TYPES, hasUnitPrices, LABEL_MAX, RENEWALS } from "../../core/domain.ts";
+import {
+  componentKindsFor,
+  DURATION_UNITS,
+  GUARANTEE_TYPES,
+  hasUnitPrices,
+  LABEL_MAX,
+  RENEWALS,
+} from "../../core/domain.ts";
 import type { LocalProblem } from "../../forms/field-specs.ts";
 import {
   basisKey,

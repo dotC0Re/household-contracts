@@ -11,7 +11,6 @@ import {
   balanceDirection,
   billingRows,
   billCheckEnd,
-  contractInForce,
   contractOfDeadline,
   directionKey,
   hasBillingData,
@@ -19,7 +18,8 @@ import {
 } from "./billing.ts";
 import type { BalanceView } from "../../core/balance.ts";
 import { BILLING_MONTHS_DEFAULT } from "../../core/domain.ts";
-import { type ItemRef, lastDay } from "../../draft/draft.ts";
+import { lastDay, contractInForce } from "../../draft/contract-rules.ts";
+import { type ItemRef } from "../../draft/draft.ts";
 import { formatDate, formatDelta, formatMoney, formatPercent } from "../../core/format.ts";
 import type { PlacedFindings } from "../../draft/findings.ts";
 import type { Bill, Contract, Deadline, ServiceData } from "../../core/types.ts";

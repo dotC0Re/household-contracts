@@ -9,16 +9,32 @@
  * only (F-52, SEC-10).
  */
 
+import { currentIndex } from "../../draft/contract-rules.ts";
 import { addDays, addMonths } from "../../core/dates.ts";
 import { clone, type ItemRef, putItem } from "../../draft/draft.ts";
-import { basesFor, componentKindsFor, hasUnitPrices, LABEL_MAX, MONEY_TOLERANCE, MONTHS_MAX } from "../../core/domain.ts";
+import {
+  basesFor,
+  componentKindsFor,
+  hasUnitPrices,
+  LABEL_MAX,
+  MONEY_TOLERANCE,
+  MONTHS_MAX,
+} from "../../core/domain.ts";
 import type { LocalProblem } from "../../forms/field-specs.ts";
 import type { ComponentRow } from "../../forms/component-entry.ts";
 import { parseAmountField, parseDateField, parseIntegerField, parseTextField } from "../../forms/parse.ts";
 import type { Contract, Finding, ServiceData } from "../../core/types.ts";
 import { errorTexts } from "../../core/api.ts";
 import { count, num, obj, type Raw, str } from "../../core/read.ts";
-import { CHART_WIDTH, type LinePoint, niceStep, PLOT_BOTTOM, PLOT_LEFT, PLOT_TOP, STEP_TOLERANCE } from "../../ui/chart.ts";
+import {
+  CHART_WIDTH,
+  type LinePoint,
+  niceStep,
+  PLOT_BOTTOM,
+  PLOT_LEFT,
+  PLOT_TOP,
+  STEP_TOLERANCE,
+} from "../../ui/chart.ts";
 
 /** Categories an offer can be compared for (DAT-17). */
 export const OFFER_CATEGORIES = ["electricity", "gas", "heat", "internet", "mobile", "insurance", "other"];
@@ -662,13 +678,6 @@ function withoutIds<T>(value: T): T {
   return Object.fromEntries(
     Object.entries(record).filter(([key]) => !ID_KEYS.includes(key)).map(([key, v]) => [key, withoutIds(v)]),
   ) as T;
-}
-
-/** The index of the current contract in the draft, by its key. */
-export function currentIndex(draft: ServiceData, contractKey: string | null | undefined): number | null {
-  if (!contractKey) return null;
-  const index = draft.contracts.findIndex((c) => c.contract_key === contractKey);
-  return index >= 0 ? index : null;
 }
 
 /** Whether taking the offer first asks for the current contract's `end` (CFG-18). */

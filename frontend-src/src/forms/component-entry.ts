@@ -8,7 +8,8 @@
 
 import { basesFor, componentKindsFor } from "../core/domain.ts";
 import { displayDec } from "../core/decimal.ts";
-import { componentAmounts, componentFromEntry, type EntryMode, entryText } from "../draft/draft.ts";
+import { componentAmounts } from "../draft/contract-rules.ts";
+import { componentFromEntry, type EntryMode, entryText } from "../draft/draft.ts";
 import type { Component } from "../core/types.ts";
 import { parseAmountField } from "./parse.ts";
 

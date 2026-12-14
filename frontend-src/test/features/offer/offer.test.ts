@@ -6,13 +6,13 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import { createDraft, toPayload } from "../../../src/draft/draft.ts";
+import { currentIndex } from "../../../src/draft/contract-rules.ts";
 import {
   applyOffer,
   basisKey,
   canCompare,
   type Comparison,
   comparisonMarks,
-  currentIndex,
   defaultEnd,
   emptyOfferForm,
   latestStart,

@@ -7,7 +7,8 @@
 import { html, nothing, type TemplateResult } from "lit";
 
 import { displayDec } from "../../core/decimal.ts";
-import { componentAmounts, isAdvanceInactive, isAfterEnd, type ItemRef, rateOn } from "../../draft/draft.ts";
+import { componentAmounts, isAdvanceInactive, isAfterEnd, rateOn } from "../../draft/contract-rules.ts";
+import { type ItemRef } from "../../draft/draft.ts";
 import { formatDate, formatDecimal, formatMoney } from "../../core/format.ts";
 import { hasFindings, type PlacedFindings } from "../../draft/findings.ts";
 import type { Advance, Bonus, Contract, Notice } from "../../core/types.ts";
