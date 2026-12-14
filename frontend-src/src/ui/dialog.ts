@@ -2,12 +2,13 @@
  * The panel's one dialog shell: `household-contracts-dialog`, a modal on the
  * native `<dialog>` element with a header (title and close button), a body
  * that scrolls on its own and a footer that stays in place. Below PAR-27 it
- * fills the screen; above, it is a centred window, small or wide. Escape, the
+ * fills the screen, except a `compact` dialog (a question), which stays a
+ * small window there too; above, it is a centred window, small or wide. Escape, the
  * close button and the back gesture are one "cancel" that the element that
  * opened the dialog answers, so a changed form can ask first (CFG-32).
  * `confirmDialog` is the panel's question answered with two buttons.
  *
- * Spec: CFG-08, CFG-25, CFG-32, U-13, PAR-27.
+ * Spec: CFG-08, CFG-25, CFG-32, U-13, PAR-27, D-156, D-157.
  */
 
 import { css, html, LitElement, type PropertyValues, type TemplateResult } from "lit";
@@ -27,12 +28,15 @@ export class HcDialog extends LitElement {
     heading: { type: String },
     open: { type: Boolean },
     wide: { type: Boolean, reflect: true },
+    compact: { type: Boolean, reflect: true },
     t: { attribute: false },
   };
 
   declare heading: string;
   declare open: boolean;
   declare wide: boolean;
+  /** A short question: never full screen, so it reads as a question over the form (D-156). */
+  declare compact: boolean;
   declare t: Translate;
   private readonly viewport = new NarrowController(this);
 
@@ -41,6 +45,7 @@ export class HcDialog extends LitElement {
     this.heading = "";
     this.open = false;
     this.wide = false;
+    this.compact = false;
     this.t = (key) => key;
   }
 
@@ -60,7 +65,9 @@ export class HcDialog extends LitElement {
         max-height: calc(100dvh - 32px);
         overflow: hidden;
       }
-      :host([wide]) dialog {
+      /* Only the window is widened: ":host([wide]) dialog" would outrank
+         "dialog.full" and leave a wide dialog short of the screen's edge. */
+      :host([wide]) dialog.window {
         width: min(${DIALOG_WIDTH_WIDE}px, calc(100vw - 32px));
       }
       dialog::backdrop {
@@ -124,12 +131,22 @@ export class HcDialog extends LitElement {
       dialog.full footer {
         padding-inline: 16px;
       }
+      /* On a phone both actions share one row, the primary one on the right,
+         and a long label wraps instead of pushing the other button up (D-157). */
+      dialog.full footer {
+        flex-wrap: nowrap;
+      }
+      dialog.full footer ::slotted(button) {
+        flex: 1 1 0;
+        min-width: 0;
+        white-space: normal;
+      }
     `,
   ];
 
-  /** Whether the dialog fills the screen (PAR-27). */
+  /** Whether the dialog fills the screen (PAR-27); a compact one never does. */
   get fullScreen(): boolean {
-    return this.viewport.narrow;
+    return this.viewport.narrow && !this.compact;
   }
 
   protected override render() {
@@ -188,7 +205,7 @@ export interface Confirm {
 
 /** A modal question; Escape, the close button and the cancel button all call `onCancel`. */
 export function confirmDialog(confirm: Confirm): TemplateResult {
-  return html`<household-contracts-dialog open .heading=${confirm.heading} .t=${confirm.t ?? ((key: string) => key)} @hc-dialog-cancel=${confirm.onCancel}>
+  return html`<household-contracts-dialog open compact .heading=${confirm.heading} .t=${confirm.t ?? ((key: string) => key)} @hc-dialog-cancel=${confirm.onCancel}>
     ${confirm.body}
     <button slot="footer" type="button" @click=${confirm.onCancel}>${confirm.cancel}</button>
     <button slot="footer" type="button" class=${confirm.danger ? "primary danger" : "primary"} @click=${confirm.onConfirm}>${confirm.confirm}</button>

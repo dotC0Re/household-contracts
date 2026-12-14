@@ -17,7 +17,9 @@ import { formatAxisMoney, formatMoney, monthNames } from "../../core/format.ts";
 /** The colours of the cost series; axes, labels and legend are the shared chart styles. */
 export const costsChartStyles = css`
   .chart .fixed {
-    fill: var(--hc-cost-fixed-color, var(--accent-color, #ff9800));
+    /* Not the theme's accent colour: many themes set it equal to the primary
+       colour, and the two stacked parts of a bar would look the same (D-158). */
+    fill: var(--hc-cost-fixed-color, color-mix(in srgb, var(--primary-color, #03a9f4) 40%, var(--card-background-color, #fff)));
   }
   .chart .consumption {
     fill: var(--hc-cost-consumption-color, var(--primary-color, #03a9f4));

@@ -61,6 +61,19 @@ test("below PAR-27 the dialog fills the screen; wider it is a centred window (CF
   assert.equal(NARROW_QUERY, "(max-width: 599.98px)");
 });
 
+test("a compact question stays a window and a wide dialog fills a narrow screen (D-156)", async () => {
+  viewport(375);
+  const question = await mount<Dialog & { compact: boolean }>("household-contracts-dialog", { heading: "Discard?", open: true, compact: true });
+  assert.equal(question.fullScreen, false);
+  assert.equal((shadow(question).querySelector("dialog") as HTMLDialogElement).className, "window");
+  question.remove();
+  const styles = String((HcDialog.styles as unknown[]).map(String).join("\n"));
+  // The wide width applies to the window only, so "dialog.full" keeps the whole screen.
+  assert.match(styles, /:host\(\[wide\]\) dialog\.window \{/);
+  assert.doesNotMatch(styles, /:host\(\[wide\]\) dialog \{/);
+  assert.match(styles, /dialog\.full footer ::slotted\(button\) \{[^}]*flex: 1 1 0/);
+});
+
 test("the footer stays outside the scrolling body (CFG-25)", async () => {
   const host = document.createElement("div");
   document.body.append(host);
