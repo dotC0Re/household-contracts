@@ -77,6 +77,36 @@ December for calendar-year billing) and their length in months (12 by
 default). Without the first end, a period ends every length months after the
 contract start, minus one day; the last period ends at the contract end.
 
+## The "Contracts" panel
+
+From release 0.4.0 the sidebar has a "Contracts" panel for viewing and
+editing the contract data; the integration's "Open" button leads there too.
+It is for administrators only; other users do not see it. The overview shows
+one card per service with the contract in force, the price today, the next
+deadline and the expected balance, and marks services without a contract,
+with gaps or with repair issues. A service's page shows its contracts as a
+timeline with gaps and deadlines, and tables of price periods, notices,
+bonuses, advance payments, billing, tax periods and conversion periods.
+Each entry is added, edited or deleted in a form; "Follow-up contract"
+starts the next contract the day after the selected one ends, and a price
+period can be copied to a new start date. Price components can be entered
+with or without tax.
+
+Changes collect in a draft of the service and are checked while you type;
+nothing is stored until "Save", which first shows the changes and the
+deadlines that will be added, changed or removed. A save stores exactly what
+the history import would store. If the service was changed elsewhere
+meanwhile (in its settings, by an action or in another browser), the panel
+offers to reload instead of saving over it; leaving with unsaved changes
+asks first. Deadlines are listed read-only: completing them stays with the
+task list and `complete_deadline`.
+
+Creating, renaming and deleting services, the meter and the hub options stay
+on the integration page, which the panel links to, and the menus of a
+service's settings ("Reconfigure") remain and edit the same data. The
+sidebar entry is called "Contracts" in every language; the panel itself
+follows the user's language.
+
 ## Deadlines and the event
 
 A deadline is a last day to act: `cancel_by`, `special_cancel_by` (after a
