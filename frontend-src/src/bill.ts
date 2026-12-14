@@ -6,11 +6,19 @@
  */
 
 import { isIsoDate } from "./dates.ts";
-import { compareDec, decimalPlaces, DECIMALS_MAX, formatDec, parseAmount, parseDec } from "./decimal.ts";
+import { compareDec, formatDec, parseDec } from "./decimal.ts";
 import { clone, lastDay } from "./draft.ts";
 import { errorTexts } from "./api.ts";
 import { CUBIC_METRE, hasUnitPrices, SOURCE_REF_MAX } from "./core/domain.ts";
 import type { LocalProblem } from "./forms.ts";
+import {
+  type AmountRule,
+  decimalText,
+  type Parsed,
+  parseAmountField,
+  parseDateField,
+  parseTextField,
+} from "./forms/parse.ts";
 import { parsePath } from "./paths.ts";
 import { num, obj, type Raw, str } from "./core/read.ts";
 import type { Advance, Bill, BillingPeriod, Contract, Deadline, Finding, ServiceData } from "./types.ts";
@@ -167,10 +175,6 @@ export function offersUnitChoice(context: BillContext): boolean {
   return context.category === "gas" && context.gasUnit === CUBIC_METRE;
 }
 
-function decimalText(value: unknown, sign: string): string {
-  return value === null || value === undefined ? "" : String(value).replace(".", sign);
-}
-
 /** The form values of a bill; the signed balance becomes amount and direction. */
 export function billForm(bill: Bill, decimalSign = "."): BillForm {
   const balance = bill.balance === null || bill.balance === undefined ? "" : String(bill.balance);
@@ -216,28 +220,20 @@ export function billInput(original: Bill, form: BillForm, context: BillContext):
     if (!problems.some((p) => p.field === field)) problems.push({ field, code });
   };
 
+  const take = <T>(field: string, parsed: Parsed<T>): T | null => {
+    if (parsed.problem) problem(field, parsed.problem);
+    return parsed.value;
+  };
+
   for (const field of BILL_DATES) {
-    const text = form[field].trim();
-    if (text !== "" && !isIsoDate(text)) problem(field, "invalid_value");
-    if (field === "period_end") bill[field] = text;
-    else put(bill, source, field, text === "" ? null : text);
+    const text = take(field, parseDateField(form[field]));
+    if (field === "period_end") bill[field] = text ?? "";
+    else put(bill, source, field, text);
   }
   if (form.period_end.trim() === "") problem("period_end", "required");
 
-  const amount = (field: string, text: string, rule: "min0" | "positive" | "any"): string | null => {
-    const trimmed = text.trim();
-    if (trimmed === "") return null;
-    const value = parseAmount(trimmed);
-    if (value === null) {
-      problem(field, "invalid_value");
-      return null;
-    }
-    if (decimalPlaces(value) > DECIMALS_MAX) problem(field, "too_many_decimals");
-    const negative = value.startsWith("-");
-    const zero = /^-?0*(\.0*)?$/.test(value);
-    if ((rule === "min0" && negative && !zero) || (rule === "positive" && (negative || zero))) problem(field, "invalid_value");
-    return value;
-  };
+  const amount = (field: string, text: string, rule: AmountRule): string | null =>
+    take(field, parseAmountField(text, rule));
 
   const hasConsumption = hasUnitPrices(context.category);
   const consumption = hasConsumption ? amount("consumption", form.consumption, "min0") : null;
@@ -262,9 +258,7 @@ export function billInput(original: Bill, form: BillForm, context: BillContext):
 
   put(bill, source, "new_advance", kept(source.new_advance, amount("new_advance", form.new_advance, "positive")));
 
-  const ref = form.source_ref.trim();
-  if (ref.length > SOURCE_REF_MAX) problem("source_ref", "text_too_long");
-  put(bill, source, "source_ref", ref === "" ? null : ref);
+  put(bill, source, "source_ref", take("source_ref", parseTextField(form.source_ref, SOURCE_REF_MAX)));
   return { bill: bill as Bill, problems };
 }
 

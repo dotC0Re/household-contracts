@@ -18,9 +18,8 @@ import {
   RENEWALS,
   SOURCE_REF_MAX,
 } from "./core/domain.ts";
-import { isIsoDate } from "./dates.ts";
-import { decimalPlaces, DECIMALS_MAX, parseAmount } from "./decimal.ts";
 import { clone, type Item, type ItemKind } from "./draft.ts";
+import { decimalText, type Parsed, parseAmountField, parseDateField, parseIntegerField, parseTextField } from "./forms/parse.ts";
 
 // The domain values stay importable from here until the tests move (step 9).
 export {
@@ -187,12 +186,6 @@ export function emptyItem(kind: ItemKind, defaults: { day?: string } = {}): Item
   }
 }
 
-/** A decimal string as typed in the user's language (no grouping). */
-export function decimalText(value: unknown, decimalSign: string): string {
-  if (value === null || value === undefined) return "";
-  return String(value).replace(".", decimalSign);
-}
-
 /** The form values of an entry. Components are edited separately. */
 export function toFormValues(kind: ItemKind, item: Item, decimalSign = "."): FormValues {
   const values: FormValues = {};
@@ -257,6 +250,10 @@ export function fromFormValues(
 ): { item: Item; problems: LocalProblem[] } {
   const item = clone(original) as Record<string, unknown>;
   const problems: LocalProblem[] = [];
+  const take = <T>(name: string, parsed: Parsed<T>): T | null => {
+    if (parsed.problem) problems.push({ field: name, code: parsed.problem });
+    return parsed.value;
+  };
   for (const field of FORMS[kind]) {
     if (field.type === "components") continue;
     if (!visible(field, values)) {
@@ -265,54 +262,18 @@ export function fromFormValues(
     }
     const raw = values[field.name];
     switch (field.type) {
-      case "text": {
-        const text = String(raw ?? "").trim();
-        if (field.max !== undefined && text.length > field.max) {
-          problems.push({ field: field.name, code: "text_too_long" });
-        }
-        item[field.name] = text === "" ? null : text;
+      case "text":
+        item[field.name] = take(field.name, parseTextField(String(raw ?? ""), field.max));
         break;
-      }
-      case "date": {
-        const text = String(raw ?? "");
-        if (text !== "" && !isIsoDate(text)) problems.push({ field: field.name, code: "invalid_value" });
-        item[field.name] = text === "" ? null : text;
+      case "date":
+        item[field.name] = take(field.name, parseDateField(String(raw ?? "")));
         break;
-      }
-      case "integer": {
-        const text = String(raw ?? "").trim();
-        if (text === "") {
-          item[field.name] = null;
-          break;
-        }
-        const number = Number(text);
-        if (!Number.isInteger(number)) {
-          problems.push({ field: field.name, code: "invalid_value" });
-          item[field.name] = null;
-        } else {
-          if ((field.min !== undefined && number < field.min) || (field.max !== undefined && number > field.max)) {
-            problems.push({ field: field.name, code: "invalid_value" });
-          }
-          item[field.name] = number;
-        }
+      case "integer":
+        item[field.name] = take(field.name, parseIntegerField(String(raw ?? ""), field.min, field.max));
         break;
-      }
-      case "decimal": {
-        const text = String(raw ?? "").trim();
-        if (text === "") {
-          item[field.name] = null;
-          break;
-        }
-        const amount = parseAmount(text);
-        if (amount === null) {
-          problems.push({ field: field.name, code: "invalid_value" });
-          item[field.name] = null;
-        } else {
-          if (decimalPlaces(amount) > DECIMALS_MAX) problems.push({ field: field.name, code: "too_many_decimals" });
-          item[field.name] = amount;
-        }
+      case "decimal":
+        item[field.name] = take(field.name, parseAmountField(String(raw ?? "")));
         break;
-      }
       case "select": {
         const text = String(raw ?? "");
         const option = field.options?.find((o) => String(o) === text);
@@ -327,17 +288,13 @@ export function fromFormValues(
         break;
       case "duration": {
         const duration = (raw ?? {}) as { number?: string; unit?: string };
-        const text = String(duration.number ?? "").trim();
-        if (text === "") {
+        const number = take(field.name, parseIntegerField(String(duration.number ?? "")));
+        if (number === null && String(duration.number ?? "").trim() === "") {
           item[field.name] = null;
           break;
         }
-        const number = Number(text);
-        if (!Number.isInteger(number) || number < 0) {
-          problems.push({ field: field.name, code: "invalid_value" });
-        }
         const previous = (original as Record<string, unknown>)[field.name] as Record<string, unknown> | null;
-        item[field.name] = { ...(previous ?? {}), number: Number.isInteger(number) ? number : 0, unit: duration.unit || "months" };
+        item[field.name] = { ...(previous ?? {}), number: number ?? 0, unit: duration.unit || "months" };
         break;
       }
       case "lead_days": {
@@ -348,14 +305,9 @@ export function fromFormValues(
           if (!DEADLINE_KINDS.includes(k)) result[k] = v;
         }
         for (const k of DEADLINE_KINDS) {
-          const text = String(lead[k] ?? "").trim();
-          if (text === "") continue;
-          const number = Number(text);
-          if (!Number.isInteger(number) || number < 0 || number > LEAD_DAYS_MAX) {
-            problems.push({ field: field.name, code: "invalid_value" });
-            continue;
-          }
-          result[k] = number;
+          const parsed = parseIntegerField(String(lead[k] ?? ""), 0, LEAD_DAYS_MAX);
+          if (parsed.problem) problems.push({ field: field.name, code: parsed.problem });
+          else if (parsed.value !== null) result[k] = parsed.value;
         }
         item[field.name] = result;
         break;

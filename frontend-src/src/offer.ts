@@ -9,11 +9,11 @@
  * only (F-52, SEC-10).
  */
 
-import { addDays, addMonths, isIsoDate } from "./dates.ts";
-import { decimalPlaces, DECIMALS_MAX, parseAmount } from "./decimal.ts";
+import { addDays, addMonths } from "./dates.ts";
 import { clone, type EntryMode, type ItemRef, putItem } from "./draft.ts";
 import { basesFor, componentKindsFor, hasUnitPrices, LABEL_MAX, MONEY_TOLERANCE, MONTHS_MAX } from "./core/domain.ts";
 import type { LocalProblem } from "./forms.ts";
+import { parseAmountField, parseDateField, parseIntegerField, parseTextField } from "./forms/parse.ts";
 import type { Contract, Finding, ServiceData } from "./types.ts";
 import { errorTexts } from "./api.ts";
 import { count, num, obj, type Raw, str } from "./core/read.ts";
@@ -126,32 +126,27 @@ function integer(
   max: number,
   problems: LocalProblem[],
 ): number | null {
-  const value = text.trim();
-  if (value === "") return null;
-  const number = Number(value);
-  if (!/^\d+$/.test(value) || !Number.isInteger(number) || number < min || number > max) {
-    problems.push({ field, code: "invalid_value" });
-    return null;
-  }
-  return number;
+  const parsed = parseIntegerField(text, min, max);
+  if (!parsed.problem) return parsed.value;
+  problems.push({ field, code: parsed.problem });
+  return null;
 }
 
 function amount(text: string, field: string, problems: LocalProblem[], positive = false): string | null {
-  const value = parseAmount(text);
-  if (value === null) {
-    problems.push({ field, code: text.trim() ? "invalid_value" : "required" });
+  if (text.trim() === "") {
+    problems.push({ field, code: "required" });
     return null;
   }
-  if (decimalPlaces(value) > DECIMALS_MAX) problems.push({ field, code: "too_many_decimals" });
-  else if (positive && !(Number(value) > 0)) problems.push({ field, code: "invalid_value" });
-  return value;
+  const parsed = parseAmountField(text, positive ? "positive" : "any");
+  if (parsed.problem) problems.push({ field, code: parsed.problem });
+  return parsed.value;
 }
 
 function label(text: string, field: string, problems: LocalProblem[], required: boolean): string | null {
-  const value = text.trim();
-  if (value.length > LABEL_MAX) problems.push({ field, code: "text_too_long" });
-  if (required && value === "") problems.push({ field, code: "required" });
-  return value === "" ? null : value;
+  const parsed = parseTextField(text, LABEL_MAX);
+  if (parsed.problem) problems.push({ field, code: parsed.problem });
+  if (required && parsed.value === null) problems.push({ field, code: "required" });
+  return parsed.value;
 }
 
 function duration(entry: DurationEntry, field: string, problems: LocalProblem[]): { number: number; unit: string } | null {
@@ -171,10 +166,9 @@ export function offerInput(form: OfferForm, category: string): OfferInput {
   offer.supplier = label(form.supplier, "supplier", problems, true);
   const tariff = label(form.tariff, "tariff", problems, false);
   if (tariff) offer.tariff = tariff;
-  if (form.start) {
-    if (isIsoDate(form.start)) offer.start = form.start;
-    else problems.push({ field: "start", code: "invalid_value" });
-  }
+  const start = parseDateField(form.start);
+  if (start.problem) problems.push({ field: "start", code: start.problem });
+  else if (start.value !== null) offer.start = start.value;
   if (form.components.length === 0) problems.push({ field: "components", code: "required" });
   const kinds = componentKindsFor(category);
   offer.components = form.components.map((row, index) => {
