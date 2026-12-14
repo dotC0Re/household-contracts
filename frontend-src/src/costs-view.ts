@@ -9,7 +9,7 @@ import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { counted, type Translate } from "./core/i18n.ts";
 
 import { describeError, fetchCosts, type Hass } from "./api.ts";
-import { chartStyles, renderChart } from "./costs-chart.ts";
+import { costsChartStyles, renderChart } from "./costs-chart.ts";
 import {
   type Basis,
   type Block,
@@ -32,7 +32,10 @@ import { MONEY_TOLERANCE } from "./core/domain.ts";
 import { localToday } from "./dates.ts";
 import { define } from "./define.ts";
 import { formatDate, formatDelta, formatMoney, formatPercent, formatQuantity, monthNames } from "./format.ts";
-import { baseStyles } from "./styles.ts";
+import { baseStyles } from "./ui/styles/base.ts";
+import { chartStyles } from "./ui/styles/chart.ts";
+import { layoutStyles } from "./ui/styles/layout.ts";
+import { tableStyles } from "./ui/styles/table.ts";
 
 type Column = "fixed" | "consumption_costs" | "bonuses" | "total";
 
@@ -96,18 +99,16 @@ export class HcCosts extends LitElement {
 
   static override styles = [
     baseStyles,
+    tableStyles,
+    layoutStyles,
     chartStyles,
+    costsChartStyles,
     css`
       :host {
         display: block;
       }
       .page {
-        display: grid;
         grid-template-columns: minmax(0, 1fr);
-        gap: 16px;
-        padding: 16px;
-        max-width: 1200px;
-        margin: 0 auto;
       }
       .toolbar {
         display: flex;
@@ -127,9 +128,6 @@ export class HcCosts extends LitElement {
       }
       .toolbar .spacer {
         flex: 1;
-      }
-      .scroll {
-        overflow-x: auto;
       }
       table {
         min-width: 720px;
@@ -203,11 +201,11 @@ export class HcCosts extends LitElement {
         margin-bottom: 8px;
       }
       .head {
-        display: flex;
-        flex-wrap: wrap;
         gap: 8px;
         align-items: baseline;
-        justify-content: space-between;
+      }
+      .error-heading {
+        margin: 0 0 4px;
       }
     `,
   ];
@@ -293,7 +291,7 @@ export class HcCosts extends LitElement {
         <span class="spacer"></span>
         <button @click=${this.download} ?disabled=${!this.result || this.loading || Boolean(this.error)}>${t("costs.download")}</button>
       </div>
-      ${this.loading ? html`<p class="muted" role="status" style="margin:0">${t("common.loading")}</p>` : nothing}
+      ${this.loading ? html`<p class="muted flush" role="status">${t("common.loading")}</p>` : nothing}
       ${this.error ? html`<div class="card error-text" role="alert">${describeError(this.error, t)}</div>` : nothing}
       ${view && !this.error ? this.renderYear(view) : nothing}
     </div>`;
@@ -306,8 +304,8 @@ export class HcCosts extends LitElement {
     return html`
       ${view.errors.length
         ? html`<div class="card" role="alert">
-            <p style="margin:0 0 4px">${t("costs.error.heading")}</p>
-            <ul style="margin:0">
+            <p class="error-heading">${t("costs.error.heading")}</p>
+            <ul class="flush">
               ${view.errors.map((error) => {
                 const key = ERROR_CODES.has(error.code) ? error.code : "other";
                 return html`<li>${t(`costs.error.${key}`, { name: error.name })}</li>`;
@@ -316,7 +314,7 @@ export class HcCosts extends LitElement {
           </div>`
         : nothing}
       ${view.current
-        ? html`<p class="muted" style="margin:0">
+        ? html`<p class="muted flush">
             ${t("costs.current_note", { date: formatDate(view.today, this.locale) })}
           </p>`
         : nothing}

@@ -7,7 +7,7 @@
 import { css, html, LitElement, type PropertyValues, type TemplateResult } from "lit";
 
 import { define } from "../define.ts";
-import { baseStyles } from "../styles.ts";
+import { baseStyles } from "./styles/base.ts";
 
 export class HcDialog extends LitElement {
   static override properties = {

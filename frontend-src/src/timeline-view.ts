@@ -8,7 +8,8 @@ import { css, html, LitElement, nothing } from "lit";
 import type { Translate } from "./core/i18n.ts";
 import { define } from "./define.ts";
 import { contractLabel, formatDate } from "./format.ts";
-import { baseStyles } from "./styles.ts";
+import { baseStyles } from "./ui/styles/base.ts";
+import { layoutStyles } from "./ui/styles/layout.ts";
 import type { Timeline } from "./timeline.ts";
 
 export class HcTimeline extends LitElement {
@@ -34,10 +35,8 @@ export class HcTimeline extends LitElement {
 
   static override styles = [
     baseStyles,
+    layoutStyles,
     css`
-      .scroll {
-        overflow-x: auto;
-      }
       .track {
         position: relative;
         min-width: 560px;
@@ -52,12 +51,12 @@ export class HcTimeline extends LitElement {
       }
       .tick {
         position: absolute;
-        top: 0;
+        top: 76px;
         font-size: 11px;
         color: var(--secondary-text-color);
         border-left: 1px solid var(--divider-color);
         padding-left: 3px;
-        height: 100%;
+        height: 20px;
       }
       .bar {
         position: absolute;
@@ -136,6 +135,21 @@ export class HcTimeline extends LitElement {
         border-radius: 2px;
         background: var(--swatch);
       }
+      .swatch-none {
+        --swatch: var(--primary-color);
+      }
+      .swatch-keep {
+        --swatch: var(--success-color);
+      }
+      .swatch-switched {
+        --swatch: var(--secondary-text-color);
+      }
+      .swatch-cancelled {
+        --swatch: var(--warning-color);
+      }
+      .swatch-gap {
+        --swatch: var(--error-color);
+      }
     `,
   ];
 
@@ -147,7 +161,7 @@ export class HcTimeline extends LitElement {
     const t = this.t;
     return html`<div class="scroll" role="group" aria-label=${t("timeline.title")}>
         <div class="track">
-          ${timeline.ticks.map((tick) => html`<div class="tick" style="left:${tick.left}%;top:76px;height:20px">${tick.label}</div>`)}
+          ${timeline.ticks.map((tick) => html`<div class="tick" style="left:${tick.left}%">${tick.label}</div>`)}
           <div class="axis"></div>
           ${timeline.gaps.map(
             (gap) => html`<div
@@ -186,11 +200,11 @@ export class HcTimeline extends LitElement {
         </div>
       </div>
       <div class="legend" aria-hidden="true">
-        <span style="--swatch: var(--primary-color)">${t("outcome.none")}</span>
-        <span style="--swatch: var(--success-color)">${t("outcome.keep")}</span>
-        <span style="--swatch: var(--secondary-text-color)">${t("outcome.switched")}</span>
-        <span style="--swatch: var(--warning-color)">${t("outcome.cancelled")}</span>
-        <span style="--swatch: var(--error-color)">${t("timeline.gap_legend")}</span>
+        <span class="swatch-none">${t("outcome.none")}</span>
+        <span class="swatch-keep">${t("outcome.keep")}</span>
+        <span class="swatch-switched">${t("outcome.switched")}</span>
+        <span class="swatch-cancelled">${t("outcome.cancelled")}</span>
+        <span class="swatch-gap">${t("timeline.gap_legend")}</span>
       </div>`;
   }
 

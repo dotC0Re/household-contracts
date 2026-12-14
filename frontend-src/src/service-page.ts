@@ -30,7 +30,9 @@ import type { OfferTake } from "./offer-view.ts";
 import { decimalSign, formatDate } from "./format.ts";
 import type { FormContext } from "./item-form.ts";
 import { findingsByField, locate, type PlacedFindings, placeFindings } from "./paths.ts";
-import { baseStyles } from "./styles.ts";
+import { baseStyles } from "./ui/styles/base.ts";
+import { layoutStyles } from "./ui/styles/layout.ts";
+import { tableStyles } from "./ui/styles/table.ts";
 import { buildTimeline } from "./timeline.ts";
 import type {
   Bill,
@@ -106,31 +108,22 @@ export class HcService extends LitElement {
 
   static override styles = [
     baseStyles,
+    tableStyles,
+    layoutStyles,
     css`
       :host {
         display: block;
       }
-      .page {
-        display: grid;
-        gap: 16px;
-        padding: 16px;
-        max-width: 1200px;
-        margin: 0 auto;
-      }
       :host([narrow]) .page {
         padding: 8px;
-      }
-      .head {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        align-items: center;
-        justify-content: space-between;
       }
       .title {
         display: flex;
         flex-direction: column;
         gap: 2px;
+      }
+      .title h1 {
+        font-size: 22px;
       }
       .status {
         font-size: 13px;
@@ -159,29 +152,6 @@ export class HcService extends LitElement {
         display: grid;
         gap: 8px;
       }
-      .section-head {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .table-wrap {
-        overflow-x: auto;
-      }
-      .terms {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-        gap: 8px 16px;
-        margin: 0;
-      }
-      .terms dt {
-        color: var(--secondary-text-color);
-        font-size: 12px;
-      }
-      .terms dd {
-        margin: 0;
-      }
       .components {
         margin: 0;
         padding: 0;
@@ -207,12 +177,9 @@ export class HcService extends LitElement {
         padding-inline-start: 18px;
       }
       .buttons {
-        display: flex;
-        justify-content: flex-end;
         flex-wrap: wrap;
-        gap: 8px;
-        padding-top: 12px;
       }
+      /* The date dialog's one field; the page has no other form. */
       .field {
         display: grid;
         gap: 4px;
@@ -501,7 +468,7 @@ export class HcService extends LitElement {
     const name = result.name ?? this.serviceId;
     return html`<div class="head">
       <div class="title">
-        <h1 style="font-size:22px">${name}</h1>
+        <h1>${name}</h1>
         <div class="actions">
           <span class="badge">${t(`category.${result.category ?? draftCategory(this.draft)}`)}</span>
           ${result.link?.url ? html`<a href=${result.link.url}>${t("service.manage_link")}</a>` : nothing}
@@ -680,7 +647,7 @@ export class HcService extends LitElement {
             @hc-form-submit=${this.onFormSubmit}
             @hc-form-cancel=${this.closeDialog}
           ></household-contracts-item-form>
-          <p class="muted" style="margin:8px 0 0;font-size:12px">${t("dialog.draft_hint")}</p>
+          <p class="muted dialog-hint">${t("dialog.draft_hint")}</p>
         </household-contracts-dialog>`;
       }
       case "delete": {

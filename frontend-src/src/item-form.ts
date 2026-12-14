@@ -46,7 +46,8 @@ import {
   switchMode,
 } from "./forms/component-entry.ts";
 import { componentRows, type RowMessages } from "./forms/components-editor.ts";
-import { baseStyles } from "./styles.ts";
+import { baseStyles } from "./ui/styles/base.ts";
+import { formStyles } from "./ui/styles/form.ts";
 import type { Component, Finding, PricePeriod, TaxPeriod } from "./types.ts";
 
 export interface FormContext {
@@ -113,28 +114,9 @@ export class HcItemForm extends LitElement {
 
   static override styles = [
     baseStyles,
+    formStyles,
     css`
-      form {
-        display: grid;
-        gap: 14px;
-      }
-      .field {
-        display: grid;
-        gap: 4px;
-      }
-      label,
-      legend {
-        font-size: 13px;
-        color: var(--secondary-text-color);
-      }
-      fieldset {
-        border: 1px solid var(--divider-color);
-        border-radius: 8px;
-        padding: 8px 12px 12px;
-        margin: 0;
-      }
-      .row,
-      .pair {
+      .row {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 8px;
@@ -144,46 +126,14 @@ export class HcItemForm extends LitElement {
         grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
         gap: 8px;
       }
-      .check {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-        color: var(--primary-text-color);
-        font-size: 14px;
-      }
-      .messages {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        color: var(--error-color);
-        font-size: 13px;
-      }
-      .hint {
-        font-size: 12px;
-        color: var(--secondary-text-color);
-      }
       .component {
-        display: grid;
-        gap: 8px;
-        border-top: 1px solid var(--divider-color);
-        padding-top: 10px;
         margin-top: 10px;
       }
       .component:first-of-type {
-        border-top: 0;
         margin-top: 0;
       }
-      .component-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-        gap: 8px;
-        align-items: end;
-      }
-      .buttons {
-        display: flex;
-        justify-content: flex-end;
-        gap: 8px;
-        padding-top: 8px;
+      .add-component {
+        margin-top: 10px;
       }
     `,
   ];
@@ -449,7 +399,7 @@ export class HcItemForm extends LitElement {
         onMode: (index, mode) => this.switchMode(index, mode),
         onRemove: (index) => this.removeComponent(index),
       })}
-      <div class="actions" style="margin-top:10px">
+      <div class="actions add-component">
         <button type="button" class="small" @click=${this.addComponent}>${t("action.add_component")}</button>
       </div>
       ${this.renderMessages(server, own)}

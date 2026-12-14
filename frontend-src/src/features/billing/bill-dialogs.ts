@@ -82,7 +82,7 @@ export function renderBillFormDialog(ctx: SectionContext, dialog: BillFormDialog
       @hc-form-submit=${dialog.onSubmit}
       @hc-form-cancel=${dialog.onClose}
     ></household-contracts-bill-form>
-    <p class="muted" style="margin:8px 0 0;font-size:12px">${t("dialog.draft_hint")}</p>
+    <p class="muted dialog-hint">${t("dialog.draft_hint")}</p>
   </household-contracts-dialog>`;
 }
 

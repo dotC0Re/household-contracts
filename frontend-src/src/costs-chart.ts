@@ -11,28 +11,8 @@ import { type ChartMonth, chartLayout } from "./costs.ts";
 import { linePath } from "./ui/chart.ts";
 import { formatAxisMoney, formatMoney, monthNames } from "./format.ts";
 
-export const chartStyles = css`
-  figure {
-    margin: 0;
-  }
-  .chart svg {
-    display: block;
-    width: 100%;
-    height: auto;
-    overflow: visible;
-  }
-  .chart text {
-    fill: var(--secondary-text-color);
-    font-size: 11px;
-  }
-  .chart .grid {
-    stroke: var(--divider-color);
-    stroke-width: 1;
-  }
-  .chart .axis {
-    stroke: var(--secondary-text-color);
-    stroke-width: 1;
-  }
+/** The colours of the cost series; axes, labels and legend are the shared chart styles. */
+export const costsChartStyles = css`
   .chart .fixed {
     fill: var(--hc-cost-fixed-color, var(--accent-color, #ff9800));
   }
@@ -42,7 +22,8 @@ export const chartStyles = css`
   .chart .income {
     fill: var(--hc-cost-income-color, var(--success-color, #43a047));
   }
-  .chart .previous {
+  .chart .previous,
+  .legend .previous {
     fill: none;
     stroke: var(--primary-text-color);
     stroke-width: 2;
@@ -51,27 +32,9 @@ export const chartStyles = css`
   .chart .previous-dot {
     fill: var(--primary-text-color);
   }
-  .chart .incomplete {
+  .chart .incomplete,
+  .legend .incomplete {
     fill: var(--warning-color, #ffa600);
-  }
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
-    margin: 8px 0 0;
-    padding: 0;
-    list-style: none;
-    font-size: 12px;
-    color: var(--secondary-text-color);
-  }
-  .legend li {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .legend svg {
-    width: 18px;
-    height: 12px;
   }
 `;
 
@@ -156,12 +119,12 @@ export function renderChart(options: ChartOptions): TemplateResult {
       ${hasProjected ? html`<li>${swatch("consumption", true)}${t("costs.chart.projected")}</li>` : nothing}
       ${hasPrevious
         ? html`<li>
-            <svg viewBox="0 0 18 12" aria-hidden="true"><path class="previous" d="M1 6H17" style="stroke:var(--primary-text-color);stroke-width:2;stroke-dasharray:5 3;fill:none"></path></svg>${t("costs.column.previous")}
+            <svg viewBox="0 0 18 12" aria-hidden="true"><path class="previous" d="M1 6H17"></path></svg>${t("costs.column.previous")}
           </li>`
         : nothing}
       ${months.some((m) => !m.complete)
         ? html`<li>
-            <svg viewBox="0 0 18 12" aria-hidden="true"><circle cx="9" cy="6" r="3" style="fill:var(--warning-color, #ffa600)"></circle></svg>${t("costs.incomplete")}
+            <svg viewBox="0 0 18 12" aria-hidden="true"><circle class="incomplete" cx="9" cy="6" r="3"></circle></svg>${t("costs.incomplete")}
           </li>`
         : nothing}
     </ul>

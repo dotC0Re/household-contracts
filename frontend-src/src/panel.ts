@@ -13,7 +13,7 @@ import { define } from "./define.ts";
 import { type LocalizeFunc, makeTranslator, needsTranslations, type Translate } from "./core/i18n.ts";
 import { localeOf } from "./format.ts";
 import { guardsLink, guardsRoute } from "./guard.ts";
-import { baseStyles } from "./styles.ts";
+import { baseStyles } from "./ui/styles/base.ts";
 import "./costs-view.ts";
 import { confirmDialog } from "./ui/dialog.ts";
 import "./overview.ts";
@@ -152,12 +152,6 @@ export class HouseholdContractsPanel extends LitElement {
         border-bottom-color: var(--app-header-text-color, var(--primary-color));
         opacity: 1;
         font-weight: 500;
-      }
-      .buttons {
-        display: flex;
-        justify-content: flex-end;
-        gap: 8px;
-        padding-top: 12px;
       }
     `,
   ];

@@ -50,7 +50,11 @@ import {
   switchLines,
   termAfterBonuses,
 } from "./offer.ts";
-import { baseStyles } from "./styles.ts";
+import { baseStyles } from "./ui/styles/base.ts";
+import { chartStyles } from "./ui/styles/chart.ts";
+import { formStyles } from "./ui/styles/form.ts";
+import { layoutStyles } from "./ui/styles/layout.ts";
+import { tableStyles } from "./ui/styles/table.ts";
 import type { Contract, Finding, TaxPeriod } from "./types.ts";
 import { DebouncedValidator } from "./validator.ts";
 
@@ -161,6 +165,10 @@ export class HcOffer extends LitElement {
 
   static override styles = [
     baseStyles,
+    tableStyles,
+    layoutStyles,
+    formStyles,
+    chartStyles,
     css`
       :host {
         display: grid;
@@ -170,41 +178,16 @@ export class HcOffer extends LitElement {
         display: grid;
         gap: 12px;
       }
-      .section-head {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        align-items: center;
-        justify-content: space-between;
-      }
       .grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
         gap: 12px;
         align-items: start;
       }
-      .field {
-        display: grid;
-        gap: 4px;
-      }
-      label,
-      legend {
-        font-size: 13px;
-        color: var(--secondary-text-color);
-      }
       fieldset {
-        border: 1px solid var(--divider-color);
-        border-radius: 8px;
-        padding: 8px 12px 12px;
-        margin: 0;
         display: grid;
         gap: 10px;
         min-width: 0;
-      }
-      .pair {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
       }
       .row {
         display: grid;
@@ -218,46 +201,14 @@ export class HcOffer extends LitElement {
         border-top: 0;
         padding-top: 0;
       }
-      .component {
-        display: grid;
-        gap: 8px;
-        border-top: 1px solid var(--divider-color);
-        padding-top: 10px;
-      }
       .component:first-of-type {
-        border-top: 0;
         padding-top: 0;
       }
       .component-grid {
-        display: grid;
         grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-        gap: 8px;
-        align-items: end;
       }
       .check {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-        color: var(--primary-text-color);
-        font-size: 14px;
         min-height: 36px;
-      }
-      .hint {
-        font-size: 12px;
-        color: var(--secondary-text-color);
-      }
-      .messages {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        color: var(--error-color);
-        font-size: 13px;
-      }
-      .outdated {
-        opacity: 0.55;
-      }
-      .table-wrap {
-        overflow-x: auto;
       }
       .marks {
         margin: 0;
@@ -274,17 +225,7 @@ export class HcOffer extends LitElement {
         border-inline-start-color: var(--warning-color);
       }
       .terms {
-        display: grid;
         grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-        gap: 8px 16px;
-        margin: 0;
-      }
-      .terms dt {
-        color: var(--secondary-text-color);
-        font-size: 12px;
-      }
-      .terms dd {
-        margin: 0;
       }
       .saving {
         font-size: 20px;
@@ -301,26 +242,12 @@ export class HcOffer extends LitElement {
         color: var(--secondary-text-color);
         margin: 0;
       }
-      figure {
-        margin: 0;
+      caption.hint {
+        text-align: start;
+        padding-bottom: 4px;
       }
-      .chart svg {
-        display: block;
-        width: 100%;
-        height: auto;
-        overflow: visible;
-      }
-      .chart text {
-        fill: var(--secondary-text-color);
-        font-size: 11px;
-      }
-      .chart .grid {
-        stroke: var(--divider-color);
-      }
-      .chart .axis {
-        stroke: var(--secondary-text-color);
-      }
-      .chart .line {
+      .chart .line,
+      .legend .line {
         fill: none;
         stroke: var(--primary-color);
         stroke-width: 2;
@@ -329,27 +256,9 @@ export class HcOffer extends LitElement {
         stroke: var(--accent-color, #ff9800);
         stroke-dasharray: 3 3;
       }
-      .chart .bonus-dot {
+      .chart .bonus-dot,
+      .legend .bonus-dot {
         fill: var(--accent-color, #ff9800);
-      }
-      .legend {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 16px;
-        margin: 8px 0 0;
-        padding: 0;
-        list-style: none;
-        font-size: 12px;
-        color: var(--secondary-text-color);
-      }
-      .legend li {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .legend svg {
-        width: 18px;
-        height: 12px;
       }
     `,
   ];
@@ -728,7 +637,7 @@ export class HcOffer extends LitElement {
         : nothing}
       <div class="table-wrap">
         <table>
-          <caption class="hint" style="text-align:start;padding-bottom:4px">
+          <caption class="hint">
             ${t("offer.result.first_year", { first: formatDate(view.firstYear.first, loc), last: formatDate(view.firstYear.last, loc) })}
             · ${t("offer.result.term", { count: view.termMonths })}
           </caption>
@@ -785,7 +694,7 @@ export class HcOffer extends LitElement {
           </div>`,
         )}
       </dl>
-      ${sentences.map((line) => html`<p style="margin:0">${t(line.key)}</p>`)}
+      ${sentences.map((line) => html`<p class="flush">${t(line.key)}</p>`)}
       <p class="note">${t("offer.switch.note")}</p>
     </div>`;
   }
@@ -815,11 +724,11 @@ export class HcOffer extends LitElement {
       </svg>
       <ul class="legend">
         <li>
-          <svg viewBox="0 0 18 12" aria-hidden="true"><path d="M1 6H17" style="stroke:var(--primary-color);stroke-width:2;fill:none"></path></svg>${t("offer.chart.line")}
+          <svg viewBox="0 0 18 12" aria-hidden="true"><path class="line" d="M1 6H17"></path></svg>${t("offer.chart.line")}
         </li>
         ${chart.bonuses.length
           ? html`<li>
-              <svg viewBox="0 0 18 12" aria-hidden="true"><circle cx="9" cy="6" r="3.5" style="fill:var(--accent-color, #ff9800)"></circle></svg>${t("offer.chart.bonus")}
+              <svg viewBox="0 0 18 12" aria-hidden="true"><circle class="bonus-dot" cx="9" cy="6" r="3.5"></circle></svg>${t("offer.chart.bonus")}
             </li>`
           : nothing}
         <li>${t("offer.chart.axis")}</li>
@@ -861,7 +770,7 @@ export class HcOffer extends LitElement {
           <h2 id="${this.uid}-h">${t("offer.title")}</h2>
           <button @click=${this.back}>${t("action.back")}</button>
         </div>
-        <p class="muted" style="margin:0">${t("offer.intro")}</p>
+        <p class="muted flush">${t("offer.intro")}</p>
         ${this.renderForm(local)}
       </section>
       <section class="card section" aria-labelledby="${this.uid}-r">

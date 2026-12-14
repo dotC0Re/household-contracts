@@ -10,7 +10,8 @@ import { describeError, fetchOverview, type Hass } from "./api.ts";
 import { readBalance } from "./core/balance.ts";
 import { contractLabel, formatDate, formatMoney } from "./format.ts";
 import { CATEGORIES } from "./forms.ts";
-import { baseStyles } from "./styles.ts";
+import { baseStyles } from "./ui/styles/base.ts";
+import { layoutStyles } from "./ui/styles/layout.ts";
 import type { OverviewResult, OverviewService } from "./types.ts";
 
 /** The integration page, where services are added (F-40). */
@@ -46,23 +47,16 @@ export class HcOverview extends LitElement {
 
   static override styles = [
     baseStyles,
+    layoutStyles,
     css`
       :host {
         display: block;
       }
       .page {
-        display: grid;
         gap: 20px;
-        padding: 16px;
-        max-width: 1200px;
-        margin: 0 auto;
       }
-      .head {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        align-items: center;
-        justify-content: space-between;
+      section > h2 {
+        margin-bottom: 8px;
       }
       .grid {
         display: grid;
@@ -136,13 +130,13 @@ export class HcOverview extends LitElement {
     const groups = groupByCategory(services);
     return html`<div class="page">
       <div class="head">
-        <p class="muted" style="margin:0">${t("overview.intro")}</p>
+        <p class="muted flush">${t("overview.intro")}</p>
         <a class="button" href=${integrationPage(this.result.entry_id)}>${t("overview.add_service")}</a>
       </div>
       ${services.length === 0 ? html`<p>${t("overview.no_services")}</p>` : nothing}
       ${groups.map(
         ([category, list]) => html`<section aria-labelledby="cat-${category}">
-          <h2 id="cat-${category}" style="margin-bottom:8px">${t(`category.${category}`)}</h2>
+          <h2 id="cat-${category}">${t(`category.${category}`)}</h2>
           <div class="grid">${list.map((service) => this.renderCard(service))}</div>
         </section>`,
       )}

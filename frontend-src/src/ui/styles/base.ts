@@ -1,6 +1,8 @@
 /**
- * Shared styles. Only the theme's CSS variables give colours, so light and
- * dark themes both work (CFG-08). No fonts are loaded (SEC-08).
+ * The style sheet of every element: text, headings, buttons, inputs, badges,
+ * and the small utility classes that replace fixed inline styles (U-12).
+ * Only the theme's CSS variables give colours, so light and dark themes both
+ * work (CFG-08). No fonts are loaded (SEC-08).
  */
 
 import { css } from "lit";
@@ -105,33 +107,6 @@ export const baseStyles = css`
   select[aria-invalid="true"] {
     border-color: var(--error-color);
   }
-  table {
-    border-collapse: collapse;
-    width: 100%;
-  }
-  th,
-  td {
-    text-align: start;
-    padding: 6px 8px;
-    border-bottom: 1px solid var(--divider-color);
-    vertical-align: top;
-  }
-  th {
-    color: var(--secondary-text-color);
-    font-weight: 500;
-    font-size: 13px;
-  }
-  td.num,
-  th.num {
-    text-align: end;
-    font-variant-numeric: tabular-nums;
-  }
-  tr.inactive td {
-    color: var(--secondary-text-color);
-  }
-  tr.has-findings td:first-child {
-    box-shadow: inset 3px 0 0 var(--error-color);
-  }
   .badge {
     display: inline-block;
     border-radius: 10px;
@@ -166,5 +141,29 @@ export const baseStyles = css`
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
+  }
+  /* The buttons at the end of a dialog or form. */
+  .buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 12px;
+  }
+  .flush {
+    margin: 0;
+  }
+  /* A result that no longer matches the input while a new one is computed. */
+  .outdated {
+    opacity: 0.55;
+  }
+  /* A short explanation under a section, smaller than the text. */
+  .fine-print {
+    margin: 0;
+    font-size: 13px;
+  }
+  /* The line under a form dialog that nothing is stored before "Save". */
+  .dialog-hint {
+    margin: 8px 0 0;
+    font-size: 12px;
   }
 `;

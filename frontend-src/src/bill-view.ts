@@ -31,7 +31,9 @@ import { addDays, localToday } from "./dates.ts";
 import { define } from "./define.ts";
 import { formatDate, formatDelta, formatMoney, formatPercent, formatQuantity } from "./format.ts";
 import type { LocalProblem } from "./forms.ts";
-import { baseStyles } from "./styles.ts";
+import { baseStyles } from "./ui/styles/base.ts";
+import { formStyles } from "./ui/styles/form.ts";
+import { tableStyles } from "./ui/styles/table.ts";
 import type { Bill, Finding } from "./types.ts";
 import { DebouncedValidator } from "./validator.ts";
 
@@ -49,22 +51,12 @@ interface Request {
 
 let counter = 0;
 
-const fieldStyles = css`
+/** What the bill form and the comparison add to the shared form and table styles. */
+const billStyles = css`
   .field {
-    display: grid;
-    gap: 4px;
     align-content: start;
   }
-  label,
-  legend {
-    font-size: 13px;
-    color: var(--secondary-text-color);
-  }
   fieldset {
-    border: 1px solid var(--divider-color);
-    border-radius: 8px;
-    padding: 8px 12px 12px;
-    margin: 0;
     display: grid;
     gap: 8px;
   }
@@ -77,20 +69,6 @@ const fieldStyles = css`
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
-  }
-  .messages {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    color: var(--error-color);
-    font-size: 13px;
-  }
-  .hint {
-    font-size: 12px;
-    color: var(--secondary-text-color);
-  }
-  .table-wrap {
-    overflow-x: auto;
   }
   .marks {
     display: flex;
@@ -111,8 +89,9 @@ const fieldStyles = css`
     margin: 0;
     font-variant-numeric: tabular-nums;
   }
-  .outdated {
-    opacity: 0.55;
+  /* The source reference's hint sits closer to its field than the form's gap. */
+  .source-hint {
+    margin-top: -10px;
   }
 `;
 
@@ -142,7 +121,9 @@ export class HcBillComparison extends LitElement {
 
   static override styles = [
     baseStyles,
-    fieldStyles,
+    tableStyles,
+    formStyles,
+    billStyles,
     css`
       :host {
         display: grid;
@@ -189,7 +170,7 @@ export class HcBillComparison extends LitElement {
     };
     return html`
       ${view.range
-        ? html`<p class="hint" style="margin:0">
+        ? html`<p class="hint flush">
             ${t(view.range.billedDates ? "billing.compare.range_billed" : "billing.compare.range_period", {
               first: formatDate(view.range.first, loc),
               last: formatDate(view.range.last, loc),
@@ -244,7 +225,7 @@ export class HcBillComparison extends LitElement {
         <dt>${t("billing.compare.price_effect")}</dt>
         <dd>${this.signed(view.deviation.priceEffect)}</dd>
       </dl>
-      <p class="hint" style="margin:0">${t("billing.compare.note")}</p>
+      <p class="hint flush">${t("billing.compare.note")}</p>
     `;
   }
 }
@@ -346,27 +327,15 @@ export class HcBillForm extends LitElement {
 
   static override styles = [
     baseStyles,
-    fieldStyles,
+    tableStyles,
+    formStyles,
+    billStyles,
     css`
-      form {
-        display: grid;
-        gap: 14px;
-      }
-      .buttons {
-        display: flex;
-        justify-content: flex-end;
-        gap: 8px;
-        padding-top: 8px;
-      }
       section {
         display: grid;
         gap: 8px;
         border-top: 1px solid var(--divider-color);
         padding-top: 12px;
-      }
-      h3 {
-        margin: 0;
-        font-size: 15px;
       }
     `,
   ];
@@ -511,7 +480,7 @@ export class HcBillForm extends LitElement {
     const balanceInvalid = this.invalid("balance", local, server);
     return html`<form @submit=${this.submit} novalidate>
       ${general.length ? html`<ul class="messages" role="alert">${general.map((f) => html`<li>${f.message || f.code}</li>`)}</ul>` : nothing}
-      <p class="hint" style="margin:0">${t("billing.form.intro")}</p>
+      <p class="hint flush">${t("billing.form.intro")}</p>
       <div class="grid">
         ${this.input("period_end", "date", local, server, { required: true, max: yesterday })}
         ${this.input("issued", "date", local, server)}
@@ -580,7 +549,7 @@ export class HcBillForm extends LitElement {
         ${this.input("new_advance_from", "date", local, server)}
       </div>
       ${this.input("source_ref", "text", local, server, { label: t("field.source_ref") })}
-      <span class="hint" style="margin-top:-10px">${t("help.source_ref")}</span>
+      <span class="hint source-hint">${t("help.source_ref")}</span>
       ${this.renderComparison()}
       <div class="buttons">
         <button type="button" @click=${this.cancel}>${t("action.cancel")}</button>
@@ -598,8 +567,8 @@ export class HcBillForm extends LitElement {
     else if (!this.result && !this.error) status = t("billing.status.waiting");
     return html`<section aria-labelledby="${this.uid}-cmp">
       <h3 id="${this.uid}-cmp">${t("billing.compare.title")}</h3>
-      <p class="hint" role="status" aria-live="polite" style="margin:0">${status}</p>
-      ${this.error ? html`<p class="error-text" role="alert" style="margin:0">${this.error}</p>` : nothing}
+      <p class="hint flush" role="status" aria-live="polite">${status}</p>
+      ${this.error ? html`<p class="error-text flush" role="alert">${this.error}</p>` : nothing}
       ${this.result
         ? html`<household-contracts-bill-comparison
             class=${this.resultKey !== this.inputKey ? "outdated" : ""}

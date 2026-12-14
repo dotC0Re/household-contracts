@@ -77,7 +77,7 @@ export function renderBalance(ctx: SectionContext, view: BalanceView): TemplateR
         `${t(`billing.projection.${view.projection ?? "unavailable"}`)}${view.assumedPrices ? `, ${t("billing.projection.assumed_prices")}` : ""}`,
       )}
     </dl>
-    <p class="muted" style="margin:0;font-size:13px">${t("billing.balance.note")}</p>
+    <p class="muted fine-print">${t("billing.balance.note")}</p>
   </div>`;
 }
 
@@ -107,7 +107,7 @@ export function renderBills(ctx: SectionContext, contract: Contract, c: number, 
       <button class="small" @click=${() => record()}>${t("billing.action.record")}</button>
     </div>
     ${rows.periods.length === 0 && rows.unmatched.length === 0
-      ? html`<p class="muted" style="margin:0">${t("billing.bills.none")}</p>`
+      ? html`<p class="muted flush">${t("billing.bills.none")}</p>`
       : html`<div class="table-wrap"><table>
           <thead><tr>
             <th>${t("billing.bills.period")}</th><th>${t("billing.bills.check")}</th>
@@ -134,7 +134,7 @@ export function renderBills(ctx: SectionContext, contract: Contract, c: number, 
               ${billCells(b)}
             </tr>`)}
           </tbody></table></div>`}
-    ${rows.unmatched.length ? html`<p class="muted" style="margin:0;font-size:13px">${t("billing.bills.unmatched_hint")}</p>` : nothing}
+    ${rows.unmatched.length ? html`<p class="muted fine-print">${t("billing.bills.unmatched_hint")}</p>` : nothing}
   </div>`;
 }
 
