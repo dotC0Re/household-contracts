@@ -136,8 +136,17 @@ starts the next contract the day after the selected one ends, and a price
 period can be copied to a new start date. Price components can be entered
 with or without tax.
 
+From release 0.9.0 the panel also works on a phone: below 600 px dialogs
+fill the screen with their buttons always in view, lists become cards, and
+every row has one ⋮ menu for its actions. Forms show the essential fields
+first and the rest in collapsible groups with a summary; help texts sit
+behind an ⓘ button. The bill form shows its key figures first and its
+comparison as one line that expands. Closing a form with changes asks
+first, also on Escape or a phone's back gesture.
+
 Changes collect in a draft of the service and are checked while you type;
-nothing is stored until "Save", which first shows the changes and the
+nothing is stored until "Save" (from 0.9.0 in a bar at the bottom of
+the page while there are changes), which first shows the changes and the
 deadlines that will be added, changed or removed. A save stores exactly what
 the history import would store. If the service was changed elsewhere
 meanwhile (in its settings, by an action or in another browser), the panel
