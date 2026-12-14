@@ -1,7 +1,10 @@
 /**
  * Defensive readers of command responses: a value of the wrong type reads as
- * missing instead of breaking the panel. The pure modules that interpret a
- * response (bill, offer, costs) use these, so all read one number rule.
+ * missing instead of breaking the panel. The modules that interpret a
+ * response (billing, offer, costs, balance) use these, so all read one number
+ * rule.
+ *
+ * Spec: U-10, U-32, D-120.
  */
 
 /** A response object as read before its keys are checked. */
@@ -31,4 +34,15 @@ export function count(value: unknown): number {
 /** A non-empty string, or null. */
 export function str(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
+}
+
+/**
+ * A link of an answer as a path on this Home Assistant, else null. Lit does
+ * not check URLs; the backend sends a fixed path today, and anything else
+ * (another site, `javascript:`, a protocol-relative `//host`) is not shown
+ * (U-32).
+ */
+export function localPath(value: unknown): string | null {
+  const text = str(value);
+  return text && text.startsWith("/") && !text.startsWith("//") && !text.startsWith("/\\") ? text : null;
 }

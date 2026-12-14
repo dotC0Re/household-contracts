@@ -1,7 +1,9 @@
 /**
- * `household-contracts-item-form`: the form of one entry (CFG-11) with native date inputs,
- * the limits of the flows, gross or net entry per price component (CFG-04),
- * and the findings of the draft at their fields (CFG-12).
+ * `household-contracts-item-form`: the form of one entry with native date
+ * inputs, the limits of the flows, gross or net entry per price component,
+ * and the findings of the draft at their fields.
+ *
+ * Spec: CFG-04, CFG-11, CFG-12.
  */
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
@@ -139,6 +141,12 @@ export class HcItemForm extends LitElement {
     `,
   ];
 
+  /**
+   * Reads `item` into the form once; later changes of `item` or `context` are
+   * ignored, so typing is never overwritten by a re-render of the page. This
+   * relies on a fresh element per entry: the service page closes one item
+   * dialog before it opens the next, so Lit creates a new form (U-19).
+   */
   override willUpdate(): void {
     if (this.initialized || !this.item || !this.kind) return;
     this.initialized = true;

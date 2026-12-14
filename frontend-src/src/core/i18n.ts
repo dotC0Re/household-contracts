@@ -1,7 +1,9 @@
 /**
- * The panel's texts: one translator type for every element, built from
- * Home Assistant's backend translations. Formatting of numbers and dates is
- * in `format.ts`.
+ * The panel's texts: one translator type for every element, built from Home
+ * Assistant's backend translations. Formatting of numbers and dates is in
+ * `format.ts`.
+ *
+ * Spec: CFG-08, U-17.
  */
 
 /** Prefix of the panel's keys in Home Assistant's translations. */

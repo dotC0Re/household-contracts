@@ -1,7 +1,9 @@
 /**
  * A request sent at most once per PAR-15 while the user types, whose answer
- * counts only while it is the latest: the validation of the draft (CFG-12)
- * and the live comparisons of an offer (CFG-17) and a bill (CFG-21).
+ * counts only while it is the latest: the validation of the draft and the
+ * live comparisons of an offer and a bill.
+ *
+ * Spec: PAR-15, CFG-12, CFG-17, CFG-21.
  */
 
 /** PAR-15 `panel_validate_delay`: 500 ms after the last change. */

@@ -1,6 +1,8 @@
 /**
- * The panel commands (IFC-14 to IFC-20, IFC-25) over Home Assistant's
- * websocket. The panel talks to nothing else (SEC-08 to SEC-11).
+ * The panel's commands over Home Assistant's websocket and the text of a
+ * failed command. The panel talks to nothing else.
+ *
+ * Spec: IFC-14 to IFC-20, IFC-25, SEC-08 to SEC-11, U-28.
  */
 
 import type { Translate } from "./i18n.ts";
@@ -108,10 +110,21 @@ export function errorMessage(error: unknown): string {
   return value?.message ?? String(error);
 }
 
+// Two ways to type an answer, on purpose (U-15). The overview, service,
+// validate, save and costs answers are typed as the backend of the same
+// release sends them: panel and backend ship together, and their readers
+// (`readBalance`, `normalizeCosts`) still read each amount through `num` and
+// fall back on a missing field. The two comparisons return `unknown`: their
+// answer is either a result or findings, and grew with each release, so
+// `readOfferComparison` and `readBillComparison` read it field by field in
+// one place each.
+
+/** The services with their current price, next deadline and balance (IFC-14). */
 export function fetchOverview(hass: Hass): Promise<OverviewResult> {
   return hass.callWS<OverviewResult>({ type: `${DOMAIN}/overview` });
 }
 
+/** One service with its draft data, deadlines and revision (IFC-15). */
 export function fetchService(hass: Hass, serviceId: string): Promise<ServiceResult> {
   return hass.callWS<ServiceResult>({ type: `${DOMAIN}/service`, service_id: serviceId });
 }
@@ -121,10 +134,12 @@ function language(hass: Hass): Record<string, string> {
   return hass.language ? { language: hass.language } : {};
 }
 
+/** The check of a draft without saving it (IFC-16). */
 export function validateDraft(hass: Hass, serviceId: string, data: ServiceData): Promise<ValidateResult> {
   return hass.callWS<ValidateResult>({ type: `${DOMAIN}/validate`, service_id: serviceId, data, ...language(hass) });
 }
 
+/** Save a draft against the revision it was loaded at (IFC-17). */
 export function saveDraft(
   hass: Hass,
   serviceId: string,

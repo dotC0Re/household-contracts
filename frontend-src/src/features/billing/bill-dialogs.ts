@@ -1,8 +1,9 @@
 /**
- * The dialogs and actions on a bill (CFG-21, CFG-22): the bill form in its
- * dialog, the comparison of a bill on request, and "take new advance". The
- * page keeps which dialog is open; these functions render it or compute
- * what changes.
+ * The dialogs and actions on a bill: the bill form in its dialog, the
+ * comparison of a bill on request, and "take new advance". The page keeps
+ * which dialog is open; these functions render it or compute what changes.
+ *
+ * Spec: CFG-21, CFG-22.
  */
 
 import { html, type TemplateResult } from "lit";

@@ -1,8 +1,10 @@
 /**
- * What the sections of the service page render from and call back into:
- * the draft and the loaded service, the user's language, and the page's
- * actions (open a form, ask in a dialog, select a contract). The sections
- * render only; every change goes through these callbacks to the page.
+ * What the sections of the service page render from and call back into: the
+ * draft and the loaded service, the user's language, and the page's actions
+ * (open a form, ask in a dialog, select a contract). The sections render
+ * only; every change goes through these callbacks to the page.
+ *
+ * Spec: U-01, U-02.
  */
 
 import { html, nothing, type TemplateResult } from "lit";

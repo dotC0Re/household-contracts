@@ -1,7 +1,9 @@
 /**
- * The panel's one place for dialogs: `household-contracts-dialog`, a modal on the native
- * `<dialog>` element, which keeps the focus inside and reports Escape (CFG-08 keyboard
- * use), and `confirmDialog` for the questions answered with two buttons (U-13).
+ * The panel's one place for dialogs: `household-contracts-dialog`, a modal on
+ * the native `<dialog>` element that keeps the focus inside and reports
+ * Escape, and `confirmDialog` for the questions answered with two buttons.
+ *
+ * Spec: CFG-08, U-13.
  */
 
 import { css, html, LitElement, type PropertyValues, type TemplateResult } from "lit";

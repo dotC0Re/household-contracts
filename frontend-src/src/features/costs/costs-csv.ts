@@ -1,6 +1,8 @@
 /**
- * The download of a year's costs as CSV (CFG-15), made in the browser from
- * the IFC-19 answer: one row per service and month.
+ * The download of a year's costs as CSV, made in the browser from the IFC-19
+ * answer: one row per service and month.
+ *
+ * Spec: CFG-15.
  */
 
 import { num } from "../../core/read.ts";

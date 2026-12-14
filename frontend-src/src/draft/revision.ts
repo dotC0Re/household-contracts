@@ -1,4 +1,10 @@
-/** The stale check of the open service (D-53, IFC-18). */
+/**
+ * The stale check of the open service: whether a change message means the
+ * data changed elsewhere. Asking before leaving unsaved changes is
+ * `leave-guard.ts`.
+ *
+ * Spec: D-53, IFC-18.
+ */
 
 /**
  * Tracks the revision of the open service (D-53). A change message of

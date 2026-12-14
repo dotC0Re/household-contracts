@@ -21,7 +21,7 @@ import {
   offerFindings,
   offerInput,
   offerNeedsEnd,
-  readComparison,
+  readOfferComparison,
   savingChart,
   savingTone,
   serviceUnit,
@@ -123,7 +123,7 @@ function response(overrides: Record<string, unknown> = {}): Record<string, unkno
 }
 
 function comparison(overrides: Record<string, unknown> = {}): OfferComparison {
-  const result = readComparison(response(overrides));
+  const result = readOfferComparison(response(overrides));
   assert.equal(result.valid, true);
   return result as OfferComparison;
 }
@@ -249,7 +249,7 @@ test("findings of IFC-20 are placed at their form fields", () => {
 });
 
 test("an invalid offer gives its findings", () => {
-  const result = readComparison({ valid: false, findings: [{ path: "offer.supplier", code: "required", message: "m" }] });
+  const result = readOfferComparison({ valid: false, findings: [{ path: "offer.supplier", code: "required", message: "m" }] });
   assert.equal(result.valid, false);
   assert.equal(result.valid === false && result.findings[0].path, "offer.supplier");
 });
@@ -449,7 +449,7 @@ test("SEC-10: no browser storage, no requests besides the panel commands", () =>
  */
 test("the backend's real IFC-20 answer is read as the panel shows it", () => {
   const example = JSON.parse(readFileSync(join(import.meta.dirname, "../../fixtures/ifc20-example.json"), "utf8"));
-  const view = readComparison(example.result);
+  const view = readOfferComparison(example.result);
   assert.equal(view.valid, true);
   const result = view as OfferComparison;
   assert.equal(result.start, "2027-08-01");
@@ -503,7 +503,7 @@ test("the backend's real IFC-20 answer is read as the panel shows it", () => {
   assert.equal(payload.bonuses[0].expected, "2027-08-01");
 
   // The invalid answer: its finding lands at the start field.
-  const invalid = readComparison(example.invalid_result);
+  const invalid = readOfferComparison(example.invalid_result);
   assert.equal(invalid.valid, false);
   assert.equal(offerFindings(invalid.valid ? [] : invalid.findings).get("start")?.[0].code, "offer_start_out_of_range");
 

@@ -1,7 +1,9 @@
 /**
  * The contract card of the service page: its terms, price periods, notices,
- * bonuses and advances, with the billing section at its end (CFG-10,
- * CFG-11). Render functions over a `SectionContext`; the page owns the state.
+ * bonuses and advances, with the billing section at its end. Render functions
+ * over a `SectionContext`; the page owns the state.
+ *
+ * Spec: CFG-10, CFG-11.
  */
 
 import { html, nothing, type TemplateResult } from "lit";

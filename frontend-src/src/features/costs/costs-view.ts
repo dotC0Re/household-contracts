@@ -1,8 +1,10 @@
 /**
- * `household-contracts-costs`: the tab "Costs" (CFG-14, CFG-15). A year
- * selector, the grouped table with subtotals and the household total, the
- * months of a selected service, the monthly chart and the CSV download.
- * It asks only `household_contracts/costs` and stores nothing (SEC-09).
+ * `household-contracts-costs`, the tab "Costs": a year selector, the grouped
+ * table with subtotals and the household total, the months of a selected
+ * service, the monthly chart and the CSV download. It asks only the costs
+ * command and stores nothing.
+ *
+ * Spec: CFG-14, CFG-15, SEC-09.
  */
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
@@ -55,7 +57,6 @@ export class HcCosts extends LitElement {
     hass: { attribute: false },
     t: { attribute: false },
     locale: { attribute: false },
-    narrow: { attribute: false },
     year: { state: true },
     result: { state: true },
     view: { state: true },
@@ -68,7 +69,6 @@ export class HcCosts extends LitElement {
   declare hass: Hass;
   declare t: Translate;
   declare locale: string;
-  declare narrow: boolean;
   declare year: number;
   declare result: CostsResult | null;
   declare view: CostsView | null;
@@ -85,7 +85,6 @@ export class HcCosts extends LitElement {
     super();
     this.t = (key) => key;
     this.locale = "en";
-    this.narrow = false;
     this.currentYear = Number(localToday().slice(0, 4));
     this.year = this.currentYear;
     this.result = null;

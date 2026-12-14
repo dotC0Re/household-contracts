@@ -1,9 +1,10 @@
 /**
- * One row model of a price component as the item form and the offer edit it
- * (U-08): kind, basis, tax and an amount typed gross or net. Converts a row
- * to the component it stands for and back, switches the entry mode, and
- * reads the row's own problems. The editor that renders rows is
- * `components-editor.ts`.
+ * One row model of a price component as the item form and the offer edit it:
+ * kind, basis, tax and an amount typed gross or net. Converts a row to the
+ * component it stands for and back, switches the entry mode, and reads the
+ * row's own problems. The editor that renders rows is `components-editor.ts`.
+ *
+ * Spec: CFG-04, U-08.
  */
 
 import { basesFor, componentKindsFor } from "../core/domain.ts";

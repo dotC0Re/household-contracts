@@ -1,9 +1,11 @@
 /**
- * `household-contracts-panel`: the sidebar panel "Contracts" (ARC-07,
- * CFG-08). Home Assistant sets `hass`, `narrow`, `route` and `panel`.
- * The panel routes between the overview and a service page, loads its texts
- * from the integration's translations, and asks before unsaved changes are
- * left (CFG-12). It keeps nothing after it is closed (SEC-08).
+ * `household-contracts-panel`, the sidebar panel "Contracts". Home Assistant
+ * sets `hass`, `narrow`, `route` and `panel`; the panel routes between the
+ * overview, a service page and the costs, loads its texts from the
+ * integration's translations, and asks before unsaved changes are left. It
+ * keeps nothing after it is closed.
+ *
+ * Spec: ARC-07, CFG-08, CFG-12, SEC-08.
  */
 
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
@@ -222,7 +224,11 @@ export class HouseholdContractsPanel extends LitElement {
     }
     if (target === this.serviceId) return;
     if (guardsRoute(this.dirty, this.serviceId, target)) {
-      // Back button or a link: keep the page and ask first.
+      // Back button or a link: keep the page and ask first. Home Assistant's
+      // router has already followed the URL, so the old path is put back with
+      // `replaceState` (no new history entry) and announced with
+      // `location-changed`; the route that comes back is the current one,
+      // which `applyRoute` then ignores.
       this.pendingPath = this.pathOf(target);
       navigate(this.pathOf(this.serviceId), true);
       return;
@@ -309,7 +315,7 @@ export class HouseholdContractsPanel extends LitElement {
       </div>
       <div role="tabpanel" id="tabpanel" aria-labelledby="tab-${this.tab}">
         ${this.tab === "costs"
-          ? html`<household-contracts-costs .hass=${this.hass} .t=${t} .locale=${locale} .narrow=${this.narrow}></household-contracts-costs>`
+          ? html`<household-contracts-costs .hass=${this.hass} .t=${t} .locale=${locale}></household-contracts-costs>`
           : html`<household-contracts-overview .hass=${this.hass} .t=${t} .locale=${locale} .basePath=${this.basePath()}></household-contracts-overview>`}
       </div>`;
   }

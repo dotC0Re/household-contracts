@@ -1,6 +1,8 @@
 /**
- * `household-contracts-timeline`: the contract chain of a service (CFG-10). Each bar is a
- * button; selecting it selects the contract.
+ * `household-contracts-timeline`: the contract chain of a service. Each bar
+ * is a button; selecting it selects the contract.
+ *
+ * Spec: CFG-10.
  */
 
 import { css, html, LitElement, nothing } from "lit";

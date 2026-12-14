@@ -1,7 +1,8 @@
 /**
- * The bill form (CFG-21) with its live comparison through IFC-25. The form
- * edits one entry of the draft (CFG-12); the comparison is held in memory
- * only and dropped with the form (SEC-11).
+ * The bill form with its live comparison. The form edits one entry of the
+ * draft; the comparison is held in memory only and dropped with the form.
+ *
+ * Spec: CFG-12, CFG-21, IFC-25, SEC-11.
  */
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
@@ -107,7 +108,7 @@ export class HcBillForm extends LitElement {
   declare contractId: string | null;
   declare item: Bill;
   declare context: BillContext;
-  /** The draft's findings of this bill, by field name (paths.ts). */
+  /** The draft's findings of this bill, by field name (`findings.ts`). */
   declare findings: Map<string | null, Finding[]>;
   declare t: Translate;
   declare locale: string;
@@ -179,6 +180,10 @@ export class HcBillForm extends LitElement {
     `,
   ];
 
+  /**
+   * Reads `item` into the form once, as the item form does: a fresh element
+   * per bill, never an update of an open one (U-19).
+   */
   override willUpdate(): void {
     if (this.initialized || !this.item) return;
     this.initialized = true;
@@ -191,7 +196,6 @@ export class HcBillForm extends LitElement {
   }
 
   private build(): { bill: Bill; problems: LocalProblem[] } {
-    // parseAmount reads a decimal comma as well.
     return billInput(this.item, this.form, this.context);
   }
 

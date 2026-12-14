@@ -1,8 +1,10 @@
 /**
- * The price-component rows of the item form and the offer (U-08): kind,
- * basis, label, tax, entry mode and amount with the amount on the other side
- * of the tax. The element around it keeps the rows, the legend, its hints
- * and the add button; this renders the rows and reports changes.
+ * The price-component rows of the item form and the offer: kind, basis,
+ * label, tax, entry mode and amount with the amount on the other side of the
+ * tax. The element around it keeps the rows, the legend, its hints and the
+ * add button; this renders the rows and reports changes.
+ *
+ * Spec: CFG-04, CFG-11, U-08.
  */
 
 import { html, nothing, type TemplateResult } from "lit";

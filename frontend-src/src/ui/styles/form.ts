@@ -1,7 +1,9 @@
 /**
  * Forms: fields with their label, hint and messages, fieldsets, check boxes
- * and the rows of the price-component editor (CFG-11, U-07, U-08). Used by
- * the item form, the bill form and the offer.
+ * and the rows of the price-component editor. Used by the item form, the bill
+ * form and the offer.
+ *
+ * Spec: CFG-11, U-07, U-08, U-12.
  */
 
 import { css } from "lit";

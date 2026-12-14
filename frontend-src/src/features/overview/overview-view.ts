@@ -1,5 +1,8 @@
 /**
- * `household-contracts-overview`: one card per service, grouped by category (CFG-09).
+ * `household-contracts-overview`: one card per service, grouped by category,
+ * with its current price, next deadline and expected balance.
+ *
+ * Spec: CFG-09, IFC-14.
  */
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";

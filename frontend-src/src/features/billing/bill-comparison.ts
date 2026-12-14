@@ -1,7 +1,9 @@
 /**
- * The comparison table of one bill (CFG-21): the own figures beside the
- * bill's, the deviation and its consumption and price effects, and the marks
- * that qualify them. Used by the bill form and by the comparison on request.
+ * The comparison table of one bill: the own figures beside the bill's, the
+ * deviation with its consumption and price effects, and the marks that
+ * qualify them. Used by the bill form and by the comparison on request.
+ *
+ * Spec: CFG-21, IFC-25.
  */
 
 import { css, html, LitElement, nothing } from "lit";

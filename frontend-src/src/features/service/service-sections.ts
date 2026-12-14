@@ -1,7 +1,9 @@
 /**
  * The sections of a service outside its contracts: tax periods, conversion
  * periods of a gas meter in m³, and the deadlines as the server computed
- * them (CFG-10, CFG-11).
+ * them.
+ *
+ * Spec: CFG-10, CFG-11.
  */
 
 import { html, nothing, type TemplateResult } from "lit";
@@ -10,7 +12,7 @@ import { CUBIC_METRE } from "../../core/domain.ts";
 import { type ItemRef } from "../../draft/draft.ts";
 import { formatDate, formatDecimal } from "../../core/format.ts";
 import type { PlacedFindings } from "../../draft/findings.ts";
-import type { ConversionPeriod, Deadline, ServiceData, TaxPeriod } from "../../core/types.ts";
+import type { ConversionPeriod, Deadline, TaxPeriod } from "../../core/types.ts";
 import { recordFromCheck } from "../billing/billing-section.ts";
 import {
   deadlineState,
@@ -46,9 +48,10 @@ export function renderTaxPeriods(ctx: SectionContext, placed: PlacedFindings): T
 
 export function renderConversionPeriods(ctx: SectionContext, placed: PlacedFindings): TemplateResult | typeof nothing {
   const t = ctx.t;
-  const draft = ctx.draft as ServiceData;
+  const draft = ctx.draft;
   const periods = draft.conversion_periods ?? [];
-  const gasUnit = ctx.result?.gas_unit ?? (draft.gas_unit as string | undefined);
+  // The unit is master data of the service (DAT-02); the draft does not carry it.
+  const gasUnit = ctx.result?.gas_unit;
   if (draft.category !== "gas" || (gasUnit !== CUBIC_METRE && periods.length === 0)) return nothing;
   return html`<section class="card section" aria-labelledby="conv-h">
     ${sectionHead(ctx, "conv-h", t("section.conversion_periods"), () => ctx.open({ kind: "conversion_period", index: -1 }, true), t("action.add_conversion_period"))}

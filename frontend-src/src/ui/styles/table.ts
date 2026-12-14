@@ -1,4 +1,9 @@
-/** Tables: full width, rows with a divider, numbers right-aligned and inside a scrolling wrapper on narrow screens. */
+/**
+ * Tables: full width, rows with a divider, numbers right-aligned, and a
+ * wrapper that scrolls sideways on narrow screens.
+ *
+ * Spec: U-12.
+ */
 
 import { css } from "lit";
 

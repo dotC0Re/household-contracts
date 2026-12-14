@@ -1,8 +1,10 @@
 /**
  * Parsers of the text a user typed into a form field, shared by the item
- * form, the bill form and the offer (U-09). Each returns the value read and
- * at most one problem; whether an empty field is a problem ("required") is
- * the caller's rule, since the forms differ in it.
+ * form, the bill form and the offer. Each returns the value read and at most
+ * one problem; whether an empty field is a problem ("required") is the
+ * caller's rule, since the forms differ in it.
+ *
+ * Spec: PAR-10, U-09, D-121.
  */
 
 import { isIsoDate } from "../core/dates.ts";

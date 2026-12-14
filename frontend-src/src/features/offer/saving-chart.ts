@@ -1,7 +1,9 @@
 /**
- * The cumulative saving of an offer as an inline SVG line chart (CFG-17,
- * F-49): month by month, with the bonuses marked, a legend and a hidden
- * table as the text alternative.
+ * The cumulative saving of an offer as an inline SVG line chart: month by
+ * month, with the bonuses marked, a legend and a hidden table as the text
+ * alternative.
+ *
+ * Spec: CFG-17, F-49.
  */
 
 import { css, html, nothing, svg, type TemplateResult } from "lit";

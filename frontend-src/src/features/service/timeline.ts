@@ -1,6 +1,8 @@
 /**
- * Geometry of the contract timeline (CFG-10): bars, gaps and marks as
- * percentages of the shown range.
+ * Geometry of the contract timeline: bars, gaps and marks as percentages of
+ * the shown range.
+ *
+ * Spec: CFG-10.
  */
 
 import { addDays, addMonths, daysBetween, maxDate, minDate } from "../../core/dates.ts";

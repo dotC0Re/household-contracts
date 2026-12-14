@@ -1,8 +1,11 @@
 /**
- * The draft of one service (CFG-12): the export mapping (IFC-06), changed in
- * memory only. Every operation returns a new mapping and leaves its input
- * unchanged, so the page re-renders on identity. Entries keep their order,
- * so finding paths of IFC-16 point at the same entries (paths.ts).
+ * The draft of one service: the export mapping, changed in memory only. Every
+ * operation returns a new mapping and leaves its input unchanged, so the page
+ * re-renders on identity; entries keep their order, so the finding paths of
+ * IFC-16 point at the same entries (`findings.ts`). The contract rules that
+ * only read the draft are in `contract-rules.ts`.
+ *
+ * Spec: CFG-12, IFC-06.
  */
 
 import { lastDay, componentAmounts } from "./contract-rules.ts";
@@ -50,16 +53,6 @@ export const COLLECTION: Record<ItemKind, string> = {
   bonus: "bonuses",
   advance: "advances",
   bill: "bills",
-};
-
-/** ID key of an item kind, where it has one. */
-export const ID_KEY: Partial<Record<ItemKind, string>> = {
-  contract: "contract_id",
-  price_period: "period_id",
-  notice: "notice_id",
-  bonus: "bonus_id",
-  advance: "advance_id",
-  bill: "bill_id",
 };
 
 /** An entry of the draft: its kind, its contract (if any) and its index. */

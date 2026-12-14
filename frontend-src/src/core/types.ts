@@ -1,7 +1,9 @@
 /**
- * Shapes of the export format (IFC-06) and of the panel commands
- * (IFC-14 to IFC-18). Every entry may carry keys the panel does not know;
- * they are kept unchanged (IFC-06: unknown keys included).
+ * The shapes of the export format and of the panel's commands. Draft entries
+ * may carry keys the panel does not know and keep them unchanged; the answers
+ * of the commands are closed types, so a misspelled field does not compile.
+ *
+ * Spec: IFC-06, IFC-14 to IFC-18, U-14.
  */
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -98,7 +100,7 @@ export interface Bill extends Extra {
 }
 
 /** A closed billing period of IFC-15 `billing_periods` (0.7.0). */
-export interface BillingPeriod extends Extra {
+export interface BillingPeriod {
   contract_id: string;
   start: string;
   end: string;
@@ -148,7 +150,7 @@ export interface ServiceData extends Extra {
 }
 
 /** A deadline record (DLN-02) with its state for the service page. */
-export interface Deadline extends Extra {
+export interface Deadline {
   key: string;
   kind: string;
   title?: string;
@@ -168,14 +170,14 @@ export interface Deadline extends Extra {
   balance_direction?: string | null;
 }
 
-export interface Gap extends Extra {
+export interface Gap {
   kind: string;
   contract_id?: string | null;
   first: string;
   last?: string | null;
 }
 
-export interface OverviewContract extends Extra {
+export interface OverviewContract {
   contract_key: string;
   supplier: string;
   tariff?: string | null;
@@ -186,7 +188,7 @@ export interface OverviewContract extends Extra {
   guarantee_until?: string | null;
 }
 
-export interface OverviewPrice extends Extra {
+export interface OverviewPrice {
   unit?: string | null;
   gross_per_unit?: number | null;
   net_per_unit?: number | null;
@@ -197,13 +199,13 @@ export interface OverviewPrice extends Extra {
 }
 
 /** A link to the integration page (Home Assistant has none to a subentry). */
-export interface PageLink extends Extra {
+export interface PageLink {
   url: string;
   entry_id?: string;
   subentry_id?: string;
 }
 
-export interface OverviewService extends Extra {
+export interface OverviewService {
   service_id: string;
   name: string;
   category: string;
@@ -224,14 +226,14 @@ export interface OverviewService extends Extra {
   link?: PageLink;
 }
 
-export interface OverviewResult extends Extra {
+export interface OverviewResult {
   currency?: string;
   today?: string;
   entry_id?: string;
   services: OverviewService[];
 }
 
-export interface ServiceResult extends Extra {
+export interface ServiceResult {
   service_id?: string;
   name?: string;
   category?: string;
@@ -249,20 +251,20 @@ export interface ServiceResult extends Extra {
   link?: PageLink;
 }
 
-export interface Finding extends Extra {
+export interface Finding {
   path: string;
   code: string;
   message?: string;
 }
 
-export interface Change extends Extra {
+export interface Change {
   change: string;
   type: string;
   id: string;
   contract_key?: string;
 }
 
-export interface ValidateResult extends Extra {
+export interface ValidateResult {
   valid: boolean;
   findings: Finding[];
   gaps?: Gap[];
@@ -279,7 +281,7 @@ export type SaveResult =
   | ({ saved: true; revision: string; changes?: Change[] } & Extra)
   | ({ saved: false } & ValidateResult);
 
-export interface ChangeMessage extends Extra {
+export interface ChangeMessage {
   service_id: string;
   /** Null when the service was removed. */
   revision: string | null;

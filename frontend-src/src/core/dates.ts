@@ -1,6 +1,8 @@
 /**
  * Calendar dates as ISO strings (`YYYY-MM-DD`). Comparisons are string
  * comparisons; arithmetic runs in UTC so no time zone shifts a day.
+ *
+ * Spec: CAL-06.
  */
 
 const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;

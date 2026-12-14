@@ -1,6 +1,8 @@
 /**
- * The fields of each item form (CFG-11) with the limits of the flows, and
- * the conversion between an entry of the draft and the form's text values.
+ * The fields of each item form with the limits of the flows, and the
+ * conversion between an entry of the draft and the form's text values.
+ *
+ * Spec: CFG-11.
  */
 
 import {
@@ -136,7 +138,7 @@ export const FORMS: Record<ItemKind, FieldSpec[]> = {
     { name: "in_arrears", type: "boolean" },
     SOURCE_REF,
   ],
-  // A bill has its own form with the balance as amount and direction (bill.ts, CFG-21).
+  // A bill has its own form with the balance as amount and direction (`billing.ts`, CFG-21).
   bill: [],
 };
 

@@ -1,7 +1,9 @@
 /**
  * Geometry shared by the panel's SVG charts (the cost chart and the offer's
  * saving line): the frame, the axis step and the line path. The charts lay
- * themselves out; this module only holds what both need alike (U-05, U-18).
+ * themselves out; this holds only what both need alike.
+ *
+ * Spec: F-49, U-05, U-18.
  */
 
 /** The SVG frame in its own units; the chart scales to the width of its card. */

@@ -1,8 +1,10 @@
 /**
  * The style sheet of every element: text, headings, buttons, inputs, badges,
- * and the small utility classes that replace fixed inline styles (U-12).
- * Only the theme's CSS variables give colours, so light and dark themes both
- * work (CFG-08). No fonts are loaded (SEC-08).
+ * and the small utility classes that replace fixed inline styles. Only the
+ * theme's CSS variables give colours, so light and dark themes both work; no
+ * fonts are loaded.
+ *
+ * Spec: CFG-08, SEC-08, U-12.
  */
 
 import { css } from "lit";

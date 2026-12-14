@@ -1,8 +1,10 @@
 /**
- * `household-contracts-offer`: the offer comparison of one service (CFG-17).
- * The form and the result live in this element only: leaving the view drops
- * them, and nothing is stored (F-52, SEC-08, SEC-10). "Take as follow-up
- * contract" hands the offer's contract to the service page (CFG-18).
+ * `household-contracts-offer`, the offer comparison of one service. The form
+ * and the result live in this element only: leaving the view drops them and
+ * nothing is stored. "Take as follow-up contract" hands the offer's contract
+ * to the service page.
+ *
+ * Spec: CFG-17, CFG-18, F-52, SEC-08, SEC-10.
  */
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
@@ -50,7 +52,7 @@ import {
   type OfferForm,
   offerFindings,
   offerInput,
-  readComparison,
+  readOfferComparison,
   savingTone,
   switchLines,
   termAfterBonuses,
@@ -155,6 +157,11 @@ export class HcOffer extends LitElement {
 
   private initialized = false;
 
+  /**
+   * Starts the form for the service's category once; the view lives as long
+   * as the offer, and a later category change cannot happen while it is open
+   * (the category is immutable, DAT-02) (U-19).
+   */
   override willUpdate(): void {
     if (!this.initialized && this.category) {
       this.initialized = true;
@@ -290,7 +297,7 @@ export class HcOffer extends LitElement {
   private onResult(value: unknown): void {
     this.pending = false;
     this.error = null;
-    const outcome = readComparison(value);
+    const outcome = readOfferComparison(value);
     const key = this.requested?.key ?? "";
     this.answeredKey = key;
     if (!outcome.valid) {

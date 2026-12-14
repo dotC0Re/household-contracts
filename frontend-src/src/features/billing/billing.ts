@@ -1,8 +1,11 @@
 /**
- * Billing of release 0.7.0, pure logic without DOM: the balance range and
- * warning of the billing section (CFG-20), the bill form and its comparison
- * through IFC-25 (CFG-21), and "Take new advance" (CFG-22). The responses of
- * IFC-14 (`balance`) and IFC-25 are read here and nowhere else.
+ * The billing rules without DOM: billing periods and unmatched bills, the
+ * warning of the balance range, the bill form's input and own problems, the
+ * adapter of the IFC-25 answer (the only place that reads it), the
+ * comparison's rows and marks, and "take new advance". The expected balance
+ * itself is read in `core/balance.ts`.
+ *
+ * Spec: CFG-20 to CFG-22, IFC-25, DAT-18.
  */
 
 import { contractInForce } from "../../draft/contract-rules.ts";
@@ -130,8 +133,6 @@ export interface BillContext {
   gasUnit?: string | null;
 }
 
-/** The amount fields of a bill (DAT-18). */
-export const BILL_AMOUNTS = ["consumption", "total", "credits", "advances", "balance", "new_advance"] as const;
 /** The date fields of a bill (DAT-18). */
 export const BILL_DATES = ["period_end", "billed_from", "billed_to", "issued", "new_advance_from"] as const;
 /** The fields of DAT-18 that a request carries, in this order. */

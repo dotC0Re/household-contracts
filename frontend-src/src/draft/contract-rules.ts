@@ -2,7 +2,9 @@
  * The rules of a contract's term and prices that the views share: its known
  * last day, which entries lie after it, which contract is in force or shown
  * first, and the tax rate and net/gross amounts of a price component on a
- * day (CAL-06, DAT-04, DAT-15, CFG-04).
+ * day. Operations that change the draft are in `draft.ts`.
+ *
+ * Spec: CAL-06, DAT-04, DAT-15, CFG-04.
  */
 
 import { addDays, addMonths } from "../core/dates.ts";

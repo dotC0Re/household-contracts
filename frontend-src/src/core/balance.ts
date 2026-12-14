@@ -1,7 +1,9 @@
 /**
  * The expected balance of today as IFC-14 sends it per service, read for the
- * overview card and the billing section alike (CFG-20). It is a response
- * reader, not billing logic, so neither feature imports the other (U-05).
+ * overview card and the billing section alike. A response reader, not billing
+ * logic, so neither feature imports the other.
+ *
+ * Spec: CFG-20, IFC-14, U-05.
  */
 
 import { num, obj, str } from "./read.ts";

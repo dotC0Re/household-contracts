@@ -1,7 +1,9 @@
 /**
  * The domain's values as the panel needs them: categories and what they
  * allow, the option lists of the forms, and the limits of the flows. Every
- * module reads them here, so a value is written once (U-04, U-18).
+ * module reads them here, so a value is written once.
+ *
+ * Spec: DAT-03, DAT-09, PAR-09, U-04, U-18.
  */
 
 /** PAR-08 and PAR-09. */

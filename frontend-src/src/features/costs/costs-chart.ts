@@ -1,7 +1,9 @@
 /**
- * The monthly bar chart of the cost overview (CFG-15), drawn as inline SVG
- * by the panel itself, without a chart library (F-49). Colours come from
- * the theme's CSS variables; a hidden table is the text alternative.
+ * The monthly bar chart of the cost overview, drawn as inline SVG without a
+ * chart library. Colours come from the theme's CSS variables; a hidden table
+ * is the text alternative.
+ *
+ * Spec: CFG-15, F-49.
  */
 
 import { css, html, nothing, svg, type TemplateResult } from "lit";

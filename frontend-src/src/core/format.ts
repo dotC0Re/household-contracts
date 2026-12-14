@@ -1,6 +1,8 @@
 /**
- * Dates, amounts, decimals and labels in the user's language (CFG-08,
- * CFG-13). The texts themselves are translated in `core/i18n.ts`.
+ * Dates, amounts, decimals and labels in the user's language. The texts
+ * themselves are translated in `i18n.ts`.
+ *
+ * Spec: CFG-08, CFG-13, U-11.
  */
 
 import { MONEY_TOLERANCE } from "./domain.ts";

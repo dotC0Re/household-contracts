@@ -1,6 +1,8 @@
 /**
- * Placing findings (IFC-16) at their entries and fields by `path`, for
- * example `contracts[2].price_periods[0].components[1].net` (CFG-12).
+ * Places the findings of a validation at their entries and fields by `path`,
+ * for example `contracts[2].price_periods[0].components[1].net`.
+ *
+ * Spec: CFG-12, IFC-16.
  */
 
 import { COLLECTION, type ItemKind, type ItemRef, refKey } from "./draft.ts";

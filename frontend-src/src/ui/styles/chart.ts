@@ -1,6 +1,8 @@
 /**
- * Charts drawn as inline SVG (F-49): axes, grid lines, labels and the legend
- * below. The series colours belong to each chart.
+ * Charts drawn as inline SVG: axes, grid lines, labels and the legend below.
+ * The series colours belong to each chart.
+ *
+ * Spec: F-49, U-12.
  */
 
 import { css } from "lit";

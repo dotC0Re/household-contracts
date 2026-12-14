@@ -1,6 +1,8 @@
 /**
  * Page layout: the centred page, its head, section heads and the term lists
  * (label above value) of the pages and the offer.
+ *
+ * Spec: U-12.
  */
 
 import { css } from "lit";

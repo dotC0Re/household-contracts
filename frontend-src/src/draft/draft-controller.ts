@@ -1,13 +1,15 @@
 /**
- * The draft of one service as the service page edits it (U-01): loading,
- * the change subscription (IFC-18), the draft and the candidate entry of an
- * open form, validation while typing (PAR-15), the save preview and saving
- * with the revision guard (IFC-17). Dialogs and the selected contract stay
- * with the page; this holds what is loaded, edited and saved.
+ * The draft of one service as the service page edits it: loading, the change
+ * subscription, the draft and the candidate entry of an open form, validation
+ * while typing, the save preview and saving with the revision guard. Dialogs
+ * and the selected contract stay with the page; this holds what is loaded,
+ * edited and saved.
  *
  * Ownership: only this controller changes the draft and the revision. Every
  * request carries a sequence number, so an older answer never overwrites a
- * newer one (U-22, U-26).
+ * newer one.
+ *
+ * Spec: CFG-12, IFC-15 to IFC-18, PAR-15, U-01, U-22, U-23, U-25, U-26.
  */
 
 import type { ReactiveController, ReactiveControllerHost } from "lit";

@@ -1,9 +1,10 @@
 /**
- * Exact decimal arithmetic for the gross/net display (CFG-04, CFG-11).
+ * Exact decimal arithmetic for the gross/net display. Amounts travel as
+ * decimal strings; the browser only displays the other value while typing and
+ * the server converts a gross entry. Floats would show 0.30000000000000004,
+ * so the conversion uses BigInt.
  *
- * Amounts travel as decimal strings. The browser only displays the other
- * value while typing; the server converts a gross entry (D-52). Floats would
- * show 0.30000000000000004, so the conversion uses BigInt.
+ * Spec: CFG-04, CFG-11, PAR-10, D-52.
  */
 
 /** A decimal value: `coef` × 10^-`scale`. */

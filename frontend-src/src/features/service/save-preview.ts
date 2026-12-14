@@ -1,7 +1,9 @@
 /**
- * What a save would change, before it is confirmed (CFG-12, IFC-16): the
- * findings that block it, the changed entries, the deadlines added, changed
- * or removed, and gaps in the contract history.
+ * What a save would change, before it is confirmed: the findings that block
+ * it, the changed entries, the deadlines added, changed or removed, and gaps
+ * in the contract history.
+ *
+ * Spec: CFG-12, IFC-16.
  */
 
 import { html, nothing, type TemplateResult } from "lit";

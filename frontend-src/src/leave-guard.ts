@@ -1,6 +1,9 @@
 /**
- * The unsaved-changes guard of the panel (CFG-12): which links and route
- * changes ask before they drop the draft.
+ * The unsaved-changes guard of the panel: which links and route changes ask
+ * before they drop the draft. Whether the open service changed elsewhere is
+ * `draft/revision.ts`.
+ *
+ * Spec: CFG-12.
  */
 
 /**

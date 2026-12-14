@@ -1,8 +1,10 @@
 /**
- * Render functions of the form fields shared by the item form, the bill
- * form and the offer (U-07): label, control, help and messages wired with
- * `aria-invalid` and `aria-describedby` the same way everywhere. The
- * elements keep their own state and ID scheme; these only render.
+ * Render functions of the form fields shared by the item form, the bill form
+ * and the offer: label, control, help and messages wired with `aria-invalid`
+ * and `aria-describedby` the same way everywhere. The elements keep their own
+ * state and ID scheme; these only render.
+ *
+ * Spec: U-07, D-122.
  */
 
 import { html, nothing, type TemplateResult } from "lit";

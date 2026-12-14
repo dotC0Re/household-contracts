@@ -1,10 +1,10 @@
 /**
- * The household cost overview (CFG-14 to CFG-16): the response of
- * `household_contracts/costs` (IFC-19) read into rows for the table, the
- * month view, the chart and the CSV download. Pure functions, no DOM.
+ * The household cost overview without DOM: the IFC-19 answer read into rows
+ * for the table, the month view and the chart. The answer is read only in
+ * `normalizeCosts`; every other function works on the view model, so a change
+ * of the answer's shape stays in one place. The CSV is `costs-csv.ts`.
  *
- * The response is read only in `normalizeCosts`; every other function works
- * on the view model, so a change of the response shape stays in one place.
+ * Spec: CFG-14 to CFG-16, IFC-19.
  */
 
 import { hasUnitPrices, MONEY_TOLERANCE, TELECOMMUNICATION_CATEGORIES } from "../../core/domain.ts";

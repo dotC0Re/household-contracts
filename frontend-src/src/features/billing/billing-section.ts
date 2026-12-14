@@ -1,8 +1,10 @@
 /**
- * The billing section of a contract (CFG-20 to CFG-22): billing terms, the
- * expected balance of today, the bills by billing period with their check,
- * and the actions on a bill. The bill form and the comparison table are the
- * elements of `bill-view.ts`; the pure rules are in `bill.ts`.
+ * The billing section of a contract: billing terms, the expected balance of
+ * today, the bills by billing period with their check, and the actions on a
+ * bill. The form and the comparison table are the elements of `bill-form.ts`
+ * and `bill-comparison.ts`; the rules are in `billing.ts`.
+ *
+ * Spec: CFG-20 to CFG-22.
  */
 
 import { html, nothing, type TemplateResult } from "lit";
@@ -22,7 +24,7 @@ import { lastDay, contractInForce } from "../../draft/contract-rules.ts";
 import { type ItemRef } from "../../draft/draft.ts";
 import { formatDate, formatDelta, formatMoney, formatPercent } from "../../core/format.ts";
 import type { PlacedFindings } from "../../draft/findings.ts";
-import type { Bill, Contract, Deadline, ServiceData } from "../../core/types.ts";
+import type { Bill, Contract, Deadline,} from "../../core/types.ts";
 import {
   deadlineState,
   rowActions,
@@ -84,7 +86,7 @@ export function renderBalance(ctx: SectionContext, view: BalanceView): TemplateR
 /** The closed billing periods with their bill check and bill, and the unmatched bills (CFG-21). */
 export function renderBills(ctx: SectionContext, contract: Contract, c: number, placed: PlacedFindings): TemplateResult | typeof nothing {
   const t = ctx.t;
-  const draft = ctx.draft as ServiceData;
+  const draft = ctx.draft;
   const bills = contract.bills ?? [];
   if (!hasBillingData(contract) && bills.length === 0) return nothing;
   const rows = billingRows(draft, c, ctx.result?.billing_periods ?? [], ctx.result?.deadlines ?? []);
@@ -141,7 +143,7 @@ export function renderBills(ctx: SectionContext, contract: Contract, c: number, 
 /** Edit, compare, take the new advance (CFG-22) and delete a bill. */
 export function billActions(ctx: SectionContext, c: number, b: number): TemplateResult {
   const t = ctx.t;
-  const draft = ctx.draft as ServiceData;
+  const draft = ctx.draft;
   const contract = draft.contracts[c];
   const bill = (contract.bills ?? [])[b];
   const ref: ItemRef = { kind: "bill", contract: c, index: b };

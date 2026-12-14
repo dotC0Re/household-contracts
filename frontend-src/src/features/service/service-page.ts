@@ -1,6 +1,10 @@
 /**
- * `household-contracts-service`: the page of one service (CFG-10) with its draft (CFG-12):
- * timeline, sections, item forms, findings, save preview and stale handling.
+ * `household-contracts-service`, the page of one service: it wires the
+ * `DraftController`, the timeline, the sections and the dialogs. It keeps
+ * what is shown (view, selected contract, open dialog, message); loading,
+ * validating and saving the draft are the controller's.
+ *
+ * Spec: CFG-10, CFG-12, U-01.
  */
 
 import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
@@ -34,8 +38,21 @@ import { baseStyles } from "../../ui/styles/base.ts";
 import { layoutStyles } from "../../ui/styles/layout.ts";
 import { tableStyles } from "../../ui/styles/table.ts";
 import { buildTimeline } from "./timeline.ts";
-import type { Bill, Contract, PricePeriod, ServiceData, ServiceResult, ValidateResult } from "../../core/types.ts";
+import type {
+  Advance,
+  Bill,
+  Bonus,
+  Contract,
+  ConversionPeriod,
+  Notice,
+  PricePeriod,
+  ServiceData,
+  ServiceResult,
+  TaxPeriod,
+  ValidateResult,
+} from "../../core/types.ts";
 import "../billing/bill-form.ts";
+import { localPath } from "../../core/read.ts";
 import { DraftController } from "../../draft/draft-controller.ts";
 import { confirmDialog } from "../../ui/dialog.ts";
 import {
@@ -268,6 +285,8 @@ export class HcService extends LitElement {
         ref.contract !== undefined
           ? (this.draft.contracts[ref.contract][COLLECTION[ref.kind]] as unknown[])
           : (this.draft[COLLECTION[ref.kind]] as unknown[]);
+      // The index after the last is where `putItem` appends the entry, so the
+      // validation while typing places its findings on this dialog's entry.
       target = { ...ref, index: list.length };
     }
     if (!value) return;
@@ -402,12 +421,12 @@ export class HcService extends LitElement {
     }
     const placed = this.placed();
     const draft = this.draft;
+    const result = this.result;
     const contract = this.selected !== null ? draft.contracts[this.selected] : undefined;
     const ctx = this.sectionContext(draft);
     if (this.view === "offer") {
-      const result = this.result;
       return html`<div class="page">
-        ${this.renderHead()} ${this.renderBanners()}
+        ${this.renderHead(result)} ${this.renderBanners()}
         <household-contracts-offer
           .hass=${this.hass}
           .serviceId=${this.serviceId}
@@ -426,7 +445,7 @@ export class HcService extends LitElement {
       </div>`;
     }
     return html`<div class="page">
-      ${this.renderHead()} ${this.renderBanners()} ${this.renderFindings()}
+      ${this.renderHead(result)} ${this.renderBanners()} ${this.renderFindings()}
       <section class="card section" aria-labelledby="timeline-h">
         <div class="section-head">
           <h2 id="timeline-h">${t("timeline.title")}</h2>
@@ -446,9 +465,9 @@ export class HcService extends LitElement {
     </div>`;
   }
 
-  private renderHead(): TemplateResult {
+  private renderHead(result: ServiceResult): TemplateResult {
     const t = this.t;
-    const result = this.result as ServiceResult;
+    const link = localPath(result.link?.url);
     const dirty = this.dirty;
     const findings = this.validation?.findings?.length ?? 0;
     let status: TemplateResult | string = "";
@@ -463,7 +482,7 @@ export class HcService extends LitElement {
         <h1>${name}</h1>
         <div class="actions">
           <span class="badge">${t(`category.${result.category ?? draftCategory(this.draft)}`)}</span>
-          ${result.link?.url ? html`<a href=${result.link.url}>${t("service.manage_link")}</a>` : nothing}
+          ${link ? html`<a href=${link}>${t("service.manage_link")}</a>` : nothing}
         </div>
       </div>
       <div class="actions">
@@ -521,10 +540,10 @@ export class HcService extends LitElement {
 
   private describeRef(ref: ItemRef): string {
     const t = this.t;
-    const draft = this.draft as ServiceData;
-    const item = getItem(draft, ref) as Record<string, unknown> | undefined;
     const kind = t(`kind.${ref.kind}`);
+    const item = this.draft ? getItem(this.draft, ref) : undefined;
     if (!item) return kind;
+    // `ref.kind` says which entry type `item` is.
     switch (ref.kind) {
       case "contract":
         return `${kind} ${contractName(item as Contract)}`;
@@ -532,13 +551,13 @@ export class HcService extends LitElement {
       case "conversion_period":
       case "price_period":
       case "advance":
-        return `${kind} ${t("common.from_date", { date: formatDate(item.valid_from as string, this.locale) })}`;
+        return `${kind} ${t("common.from_date", { date: formatDate((item as TaxPeriod | ConversionPeriod | PricePeriod | Advance).valid_from, this.locale) })}`;
       case "notice":
-        return `${kind} ${formatDate(item.effective as string, this.locale)}`;
+        return `${kind} ${formatDate((item as Notice).effective, this.locale)}`;
       case "bonus":
-        return `${kind} ${item.label as string}`;
+        return `${kind} ${(item as Bonus).label}`;
       case "bill":
-        return `${kind} ${formatDate(item.period_end as string, this.locale)}`;
+        return `${kind} ${formatDate((item as Bill).period_end, this.locale)}`;
     }
   }
 
@@ -584,11 +603,10 @@ export class HcService extends LitElement {
   }
 
   private currency(): string | undefined {
-    return (this.result?.currency as string | undefined) ?? this.hass?.config?.currency;
+    return this.result?.currency ?? this.hass?.config?.currency;
   }
 
-  private formContext(ref: ItemRef): FormContext {
-    const draft = this.draft as ServiceData;
+  private formContext(draft: ServiceData, ref: ItemRef): FormContext {
     const sign = decimalSign(this.locale);
     return {
       category: draft.category,
@@ -612,7 +630,7 @@ export class HcService extends LitElement {
             hass: this.hass,
             serviceId: this.serviceId,
             gasUnit: this.result?.gas_unit ?? null,
-            decimalSign: this.formContext(dialog.ref).decimalSign,
+            decimalSign: this.formContext(this.draft, dialog.ref).decimalSign,
             ref: dialog.ref,
             item: dialog.item as Bill,
             heading,
@@ -631,7 +649,7 @@ export class HcService extends LitElement {
           <household-contracts-item-form
             .kind=${dialog.ref.kind}
             .item=${dialog.item}
-            .context=${this.formContext(dialog.ref)}
+            .context=${this.formContext(this.draft, dialog.ref)}
             .findings=${findings}
             .t=${t}
             .submitLabel=${t("action.apply")}

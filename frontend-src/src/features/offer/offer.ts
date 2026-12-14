@@ -1,12 +1,11 @@
 /**
- * The offer comparison's pure logic (CFG-17, CFG-18): the form of an offer
- * (DAT-17) and its conversion into the input of IFC-20, the placing of
- * findings, the adapter of the IFC-20 response (the only place that reads
- * it), the result's marks, the chart of the cumulative saving, and taking
- * the offer into the draft as the follow-up contract.
+ * The offer comparison without DOM: the form of an offer and its conversion
+ * into the input of IFC-20, the placing of findings, the adapter of the
+ * IFC-20 answer (the only place that reads it), the result's marks, the
+ * geometry of the saving chart, and taking the offer into the draft as the
+ * follow-up contract. Nothing here is stored.
  *
- * Nothing here is stored: the form and the result live in the view's memory
- * only (F-52, SEC-10).
+ * Spec: CFG-17, CFG-18, DAT-17, F-52, SEC-10.
  */
 
 import { currentIndex } from "../../draft/contract-rules.ts";
@@ -432,7 +431,7 @@ function termSum(months: MonthPoint[], term: number, pick: (m: MonthPoint) => nu
  * Read the response of IFC-20. Every field the panel shows is read here and
  * nowhere else; a missing value is null ("not available"), never zero.
  */
-export function readComparison(value: unknown): CompareOutcome {
+export function readOfferComparison(value: unknown): CompareOutcome {
   const raw = obj(value) ?? {};
   if (raw.valid === false) {
     return { valid: false, findings: Array.isArray(raw.findings) ? (raw.findings as Finding[]) : [] };
