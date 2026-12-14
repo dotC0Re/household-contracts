@@ -55,7 +55,13 @@ from .deadlines import (
     parse_key,
     reopen_deadline,
 )
-from .domain_const import DECISIONS, ERR_END_BEFORE_START, ERR_UNKNOWN_KEY, LABEL_MAX
+from .domain_const import (
+    DECISIONS,
+    ERR_END_BEFORE_START,
+    ERR_INVALID_VALUE,
+    ERR_UNKNOWN_KEY,
+    LABEL_MAX,
+)
 from .history import (
     ImportPlan,
     apply_import,
@@ -65,7 +71,7 @@ from .history import (
     plan_import,
     preview,
 )
-from .model import Problem, Service, ValidationError
+from .model import Problem, Service, ValidationError, within_bound
 from .runtime import HouseholdConfigEntry, HouseholdRuntime
 from .store import SERVICES
 
@@ -396,6 +402,8 @@ async def _async_compute_costs(call: ServiceCall) -> ServiceResponse:
     info = runtime.services[service.service_id]
     meter = service_meter(info.data)
     given = call.data.get(ATTR_CONSUMPTION)
+    if given is not None and not within_bound(Decimal(str(given))):
+        raise _error(ERR_INVALID_VALUE, ATTR_CONSUMPTION)
     if given is not None and meter is None:
         raise _error(ERR_CONSUMPTION_WITHOUT_METER, ATTR_CONSUMPTION)
     meter_days = None

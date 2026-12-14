@@ -11,6 +11,7 @@ content it reads.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import dataclass, field
@@ -25,9 +26,13 @@ from .domain_const import (
     IMPORT_MAX_ADVANCES,
     IMPORT_MAX_BILLS,
     IMPORT_MAX_BONUSES,
+    IMPORT_MAX_BYTES,
+    IMPORT_MAX_COMPONENTS,
     IMPORT_MAX_CONTRACTS,
+    IMPORT_MAX_CONVERSION_PERIODS,
     IMPORT_MAX_NOTICES,
     IMPORT_MAX_PRICE_PERIODS,
+    IMPORT_MAX_TAX_PERIODS,
 )
 from .model import DataError, Problem, Service, check_service, find_gaps, new_id
 
@@ -80,6 +85,15 @@ def _items(value: Any) -> list[Any]:
     return value if isinstance(value, list) else []
 
 
+def size_problem(payload: Mapping[str, Any]) -> Problem | None:
+    """`import_limit` at `data` if `payload` is larger than PAR-07 allows as
+    compact UTF-8 JSON, else None. Such a payload is not examined further."""
+    text = json.dumps(payload, separators=(",", ":"), ensure_ascii=False, default=str)
+    if len(text.encode()) > IMPORT_MAX_BYTES:
+        return Problem(ERR_IMPORT_LIMIT, "data")
+    return None
+
+
 def plan_import(
     current: Service,
     payload: Mapping[str, Any],
@@ -92,6 +106,8 @@ def plan_import(
     and keys must stay unique across them (ARC-05). With `today`, bills must
     settle closed periods (DAT-18).
     """
+    if (too_large := size_problem(payload)) is not None:
+        return ImportPlan(None, [too_large])
     findings: list[Problem] = []
     if payload.get(FORMAT_KEY) != FORMAT_VERSION:
         findings.append(Problem(ERR_FORMAT_VERSION, FORMAT_KEY))
@@ -114,13 +130,30 @@ def plan_import(
         len(_items(c.get("advances"))) for c in contracts if isinstance(c, dict)
     )
     bills = sum(len(_items(c.get("bills"))) for c in contracts if isinstance(c, dict))
+    components = max(
+        (
+            len(_items(p.get("components")))
+            for c in contracts
+            if isinstance(c, dict)
+            for p in _items(c.get("price_periods"))
+            if isinstance(p, dict)
+        ),
+        default=0,
+    )
     for count, limit, path in (
+        (len(_items(record.get("tax_periods"))), IMPORT_MAX_TAX_PERIODS, "tax_periods"),
+        (
+            len(_items(record.get("conversion_periods"))),
+            IMPORT_MAX_CONVERSION_PERIODS,
+            "conversion_periods",
+        ),
         (len(contracts), IMPORT_MAX_CONTRACTS, "contracts"),
         (periods, IMPORT_MAX_PRICE_PERIODS, "price_periods"),
         (notices, IMPORT_MAX_NOTICES, "notices"),
         (bonuses, IMPORT_MAX_BONUSES, "bonuses"),
         (advances, IMPORT_MAX_ADVANCES, "advances"),
         (bills, IMPORT_MAX_BILLS, "bills"),
+        (components, IMPORT_MAX_COMPONENTS, "components"),
     ):
         if count > limit:
             findings.append(Problem(ERR_IMPORT_LIMIT, path))

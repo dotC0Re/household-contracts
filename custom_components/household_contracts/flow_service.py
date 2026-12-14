@@ -53,6 +53,7 @@ from .domain_const import (
     DEFAULT_ADVANCE_INTERVAL,
     DEFAULT_BILLING_MONTHS,
     DEFAULT_PRESET,
+    ERR_INVALID_VALUE,
     ERR_NO_TAX_PERIOD,
     ERR_REQUIRED,
     FIXED_BASES,
@@ -1889,8 +1890,15 @@ def _component_values(old: Component | None, rate: Any) -> dict[str, Any]:
     }
     if old.label:
         values["label"] = old.label
+    shown = None
     if old.taxed and rate is not None:
-        values["amount"] = float(show(gross_of(old.net, True, rate)))
+        try:
+            shown = show(gross_of(old.net, True, rate))
+        except ArithmeticError:
+            # A stored amount beyond what can be shown (B-03): offer the net.
+            shown = None
+    if shown is not None:
+        values["amount"] = float(shown)
         values["amounts_include_tax"] = True
     else:
         values["amount"] = float(old.net)
@@ -1930,7 +1938,10 @@ def _component_from(
     elif taxed and include_tax:
         if rate is None:
             raise EntryError("amount", ERR_NO_TAX_PERIOD)
-        net = gross_to_net(entered, rate)
+        try:
+            net = gross_to_net(entered, rate)
+        except ArithmeticError:
+            raise EntryError("amount", ERR_INVALID_VALUE) from None
     else:
         net = entered
     component = Component(kind=kind, net=net, basis=basis, taxed=taxed, label=label)

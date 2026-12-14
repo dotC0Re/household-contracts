@@ -9,6 +9,7 @@ store are not checked on reading. All data is synthetic.
 from __future__ import annotations
 
 import json
+from copy import deepcopy
 from typing import Any
 
 import pytest
@@ -97,13 +98,13 @@ def json_size(data: Any) -> int:
     return len(text.encode())
 
 
-@pytest.mark.xfail(strict=True, reason="B-03")
 @pytest.mark.parametrize("value", TOO_LARGE)
 async def test_import_rejects_large_amounts(
     hass: HomeAssistant, hass_storage: dict[str, Any], value: str
 ) -> None:
     """`invalid_value` at the amount; nothing is saved (PAR-26)."""
     await household(hass, hass_storage)
+    before = deepcopy(stored(hass_storage))
     data = await export(hass)
     data["contracts"][0]["price_periods"][0]["components"][0]["net"] = value
 
@@ -119,7 +120,7 @@ async def test_import_rejects_large_amounts(
             return_response=True,
         )
     assert err.value.translation_key == "invalid_value"
-    assert stored(hass_storage)["services"][service_id(1)] == power()
+    assert stored(hass_storage) == before
 
 
 async def test_largest_amount_is_accepted(
@@ -133,7 +134,6 @@ async def test_largest_amount_is_accepted(
     assert (await dry_run(hass, data))["valid"] is True
 
 
-@pytest.mark.xfail(strict=True, reason="B-03")
 @pytest.mark.parametrize(
     ("collection", "count", "path"),
     [
@@ -177,7 +177,6 @@ async def test_import_limits_of_collections(
     ]
 
 
-@pytest.mark.xfail(strict=True, reason="B-03")
 async def test_import_of_more_than_one_mib(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
@@ -195,7 +194,6 @@ async def test_import_of_more_than_one_mib(
     assert (await dry_run(hass, data))["valid"] is True
 
 
-@pytest.mark.xfail(strict=True, reason="B-03")
 async def test_panel_rejects_large_amounts(
     hass: HomeAssistant,
     hass_storage: dict[str, Any],
@@ -203,6 +201,7 @@ async def test_panel_rejects_large_amounts(
 ) -> None:
     """Gross and net entries of a draft; save stores nothing."""
     await household(hass, hass_storage)
+    before = deepcopy(stored(hass_storage))
     ws = await hass_ws_client(hass)
 
     async def call(name: str, **data: Any) -> Any:
@@ -230,7 +229,7 @@ async def test_panel_rejects_large_amounts(
         assert [(f["code"], f["path"]) for f in result["findings"]] == [
             ("invalid_value", NET)
         ], value
-    assert stored(hass_storage)["services"][service_id(1)] == power()
+    assert stored(hass_storage) == before
 
     draft = json.loads(json.dumps(read["data"]))
     draft["padding"] = ""
@@ -241,7 +240,6 @@ async def test_panel_rejects_large_amounts(
     ]
 
 
-@pytest.mark.xfail(strict=True, reason="B-03")
 async def test_stored_large_amount_can_still_be_read(
     hass: HomeAssistant,
     hass_storage: dict[str, Any],
@@ -266,7 +264,6 @@ async def test_stored_large_amount_can_still_be_read(
     )
 
 
-@pytest.mark.xfail(strict=True, reason="B-03")
 async def test_flow_rejects_large_amounts(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
@@ -303,7 +300,6 @@ async def test_flow_rejects_large_amounts(
         assert result["errors"] == {"amount": "invalid_value"}, value
 
 
-@pytest.mark.xfail(strict=True, reason="B-03")
 async def test_comparisons_reject_large_amounts(
     hass: HomeAssistant,
     hass_storage: dict[str, Any],

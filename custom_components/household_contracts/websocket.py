@@ -16,6 +16,7 @@ import logging
 from collections.abc import Mapping
 from copy import deepcopy
 from datetime import date
+from decimal import Decimal
 from fractions import Fraction
 from typing import Any
 
@@ -53,14 +54,29 @@ from .domain_const import (
     BASIS_PER_DAY,
     BASIS_PER_MONTH,
     BASIS_PER_YEAR,
+    ERR_INVALID_VALUE,
     ERR_NO_TAX_PERIOD,
     ERR_REQUIRED,
     KIND_UNIT_PRICE,
     LABEL_MAX,
 )
 from .flow_forms import EntryError, entered_decimal, gross_of, gross_to_net, show
-from .history import changes, export_history, gap_findings
-from .model import Bill, DataError, Problem, Service, TaxPeriod, check_bill
+from .history import (
+    ImportPlan,
+    changes,
+    export_history,
+    gap_findings,
+    size_problem,
+)
+from .model import (
+    Bill,
+    Component,
+    DataError,
+    Problem,
+    Service,
+    TaxPeriod,
+    check_bill,
+)
 from .offer import (
     ERR_CALCULATION_FAILED,
     ERR_METER_UNREADABLE,
@@ -345,7 +361,10 @@ def _convert(
     rate = _rate_on(rates, valid_from)
     if rate is None:
         return ERR_NO_TAX_PERIOD
-    component["net"] = format(gross_to_net(value, rate), "f")
+    try:
+        component["net"] = format(gross_to_net(value, rate), "f")
+    except ArithmeticError:
+        return ERR_INVALID_VALUE
     return None
 
 
@@ -360,9 +379,21 @@ def _with_gross(service: Service) -> dict[str, Any]:
             for component, stored_component in zip(
                 period["components"], stored_period.components, strict=True
             ):
-                value = gross_of(stored_component.net, stored_component.taxed, rate)
-                component["gross"] = None if value is None else show(value)
+                component["gross"] = _gross_text(stored_component, rate)
     return data
+
+
+def _gross_text(component: Component, rate: Decimal | None) -> str | None:
+    """The gross of a stored component as shown, or None without a rate.
+
+    Also None for a stored amount too large to be shown: values in the store
+    are not checked on reading (PAR-26), and the read must not fail (B-03).
+    """
+    try:
+        value = gross_of(component.net, component.taxed, rate)
+        return None if value is None else show(value)
+    except ArithmeticError:
+        return None
 
 
 # --- Overview (IFC-14) ----------------------------------------------------------------
@@ -654,6 +685,9 @@ def _deadline_changes(
 
 def _check(runtime: HouseholdRuntime, current: Service, payload: Mapping[str, Any]):
     """The import plan of a draft and all its findings (IFC-16)."""
+    # The draft as sent is measured, before the gross entries are converted.
+    if (too_large := size_problem(payload)) is not None:
+        return ImportPlan(None, [too_large]), [too_large]
     data, problems = convert_gross(payload)
     plan = import_plan(runtime, current, data)
     # A component whose gross entry failed has a stand-in net: report the

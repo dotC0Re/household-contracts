@@ -25,6 +25,7 @@ from .calculator import (
 )
 from .domain_const import (
     ADVANCE_INTERVALS,
+    AMOUNT_MAX_DIGITS,
     BASIS_PER_UNIT,
     BILL_RANGE_MAX,
     BILL_UNITS,
@@ -262,6 +263,17 @@ def _iso(value: date | None) -> str | None:
 
 def _dec(value: Decimal) -> str:
     return format(value, "f")
+
+
+def within_bound(value: Decimal) -> bool:
+    """Whether a finite value is below 10⁹ in absolute value (PAR-26).
+
+    Decided on the exponent, so that a value such as `1E+999999` is never
+    expanded into its digits.
+    """
+    return value.is_finite() and (
+        value.is_zero() or value.adjusted() < AMOUNT_MAX_DIGITS
+    )
 
 
 def decimal_places(value: Decimal) -> int:
@@ -1234,7 +1246,11 @@ class _Checker:
             self.add(ERR_TEXT_TOO_LONG, path)
 
     def decimals(self, value: Decimal, limit: int, path: str) -> None:
-        if decimal_places(value) > limit:
+        """Decimal places and the bound of PAR-26, which only a writer
+        checks: values already in the store are not checked on reading."""
+        if not within_bound(value):
+            self.add(ERR_INVALID_VALUE, path)
+        elif decimal_places(value) > limit:
             self.add(ERR_TOO_MANY_DECIMALS, path)
 
     def duration(self, value: Duration | None, path: str, minimum: int) -> None:

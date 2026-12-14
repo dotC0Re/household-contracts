@@ -217,6 +217,15 @@ IMPORT_MAX_BONUSES: Final = 100
 IMPORT_MAX_ADVANCES: Final = 100
 # PAR-07 (0.7.0): bills per service (DAT-18, IFC-06).
 IMPORT_MAX_BILLS: Final = 100
+# PAR-07 (0.8.0): tax and conversion periods per service, components per
+# price period, and the size of an import or panel draft as compact JSON.
+IMPORT_MAX_TAX_PERIODS: Final = 100
+IMPORT_MAX_CONVERSION_PERIODS: Final = 100
+IMPORT_MAX_COMPONENTS: Final = 20
+IMPORT_MAX_BYTES: Final = 1024 * 1024
+# PAR-26: every entered amount, price, quantity and factor is below 10⁹ in
+# absolute value, given as the decimal exponent of that bound.
+AMOUNT_MAX_DIGITS: Final = 9
 # PAR-08: maximum length of `source_ref`.
 SOURCE_REF_MAX: Final = 200
 # PAR-09: maximum length of names and labels.

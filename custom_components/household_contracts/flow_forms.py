@@ -44,7 +44,7 @@ from .domain_const import (
     LEAD_DAYS_MAX,
     UNIT_MONTHS,
 )
-from .model import Duration, Problem, decimal_places
+from .model import Duration, Problem, decimal_places, within_bound
 
 # Stored net amounts converted from a gross entry (CFG-04, D-21).
 NET_QUANTUM = Decimal("1E-10")
@@ -140,7 +140,8 @@ class EntryError(ValueError):
 def entered_decimal(value: Any, field: str) -> Decimal:
     """A number from a number selector as `Decimal(repr(value))` (CFG-04).
 
-    At most PAR-10 decimal places are accepted.
+    At most PAR-10 decimal places and an absolute value below 10⁹ (PAR-26)
+    are accepted; raises `EntryError` otherwise.
     """
     if isinstance(value, bool) or not isinstance(value, int | float | str):
         raise EntryError(field, ERR_INVALID_VALUE)
@@ -148,7 +149,7 @@ def entered_decimal(value: Any, field: str) -> Decimal:
         result = Decimal(repr(value)) if isinstance(value, float) else Decimal(value)
     except ArithmeticError:
         raise EntryError(field, ERR_INVALID_VALUE) from None
-    if not result.is_finite():
+    if not within_bound(result):
         raise EntryError(field, ERR_INVALID_VALUE)
     if decimal_places(result) > DECIMALS_MAX:
         raise EntryError(field, ERR_TOO_MANY_DECIMALS)
