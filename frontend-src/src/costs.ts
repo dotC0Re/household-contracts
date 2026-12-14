@@ -19,8 +19,8 @@ export type Basis = "before" | "after";
 
 // ---------------------------------------------------------------- response
 
-/** Amounts and coverage of a month or a year as the command sends them. */
-export interface CostFiguresJson {
+/** Amounts as the command sends them (IFC-19). */
+export interface AmountsJson {
   fixed?: number | null;
   consumption_costs?: number | null;
   consumption?: number | null;
@@ -28,18 +28,43 @@ export interface CostFiguresJson {
   total?: number | null;
   total_after_bonuses?: number | null;
   complete?: boolean | null;
+}
+
+/** The projected part of a month or year (CAL-16). */
+export interface ProjectedJson {
+  days?: number | null;
+  fixed?: number | null;
+  consumption_costs?: number | null;
+  consumption?: number | null;
+  total?: number | null;
+  projection?: string | null;
+  basis_days?: Record<string, number> | null;
+  assumed_prices?: boolean | null;
+}
+
+export interface CostMonthJson extends AmountsJson {
+  /** `YYYY-MM`. */
+  month: string;
+  kind?: MonthKind | null;
   days?: number | null;
   days_without_contract?: number | null;
   days_without_price?: number | null;
   days_without_meter?: number | null;
-  incomplete_months?: number | null;
+  projected?: ProjectedJson | null;
+  expected_total?: number | null;
+  expected_total_after_bonuses?: number | null;
+  previous?: AmountsJson | null;
 }
 
-export interface CostMonthJson extends CostFiguresJson {
-  month: number;
-  kind?: MonthKind | null;
-  projection?: string | null;
-  previous?: CostFiguresJson | null;
+export interface CostTotalJson extends AmountsJson {
+  incomplete_months?: number | null;
+  projected?: ProjectedJson | null;
+  expected_total?: number | null;
+  expected_total_after_bonuses?: number | null;
+  bonuses_expected?: number | null;
+  previous?: AmountsJson | null;
+  /** The same days of the previous year, for the current year (CAL-17). */
+  year_to_date?: { previous?: AmountsJson | null } | null;
 }
 
 export interface CostServiceJson {
@@ -51,14 +76,18 @@ export interface CostServiceJson {
   meter?: boolean | null;
   income?: boolean | null;
   months?: CostMonthJson[];
-  totals?: CostFiguresJson | null;
-  so_far?: CostFiguresJson | null;
-  expected_total?: number | null;
-  expected_bonuses?: { amount?: number | null; label?: string | null; expected?: string | null }[] | null;
-  previous?: CostFiguresJson | null;
-  previous_so_far?: CostFiguresJson | null;
+  /** Actual amounts: the whole past year, or the current year so far. */
+  total?: CostTotalJson | null;
   average_unit_price?: number | null;
   incomplete_months?: number | null;
+  bonuses_expected?: { bonus_id?: string; label?: string | null; amount?: number | null; expected?: string | null }[] | null;
+}
+
+/** A service left out of the overview, and why. */
+export interface CostErrorJson {
+  service_id: string;
+  name: string;
+  code: string;
 }
 
 export interface CostsResult {
@@ -68,6 +97,7 @@ export interface CostsResult {
   current?: boolean;
   first_year?: number | null;
   services?: CostServiceJson[];
+  errors?: CostErrorJson[] | null;
 }
 
 // ---------------------------------------------------------------- view model
@@ -85,7 +115,7 @@ export interface Figures {
   bonuses: number | null;
   /** Fixed + consumption costs (before bonuses). */
   total: number | null;
-  /** Total − bonuses. */
+  /** Costs − bonuses; for income, income + bonuses (CAL-18). */
   totalAfterBonuses: number | null;
   /** Meter total in the service unit; summed only within one service. */
   consumption: number | null;
@@ -96,9 +126,12 @@ export interface Figures {
 export interface MonthRow {
   month: number;
   kind: MonthKind;
+  /** The days before today: as `compute_costs` gives them. */
+  actual: Figures;
+  /** Actual plus projected (CAL-16); equal to `actual` for an actual month. */
   figures: Figures;
   consumption: number | null;
-  /** A projected month without a projection has no consumption costs. */
+  /** CAL-13 method of the projected part, null without one. */
   projection: string | null;
   previous: Figures | null;
 }
@@ -124,7 +157,6 @@ export interface ServiceRow extends YearFigures {
   consumption: number | null;
   averageUnitPrice: number | null;
   incompleteMonths: number;
-  expectedBonuses: number;
   months: MonthRow[];
 }
 
@@ -148,6 +180,8 @@ export interface CostsView {
   /** Costs − income (CAL-18). */
   net: YearFigures;
   services: ServiceRow[];
+  /** Services the overview could not include. */
+  errors: CostErrorJson[];
 }
 
 const NO_MISSING: Missing = { contract: 0, price: 0, meter: 0 };
@@ -168,23 +202,70 @@ export function groupOf(category: string): string {
   return "other";
 }
 
-function figures(json: CostFiguresJson | null | undefined): Figures | null {
-  if (!json) return null;
-  const fixed = num(json.fixed);
-  const consumptionCosts = num(json.consumption_costs);
-  const bonuses = num(json.bonuses);
-  const total = num(json.total) ?? (fixed === null && consumptionCosts === null ? null : (fixed ?? 0) + (consumptionCosts ?? 0));
-  const totalAfterBonuses = num(json.total_after_bonuses) ?? (total === null ? null : total - (bonuses ?? 0));
-  const missing = {
+function addNullable(a: number | null, b: number | null, sign = 1): number | null {
+  if (a === null && b === null) return null;
+  return (a ?? 0) + sign * (b ?? 0);
+}
+
+function missingOf(json: Partial<CostMonthJson>): Missing {
+  return {
     contract: count(json.days_without_contract),
     price: count(json.days_without_price),
     meter: count(json.days_without_meter),
   };
-  const complete =
-    typeof json.complete === "boolean"
-      ? json.complete
-      : missing.contract + missing.price + missing.meter === 0 && count(json.incomplete_months) === 0;
-  return { fixed, consumptionCosts, bonuses, total, totalAfterBonuses, consumption: num(json.consumption), complete, missing };
+}
+
+function sumMissing(list: Missing[]): Missing {
+  return list.reduce(
+    (sum, item) => ({ contract: sum.contract + item.contract, price: sum.price + item.price, meter: sum.meter + item.meter }),
+    NO_MISSING,
+  );
+}
+
+function hasMissing(missing: Missing): boolean {
+  return missing.contract + missing.price + missing.meter > 0;
+}
+
+/** Amounts read; `complete` from the command, else from the missing days. */
+function figures(json: AmountsJson | null | undefined, income: boolean, missing: Missing = NO_MISSING): Figures | null {
+  if (!json) return null;
+  const fixed = num(json.fixed);
+  const consumptionCosts = num(json.consumption_costs);
+  const bonuses = num(json.bonuses);
+  const total = num(json.total) ?? addNullable(fixed, consumptionCosts);
+  const after = num(json.total_after_bonuses) ?? (total === null ? null : total + (income ? 1 : -1) * (bonuses ?? 0));
+  return {
+    fixed,
+    consumptionCosts,
+    bonuses,
+    total,
+    totalAfterBonuses: after,
+    consumption: num(json.consumption),
+    complete: typeof json.complete === "boolean" ? json.complete : !hasMissing(missing),
+    missing,
+  };
+}
+
+/** Actual plus projected amounts with the command's expected totals (CAL-16). */
+function expectedOf(
+  actual: Figures,
+  projected: ProjectedJson | null | undefined,
+  expectedTotal: unknown,
+  expectedAfter: unknown,
+  complete: boolean,
+): Figures {
+  const total = num(expectedTotal) ?? addNullable(actual.total, num(projected?.total));
+  const delta = total === null || actual.total === null ? 0 : total - actual.total;
+  return {
+    fixed: addNullable(actual.fixed, num(projected?.fixed)),
+    consumptionCosts: addNullable(actual.consumptionCosts, num(projected?.consumption_costs)),
+    bonuses: actual.bonuses,
+    total,
+    totalAfterBonuses: num(expectedAfter) ?? addNullable(actual.totalAfterBonuses, delta),
+    consumption: addNullable(actual.consumption, num(projected?.consumption)),
+    complete,
+    missing: actual.missing,
+  };
 }
 
 const EMPTY: Figures = {
@@ -198,11 +279,6 @@ const EMPTY: Figures = {
   missing: NO_MISSING,
 };
 
-function addNullable(a: number | null, b: number | null, sign = 1): number | null {
-  if (a === null && b === null) return null;
-  return (a ?? 0) + sign * (b ?? 0);
-}
-
 /** The sum of figures; complete only when every part is (CAL-15). */
 export function sumFigures(list: (Figures | null)[], sign: number[] = []): Figures | null {
   if (list.every((item) => item === null)) return null;
@@ -213,16 +289,13 @@ export function sumFigures(list: (Figures | null)[], sign: number[] = []): Figur
     result = {
       fixed: addNullable(result.fixed, part.fixed, s),
       consumptionCosts: addNullable(result.consumptionCosts, part.consumptionCosts, s),
-      bonuses: addNullable(result.bonuses, part.bonuses, s),
+      // Bonuses lower costs and raise income: both lower the net (CAL-18).
+      bonuses: addNullable(result.bonuses, part.bonuses),
       total: addNullable(result.total, part.total, s),
       totalAfterBonuses: addNullable(result.totalAfterBonuses, part.totalAfterBonuses, s),
       consumption: addNullable(result.consumption, part.consumption, s),
       complete: result.complete && part.complete,
-      missing: {
-        contract: result.missing.contract + part.missing.contract,
-        price: result.missing.price + part.missing.price,
-        meter: result.missing.meter + part.missing.meter,
-      },
+      missing: sumMissing([result.missing, part.missing]),
     };
   });
   return result;
@@ -230,7 +303,7 @@ export function sumFigures(list: (Figures | null)[], sign: number[] = []): Figur
 
 function sumYears(parts: YearFigures[], sign: number[] = []): YearFigures {
   return {
-    expectedBonuses: parts.reduce((sum, part, index) => sum + (sign[index] ?? 1) * part.expectedBonuses, 0),
+    expectedBonuses: parts.reduce((sum, part) => sum + part.expectedBonuses, 0),
     year: sumFigures(parts.map((p) => p.year), sign) ?? EMPTY,
     soFar: sumFigures(parts.map((p) => p.soFar), sign),
     previous: sumFigures(parts.map((p) => p.previous), sign),
@@ -238,29 +311,42 @@ function sumYears(parts: YearFigures[], sign: number[] = []): YearFigures {
   };
 }
 
-function monthRow(json: CostMonthJson): MonthRow {
+/** The month number of `YYYY-MM` (or of a plain number). */
+export function monthNumber(value: string | number): number {
+  return typeof value === "number" ? value : Number(String(value).slice(5, 7));
+}
+
+function monthRow(json: CostMonthJson, income: boolean): MonthRow {
   const kind: MonthKind = json.kind === "mixed" || json.kind === "projected" ? json.kind : "actual";
+  const missing = missingOf(json);
+  // The actual days are complete without missing days; `complete` of the
+  // month also covers its projection.
+  const actual = { ...(figures(json, income, missing) ?? EMPTY), complete: !hasMissing(missing) };
+  const complete = typeof json.complete === "boolean" ? json.complete : actual.complete;
+  const projected = json.projected ?? null;
   return {
-    month: json.month,
+    month: monthNumber(json.month),
     kind,
-    figures: figures(json) ?? EMPTY,
-    consumption: num(json.consumption),
-    projection: json.projection ?? null,
-    previous: figures(json.previous),
+    actual,
+    figures: expectedOf(actual, projected, json.expected_total, json.expected_total_after_bonuses, complete),
+    consumption: addNullable(actual.consumption, num(projected?.consumption)),
+    projection: projected?.projection ?? null,
+    previous: figures(json.previous, income),
   };
 }
 
 function serviceRow(json: CostServiceJson, current: boolean): ServiceRow {
-  const months = (json.months ?? []).map(monthRow).sort((a, b) => a.month - b.month);
   const income = json.income ?? json.category === INCOME_CATEGORY;
-  const year = { ...(figures(json.totals) ?? sumFigures(months.map((m) => m.figures)) ?? EMPTY) };
-  const incompleteMonths = num(json.incomplete_months) ?? num(json.totals?.incomplete_months) ?? months.filter((m) => !m.figures.complete).length;
-  const expected = num(json.expected_total);
-  if (current && expected !== null) {
-    // CAL-16: expected = actual so far + projected rest; expected bonuses are not added.
-    year.total = expected;
-    year.totalAfterBonuses = expected - (year.bonuses ?? 0);
-  }
+  const months = (json.months ?? []).map((m) => monthRow(m, income)).sort((a, b) => a.month - b.month);
+  const missing = sumMissing(months.map((m) => m.actual.missing));
+  const total = json.total ?? null;
+  const actual = figures(total, income, missing) ?? sumFigures(months.map((m) => m.actual)) ?? EMPTY;
+  const year = current
+    ? expectedOf(actual, total?.projected, total?.expected_total, total?.expected_total_after_bonuses, actual.complete)
+    : actual;
+  // The part so far is complete when its days are (CAL-15).
+  const soFar = current ? { ...actual, complete: months.every((m) => m.kind === "projected" || m.actual.complete) } : null;
+  const listed = (json.bonuses_expected ?? []).reduce((sum, bonus) => sum + count(bonus.amount), 0);
   return {
     id: json.service_id,
     name: json.name,
@@ -270,19 +356,15 @@ function serviceRow(json: CostServiceJson, current: boolean): ServiceRow {
     meter: json.meter ?? months.some((m) => m.consumption !== null),
     income,
     year,
-    soFar: current ? figures(json.so_far) : null,
-    previous: figures(json.previous),
-    previousSoFar: current ? figures(json.previous_so_far) : null,
-    consumption: year.consumption ?? addAll(months.map((m) => m.consumption)),
+    expectedBonuses: current ? (num(total?.bonuses_expected) ?? listed) : 0,
+    soFar,
+    previous: figures(total?.previous, income),
+    previousSoFar: current ? figures(total?.year_to_date?.previous, income) : null,
+    consumption: year.consumption,
     averageUnitPrice: num(json.average_unit_price),
-    incompleteMonths,
-    expectedBonuses: (json.expected_bonuses ?? []).reduce((sum, bonus) => sum + count(bonus.amount), 0),
+    incompleteMonths: num(json.incomplete_months) ?? num(total?.incomplete_months) ?? months.filter((m) => !m.figures.complete).length,
     months,
   };
-}
-
-function addAll(values: (number | null)[]): number | null {
-  return values.reduce<number | null>((sum, value) => addNullable(sum, value), null);
 }
 
 /** Read the command's response into the view model (IFC-19). */
@@ -315,6 +397,7 @@ export function normalizeCosts(result: CostsResult): CostsView {
     costs,
     net,
     services,
+    errors: result.errors ?? [],
   };
 }
 
@@ -556,12 +639,19 @@ export const CSV_COLUMNS = [
   "days_without_meter",
   "fixed",
   "consumption_costs",
+  "consumption",
+  "unit",
   "bonuses",
   "total",
   "total_after_bonuses",
-  "consumption",
-  "unit",
+  "projected_fixed",
+  "projected_consumption_costs",
+  "projected_consumption",
+  "projection",
+  "expected_total",
+  "expected_total_after_bonuses",
   "previous_total",
+  "previous_total_after_bonuses",
   "currency",
 ] as const;
 
@@ -572,9 +662,11 @@ export function csvFileName(year: number): string {
 
 /**
  * The year's table as CSV (CFG-15): one row per service and month, with the
- * coverage and kind columns. Numbers without grouping; with a decimal comma
- * the fields are separated by semicolons, as spreadsheets in such locales
- * expect. Lines end with CRLF (RFC 4180).
+ * coverage and kind columns. The amount columns hold the actual days, as
+ * `compute_costs` gives them; the projected part and the expected totals
+ * follow in their own columns. Numbers without grouping; with a decimal
+ * comma the fields are separated by semicolons, as spreadsheets in such
+ * locales expect. Lines end with CRLF (RFC 4180).
  */
 export function costsCsv(result: CostsResult, locale: string): string {
   const decimal = new Intl.NumberFormat(locale).formatToParts(1.5).find((p) => p.type === "decimal")?.value ?? ".";
@@ -590,12 +682,15 @@ export function costsCsv(result: CostsResult, locale: string): string {
   const lines = [CSV_COLUMNS.join(separator)];
   const services = [...(result.services ?? [])].sort((a, b) => a.name.localeCompare(b.name));
   for (const service of services) {
-    const months = [...(service.months ?? [])].sort((a, b) => a.month - b.month);
+    const income = service.income ?? service.category === INCOME_CATEGORY;
+    const months = [...(service.months ?? [])].sort((a, b) => monthNumber(a.month) - monthNumber(b.month));
     for (const month of months) {
-      const view = monthRow(month);
+      const view = monthRow(month, income);
+      const projected = month.projected ?? null;
+      const number = String(view.month).padStart(2, "0");
       const row: Record<(typeof CSV_COLUMNS)[number], unknown> = {
         year: result.year,
-        month: `${result.year}-${String(month.month).padStart(2, "0")}`,
+        month: `${result.year}-${number}`,
         service_id: service.service_id,
         service: service.name,
         category: service.category,
@@ -606,14 +701,21 @@ export function costsCsv(result: CostsResult, locale: string): string {
         days_without_contract: num(month.days_without_contract),
         days_without_price: num(month.days_without_price),
         days_without_meter: num(month.days_without_meter),
-        fixed: view.figures.fixed,
-        consumption_costs: view.figures.consumptionCosts,
-        bonuses: view.figures.bonuses,
-        total: view.figures.total,
-        total_after_bonuses: view.figures.totalAfterBonuses,
-        consumption: view.consumption,
+        fixed: view.actual.fixed,
+        consumption_costs: view.actual.consumptionCosts,
+        consumption: view.actual.consumption,
         unit: service.unit ?? null,
+        bonuses: view.actual.bonuses,
+        total: view.actual.total,
+        total_after_bonuses: view.actual.totalAfterBonuses,
+        projected_fixed: num(projected?.fixed),
+        projected_consumption_costs: num(projected?.consumption_costs),
+        projected_consumption: num(projected?.consumption),
+        projection: projected?.projection ?? null,
+        expected_total: view.kind === "actual" ? null : view.figures.total,
+        expected_total_after_bonuses: view.kind === "actual" ? null : view.figures.totalAfterBonuses,
         previous_total: view.previous?.total ?? null,
+        previous_total_after_bonuses: view.previous?.totalAfterBonuses ?? null,
         currency: result.currency ?? null,
       };
       lines.push(CSV_COLUMNS.map((column) => field(row[column])).join(separator));
