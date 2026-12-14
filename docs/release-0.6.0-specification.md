@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Version** | 0.1 draft (document version) |
+| **Version** | 0.2 (document version) |
 | **Date** | 2026-12-14 |
-| **Status** | Draft. It extends `docs/specification.md` version 0.10, whose conventions, identifiers and rules apply unless this document says otherwise. The scope was set by owner decision F-51 (2026-12-14). Owner decisions F-52 to F-57 are proposed and still open (chapter 9), and nothing of this release is built before they are taken. Once release 0.6.0 is built, this document is merged into `docs/specification.md` and removed. |
+| **Status** | Specified; scope set by owner decision F-51 and owner decisions F-52 to F-57 taken on 2026-12-14 (chapter 9), each as recommended. Binding for building release 0.6.0. It extends `docs/specification.md` version 0.10, whose conventions, identifiers and rules apply unless this document says otherwise. Once release 0.6.0 is built, this document is merged into `docs/specification.md` and removed. |
 | **Target platform** | Home Assistant Core 2026.12.x, minimum 2026.12.0; frontend 20261125.5 (unchanged) |
 
 **Contents:** 1 Scope · 2 Offer and calculation · 3 Deadlines · 4 Interface and calendar · 5 Panel · 6 Privacy and security · 7 Parameters · 8 Tests · 9 Decisions · 10 Facts and risks · 11 Change history
@@ -39,7 +39,7 @@ The integration knows every contract's prices, the metered consumption and the d
 
 - How completely the meters cover the 365 days ending yesterday for the services with unit prices, so the share of days taken from the average fallback (CAL-19) is known.
 - The number of open, completed and skipped deadlines, so the calendar's size and the share of history under F-57 are known.
-- That the `calendar` integration is loaded on REF, so the entity appears in Home Assistant's calendar view without further configuration.
+- That the `calendar` integration is loaded on REF, so the entity appears in Home Assistant's calendar view without further configuration (checked on 2026-12-14: loaded).
 
 ## 2 Offer and calculation
 
@@ -199,15 +199,17 @@ Required for release 0.6.0: all tests above in places P and CI, and all tests of
 
 ### 9.1 Owner decisions
 
-| ID | Question | Options | Recommendation / decision | Reason | Consequence |
+F-51 to F-57 were decided by the owner on 2026-12-14, each presented on its own with a recommendation; F-51 chose two of the four F-50 candidates, F-52 to F-57 accepted the recommendation.
+
+| ID | Question | Options | Decision | Reason | Consequence |
 |---|---|---|---|---|---|
 | F-51 | Scope of release 0.6.0 (decided 2026-12-14) | The four candidates of F-50: offer comparison, advance-payment warning, recording the bill, deadline calendar | Offer comparison and deadline calendar | Chosen by the owner, two of the four F-50 candidates | This document |
-| F-52 | Are offers stored? (proposed) | (a) Not stored: held in the panel's memory, computed per request; (b) stored per service in the store (store 1.5, export, limits); (c) kept in the browser's storage | (a) | An offer is valid for days and is checked once; storing it needs a store version, an export format and limits, and browser storage contradicts SEC-08. Storing can be added later as a compatible change | DAT-17, IFC-20, CFG-17, SEC-10 |
-| F-53 | Consumption basis (proposed) | (a) The meter's consumption of the last 365 days, laid on the calendar days from the offer start; (b) the CAL-13 projection of the 12 months from the offer start; (c) the last complete calendar year of the cost overview; each optionally replaced by a typed annual consumption | (a), with an optional typed annual consumption that scales the profile | The most recent full year of real consumption, the window already used for the cost change of a price notice (CAL-10); laying it on calendar days lets a price change in the window weigh the right season. (b) adds a projection the user cannot check, (c) can be up to 23 months old. The typed value covers services without a meter (heat, or before a meter is bound) | CAL-19 |
-| F-54 | How do bonuses and the minimum term enter? (proposed) | (a) The saving per year without bonuses as the headline, plus the saving over the minimum term with bonuses and the break-even month; (b) only the first year, bonuses included, as comparison portals show it; (c) only the total over the minimum term | (a) | Bonuses are one-off and paid once (F-47); counted into a year they make an offer look cheaper than it stays. The term total shows what the bonus is worth while the household is bound, and the break-even month shows when a bonus is used up | CAL-21, CFG-17 |
-| F-55 | Can an offer become a contract draft? (proposed) | (a) "Take as follow-up contract" puts the offer into the service's draft, saved only through the normal preview; (b) no, the user enters the contract by hand | (a) | The offer already holds every field of the follow-up contract; it reuses CFG-11, the draft and the save path of IFC-16 and IFC-17, so there is no new write path | CFG-18, IFC-20 `contract` |
-| F-56 | One calendar or one per service? (proposed) | (a) One calendar for all services, on the hub; (b) one per service, on the service device; (c) both | (a) | Matches the one open-deadlines entity; one entity to show on a card or to use in a calendar trigger; the service name is in every event title. Per-service calendars would add an entity per service that most services rarely fill | IFC-21 |
-| F-57 | Which deadlines appear in the calendar? (proposed) | (a) Open deadlines only; (b) open and completed deadlines, completed ones marked "done" with their decision; (c) open, completed and skipped deadlines | (b) | A calendar is also looked back on: when a guarantee ended and what was decided. Skipped deadlines were never decided and mostly come from imported history, so they would crowd the past. Consequence: completed deadlines and their decisions become visible to every user who sees the calendar | IFC-22, SEC-10 |
+| F-52 | Are offers stored? | (a) Not stored: held in the panel's memory, computed per request; (b) stored per service in the store (store 1.5, export, limits); (c) kept in the browser's storage | (a) | An offer is valid for days and is checked once; storing it needs a store version, an export format and limits, and browser storage contradicts SEC-08. Storing can be added later as a compatible change | DAT-17, IFC-20, CFG-17, SEC-10 |
+| F-53 | Consumption basis | (a) The meter's consumption of the last 365 days, laid on the calendar days from the offer start; (b) the CAL-13 projection of the 12 months from the offer start; (c) the last complete calendar year of the cost overview; each optionally replaced by a typed annual consumption | (a), with an optional typed annual consumption that scales the profile | The most recent full year of real consumption, the window already used for the cost change of a price notice (CAL-10); laying it on calendar days lets a price change in the window weigh the right season. (b) adds a projection the user cannot check, (c) can be up to 23 months old. The typed value covers services without a meter (heat, or before a meter is bound) | CAL-19 |
+| F-54 | How do bonuses and the minimum term enter? | (a) The saving per year without bonuses as the headline, plus the saving over the minimum term with bonuses and the break-even month; (b) only the first year, bonuses included, as comparison portals show it; (c) only the total over the minimum term | (a) | Bonuses are one-off and paid once (F-47); counted into a year they make an offer look cheaper than it stays. The term total shows what the bonus is worth while the household is bound, and the break-even month shows when a bonus is used up | CAL-21, CFG-17 |
+| F-55 | Can an offer become a contract draft? | (a) "Take as follow-up contract" puts the offer into the service's draft, saved only through the normal preview; (b) no, the user enters the contract by hand | (a) | The offer already holds every field of the follow-up contract; it reuses CFG-11, the draft and the save path of IFC-16 and IFC-17, so there is no new write path | CFG-18, IFC-20 `contract` |
+| F-56 | One calendar or one per service? | (a) One calendar for all services, on the hub; (b) one per service, on the service device; (c) both | (a) | Matches the one open-deadlines entity; one entity to show on a card or to use in a calendar trigger; the service name is in every event title. Per-service calendars would add an entity per service that most services rarely fill | IFC-21 |
+| F-57 | Which deadlines appear in the calendar? | (a) Open deadlines only; (b) open and completed deadlines, completed ones marked "done" with their decision; (c) open, completed and skipped deadlines | (b) | A calendar is also looked back on: when a guarantee ended and what was decided. Skipped deadlines were never decided and mostly come from imported history, so they would crowd the past. Consequence: completed deadlines and their decisions become visible to every user who sees the calendar | IFC-22, SEC-10 |
 
 ### 9.2 Developer decisions
 
@@ -246,3 +248,4 @@ Required for release 0.6.0: all tests above in places P and CI, and all tests of
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-14 | Draft after owner decision F-51; owner decisions F-52 to F-57 proposed; not yet checked against REF |
+| 0.2 | 2026-12-14 | Owner decisions F-52 to F-57 taken as recommended; `calendar` integration on REF checked |
