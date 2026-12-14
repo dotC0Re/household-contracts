@@ -16,8 +16,8 @@ from typing import Any
 
 from .billing import BillingPeriod, iter_billing_periods, period_ending
 from .billing import period_instalments as instalments_of
-from .consumption import DayConsumption
 from .core.constants import BILL_UNIT_KWH
+from .core.consumption import DayConsumption
 from .core.dates import ONE_DAY
 from .core.pricing import conversion_factor_on
 from .costs import range_costs

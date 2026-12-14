@@ -32,7 +32,6 @@ from . import cost_statistics
 from .api.writes import async_write_service
 from .billing import is_advance_active
 from .const import CONF_SERVICE_ID
-from .consumption import CONF_METER, async_first_meter_day, async_meter_problem
 from .contract_keys import next_contract_key
 from .core.categories import UNIT_KWH, meter_unit, policy
 from .core.constants import (
@@ -89,6 +88,11 @@ from .flow_forms import (
     text,
     unit_choice,
     whole,
+)
+from .infra.recorder.meter import (
+    CONF_METER,
+    async_first_meter_day,
+    async_meter_problem,
 )
 from .model import (
     Advance,

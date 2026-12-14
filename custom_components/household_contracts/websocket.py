@@ -32,7 +32,6 @@ from homeassistant.helpers.translation import async_get_translations
 from .api.writes import ImportRejected, StaleError, async_import, revision
 from .bills import closed_periods, compare_bill, read_range
 from .const import DOMAIN
-from .consumption import async_daily_consumption, service_meter
 from .core.categories import meter_unit, policy
 from .core.constants import (
     BASIS_PER_DAY,
@@ -75,6 +74,7 @@ from .deadlines import (
     resolve_deadline,
 )
 from .history import ImportPlan, changes, export_history, gap_findings, size_problem
+from .infra.recorder.meter import async_daily_consumption, service_meter
 from .model import Bill, Component, DataError, Problem, Service, TaxPeriod, check_bill
 from .offer import (
     ScaleError,

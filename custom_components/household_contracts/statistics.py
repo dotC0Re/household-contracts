@@ -15,7 +15,7 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING
 from weakref import WeakKeyDictionary
 
@@ -30,8 +30,7 @@ from homeassistant.components.recorder.statistics import (
     async_list_statistic_ids,
     get_last_statistics,
 )
-from homeassistant.components.recorder.tasks import SynchronizeTask
-from homeassistant.core import CoreState, HomeAssistant, callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
@@ -42,6 +41,11 @@ from .core.pricing import (
     first_contract_start,
     fixed_cost_series,
     has_fixed_components,
+)
+from .infra.recorder.time import (
+    BEFORE_ALL_ROWS,
+    async_wait_for_queue,
+    first_hour_of,
 )
 from .model import Service
 
@@ -54,9 +58,6 @@ _LOGGER = logging.getLogger(__name__)
 LABEL_CATEGORY = "entity"
 LABEL_KEY = f"component.{DOMAIN}.{LABEL_CATEGORY}.sensor.{KEY_FIXED_COSTS}.name"
 LABEL_FALLBACK = "fixed costs"
-
-# Lower bound of a ranged clear: before any row (the recorder wants both bounds).
-_BEFORE_ALL_ROWS = datetime(1970, 1, 1, tzinfo=UTC)
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,20 +136,6 @@ async def async_clear_all_statistics(hass: HomeAssistant) -> None:
     _WRITTEN.clear()
 
 
-async def async_wait_for_queue(hass: HomeAssistant) -> None:
-    """Wait for queued writes, so that a read sees them.
-
-    A task of its own in the queue: `async_block_till_done` returns at once
-    while the recorder is still working on the last job it took. Only while
-    running: during the start the recorder does not work off its queue yet,
-    and nothing has been queued before.
-    """
-    if hass.state is CoreState.running:
-        done = hass.loop.create_future()
-        get_instance(hass).queue_task(SynchronizeTask(done))
-        await done
-
-
 async def async_read_stored(hass: HomeAssistant, stat_id: str) -> Stored:
     """Read the last stored row and the name of a statistic (ENE-05)."""
     await async_wait_for_queue(hass)
@@ -160,13 +147,6 @@ async def async_read_stored(hass: HomeAssistant, stat_id: str) -> Stored:
     if not (last := rows.get(stat_id)):
         return Stored(None, None, name)
     return Stored(dt_util.utc_from_timestamp(last[0]["start"]), last[0]["sum"], name)
-
-
-def _row_start(day: date) -> datetime:
-    """Local midnight of `day` in UTC, rounded up to the full hour (ENE-02)."""
-    start = dt_util.as_utc(dt_util.start_of_local_day(day))
-    hour = start.replace(minute=0, second=0, microsecond=0)
-    return hour if hour == start else hour + timedelta(hours=1)
 
 
 @callback
@@ -208,7 +188,7 @@ def _async_update_service(
         old_name = previous.name
         if since is not None and previous.first and previous.first < first:
             get_instance(hass).async_clear_statistics(
-                [stat_id], start_time=_BEFORE_ALL_ROWS, end_time=_row_start(first)
+                [stat_id], start_time=BEFORE_ALL_ROWS, end_time=first_hour_of(first)
             )
 
     if since is None:
@@ -232,7 +212,7 @@ def _async_update_service(
             hass,
             metadata,
             [
-                StatisticData(start=_row_start(entry.day), state=total, sum=total)
+                StatisticData(start=first_hour_of(entry.day), state=total, sum=total)
                 for entry, total in zip(days[since:], sums[since:], strict=True)
             ],
         )
@@ -249,7 +229,7 @@ def _resume_index(
     if stored.start is None:
         return None
     for index in range(len(days) - 1, -1, -1):
-        start = _row_start(days[index].day)
+        start = first_hour_of(days[index].day)
         if start == stored.start:
             return index + 1 if sums[index] == stored.total else None
         if start < stored.start:

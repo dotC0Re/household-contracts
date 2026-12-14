@@ -23,7 +23,7 @@ import logging
 import uuid
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from fractions import Fraction
 from typing import TYPE_CHECKING, Any, Final
 
@@ -40,21 +40,27 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
 from .const import CONF_CURRENCY, DOMAIN, ISSUE_METER_MISSING
-from .consumption import (
-    Meter,
+from .core.categories import METER_CATEGORIES, is_income
+from .core.consumption import (
     PriceSegments,
-    async_meter_problem,
-    async_read_hours,
-    current_hour,
-    first_hour_of,
     first_price_change,
     price_hours,
     price_segments,
-    service_meter,
 )
-from .core.categories import METER_CATEGORIES, is_income
 from .core.dates import ONE_DAY
 from .core.pricing import UnitPrice, first_contract_start
+from .infra.recorder.meter import (
+    Meter,
+    async_meter_problem,
+    async_read_hours,
+    service_meter,
+)
+from .infra.recorder.time import (
+    AFTER_ALL_ROWS,
+    current_hour,
+    first_hour_of,
+    local_date,
+)
 from .model import Service
 from .statistics import async_read_stored
 
@@ -74,9 +80,6 @@ LABEL_FALLBACK: Final = {
 
 # Rows per import (ENE-08).
 CHUNK_ROWS: Final = 10_000
-
-# Upper bound of a ranged clear: after any row (the recorder wants both bounds).
-_AFTER_ALL_ROWS = datetime(2200, 1, 1, tzinfo=UTC)
 
 
 def _kind(category: str) -> str:
@@ -434,7 +437,7 @@ class ConsumptionCosts:
             kept_rows: dict[date, int] = {}
         else:
             get_instance(self.hass).async_clear_statistics(
-                [stat_id], start_time=start, end_time=_AFTER_ALL_ROWS
+                [stat_id], start_time=start, end_time=AFTER_ALL_ROWS
             )
             kept_bases = {d: v for d, v in series.bases.items() if d < since}
             kept_rows = {d: v for d, v in series.rows.items() if d < since}
@@ -519,7 +522,7 @@ def _compute(
     day_costs: dict[date, Fraction] = {}
     counts: dict[date, int] = {}
     total = base
-    for hour in price_hours(service, hours, prices):
+    for hour in price_hours(service, hours, local_date, prices):
         if hour.day < since:
             continue
         total += hour.cost

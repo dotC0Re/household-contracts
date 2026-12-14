@@ -46,7 +46,7 @@ from .const import (
     SERVICE_IMPORT_HISTORY,
     SERVICE_REOPEN_DEADLINE,
 )
-from .consumption import async_daily_consumption, meter_unit, service_meter
+from .core.categories import meter_unit
 from .core.constants import DECISIONS, LABEL_MAX, RANGE_MAX_DAYS
 from .core.errors import (
     ERR_CALCULATION_FAILED,
@@ -81,6 +81,7 @@ from .history import (
     plan_import,
     preview,
 )
+from .infra.recorder.meter import async_daily_consumption, service_meter
 from .model import Problem, Service, ValidationError, within_bound
 from .runtime import HouseholdConfigEntry, HouseholdRuntime
 from .store import StoreData

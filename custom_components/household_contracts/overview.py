@@ -42,7 +42,7 @@ from .forecast import (
 )
 
 if TYPE_CHECKING:
-    from .consumption import DayConsumption
+    from .core.consumption import DayConsumption
     from .model import Bonus, Service
 
 # `kind` of a month (CAL-16).

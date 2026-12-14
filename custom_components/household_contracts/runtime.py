@@ -70,22 +70,12 @@ from .const import (
     LEAD_PREFIX,
     SUBENTRY_TYPE_SERVICE,
 )
-from .consumption import (
-    MeterHour,
-    async_daily_consumption,
-    async_first_meter_day,
-    async_meter_problem,
-    async_read_hours,
-    daily_totals,
-    first_hour_of,
-    price_hours,
-    service_meter,
-)
 from .core.constants import (
     BILL_CHECK_DAYS_OTHER_KEY,
     CATEGORY_OTHER,
     DEADLINE_SPECIAL_CANCEL_BY,
 )
+from .core.consumption import MeterHour, daily_totals, price_hours
 from .core.dates import add_months
 from .core.pricing import UnitPrice, unit_price_or_none
 from .costs import annual_cost_change, consumption_window
@@ -100,6 +90,14 @@ from .deadlines import (
     resolve_deadline,
 )
 from .forecast import basis_window
+from .infra.recorder.meter import (
+    async_daily_consumption,
+    async_first_meter_day,
+    async_meter_problem,
+    async_read_hours,
+    service_meter,
+)
+from .infra.recorder.time import first_hour_of, local_date
 from .model import DataError, DeadlineState, Service, find_gaps
 from .overview import YearCache
 from .store import (
@@ -1038,7 +1036,9 @@ def _balance_job(
     settings: WarningSettings | None,
 ) -> Balance:
     """Price the meter hours and compute the balance, in the executor."""
-    meter_days = None if hours is None else daily_totals(price_hours(service, hours))
+    meter_days = (
+        None if hours is None else daily_totals(price_hours(service, hours, local_date))
+    )
     return expected_balance(
         service,
         inputs.start,
