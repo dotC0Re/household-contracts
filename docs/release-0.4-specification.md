@@ -1,10 +1,10 @@
-# Household Contracts – Release 0.4 specification: management panel
+# Household Contracts – Release 0.4.0 specification: management panel
 
 | | |
 |---|---|
 | **Version** | 0.2 (document version) |
 | **Date** | 2026-12-14 |
-| **Status** | Specified; owner decisions F-37 to F-42 taken on 2026-12-14 (chapter 8). Binding for building release 0.4. It extends `docs/specification.md` version 0.6, whose conventions, identifiers and rules apply unless this document says otherwise. Once release 0.4 is built, this document is merged into `docs/specification.md` and removed. |
+| **Status** | Specified; owner decisions F-37 to F-42 taken on 2026-12-14 (chapter 8). Binding for building release 0.4. It extends `docs/specification.md` version 0.6, whose conventions, identifiers and rules apply unless this document says otherwise. Once release 0.4.0 is built, this document is merged into `docs/specification.md` and removed. |
 | **Target platform** | Home Assistant Core 2026.12.x, minimum 2026.12.0 (unchanged); frontend 20261125.5 as pinned by Core 2026.12.2 |
 
 **Contents:** 1 Scope · 2 Architecture · 3 Interface · 4 Panel · 5 Privacy and security · 6 Parameters · 7 Tests · 8 Decisions · 9 Facts and risks · 10 Change history
@@ -13,9 +13,9 @@
 
 ## 1 Scope
 
-Today all contract data is entered through the reconfigure menus of a service: one item at a time, chosen from lists, with no overview of a service's contract chain. The alternative is the JSON of `import_history`. Both work, but keeping the data current is laborious. Release 0.4 adds a sidebar panel "Contracts" for that.
+Today all contract data is entered through the reconfigure menus of a service: one item at a time, chosen from lists, with no overview of a service's contract chain. The alternative is the JSON of `import_history`. Both work, but keeping the data current is laborious. Release 0.4.0 adds a sidebar panel "Contracts" for that.
 
-**In release 0.4**
+**In release 0.4.0**
 
 - A sidebar panel for administrators (CFG-08, F-38).
 - An overview of all services: the current contract, the next deadline, the price today and the expected balance (CFG-09).
@@ -24,7 +24,7 @@ Today all contract data is entered through the reconfigure menus of a service: o
 - A draft per service: findings shown while editing, and a preview of the deadline changes before one save (CFG-12, F-39).
 - Websocket commands that reuse the import path of IFC-06, so the panel validates exactly as flows and actions do (IFC-14 to IFC-17).
 
-**Not in release 0.4** [F-40, F-41, F-42]
+**Not in release 0.4.0** [F-40, F-41, F-42]
 
 - Creating, renaming and deleting services, binding the meter, and the hub options. These stay in Home Assistant's integration page. The panel links to it.
 - Completing or reopening deadlines. That stays with the task system and the actions of IFC-04 and IFC-08. The panel lists deadlines with their state, read-only.
@@ -172,7 +172,7 @@ A price component in the draft may carry `gross` instead of `net` together with 
 | T-CFG-05 | CFG-08 to CFG-12 | REF | On REF, in the browser at 1920×1200 and in the narrow layout, light and dark: open the overview, edit a real price period and save, cancel a draft, provoke a stale save from a second tab | Works as specified; the store change equals the edit; no log entry |
 | T-SEC-06 | SEC-08 | P, REF | Command logs with debug on; the browser's network log while using the panel | No values in logs; no request leaves Home Assistant |
 
-Required for release 0.4: all tests above in places P and CI. T-CFG-05 and the REF part of T-SEC-06 run after an installation approved by the owner.
+Required for release 0.4.0: all tests above in places P and CI. T-CFG-05 and the REF part of T-SEC-06 run after an installation approved by the owner.
 
 ## 8 Decisions
 
@@ -221,3 +221,4 @@ F-37 to F-42 were decided by the owner on 2026-12-14, each presented on its own 
 |---|---|---|
 | 0.1 | 2026-12-14 | Draft; Home Assistant facts checked against Core 2026.12.2 and frontend 20261125.5; owner decisions F-37 to F-42 proposed |
 | 0.2 | 2026-12-14 | Owner decisions F-37 to F-42 taken as recommended |
+| 0.3 | 2026-12-14 | Release named with three parts, 0.4.0 (F-43, `docs/specification.md` chapter 0) |

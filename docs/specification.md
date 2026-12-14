@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.6 (document version, independent of the software version) |
+| **Version** | 0.7 (document version, independent of the software version) |
 | **Date** | 2026-12-14 |
 | **Status** | Binding specification for releases 0.1 to 0.3. Releases 0.1 to 0.3.1 are built and installed (18.2). Version 0.5 merges the release 0.3 specification (owner decisions F-31 to F-35, developer decisions D-44, D-45) and adds the decisions taken while building 0.3 (D-46 to D-51). Version 0.6 adds owner decision F-36 (advance payments collected in arrears) for release 0.3.1. Home Assistant facts are checked against Core 2026.12.2 (18.1). |
 | **Integration domain** | `household_contracts` |
@@ -24,6 +24,8 @@
 | Owner decision / developer decision / risk | `F-NN` / `D-NN` / `R-NN` | Chapter 17.1 / 17.2 / 18.3; marked [F-NN], [D-NN] in the text |
 
 Identifiers are never reused; removed ones are listed in chapter 14.
+
+**Release names [F-43]:** From 2026-12-14 on, releases are named with three parts, MAJOR.MINOR.PATCH, equal to the version in `manifest.json` and the tag (for example 0.4.0), so that a fix release (for example 0.4.1) has its own name. Earlier names with two parts mean the release with patch 0, so 0.1 is 0.1.0; the marks of earlier releases stay as written, and marks of release 0.4.0 and later have three parts.
 
 **Releases:** Requirements without a mark belong to release 0.1. Requirements added in release 0.2 or 0.3 carry "(0.2)" or "(0.3)" after their name; additions of a later release to an earlier requirement are marked with that release where they appear.
 
@@ -611,7 +613,7 @@ One row for each hour with a meter row, from local midnight of the first contrac
 
 Release 0.3 (advance payments and forecast) was specified in its own implementation specification and merged into this document in version 0.5, as release 0.2 was in version 0.4; it is part of Part A.
 
-Release 0.4 (management panel) is outlined in `docs/roadmap.md` (owner's decision on 2026-12-13): a sidebar panel of the integration that shows all services with the chain of their contracts, edits contracts, price periods, notices, bonuses and advance payments in forms, and previews the deadlines before saving, backed by websocket commands that reuse the validation of DAT-12. It is specified in its own implementation specification before it is built and then merged into this document.
+Release 0.4.0 (management panel) is outlined in `docs/roadmap.md` (owner's decision on 2026-12-13): a sidebar panel of the integration that shows all services with the chain of their contracts, edits contracts, price periods, notices, bonuses and advance payments in forms, and previews the deadlines before saving, backed by websocket commands that reuse the validation of DAT-12. It is specified in its own implementation specification before it is built and then merged into this document.
 
 Items of the 0.2 outline that are not in release 0.2 [F-30]:
 
@@ -790,6 +792,7 @@ F-01 to F-09 were decided on 2026-12-12 in the planning of the owner's Home Assi
 | F-34 | Recommended advance (release 0.3) | Projected 12 months after the current period ÷ instalments, rounded to whole currency, plus the balance-neutral value for the current period | Suppliers set the new advance with the annual bill; the balance-neutral value answers "what to change now" | CAL-14 |
 | F-35 | Bill-check deadline (release 0.3) | Yes: period end + 6 weeks, 3 weeks for monthly billing (§ 40c Abs. 2 EnWG) | Turns the bill reconciliation of 0.2 (`compute_costs`) into a task at the right time | DLN-09 |
 | F-36 | Advance payments collected in arrears (release 0.3.1) | A flag `in_arrears` per advance payment entry, default false; an instalment of such an entry, due on d, is attributed to d − `interval_months` months, and that day assigns it to a billing period, while the listed due dates stay real; the contract end limits such instalments by the attributed day, the next entry by the due date | Real bills of a supplier collecting in arrears count the instalment due after the period end | DAT-15 `in_arrears`, CAL-12 assignment by the attributed day; CAL-14, IFC-13 `covers`, CFG-07, STO-07 |
+| F-43 | How are releases named? | Three parts (MAJOR.MINOR.PATCH), equal to version and tag, from release 0.4.0 on | Leaves room for fix releases such as 0.3.1 in names, plans and requirement marks | Chapter 0; roadmap phases and the release 0.4.0 specification use three parts |
 
 ### 17.2 Developer decisions
 
@@ -972,3 +975,4 @@ Release 0.3.1 is built (2026-12-14): owner decision F-36 (advance payments colle
 | 0.4 | 2026-12-13 | Release 0.2 merged from its own specification (document versions 0.1 and 0.2 of 2026-12-13, now removed): DAT-13, DAT-14, CAL-08 to CAL-11, DLN-07, DLN-08, IFC-09 to IFC-11, ENE-07 to ENE-10, CFG-06, STO-05, SEC-06, PAR-11, PAR-12, tests of 16.2 (T-CFG-02 added for CFG-06); owner decisions F-26 to F-30; developer decisions D-31 to D-34 and, from the build of 0.2, D-35 to D-43; clarifications from the build in ARC-03 (executor for meter history), DAT-11 (`set_received`), DAT-13, DAT-14 (`label` required), CAL-08, CAL-10, CAL-11 and IFC-10 (error codes `consumption_without_meter`, `scale_not_possible`, `calculation_failed`; response details), DLN-07, DLN-08, ENE-07, ENE-08, ENE-10, IFC-08, CFG-06 ("no meter"), STO-05 (0.1 downgrade) and PAR-07 (bonuses); 0.2 additions to DAT-01 to DAT-03, DAT-12, ARC-05, ARC-06, DLN-01 to DLN-05, IFC-03 to IFC-07, ENE-01, CFG-01, CFG-03, STO-01, STO-04, QAS-05, R-01 and R-06; risks R-11 to R-13; chapters 1, 13, 15, 16 and 18 updated; release 0.2 built |
 | 0.5 | 2026-12-13 | Release 0.3 merged from its own specification (document versions 0.1 and 0.2 of 2026-12-13, now removed): DAT-15, DAT-16, CAL-12 to CAL-14, DLN-09, IFC-12, IFC-13, CFG-07, STO-06, SEC-07, PAR-13, PAR-14, tests of 16.3 (T-CFG-03 added for CFG-07); owner decisions F-31 to F-35; developer decisions D-44, D-45 and, from the build of 0.3, D-46 to D-51; clarifications from the build in DAT-15 (error codes, advances after the end inactive), DAT-16 (month ends, `billing_first_end` after the end, period length), CAL-12 (`costs_so_far`, feed-in fixed components), CAL-13 (counterparts beyond a year, 29 February, all-or-nothing `unavailable`, assumed price, weakest source), CAL-14 (current interval, windows, balance-neutral formula), DLN-09 (periods started by today, title, rejected `end`), IFC-12, IFC-13 (error codes `date_in_future`, `no_billing_period`, `calculation_failed`; response details), CFG-07, STO-06 (0.2 downgrade), SEC-07 (period end in events) and PAR-07 (advances); 0.3 additions to ARC-03, ARC-05, DAT-01, DAT-06, DAT-12, DLN-01, DLN-03, DLN-05, IFC-01, IFC-03, IFC-04, IFC-06, IFC-09, CFG-01, CFG-03, STO-01, QAS-05; Part A renamed to releases 0.1 to 0.3; risk R-14; chapters 1, 13 (release 0.4 management panel as outlook), 15, 16 (16.3 Release 0.3, later tests now 16.4), 18 and 19 updated; release 0.3 built |
 | 0.6 | 2026-12-14 | Owner decision F-36 of 2026-12-13 (advance payments collected in arrears, release 0.3.1): DAT-15 (`in_arrears`, attributed day, contract end by attributed day, activity), CAL-12 (assignment by the attributed day), CAL-14 (instalments still due of the period), IFC-06 (additive key), IFC-13 (`covers`), CFG-07 ("Paid in arrears"), STO-01 and new STO-07 (store 1.4); tests T-DAT-04, T-CAL-10, T-CAL-12, T-IFC-11, T-STO-04 and T-CFG-03 amended; chapters 15, 17.1, 18.2 and 19 updated; release 0.3.1 built |
+| 0.7 | 2026-12-14 | Release names with three parts from 0.4.0 on (F-43, chapter 0) |

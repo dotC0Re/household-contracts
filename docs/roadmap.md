@@ -1,9 +1,11 @@
 # Roadmap
 
-`docs/specification.md` (version 0.5) is authoritative. This file only tracks
+`docs/specification.md` (version 0.6) is authoritative. This file only tracks
 where the project stands and what comes next; it repeats no requirements.
 
 ## Phases
+
+Releases are named with three parts, equal to version and tag (0.4.0; owner's decision F-43 on 2026-12-14); earlier phases keep their two-part names, which mean patch 0.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -14,8 +16,8 @@ where the project stands and what comes next; it repeats no requirements.
 | Own operation | At least two months, including a month change and a real deadline event (T-QAS-02) | Planned |
 | 0.2 Costs from meters | See below; implementation specification first | Specified on 2026-12-13 (specification 0.4, owner decisions F-26 to F-30); built on 2026-12-13, parallel to own operation; installed on REF on 2026-12-13, meters bound, all REF test parts of 0.2 passed; own operation continues (T-QAS-02) |
 | 0.3 Advance payments and forecast | See below, optional; implementation specification first | Specified on 2026-12-13 (specification 0.5, owner decisions F-31 to F-35); built on 2026-12-13, parallel to own operation (585 tests, CI green); installed on REF on 2026-12-13; 0.3.1 (F-36, advance payments in arrears) installed on 2026-12-14, advance payments of the energy contracts entered, all REF test parts of 0.3 passed; own operation continues (T-QAS-02 **next**); 0.4 management panel next to specify |
-| 0.4 Management panel | A sidebar panel to view and edit services and contracts (overview, contract-chain timeline, forms, deadline preview), using the existing validation; owner's decision on 2026-12-13 after 0.3 | Specified on 2026-12-14 ([`release-0.4-specification.md`](release-0.4-specification.md), owner decisions F-37 to F-42); build started on 2026-12-14, parallel to own operation |
-| 1.0 | One year of own operation without manual correction (T-QAS-03) | Later |
+| 0.4.0 Management panel | A sidebar panel to view and edit services and contracts (overview, contract-chain timeline, forms, deadline preview), using the existing validation; owner's decision on 2026-12-13 after 0.3 | Specified on 2026-12-14 ([`release-0.4-specification.md`](release-0.4-specification.md), owner decisions F-37 to F-42); build started on 2026-12-14, parallel to own operation |
+| 1.0.0 | One year of own operation without manual correction (T-QAS-03) | Later |
 
 ## Phase 0 result (2026-12-13)
 
@@ -168,7 +170,7 @@ data on REF (aggregated statements only), before it is built.
   per contract; expected balance at the end of a billing period with a
   documented projection method; recommended advance payment.
 
-- **0.4 Management panel (owner's decision, 2026-12-13):** entering and
+- **0.4.0 Management panel (owner's decision, 2026-12-13):** entering and
   editing contract data through the reconfigure menus, one item at a time and
   without an overview, is laborious. A sidebar panel of the integration shows
   all services with the chain of their contracts, edits contracts, price
