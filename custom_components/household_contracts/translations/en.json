@@ -1045,7 +1045,148 @@
     },
     "billing": {
       "from_start": "From the contract start",
-      "last_day": "Known last day"
+      "last_day": "Known last day",
+      "balance": {
+        "title": "Expected balance",
+        "expected": "Expected balance",
+        "range": "Range",
+        "between": "between {low} and {high}",
+        "no_range": "No range available",
+        "period": "Billing period",
+        "advances": "Advances of the period",
+        "threshold": "Warning threshold",
+        "warning_off": "Advance warning switched off",
+        "drift": "Consumption against the previous year",
+        "no_drift": "Not available",
+        "projection": "Projection",
+        "note": "The range comes from the uncertainty of the projected consumption and is not a guarantee. A warning is passed to the task system as an advance check deadline; the integration sends no notification."
+      },
+      "warning": {
+        "shortfall": "Shortfall expected",
+        "surplus": "Surplus expected"
+      },
+      "projection": {
+        "previous_year": "same days of the previous year",
+        "average": "average of the last 365 days",
+        "fixed_only": "fixed costs only",
+        "unavailable": "no projection possible",
+        "assumed_prices": "with assumed prices"
+      },
+      "direction": {
+        "refund": "Refund",
+        "back_payment": "Back-payment",
+        "further_payment": "Further payment",
+        "repayment": "Repayment"
+      },
+      "bills": {
+        "title": "Recorded bills",
+        "none": "No closed billing period yet.",
+        "period": "Billing period",
+        "check": "Bill check",
+        "total": "Billed total",
+        "balance": "Balance",
+        "no_bill": "No bill recorded",
+        "ending": "Ending {date}",
+        "unmatched": "Unmatched",
+        "unmatched_hint": "An unmatched bill fits no billing period of this contract. It is kept, settles no period and is compared over its billed dates only."
+      },
+      "action": {
+        "record": "Record bill",
+        "compare": "Compare",
+        "take": "Take new advance",
+        "close": "Close"
+      },
+      "take": {
+        "taken": "Taken",
+        "no_contract": "No contract is in force on the first due date of the new advance.",
+        "no_contract_short": "No contract on that date"
+      },
+      "form": {
+        "intro": "Enter the key figures as the bill states them, gross. A recorded bill is not a payment record and changes no other figure."
+      },
+      "field": {
+        "period_end": "End of the billing period",
+        "billed_from": "Billed from",
+        "billed_to": "Billed to",
+        "issued": "Bill date",
+        "consumption": "Billed consumption",
+        "consumption_in": "Billed consumption in {unit}",
+        "consumption_unit": "Unit of the billed consumption",
+        "total": "Billed total",
+        "total_feed_in": "Billed remuneration",
+        "credits": "Credits",
+        "advances": "Advances credited",
+        "advances_feed_in": "Advances received",
+        "balance": "Balance",
+        "balance_amount": "Amount",
+        "direction": "Direction",
+        "new_advance": "New advance",
+        "new_advance_from": "First due date of the new advance"
+      },
+      "help": {
+        "period_end": "The last day of the billing period the bill settles.",
+        "billed_to": "Only when the bill states other dates than the billing period, for example meter-reading dates: both dates or neither.",
+        "consumption": "As billed, for the whole billed range.",
+        "consumption_unit": "Gas bills often state the consumption in kWh only; it is converted with the conversion values.",
+        "total": "The sum of all cost lines before advances and credits, including reductions, surcharges and fees on separate lines, such as a network-fee reduction or a metering charge.",
+        "credits": "Bonuses and other credits set off on the bill that are not cost lines.",
+        "advances": "The advance payments the bill credits.",
+        "balance": "Leave empty to derive it from total, credits and advances.",
+        "balance_feed_in": "Leave empty to derive it from remuneration, credits and advances.",
+        "new_advance_from": "Taking the new advance keeps the due day of the current schedule."
+      },
+      "problem": {
+        "direction_required": "Choose whether the balance is paid to you or by you."
+      },
+      "status": {
+        "comparing": "Comparing …",
+        "contract_unsaved": "The comparison is available once the contract is saved.",
+        "outdated": "The comparison belongs to the previous input.",
+        "waiting": "The comparison appears once the bill has its required figures."
+      },
+      "compare": {
+        "title": "Comparison with the integration's figures",
+        "heading": "Comparison: {bill}",
+        "invalid": "The bill cannot be compared:",
+        "figure": "Figure",
+        "bill": "Bill",
+        "own": "Integration",
+        "deviation": "Deviation",
+        "range_billed": "Compared over the billed dates {first} – {last}.",
+        "range_period": "Compared over the billing period {first} – {last}.",
+        "instalments": "Instalments counted: {count}",
+        "consumption_effect": "Consumption effect",
+        "price_effect": "Price effect",
+        "note": "Deviation = bill − integration. The consumption effect is the cost of the difference between billed and metered consumption; the price effect is what remains: prices, rounding and cost lines not entered. A balance above zero is money for the household."
+      },
+      "row": {
+        "consumption": "Consumption",
+        "total": "Total",
+        "costs_at_billed_consumption": "Costs at the billed consumption",
+        "credits": "Credits",
+        "advances": "Advances",
+        "balance": "Balance"
+      },
+      "mark": {
+        "unmatched": "Unmatched bill",
+        "no_range": "No own figures: the bill matches no billing period and has no billed dates",
+        "no_price": "Incomplete: no price on {count} days",
+        "no_price_one": "Incomplete: no price on 1 day",
+        "no_meter": "Incomplete: no meter data on {count} days",
+        "no_meter_one": "Incomplete: no meter data on 1 day",
+        "incomplete": "Incomplete own figures",
+        "balance_derived": "Balance derived from the bill's figures",
+        "derived_short": "derived",
+        "scale_refused": "The billed consumption could not be priced"
+      },
+      "error": {
+        "unknown_contract": "The contract is not saved yet.",
+        "meter_unreadable": "The meter could not be read.",
+        "calculation_failed": "The comparison could not be calculated.",
+        "unknown_service": "The service no longer exists.",
+        "not_loaded": "Household Contracts is not loaded.",
+        "other": "The comparison failed: {message}"
+      }
     },
     "notice": {
       "period_option": "Price period from {from}"
@@ -1073,7 +1214,8 @@
       "price_guarantee_end": "End of the price guarantee",
       "term_end": "End of the contract",
       "bonus_check": "Check that a bonus was received",
-      "bill_check": "Check the bill"
+      "bill_check": "Check the bill",
+      "advance_check": "Advance check"
     },
     "outcome": {
       "none": "Running or not decided",
@@ -1100,7 +1242,8 @@
       "advance": "Advance payment",
       "tax_period": "Tax period",
       "conversion_period": "Conversion values",
-      "service": "Service"
+      "service": "Service",
+      "bill": "Bill"
     },
     "field": {
       "supplier": "Supplier",
@@ -1272,7 +1415,8 @@
         "bonus": "Add a bonus",
         "advance": "Add an advance payment",
         "tax_period": "Add a tax period",
-        "conversion_period": "Add conversion values"
+        "conversion_period": "Add conversion values",
+        "bill": "Record bill"
       },
       "edit": {
         "contract": "Edit contract",
@@ -1281,7 +1425,8 @@
         "bonus": "Edit bonus",
         "advance": "Edit advance payment",
         "tax_period": "Edit tax period",
-        "conversion_period": "Edit conversion values"
+        "conversion_period": "Edit conversion values",
+        "bill": "Edit bill"
       }
     },
     "delete": {
@@ -1294,7 +1439,8 @@
         "bonuses": "Bonuses: {count}",
         "advances": "Advance payments: {count}",
         "components": "Price components: {count}",
-        "linked_notices": "The link of price notices to this period: {count}"
+        "linked_notices": "The link of price notices to this period: {count}",
+        "bills": "Bills: {count}"
       }
     },
     "follow_up": {

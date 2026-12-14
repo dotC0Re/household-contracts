@@ -1045,7 +1045,148 @@
     },
     "billing": {
       "from_start": "Ab Vertragsbeginn",
-      "last_day": "Bekannter letzter Tag"
+      "last_day": "Bekannter letzter Tag",
+      "balance": {
+        "title": "Erwarteter Saldo",
+        "expected": "Erwarteter Saldo",
+        "range": "Spanne",
+        "between": "zwischen {low} und {high}",
+        "no_range": "Keine Spanne verfügbar",
+        "period": "Abrechnungszeitraum",
+        "advances": "Abschläge des Zeitraums",
+        "threshold": "Warnschwelle",
+        "warning_off": "Abschlagswarnung ausgeschaltet",
+        "drift": "Verbrauch gegenüber dem Vorjahr",
+        "no_drift": "Nicht verfügbar",
+        "projection": "Hochrechnung",
+        "note": "Die Spanne ergibt sich aus der Unsicherheit des hochgerechneten Verbrauchs und ist keine Garantie. Eine Warnung geht als Frist „Abschlagsprüfung“ an das Aufgabensystem; die Integration sendet keine Benachrichtigung."
+      },
+      "warning": {
+        "shortfall": "Nachzahlung erwartet",
+        "surplus": "Guthaben erwartet"
+      },
+      "projection": {
+        "previous_year": "gleiche Tage des Vorjahres",
+        "average": "Durchschnitt der letzten 365 Tage",
+        "fixed_only": "nur Fixkosten",
+        "unavailable": "keine Hochrechnung möglich",
+        "assumed_prices": "mit angenommenen Preisen"
+      },
+      "direction": {
+        "refund": "Erstattung",
+        "back_payment": "Nachzahlung",
+        "further_payment": "Nachvergütung",
+        "repayment": "Rückzahlung"
+      },
+      "bills": {
+        "title": "Erfasste Rechnungen",
+        "none": "Noch kein abgeschlossener Abrechnungszeitraum.",
+        "period": "Abrechnungszeitraum",
+        "check": "Rechnungsprüfung",
+        "total": "Rechnungsbetrag",
+        "balance": "Saldo",
+        "no_bill": "Keine Rechnung erfasst",
+        "ending": "Endet am {date}",
+        "unmatched": "Nicht zugeordnet",
+        "unmatched_hint": "Eine nicht zugeordnete Rechnung passt zu keinem Abrechnungszeitraum dieses Vertrags. Sie bleibt erhalten, schließt keinen Zeitraum ab und wird nur über ihre Abrechnungsdaten verglichen."
+      },
+      "action": {
+        "record": "Rechnung erfassen",
+        "compare": "Vergleichen",
+        "take": "Neuen Abschlag übernehmen",
+        "close": "Schließen"
+      },
+      "take": {
+        "taken": "Übernommen",
+        "no_contract": "Am ersten Fälligkeitstag des neuen Abschlags gilt kein Vertrag.",
+        "no_contract_short": "Kein Vertrag an diesem Tag"
+      },
+      "form": {
+        "intro": "Geben Sie die Eckwerte brutto so ein, wie die Rechnung sie nennt. Eine erfasste Rechnung ist kein Zahlungsnachweis und ändert keine anderen Werte."
+      },
+      "field": {
+        "period_end": "Ende des Abrechnungszeitraums",
+        "billed_from": "Abgerechnet ab",
+        "billed_to": "Abgerechnet bis",
+        "issued": "Rechnungsdatum",
+        "consumption": "Abgerechneter Verbrauch",
+        "consumption_in": "Abgerechneter Verbrauch in {unit}",
+        "consumption_unit": "Einheit des abgerechneten Verbrauchs",
+        "total": "Rechnungsbetrag",
+        "total_feed_in": "Abgerechnete Vergütung",
+        "credits": "Gutschriften",
+        "advances": "Angerechnete Abschläge",
+        "advances_feed_in": "Erhaltene Abschläge",
+        "balance": "Saldo",
+        "balance_amount": "Betrag",
+        "direction": "Richtung",
+        "new_advance": "Neuer Abschlag",
+        "new_advance_from": "Erste Fälligkeit des neuen Abschlags"
+      },
+      "help": {
+        "period_end": "Der letzte Tag des Abrechnungszeitraums, den die Rechnung abschließt.",
+        "billed_to": "Nur wenn die Rechnung andere Daten als den Abrechnungszeitraum nennt, etwa Ablesetage: beide Daten oder keines.",
+        "consumption": "Wie abgerechnet, für den ganzen abgerechneten Zeitraum.",
+        "consumption_unit": "Gasrechnungen nennen den Verbrauch oft nur in kWh; er wird mit den Umrechnungswerten umgerechnet.",
+        "total": "Die Summe aller Kostenzeilen vor Abschlägen und Gutschriften, einschließlich Ermäßigungen, Zuschlägen und Entgelten in eigenen Zeilen, etwa einer Netzentgeltreduzierung oder eines Messentgelts.",
+        "credits": "Boni und andere verrechnete Gutschriften, die keine Kostenzeilen sind.",
+        "advances": "Die Abschläge, die die Rechnung anrechnet.",
+        "balance": "Leer lassen: Er wird aus Betrag, Gutschriften und Abschlägen abgeleitet.",
+        "balance_feed_in": "Leer lassen: Er wird aus Vergütung, Gutschriften und Abschlägen abgeleitet.",
+        "new_advance_from": "Beim Übernehmen bleibt der Fälligkeitstag des bisherigen Plans erhalten."
+      },
+      "problem": {
+        "direction_required": "Wählen Sie, ob der Saldo an Sie oder von Ihnen gezahlt wird."
+      },
+      "status": {
+        "comparing": "Vergleiche …",
+        "contract_unsaved": "Der Vergleich ist verfügbar, sobald der Vertrag gespeichert ist.",
+        "outdated": "Der Vergleich gehört zur vorherigen Eingabe.",
+        "waiting": "Der Vergleich erscheint, sobald die Rechnung ihre Pflichtangaben hat."
+      },
+      "compare": {
+        "title": "Vergleich mit den Werten der Integration",
+        "heading": "Vergleich: {bill}",
+        "invalid": "Die Rechnung kann nicht verglichen werden:",
+        "figure": "Wert",
+        "bill": "Rechnung",
+        "own": "Integration",
+        "deviation": "Abweichung",
+        "range_billed": "Verglichen über die Abrechnungsdaten {first} – {last}.",
+        "range_period": "Verglichen über den Abrechnungszeitraum {first} – {last}.",
+        "instalments": "Gezählte Abschläge: {count}",
+        "consumption_effect": "Verbrauchseffekt",
+        "price_effect": "Preiseffekt",
+        "note": "Abweichung = Rechnung − Integration. Der Verbrauchseffekt sind die Kosten des Unterschieds zwischen abgerechnetem und gemessenem Verbrauch; der Preiseffekt ist der Rest: Preise, Rundung und nicht erfasste Kostenzeilen. Ein Saldo über null ist Geld für den Haushalt."
+      },
+      "row": {
+        "consumption": "Verbrauch",
+        "total": "Betrag",
+        "costs_at_billed_consumption": "Kosten beim abgerechneten Verbrauch",
+        "credits": "Gutschriften",
+        "advances": "Abschläge",
+        "balance": "Saldo"
+      },
+      "mark": {
+        "unmatched": "Nicht zugeordnete Rechnung",
+        "no_range": "Keine eigenen Werte: Die Rechnung passt zu keinem Abrechnungszeitraum und hat keine Abrechnungsdaten",
+        "no_price": "Unvollständig: kein Preis an {count} Tagen",
+        "no_price_one": "Unvollständig: kein Preis an 1 Tag",
+        "no_meter": "Unvollständig: keine Zählerdaten an {count} Tagen",
+        "no_meter_one": "Unvollständig: keine Zählerdaten an 1 Tag",
+        "incomplete": "Eigene Werte unvollständig",
+        "balance_derived": "Saldo aus den Werten der Rechnung abgeleitet",
+        "derived_short": "abgeleitet",
+        "scale_refused": "Der abgerechnete Verbrauch konnte nicht bepreist werden"
+      },
+      "error": {
+        "unknown_contract": "Der Vertrag ist noch nicht gespeichert.",
+        "meter_unreadable": "Der Zähler konnte nicht gelesen werden.",
+        "calculation_failed": "Der Vergleich konnte nicht berechnet werden.",
+        "unknown_service": "Die Leistung existiert nicht mehr.",
+        "not_loaded": "Household Contracts ist nicht geladen.",
+        "other": "Der Vergleich ist fehlgeschlagen: {message}"
+      }
     },
     "notice": {
       "period_option": "Preiszeitraum ab {from}"
@@ -1073,7 +1214,8 @@
       "price_guarantee_end": "Ende der Preisgarantie",
       "term_end": "Vertragsende",
       "bonus_check": "Prüfen, ob ein Bonus eingegangen ist",
-      "bill_check": "Rechnung prüfen"
+      "bill_check": "Rechnung prüfen",
+      "advance_check": "Abschlagsprüfung"
     },
     "outcome": {
       "none": "Laufend oder nicht entschieden",
@@ -1100,7 +1242,8 @@
       "advance": "Abschlag",
       "tax_period": "Steuerzeitraum",
       "conversion_period": "Umrechnungswerte",
-      "service": "Leistung"
+      "service": "Leistung",
+      "bill": "Rechnung"
     },
     "field": {
       "supplier": "Anbieter",
@@ -1272,7 +1415,8 @@
         "bonus": "Bonus hinzufügen",
         "advance": "Abschlag hinzufügen",
         "tax_period": "Steuerzeitraum hinzufügen",
-        "conversion_period": "Umrechnungswerte hinzufügen"
+        "conversion_period": "Umrechnungswerte hinzufügen",
+        "bill": "Rechnung erfassen"
       },
       "edit": {
         "contract": "Vertrag bearbeiten",
@@ -1281,7 +1425,8 @@
         "bonus": "Bonus bearbeiten",
         "advance": "Abschlag bearbeiten",
         "tax_period": "Steuerzeitraum bearbeiten",
-        "conversion_period": "Umrechnungswerte bearbeiten"
+        "conversion_period": "Umrechnungswerte bearbeiten",
+        "bill": "Rechnung bearbeiten"
       }
     },
     "delete": {
@@ -1294,7 +1439,8 @@
         "bonuses": "Boni: {count}",
         "advances": "Abschläge: {count}",
         "components": "Preisbestandteile: {count}",
-        "linked_notices": "Die Verknüpfung von Preismitteilungen mit diesem Zeitraum: {count}"
+        "linked_notices": "Die Verknüpfung von Preismitteilungen mit diesem Zeitraum: {count}",
+        "bills": "Rechnungen: {count}"
       }
     },
     "follow_up": {
