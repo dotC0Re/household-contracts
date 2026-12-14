@@ -3,8 +3,8 @@
  */
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
-import type { Translate } from "./core/i18n.ts";
 
+import type { Translate } from "./core/i18n.ts";
 import { define } from "./define.ts";
 import { describeError, fetchOverview, type Hass } from "./api.ts";
 import { readBalance } from "./core/balance.ts";

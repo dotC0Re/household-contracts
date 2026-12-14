@@ -8,6 +8,7 @@
 import { isIsoDate } from "./dates.ts";
 import { compareDec, decimalPlaces, DECIMALS_MAX, formatDec, parseAmount, parseDec } from "./decimal.ts";
 import { clone, lastDay } from "./draft.ts";
+import { errorTexts } from "./api.ts";
 import { CUBIC_METRE, hasUnitPrices, SOURCE_REF_MAX } from "./core/domain.ts";
 import type { LocalProblem } from "./forms.ts";
 import { parsePath } from "./paths.ts";
@@ -37,6 +38,10 @@ export function contractInForce(data: ServiceData, day: string): number | null {
 export function hasBillingData(contract: Contract): boolean {
   return (contract.advances ?? []).length > 0 || Boolean(contract.billing_first_end);
 }
+
+/** Command errors with their own text in the bill form, `billing.error.<code>` (CFG-21). */
+export const BILL_ERRORS = ["unknown_contract", "meter_unreadable", "calculation_failed", "unknown_service", "not_loaded"];
+export const BILL_ERROR_TEXTS = errorTexts("billing.error", BILL_ERRORS);
 
 // --- Bills in the billing section (CFG-21) ----------------------------------------
 

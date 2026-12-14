@@ -5,13 +5,14 @@
  */
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
-import type { Translate } from "./core/i18n.ts";
 
-import { compareBill, describeError, errorTexts, type Hass } from "./api.ts";
+import type { Translate } from "./core/i18n.ts";
+import { compareBill, describeError, type Hass } from "./api.ts";
 import {
   type BillComparison,
   type BillContext,
   type BillForm,
+  BILL_ERROR_TEXTS,
   billFieldFindings,
   billFindings,
   billForm,
@@ -34,7 +35,8 @@ import type { Bill, Finding } from "./types.ts";
 import { DebouncedValidator } from "./validator.ts";
 
 /** Error codes of IFC-25 with their own text. */
-export const BILL_ERRORS = ["unknown_contract", "meter_unreadable", "calculation_failed", "unknown_service", "not_loaded"];
+// The error codes stay importable from here until the tests move (step 9).
+export { BILL_ERRORS } from "./bill.ts";
 
 /** Fields with a help text `billing.help.<name>`. */
 const HELP = new Set(["period_end", "billed_to", "consumption", "total", "credits", "advances", "balance", "new_advance_from"]);
@@ -336,7 +338,7 @@ export class HcBillForm extends LitElement {
       onError: (error) => {
         this.pending = false;
         this.answeredKey = this.requested?.key ?? "";
-        this.error = describeError(error, this.t, errorTexts("billing.error", BILL_ERRORS));
+        this.error = describeError(error, this.t, BILL_ERROR_TEXTS);
       },
     });
   }

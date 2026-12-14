@@ -20,7 +20,7 @@ import {
 import { COMMAND_ERRORS } from "../src/api.ts";
 import { BILL_ERRORS } from "../src/bill-view.ts";
 import { GROUPS } from "../src/costs.ts";
-import { BASIS_SOURCES } from "../src/offer.ts";
+import { BASIS_SOURCES, OFFER_ERRORS } from "../src/offer.ts";
 import { TABS } from "../src/panel.ts";
 import { SRC, sourceFiles } from "./helpers/sources.ts";
 
@@ -105,7 +105,7 @@ test("texts of the generated keys exist", () => {
   family("costs.months_one", ["incomplete"]);
   family("costs.error", ["heading", "unreadable", "meter_unreadable", "calculation_failed", "other"]);
   // Offer comparison (CFG-17 to CFG-19).
-  family("offer.error", ["offer_not_possible", "meter_unreadable", "scale_not_possible", "calculation_failed", "unknown_service"]);
+  family("offer.error", OFFER_ERRORS);
   family("offer.result", ["better", "worse", "even"]);
   family("offer.basis", [...BASIS_SOURCES, "fixed_only_unit"]);
   family("offer.mark", [

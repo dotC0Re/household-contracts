@@ -15,6 +15,7 @@ import { clone, type EntryMode, type ItemRef, putItem } from "./draft.ts";
 import { basesFor, componentKindsFor, hasUnitPrices, LABEL_MAX, MONEY_TOLERANCE, MONTHS_MAX } from "./core/domain.ts";
 import type { LocalProblem } from "./forms.ts";
 import type { Contract, Finding, ServiceData } from "./types.ts";
+import { errorTexts } from "./api.ts";
 import { count, num, obj, type Raw, str } from "./core/read.ts";
 import { CHART_WIDTH, type LinePoint, niceStep, PLOT_BOTTOM, PLOT_LEFT, PLOT_TOP, STEP_TOLERANCE } from "./ui/chart.ts";
 
@@ -26,6 +27,10 @@ export const OFFER_HORIZON_MONTHS = 36;
 export const OFFER_MONTHS_MAX = 60;
 /** PAR-19 `offer_bonuses_max`. */
 export const OFFER_BONUSES_MAX = 10;
+
+/** Command errors with their own text in the offer view, `offer.error.<code>` (CFG-17). */
+export const OFFER_ERRORS = ["offer_not_possible", "meter_unreadable", "scale_not_possible", "calculation_failed", "unknown_service"];
+export const OFFER_ERROR_TEXTS = errorTexts("offer.error", OFFER_ERRORS);
 
 export const BASIS_SOURCES = ["previous_year", "average", "typed", "fixed_only", "unavailable"] as const;
 

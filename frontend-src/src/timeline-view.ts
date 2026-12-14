@@ -4,8 +4,8 @@
  */
 
 import { css, html, LitElement, nothing } from "lit";
-import type { Translate } from "./core/i18n.ts";
 
+import type { Translate } from "./core/i18n.ts";
 import { define } from "./define.ts";
 import { contractLabel, formatDate } from "./format.ts";
 import { baseStyles } from "./styles.ts";

@@ -6,9 +6,9 @@
  */
 
 import { css, html, LitElement, nothing, svg, type TemplateResult } from "lit";
-import type { Translate } from "./core/i18n.ts";
 
-import { compareOffer, describeError, errorTexts, type Hass } from "./api.ts";
+import type { Translate } from "./core/i18n.ts";
+import { compareOffer, describeError, type Hass } from "./api.ts";
 import { addDays, localToday } from "./dates.ts";
 import { displayDec, parseAmount } from "./decimal.ts";
 import { define } from "./define.ts";
@@ -28,6 +28,7 @@ import { basesFor, componentKindsFor, DURATION_UNITS, GUARANTEE_TYPES, hasUnitPr
 import type { LocalProblem } from "./forms.ts";
 import {
   basisKey,
+  OFFER_ERROR_TEXTS,
   type BonusEntry,
   type Comparison,
   comparisonMarks,
@@ -58,8 +59,6 @@ interface Request {
 }
 
 /** Known error codes of IFC-20 with a text of their own. */
-const ERRORS = ["offer_not_possible", "meter_unreadable", "scale_not_possible", "calculation_failed", "unknown_service"];
-
 /** The detail of `hc-offer-take`. */
 export interface OfferTake {
   contract: Contract;
@@ -138,7 +137,7 @@ export class HcOffer extends LitElement {
       onResult: (value) => this.onResult(value),
       onError: (error) => {
         this.pending = false;
-        this.error = describeError(error, this.t, errorTexts("offer.error", ERRORS));
+        this.error = describeError(error, this.t, OFFER_ERROR_TEXTS);
       },
     });
   }

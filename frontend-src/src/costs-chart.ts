@@ -5,8 +5,8 @@
  */
 
 import { css, html, nothing, svg, type TemplateResult } from "lit";
-import type { Translate } from "./core/i18n.ts";
 
+import type { Translate } from "./core/i18n.ts";
 import { type ChartMonth, chartLayout } from "./costs.ts";
 import { linePath } from "./ui/chart.ts";
 import { formatAxisMoney, formatMoney, monthNames } from "./format.ts";

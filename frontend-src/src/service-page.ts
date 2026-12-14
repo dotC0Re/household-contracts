@@ -4,14 +4,13 @@
  */
 
 import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
-import type { Translate } from "./core/i18n.ts";
 
+import type { Translate } from "./core/i18n.ts";
 import { define } from "./define.ts";
 import {
   compareBill,
   describeError,
   errorCode,
-  errorTexts,
   fetchOverview,
   fetchService,
   type Hass,
@@ -26,6 +25,7 @@ import {
   billRequest,
   contractInForce,
   contractOfDeadline,
+  BILL_ERROR_TEXTS,
   billCheckEnd,
   directionKey,
   hasBillingData,
@@ -83,7 +83,7 @@ import type {
   ValidateResult,
 } from "./types.ts";
 import { DebouncedValidator } from "./validator.ts";
-import { BILL_ERRORS } from "./bill-view.ts";
+import "./bill-view.ts";
 import "./dialog.ts";
 import "./item-form.ts";
 import "./offer-view.ts";
@@ -1434,7 +1434,7 @@ export class HcService extends LitElement {
     const draft = this.draft as ServiceData;
     const ref: ItemRef = { kind: "bill", contract: dialog.contract, index: dialog.index };
     const body = (): TemplateResult => {
-      if (dialog.error) return html`<p class="error-text" role="alert">${describeError(dialog.error, t, errorTexts("billing.error", BILL_ERRORS))}</p>`;
+      if (dialog.error) return html`<p class="error-text" role="alert">${describeError(dialog.error, t, BILL_ERROR_TEXTS)}</p>`;
       if (dialog.findings) {
         return html`<p class="error-text" role="alert">${t("billing.compare.invalid")}</p>
           <ul>${dialog.findings.map((f) => html`<li>${f.message || f.code}</li>`)}</ul>`;
