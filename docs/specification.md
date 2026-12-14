@@ -4,7 +4,7 @@
 |---|---|
 | **Version** | 0.10 (document version, independent of the software version) |
 | **Date** | 2026-12-14 |
-| **Status** | Binding specification for releases 0.1 to 0.5.0. Releases 0.1 to 0.4.0 are built and installed; two REF checks of 0.4.0 are postponed (18.2). Release 0.5.0 is built and waits for an installation approved by the owner (18.2). Version 0.10 merges the release 0.5.0 specification (owner decisions F-44 to F-49, developer decisions D-65 and D-66) and adds the decisions taken while building 0.5.0 (D-67 to D-74). Home Assistant facts are checked against Core 2026.12.2 and, for the panel, frontend 20261125.5 (18.1). |
+| **Status** | Binding specification for releases 0.1 to 0.5.0. Releases 0.1 to 0.4.0 are built and installed; two REF checks of 0.4.0 are postponed (18.2). Release 0.5.0 is built and installed; its browser check on REF (T-CFG-07) is postponed (18.2). Version 0.10 merges the release 0.5.0 specification (owner decisions F-44 to F-49, developer decisions D-65 and D-66) and adds the decisions taken while building 0.5.0 (D-67 to D-74). Home Assistant facts are checked against Core 2026.12.2 and, for the panel, frontend 20261125.5 (18.1). |
 | **Integration domain** | `household_contracts` |
 | **Target platform** | Home Assistant Core 2026.12.x, minimum 2026.12.0 [F-11]; for the panel, frontend 20261125.5 as pinned by Core 2026.12.2 |
 | **Scope of use** | Private households; one household per Home Assistant installation |
@@ -1245,8 +1245,9 @@ Release 0.4.0 is built (2026-12-14), during own operation: the websocket command
 
 Release 0.5.0 is built (2026-12-14), during own operation [F-44]: the panel's texts, logic, Costs tab and bundle in seven commits, the range figures of CAL-11 and the command IFC-19 in two. The place P and CI tests of 16.5 are in place: the check passes with 634 pytest tests and 68 frontend unit tests, the built bundle equals the committed one, and CI is green. A test added afterwards completes T-IFC-15: a service with malformed stored data and one whose computation fails are listed in `errors` with their codes (D-70), the other services and the totals are still returned, and the logs carry no amount; the panel's tests cover reading such a list. The panel was also tried in a browser with a stand-in for `hass` and synthetic data (light and dark, English and German, wide and narrow, CSV download), before the command was final, not against a real Home Assistant. Remaining:
 
-- The version `0.5.0` (manifest and tag, ARC-04, and `frontend-src/package.json`) is set with the release, which follows an installation on REF approved by the owner (QAS-05).
-- T-CFG-07 (REF), after that installation.
+- Version `0.5.0` (manifest, tag and `frontend-src/package.json`) was released and installed on REF on 2026-12-14 with the owner's approval: configuration check valid, Home Assistant running again after about 90 s, the entry loaded, the panel bundle served as version 0.5.0, no repair issue and no log entry.
+- **IFC-19 on REF (2026-12-14):** the command answers for a past and the current year without entries in `errors`; every service of the past year is complete, and its twelve months add up to the year figures of the earlier `compute_costs` check (D-66); the current year carries the actual months, one `mixed` month and a projection of the remaining days, with the year-to-date comparison against the previous year.
+- **Postponed (the owner is not at the computer):** T-CFG-07 in the browser (Costs tab, chart, month view and CSV with the real data).
 - The postponed REF checks of 0.4.0 above (leave guard through the sidebar, REF part of T-SEC-06) stay open.
 
 ### 18.3 Risks
