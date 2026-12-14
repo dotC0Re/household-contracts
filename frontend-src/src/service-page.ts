@@ -40,6 +40,8 @@ import {
   toPayload,
 } from "./draft.ts";
 import { emptyItem } from "./forms.ts";
+import { applyOffer, canCompare, currentIndex, defaultEnd, offerNeedsEnd, serviceUnit } from "./offer.ts";
+import type { OfferTake } from "./offer-view.ts";
 import { formatDate, formatDecimal, formatMoney } from "./format.ts";
 import { RevisionTracker } from "./guard.ts";
 import type { FormContext } from "./item-form.ts";
@@ -63,6 +65,7 @@ import type {
 import { DebouncedValidator } from "./validator.ts";
 import "./dialog.ts";
 import "./item-form.ts";
+import "./offer-view.ts";
 import "./timeline-view.ts";
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
@@ -72,6 +75,7 @@ type DialogState =
   | { type: "delete"; ref: ItemRef }
   | { type: "follow_up"; contract: number }
   | { type: "copy_period"; ref: ItemRef }
+  | { type: "offer_end"; contract: number; take: OfferTake }
   | { type: "preview"; result: ValidateResult | null; error?: string }
   | { type: "discard" }
   | { type: "reload" };
@@ -97,6 +101,7 @@ export class HcService extends LitElement {
     message: { state: true },
     loadError: { state: true },
     validateError: { state: true },
+    view: { state: true },
   };
 
   declare hass: Hass;
@@ -116,6 +121,8 @@ export class HcService extends LitElement {
   declare message: string | null;
   declare loadError: string | null;
   declare validateError: string | null;
+  /** The sections of the service, or the offer comparison in their place (CFG-17). */
+  declare view: "sections" | "offer";
 
   private tracker: RevisionTracker | null = null;
   private unsubscribe: (() => Promise<void> | void) | null = null;
@@ -142,6 +149,7 @@ export class HcService extends LitElement {
     this.message = null;
     this.loadError = null;
     this.validateError = null;
+    this.view = "sections";
     this.validator = new DebouncedValidator<ServiceData, ValidateResult>({
       validate: (draft) => {
         this.validating = true;
@@ -294,6 +302,7 @@ export class HcService extends LitElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has("serviceId") && this.serviceId && this.serviceId !== this.loadedId) {
+      this.view = "sections";
       void this.load();
     }
     if (changed.has("hass") && this.hass && this.isConnected) void this.subscribe();
@@ -461,6 +470,28 @@ export class HcService extends LitElement {
     this.openItem(copied);
   }
 
+  /** "Take as follow-up contract" (CFG-18): asks for the current contract's end first if it has none. */
+  private onOfferTake(event: CustomEvent<OfferTake>): void {
+    if (!this.draft) return;
+    const take = event.detail;
+    const index = currentIndex(this.draft, take.contractKey);
+    if (index !== null && offerNeedsEnd(this.draft, take.contractKey)) {
+      this.dialog = { type: "offer_end", contract: index, take };
+    } else {
+      this.takeOffer(take);
+    }
+  }
+
+  private takeOffer(take: OfferTake, end?: string): void {
+    if (!this.draft) return;
+    const { data, ref } = applyOffer(this.draft, take.contract, take.contractKey, end);
+    this.view = "sections";
+    this.selected = ref.index;
+    this.setDraft(data);
+    // The new contract opens in its form; nothing is stored until "Save" (CFG-12).
+    this.openItem(ref);
+  }
+
   // --- Save, discard, reload --------------------------------------------------------
 
   private async preview(): Promise<void> {
@@ -532,6 +563,27 @@ export class HcService extends LitElement {
     const placed = this.placed();
     const draft = this.draft;
     const contract = this.selected !== null ? draft.contracts[this.selected] : undefined;
+    if (this.view === "offer") {
+      const result = this.result;
+      return html`<div class="page">
+        ${this.renderHead()} ${this.renderBanners()}
+        <household-contracts-offer
+          .hass=${this.hass}
+          .serviceId=${this.serviceId}
+          .category=${draft.category}
+          .unit=${serviceUnit(draft.category, result.gas_unit)}
+          .meter=${Boolean(result.meter)}
+          .taxPeriods=${draft.tax_periods}
+          .today=${result.today}
+          .currency=${this.currency()}
+          .t=${t}
+          .locale=${this.locale}
+          @hc-offer-back=${() => (this.view = "sections")}
+          @hc-offer-take=${this.onOfferTake}
+        ></household-contracts-offer>
+        ${this.renderDialog(placed)}
+      </div>`;
+    }
     return html`<div class="page">
       ${this.renderHead()} ${this.renderBanners()} ${this.renderFindings()}
       <section class="card section" aria-labelledby="timeline-h">
@@ -575,6 +627,9 @@ export class HcService extends LitElement {
       </div>
       <div class="actions">
         <span class="status muted" role="status" aria-live="polite">${status}</span>
+        ${this.view === "sections" && canCompare(result.category ?? this.draft?.category)
+          ? html`<button @click=${() => (this.view = "offer")}>${t("offer.action.open")}</button>`
+          : nothing}
         <button ?disabled=${!dirty || this.saving} @click=${() => (this.dialog = { type: "discard" })}>${t("action.discard")}</button>
         <button class="primary" ?disabled=${!dirty || this.saving || this.stale} @click=${this.preview}>${t("action.save")}</button>
       </div>
@@ -1008,6 +1063,18 @@ export class HcService extends LitElement {
           },
         );
       }
+      case "offer_end":
+        return this.renderDateDialog(
+          t("offer.end.title"),
+          t("offer.end.question", { contract: contractLabel(this.draft.contracts[dialog.contract]) }),
+          t("follow_up.end"),
+          this.draft.contracts[dialog.contract].start,
+          (value) => {
+            this.dialog = null;
+            this.takeOffer(dialog.take, value);
+          },
+          defaultEnd(dialog.take.start),
+        );
       case "preview":
         return this.renderPreview(dialog.result, dialog.error);
       case "discard":
@@ -1035,6 +1102,7 @@ export class HcService extends LitElement {
     label: string,
     min: string,
     done: (value: string) => void,
+    value = "",
   ): TemplateResult {
     const t = this.t;
     const submit = (event: Event) => {
@@ -1052,7 +1120,7 @@ export class HcService extends LitElement {
         <p>${question}</p>
         <div class="field">
           <label for="date-input">${label} *</label>
-          <input id="date-input" type="date" required aria-required="true" min=${min || "2000-01-01"} max="2099-12-31" />
+          <input id="date-input" type="date" required aria-required="true" min=${min || "2000-01-01"} max="2099-12-31" .value=${value} />
         </div>
         <div class="buttons">
           <button type="button" @click=${this.closeDialog}>${t("action.cancel")}</button>
