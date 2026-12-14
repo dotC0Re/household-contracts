@@ -7,6 +7,8 @@
  * on the view model, so a change of the response shape stays in one place.
  */
 
+import { count, num } from "./core/read.ts";
+
 /** Category groups in table order (CAL-15); income follows them (CAL-18). */
 export const GROUPS = ["energy_water", "telecommunication", "insurance", "other"] as const;
 export const INCOME_CATEGORY = "electricity_feed_in";
@@ -185,14 +187,6 @@ export interface CostsView {
 }
 
 const NO_MISSING: Missing = { contract: 0, price: 0, meter: 0 };
-
-function num(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
-function count(value: unknown): number {
-  return num(value) ?? 0;
-}
 
 /** The group of a category, when the command does not send one. */
 export function groupOf(category: string): string {

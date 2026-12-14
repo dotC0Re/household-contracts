@@ -15,6 +15,7 @@ import { decimalPlaces, DECIMALS_MAX, parseAmount } from "./decimal.ts";
 import { clone, type EntryMode, type ItemRef, putItem } from "./draft.ts";
 import { basesFor, componentKindsFor, LABEL_MAX, type LocalProblem, UNIT_PRICE_CATEGORIES } from "./forms.ts";
 import type { Contract, Finding, ServiceData } from "./types.ts";
+import { count, num, obj, type Raw, str } from "./core/read.ts";
 
 /** Categories an offer can be compared for (DAT-17). */
 export const OFFER_CATEGORIES = ["electricity", "gas", "heat", "internet", "mobile", "insurance", "other"];
@@ -359,26 +360,6 @@ export interface Comparison {
 }
 
 export type CompareOutcome = { valid: false; findings: Finding[] } | Comparison;
-
-type Raw = Record<string, unknown>;
-
-function obj(value: unknown): Raw | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value) ? (value as Raw) : null;
-}
-
-function num(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) return Number(value);
-  return null;
-}
-
-function count(value: unknown): number {
-  return num(value) ?? 0;
-}
-
-function str(value: unknown): string | null {
-  return typeof value === "string" && value !== "" ? value : null;
-}
 
 /** First-year figures, flat on the side or in `first_year`. */
 function sideOf(raw: Raw, termTotal: number | null): Side {

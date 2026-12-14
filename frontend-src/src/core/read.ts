@@ -1,0 +1,34 @@
+/**
+ * Defensive readers of command responses: a value of the wrong type reads as
+ * missing instead of breaking the panel. The pure modules that interpret a
+ * response (bill, offer, costs) use these, so all read one number rule.
+ */
+
+/** A response object as read before its keys are checked. */
+export type Raw = Record<string, unknown>;
+
+/** The value as an object, or null for anything else (arrays included). */
+export function obj(value: unknown): Raw | null {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? (value as Raw) : null;
+}
+
+/**
+ * A finite number, or null. A numeric string counts as a number: some
+ * answers send decimals as text to keep their precision; the costs command
+ * sends plain numbers, for which the rule changes nothing (D-120).
+ */
+export function num(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) return Number(value);
+  return null;
+}
+
+/** A number of things, 0 when missing. */
+export function count(value: unknown): number {
+  return num(value) ?? 0;
+}
+
+/** A non-empty string, or null. */
+export function str(value: unknown): string | null {
+  return typeof value === "string" && value !== "" ? value : null;
+}

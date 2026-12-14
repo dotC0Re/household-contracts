@@ -10,23 +10,8 @@ import { compareDec, decimalPlaces, DECIMALS_MAX, formatDec, parseAmount, parseD
 import { clone, lastDay } from "./draft.ts";
 import { type LocalProblem, SOURCE_REF_MAX, UNIT_PRICE_CATEGORIES } from "./forms.ts";
 import { parsePath } from "./paths.ts";
+import { num, obj, type Raw, str } from "./core/read.ts";
 import type { Advance, Bill, BillingPeriod, Contract, Deadline, Finding, ServiceData } from "./types.ts";
-
-type Raw = Record<string, unknown>;
-
-function obj(value: unknown): Raw | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value) ? (value as Raw) : null;
-}
-
-function num(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) return Number(value);
-  return null;
-}
-
-function str(value: unknown): string | null {
-  return typeof value === "string" && value !== "" ? value : null;
-}
 
 // --- Balance range and warning (CFG-20) ------------------------------------------
 
