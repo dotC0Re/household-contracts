@@ -10,6 +10,7 @@ import { counted, type Translate } from "../../core/i18n.ts";
 
 import { describeError, fetchCosts, type Hass } from "../../core/api.ts";
 import { costsChartStyles, renderChart } from "./costs-chart.ts";
+import { costsCsv, csvFileName } from "./costs-csv.ts";
 import {
   type Basis,
   type Block,
@@ -21,8 +22,6 @@ import {
   type YearFigures,
   chartMonths,
   compare,
-  costsCsv,
-  csvFileName,
   missingText,
   normalizeCosts,
   totalOf,

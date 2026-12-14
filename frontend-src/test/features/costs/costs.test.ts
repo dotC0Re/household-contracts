@@ -6,16 +6,10 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import {
-  CSV_COLUMNS,
-  type CostMonthJson,
-  type CostServiceJson,
-  type CostsResult,
   chartLayout,
   chartMonths,
   compare,
-  costsCsv,
   counted,
-  csvFileName,
   groupOf,
   linePath,
   missingText,
@@ -25,8 +19,16 @@ import {
   totalOf,
   yearRange,
 } from "../../../src/features/costs/costs.ts";
-import { formatDelta, formatPercent, formatQuantity, KEY_PREFIX, makeTranslator, monthNames } from "../../../src/core/format.ts";
+import {
+  formatDelta,
+  formatPercent,
+  formatQuantity,
+  KEY_PREFIX,
+  makeTranslator,
+  monthNames,
+} from "../../../src/core/format.ts";
 import { sourceFiles } from "../../helpers/sources.ts";
+import { currentYear, month, pastYear } from "../../fixtures/costs.ts";
 
 const translations = join(import.meta.dirname, "../../../../custom_components/household_contracts/translations");
 
@@ -48,116 +50,6 @@ function translator(language: string) {
 
 const en = translator("en");
 const de = translator("de");
-
-type Month = Omit<CostMonthJson, "month"> & { month?: string };
-
-function month(m: number, values: Partial<Month> = {}, year = 2025): CostMonthJson {
-  const fixed = values.fixed ?? 10;
-  const consumption = values.consumption_costs === undefined ? 30 : values.consumption_costs;
-  const bonuses = values.bonuses ?? 0;
-  const total = fixed + (consumption ?? 0);
-  return {
-    month: `${year}-${String(m).padStart(2, "0")}`,
-    kind: "actual",
-    days: 30,
-    days_without_contract: 0,
-    days_without_price: 0,
-    days_without_meter: 0,
-    complete: true,
-    fixed,
-    consumption_costs: consumption,
-    consumption: consumption === null ? null : 100,
-    bonuses,
-    total,
-    total_after_bonuses: total - bonuses,
-    projected: null,
-    expected_total: total,
-    expected_total_after_bonuses: total - bonuses,
-    previous: { fixed: 10, consumption_costs: 25, bonuses: 0, total: 35, total_after_bonuses: 35, complete: true },
-    ...values,
-  };
-}
-
-function months(make: (m: number) => CostMonthJson): CostMonthJson[] {
-  return Array.from({ length: 12 }, (_, index) => make(index + 1));
-}
-
-type Key = "fixed" | "consumption_costs" | "bonuses" | "total" | "total_after_bonuses";
-
-function service(id: string, name: string, category: string, list: CostMonthJson[], extra: Partial<CostServiceJson> = {}): CostServiceJson {
-  const sum = (key: Key | "consumption") => list.reduce((total, m) => total + (m[key] ?? 0), 0);
-  const prev = (key: Key) => list.reduce((total, m) => total + (m.previous?.[key] ?? 0), 0);
-  const incomplete = list.filter((m) => !m.complete).length;
-  const consumption = list.some((m) => m.consumption !== null) ? sum("consumption") : null;
-  return {
-    service_id: id,
-    name,
-    category,
-    group: groupOf(category),
-    unit: category === "internet" || category === "insurance" ? null : "kWh",
-    income: category === "electricity_feed_in",
-    months: list,
-    total: {
-      fixed: sum("fixed"),
-      consumption_costs: list.some((m) => m.consumption_costs !== null) ? sum("consumption_costs") : null,
-      consumption,
-      bonuses: sum("bonuses"),
-      total: sum("total"),
-      total_after_bonuses: sum("total_after_bonuses"),
-      incomplete_months: incomplete,
-      complete: incomplete === 0,
-      projected: null,
-      expected_total: sum("total"),
-      expected_total_after_bonuses: sum("total_after_bonuses"),
-      bonuses_expected: 0,
-      previous: {
-        fixed: prev("fixed"),
-        consumption_costs: prev("consumption_costs"),
-        bonuses: prev("bonuses"),
-        total: prev("total"),
-        total_after_bonuses: prev("total_after_bonuses"),
-        complete: true,
-      },
-      year_to_date: null,
-    },
-    average_unit_price: incomplete || !consumption ? null : sum("total") / consumption,
-    incomplete_months: incomplete,
-    bonuses_expected: [],
-    ...extra,
-  };
-}
-
-/** A past year: electricity with a price gap and a bonus, gas, internet, insurance, feed-in. */
-function pastYear(): CostsResult {
-  return {
-    year: 2025,
-    today: "2026-12-14",
-    currency: "EUR",
-    current: false,
-    first_year: 2023,
-    services: [
-      service(
-        "e1",
-        "Electricity",
-        "electricity",
-        months((m) => (m === 3 ? month(m, { days_without_price: 12, complete: false, consumption_costs: 18 }) : m === 6 ? month(m, { bonuses: 50 }) : month(m))),
-        { meter: true },
-      ),
-      service("g1", "Gas", "gas", months((m) => month(m)), { meter: true }),
-      service("i1", "Internet", "internet", months((m) => month(m, { fixed: 40, consumption_costs: null, consumption: null })), { meter: false }),
-      service("h1", "Home insurance", "insurance", months((m) => month(m, { fixed: 12, consumption_costs: null, consumption: null })), { meter: false }),
-      service(
-        "f1",
-        "Feed-in",
-        "electricity_feed_in",
-        months((m) =>
-          month(m, { fixed: 0, consumption_costs: 5, previous: { fixed: 0, consumption_costs: 4, total: 4, total_after_bonuses: 4, bonuses: 0, complete: true } }),
-        ),
-        { meter: true },
-      ),
-    ],
-  };
-}
 
 test("services are grouped with subtotals and the household total net of income (CFG-14, CAL-18)", () => {
   const view = normalizeCosts(pastYear());
@@ -252,58 +144,6 @@ test("totals before and after bonuses and the previous-year comparison (F-47, CA
   assert.equal(formatDelta(-12.5, "EUR", "en"), "−€12.50");
   assert.equal(formatDelta(0, "EUR", "en"), "€0.00");
 });
-
-/** The current year on 14 December 2026: November actual, December mixed. */
-function currentYear(): CostsResult {
-  const list = months((m) =>
-    m < 12
-      ? month(m, {}, 2026)
-      : month(
-          m,
-          {
-            kind: "mixed",
-            days: 13,
-            fixed: 5,
-            consumption_costs: 15,
-            consumption: 50,
-            total: 20,
-            total_after_bonuses: 20,
-            projected: { days: 18, fixed: 5, consumption_costs: 18, consumption: 55, total: 23, projection: "previous_year" },
-            expected_total: 43,
-            expected_total_after_bonuses: 43,
-          },
-          2026,
-        ),
-  );
-  const base = service("e1", "Electricity", "electricity", list, { meter: true });
-  return {
-    year: 2026,
-    today: "2026-12-14",
-    currency: "EUR",
-    current: true,
-    first_year: 2024,
-    services: [
-      {
-        ...base,
-        total: {
-          ...base.total,
-          fixed: 115,
-          consumption_costs: 345,
-          consumption: 1150,
-          total: 460,
-          total_after_bonuses: 460,
-          projected: { days: 18, fixed: 5, consumption_costs: 18, consumption: 55, total: 23, projection: "previous_year" },
-          expected_total: 483,
-          expected_total_after_bonuses: 483,
-          bonuses_expected: 30,
-          year_to_date: { previous: { fixed: 114, consumption_costs: 290, bonuses: 0, total: 404, total_after_bonuses: 404, complete: true } },
-        },
-        bonuses_expected: [{ bonus_id: "b1", label: "Loyalty", amount: 30, expected: "2026-12-30" }],
-      },
-    ],
-    errors: [],
-  };
-}
 
 test("the current year carries so far, expected by 31 December and expected bonuses apart (CAL-16, CFG-14)", () => {
   const view = normalizeCosts(currentYear());
@@ -419,80 +259,6 @@ test("chart layout: bars, zero line, income below it, hatching and a broken line
   assert.equal(niceStep(0), 1);
   assert.deepEqual(monthNames("en").slice(0, 3), ["Jan", "Feb", "Mar"]);
   assert.equal(monthNames("de", "long")[2], "März");
-});
-
-test("CSV: one row per service and month with coverage and kind, file name by year (CFG-15)", () => {
-  const result = pastYear();
-  const csv = costsCsv(result, "en");
-  assert.ok(csv.endsWith("\r\n"));
-  const lines = csv.trimEnd().split("\r\n");
-  assert.equal(lines[0], CSV_COLUMNS.join(","));
-  assert.equal(lines.length, 1 + 5 * 12);
-  const header = lines[0].split(",");
-  const row = (service: string, month: string) =>
-    lines
-      .slice(1)
-      .map((line) => line.split(","))
-      .find((cells) => cells[header.indexOf("service")] === service && cells[header.indexOf("month")] === month);
-  const march = row("Electricity", "2025-03");
-  assert.ok(march);
-  const cell = (cells: string[], column: string) => cells[header.indexOf(column)];
-  assert.equal(cell(march, "kind"), "actual");
-  assert.equal(cell(march, "complete"), "no");
-  assert.equal(cell(march, "days_without_price"), "12");
-  assert.equal(cell(march, "consumption_costs"), "18");
-  assert.equal(cell(march, "total"), "28");
-  assert.equal(cell(march, "previous_total"), "35");
-  assert.equal(cell(march, "expected_total"), "");
-  assert.equal(cell(march, "projection"), "");
-  assert.equal(cell(march, "group"), "energy_water");
-  assert.equal(cell(march, "currency"), "EUR");
-  const internet = row("Internet", "2025-01");
-  assert.ok(internet);
-  assert.equal(cell(internet, "consumption_costs"), "");
-  assert.equal(cell(internet, "unit"), "");
-  // Sorted by service name, then month.
-  assert.ok(lines[1].includes("Electricity") && lines[1].includes("2025-01"));
-  assert.equal(csvFileName(2025), "household-costs-2025.csv");
-});
-
-test("CSV in a decimal-comma locale, with quoting and no formulas", () => {
-  const result = currentYear();
-  result.services![0].name = 'Power "Basic", =1+1';
-  result.services![0].months![0].fixed = 10.125;
-  const csv = costsCsv(result, "de");
-  const lines = csv.trimEnd().split("\r\n");
-  assert.equal(lines[0], CSV_COLUMNS.join(";"));
-  assert.ok(lines[1].includes(';"Power ""Basic"", =1+1";'));
-  assert.ok(lines[1].includes(";10,125;"));
-  const header = lines[0].split(";");
-  const december = lines[12].split(";");
-  assert.equal(december[header.indexOf("kind")], "mixed");
-  assert.equal(december[header.indexOf("total")], "20");
-  assert.equal(december[header.indexOf("projected_consumption_costs")], "18");
-  assert.equal(december[header.indexOf("projection")], "previous_year");
-  assert.equal(december[header.indexOf("expected_total")], "43");
-  const formula = currentYear();
-  formula.services![0].name = "=HYPERLINK(1)";
-  assert.ok(costsCsv(formula, "en").includes(",'=HYPERLINK(1),"));
-});
-
-test("CSV: every formula start of OWASP is guarded, also minus, tab and carriage return (U-31)", () => {
-  const field = (name: string): string => {
-    const result = currentYear();
-    result.services![0].name = name;
-    return costsCsv(result, "en").split("\r\n")[1].split(",")[3];
-  };
-  assert.equal(field("-2+3"), "'-2+3");
-  assert.equal(field("+1"), "'+1");
-  assert.equal(field("@SUM(1)"), "'@SUM(1)");
-  assert.equal(field("\tcmd"), "'\tcmd");
-  assert.equal(costsCsv((() => {
-    const result = currentYear();
-    result.services![0].name = "\r=1";
-    return result;
-  })(), "en").includes(`,"'\r=1",`), true);
-  assert.equal(field("Power - Basic"), "Power - Basic");
 });
 
 test("the year selector runs from the earliest contract year to the current year", () => {
