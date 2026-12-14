@@ -42,6 +42,9 @@ from ..core.errors import (
 )
 from ..core.model.entities import Bill, Contract, Service
 from ..core.model.validation import check_bill
+from ..core.offer.compare import basis_read_window, compare
+from ..core.offer.input import build_offer, read_consumption, read_offer
+from ..core.offer.switch import earliest_start
 from ..core.overview import (
     ServiceInput,
     compute_overview,
@@ -56,14 +59,6 @@ from ..infra.recorder.meter import (
     async_daily_consumption,
     calculation_meter,
     service_meter,
-)
-from ..offer import (
-    basis_read_window,
-    build_offer,
-    compare,
-    earliest_start,
-    read_consumption,
-    read_offer,
 )
 from .writes import revision
 
