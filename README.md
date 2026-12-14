@@ -7,7 +7,9 @@ matter: the end of a price guarantee, the last day to
 cancel and the window for a special cancellation after a price change.
 
 **Status:** pilot. Releases up to 0.6.0 (the Contracts panel with its Costs tab, the offer comparison and the deadline calendar) are published
-and run on the developer's own installation. Not yet recommended for general use.
+and run on the developer's own installation; release 0.7.0 (advance check
+and recorded bills) is built and not yet published. Not yet recommended for
+general use.
 
 - Specification: [docs/specification.md](docs/specification.md)
 - Roadmap: [docs/roadmap.md](docs/roadmap.md)
@@ -36,6 +38,7 @@ The "Household" entry has one device; every service (a subentry such as
 | Price | Electricity, feed-in, gas and water services | Gross unit price in force today, e.g. `EUR/kWh` or `EUR/m³`, `unknown` without one; `valid_from`, `contract_key`, `net`, `tax_rate`, `factor` (gas in m³). Select it in the Energy dashboard as the price of grid import, grid export, gas or water; it stays the same across supplier switches |
 | Contract | Every service | Supplier and tariff of the contract in force; `contract_key`, `start`, `end`, `next_possible_end`, `notice_period`, `guarantee_type`, `guarantee_until`, `outcome`, `source_ref` |
 | Next deadline | Every service | Date of the service's earliest open deadline; `key`, `kind` |
+| Expected balance | Every service | The expected balance of the current billing period in the household currency, positive for a refund; `unknown` without advance payments or billing periods. Attributes: see [Expected balance](#expected-balance) |
 
 The fixed costs of each service (base fee, metering and other fixed
 components) are a long-term statistic, `household_contracts:fixed_costs_<id>`,
@@ -76,6 +79,47 @@ holds the billing periods: the end of the first billing period (such as 31
 December for calendar-year billing) and their length in months (12 by
 default). Without the first end, a period ends every length months after the
 contract start, minus one day; the last period ends at the contract end.
+
+## Expected balance
+
+Every service has an entity "Expected balance": the advance payments of the
+current billing period minus its costs, those so far plus those projected to
+the period end. A positive value is a refund, a negative one a back-payment
+(for feed-in, money still to come or to pay back). The projection takes the
+consumption of the same days of the previous year from the meter, or the
+average of the last 365 days where those days have no data, and the prices
+stored for each day, else the last known price. The state is `unknown` while
+the service has no contract today, or its contract has neither an advance
+payment nor a first billing period end. Its attributes, none of which is
+recorded in the history:
+
+- `period_start`, `period_end`; `advances` (all instalments of the period)
+  and `advances_due_so_far`;
+- `costs_so_far`, `costs_projected` (feed-in: `revenue_so_far`,
+  `revenue_projected`);
+- `projection` (`previous_year`, `average`, `fixed_only` without a meter or
+  unit prices, `unavailable`), `basis_days` and `assumed_prices`;
+- `recommended_advance` (for the 12 months after the period),
+  `balance_neutral_advance` (the instalment that brings this period to zero)
+  and `interval_months`;
+- from release 0.7.0: `balance_low` and `balance_high`, the range of the
+  balance from the uncertainty of the projected consumption, which narrows as
+  the period elapses (none for a service with unit prices and no meter);
+  `consumption_drift`, the consumption so far in per cent above or below the
+  same days of the previous year, which widens the range; `warning`
+  (`shortfall`, `surplus` or none) and `warning_threshold`.
+
+The warning is set when the whole range lies beyond the threshold: the
+larger of a percentage of the period's advances (10 % by default) and a
+minimum amount (50 by default), set in the hub options "Advance warning",
+where it can also be switched off. A warning raises the deadline
+`advance_check` (see below); the integration sends no notification.
+
+`forecast_balance` returns the same figures for a service with its
+instalments (`due`, the attributed day `covers`, `amount`) and a split per
+month (`month`, `actual`, `projected`, `total`). With an optional past
+`date` it computes the balance as of that day from the data before it, which
+allows checking the projection against a bill.
 
 ## The "Contracts" panel
 
@@ -126,6 +170,26 @@ contract, its end, the earliest start of the offer and any gap or overlap.
 Nothing is stored; "Take as follow-up contract" puts the offer into the
 draft, saved only through "Save". The comparison is not advice: prices after
 a guarantee and conditions not entered are unknown.
+
+From release 0.7.0 the billing section of a contract shows the expected
+balance with its range, the threshold, the consumption drift and a warning,
+and the overview card shows the range and "Shortfall expected" or "Surplus
+expected". The section also lists the closed billing periods with their bill
+check and bill. "Record bill" (on a period, on a bill check in the deadlines
+or at the head of the section) takes a bill's key figures as billed, gross:
+the billed consumption (for gas in m³ also in kWh), the total of all cost
+lines including reductions and fees, credits such as bonuses, the advances
+credited, the balance as a refund or back-payment, the new advance and its
+first due date, and optionally the billed dates. While you type, and on
+"Compare" for a recorded bill, a comparison sets the bill against the
+integration's own figures for the period: consumption, total, the costs at
+the billed consumption, credits, advances and balance, with the deviation
+split into a consumption effect and a price effect. A recorded bill settles
+its period, so its bill check is removed when the bill is saved. It is no
+payment record and changes no other figure; "Take new advance" puts the
+bill's new advance into the draft as an advance payment entry on the usual
+due day, saved only through "Save". Bills cannot be entered in the
+service's settings.
 
 Creating, renaming and deleting services, the meter and the hub options stay
 on the integration page, which the panel links to, and the menus of a
@@ -186,6 +250,7 @@ and `remind_on`, and call `complete_deadline` when the task is ticked.
 |---|---|---|---|
 | `household_contracts.complete_deadline` | Every user | `key`, `decision` (`keep`, `switched`, `cancelled`), `end` (optional: the contract's last day) | Optional: the completed record, `decision`, the contract's `end` and `outcome` |
 | `household_contracts.compute_costs` | Every user | `service`, `start`, `end` (inclusive, at most 3660 days), `consumption` (optional) | Always: the costs of the range (see below) |
+| `household_contracts.forecast_balance` | Every user | `service`, `date` (optional, today or earlier) | Always: the expected balance of the billing period containing `date` with its breakdown (see [Expected balance](#expected-balance)) |
 | `household_contracts.reopen_deadline` | Administrators | `key` | Optional: whether the contract's `end` and `outcome` were restored |
 | `household_contracts.import_history` | Administrators | `service`, `data`, `dry_run` | Optional: the changes; for a dry run also all findings, gaps and the deadlines that would be listed or skipped |
 | `household_contracts.export_history` | Administrators | `service` | Always: the history in the import format |
@@ -207,7 +272,8 @@ tax and gross total, bonuses received and pending, `total_after_bonuses`,
 and the days without price or without meter data. A given `consumption`
 scales the meter's consumption of the range to that amount (a what-if); it
 needs a bound meter with consumption in the range. Nothing is stored and
-no event is fired.
+no event is fired. `forecast_balance` likewise changes nothing; it fails with
+`no_billing_period` when the service has no balance on that day.
 
 ## History import and export
 
