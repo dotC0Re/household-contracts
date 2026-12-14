@@ -16,9 +16,9 @@ import { errorCode, fetchOverview, fetchService, type Hass, saveDraft, subscribe
 import { type BalanceView, readBalance } from "../core/balance.ts";
 import { localToday } from "../core/dates.ts";
 import { createDraft, isDirty, toPayload } from "./draft.ts";
-import { RevisionTracker } from "../leave-guard.ts";
+import { RevisionTracker } from "./revision.ts";
 import type { ServiceData, ServiceResult, ValidateResult } from "../core/types.ts";
-import { DebouncedValidator } from "./latest-request.ts";
+import { LatestRequest } from "./latest-request.ts";
 
 /** First and longest wait before a failed change subscription is retried (U-25). */
 export const SUBSCRIBE_RETRY_MS = 30_000;
@@ -69,7 +69,7 @@ export class DraftController implements ReactiveController {
   private candidate: ServiceData | null = null;
   private loadSequence = 0;
   private previewSequence = 0;
-  private readonly validator: DebouncedValidator<ServiceData, ValidateResult>;
+  private readonly validator: LatestRequest<ServiceData, ValidateResult>;
   private unsubscribe: (() => Promise<void> | void) | null = null;
   private subscribing = false;
   private seenHass: Hass | null = null;
@@ -89,8 +89,8 @@ export class DraftController implements ReactiveController {
   constructor(host: DraftHost) {
     this.host = host;
     host.addController(this);
-    this.validator = new DebouncedValidator<ServiceData, ValidateResult>({
-      validate: (draft) => {
+    this.validator = new LatestRequest<ServiceData, ValidateResult>({
+      request: (draft) => {
         this.validating = true;
         this.changed();
         return validateDraft(this.host.hass, this.host.serviceId, toPayload(draft));

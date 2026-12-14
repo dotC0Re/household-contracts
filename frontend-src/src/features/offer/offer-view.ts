@@ -56,7 +56,7 @@ import { formStyles } from "../../ui/styles/form.ts";
 import { layoutStyles } from "../../ui/styles/layout.ts";
 import { tableStyles } from "../../ui/styles/table.ts";
 import type { Contract, Finding, TaxPeriod } from "../../core/types.ts";
-import { DebouncedValidator } from "../../draft/latest-request.ts";
+import { LatestRequest } from "../../draft/latest-request.ts";
 
 interface Request {
   key: string;
@@ -116,7 +116,7 @@ export class HcOffer extends LitElement {
   /** The input of the last answer, valid or not: the same input is not sent again. */
   private answeredKey = "";
   private readonly uid = `o${(counter += 1)}`;
-  private readonly comparer: DebouncedValidator<Request, unknown>;
+  private readonly comparer: LatestRequest<Request, unknown>;
   private requested: Request | null = null;
 
   constructor() {
@@ -134,8 +134,8 @@ export class HcOffer extends LitElement {
     this.findings = new Map();
     this.pending = false;
     this.error = null;
-    this.comparer = new DebouncedValidator<Request, unknown>({
-      validate: (request) => {
+    this.comparer = new LatestRequest<Request, unknown>({
+      request: (request) => {
         this.requested = request;
         this.pending = true;
         return compareOffer(this.hass, this.serviceId, request.offer, request.consumption);

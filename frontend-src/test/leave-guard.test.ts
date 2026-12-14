@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { guardsLink, guardsRoute, RevisionTracker } from "../src/leave-guard.ts";
+import { guardsLink, guardsRoute } from "../src/leave-guard.ts";
 
 const origin = "http://ha.example.com:8123";
 const currentPath = "/household-contracts/service-1";
@@ -26,48 +26,4 @@ test("route changes between services ask first with unsaved changes", () => {
   assert.equal(guardsRoute(true, "s1", "s1"), false);
   assert.equal(guardsRoute(false, "s1", null), false);
   assert.equal(guardsRoute(true, null, "s1"), false);
-});
-
-test("a change from elsewhere makes the page stale", () => {
-  const tracker = new RevisionTracker("r1");
-  assert.equal(tracker.onMessage("r1"), false);
-  assert.equal(tracker.onMessage("r2"), true);
-  assert.equal(tracker.isStale, true);
-});
-
-test("the page's own save is not a change from elsewhere", () => {
-  // The change message arrives before the save returns.
-  const early = new RevisionTracker("r1");
-  early.startSave();
-  assert.equal(early.onMessage("r2"), false);
-  assert.equal(early.saved("r2"), false);
-  assert.equal(early.revision, "r2");
-  // The change message arrives after the save returned.
-  const late = new RevisionTracker("r1");
-  late.startSave();
-  assert.equal(late.saved("r2"), false);
-  assert.equal(late.onMessage("r2"), false);
-  assert.equal(late.onMessage("r3"), true);
-});
-
-test("a change from elsewhere during the save is detected", () => {
-  const tracker = new RevisionTracker("r1");
-  tracker.startSave();
-  tracker.onMessage("r2");
-  tracker.onMessage("r9");
-  assert.equal(tracker.saved("r2"), true);
-});
-
-test("a failed save checks the messages that arrived meanwhile", () => {
-  const quiet = new RevisionTracker("r1");
-  quiet.startSave();
-  assert.equal(quiet.failed(), false);
-  const busy = new RevisionTracker("r1");
-  busy.startSave();
-  busy.onMessage("r5");
-  assert.equal(busy.failed(), true);
-  const rejected = new RevisionTracker("r1");
-  rejected.startSave();
-  rejected.rejectedStale();
-  assert.equal(rejected.isStale, true);
 });

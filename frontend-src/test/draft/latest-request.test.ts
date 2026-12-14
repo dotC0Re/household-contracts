@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 
-import { DebouncedValidator, VALIDATE_DELAY_MS } from "../../src/draft/latest-request.ts";
+import { LatestRequest, VALIDATE_DELAY_MS } from "../../src/draft/latest-request.ts";
 
 async function flush(): Promise<void> {
   for (let i = 0; i < 5; i += 1) await Promise.resolve();
@@ -13,8 +13,8 @@ test("validation runs once, PAR-15 after the last change", async () => {
     assert.equal(VALIDATE_DELAY_MS, 500);
     const calls: number[] = [];
     const results: number[] = [];
-    const validator = new DebouncedValidator<number, number>({
-      validate: async (draft) => {
+    const validator = new LatestRequest<number, number>({
+      request: async (draft) => {
         calls.push(draft);
         return draft * 10;
       },
@@ -41,8 +41,8 @@ test("a result of an older draft is dropped", async () => {
   try {
     const resolvers: ((value: number) => void)[] = [];
     const results: number[] = [];
-    const validator = new DebouncedValidator<number, number>({
-      validate: () => new Promise<number>((resolve) => resolvers.push(resolve)),
+    const validator = new LatestRequest<number, number>({
+      request: () => new Promise<number>((resolve) => resolvers.push(resolve)),
       onResult: (result) => results.push(result),
     });
     validator.schedule(1);
@@ -64,8 +64,8 @@ test("cancel drops a waiting validation; now validates at once", async () => {
   try {
     const calls: number[] = [];
     const errors: unknown[] = [];
-    const validator = new DebouncedValidator<number, number>({
-      validate: async (draft) => {
+    const validator = new LatestRequest<number, number>({
+      request: async (draft) => {
         calls.push(draft);
         if (draft < 0) throw new Error("failed");
         return draft;
