@@ -3,7 +3,8 @@
 Sources of the sidebar panel "Contracts" (release 0.4.0, ARC-08; tab "Costs"
 from release 0.5.0, CFG-14 to CFG-16; offer comparison on the service page
 from release 0.6.0, CFG-17 to CFG-19; balance range, bills and their
-comparison in the billing section from release 0.7.0, CFG-20 to CFG-22). The build
+comparison in the billing section from release 0.7.0, CFG-20 to CFG-22; look
+and feel for phone and desktop from release 0.9.0, CFG-25 to CFG-33). The build
 writes one ES module, `custom_components/household_contracts/frontend/panel.js`,
 and the licence notices of the bundled packages next to it
 (`panel.js.LICENSE.txt`). Both are committed, so an installation through the
@@ -20,8 +21,9 @@ build (T-ARC-05); `scripts/check.ps1` does it locally in a `node:26`
 container.
 
 - `src/panel.ts`: the element `household-contracts-panel`, routing, texts,
-  narrow-layout menu button and the unsaved-changes guard
-  (`src/leave-guard.ts`).
+  narrow-layout menu button, the unsaved-changes guard
+  (`src/leave-guard.ts`) and the narrow context its pages get instead of
+  `hass` (`Ws` of `core/api.ts`, currency, locale, translator; CFG-08).
 - `src/core/`: the websocket commands and their errors (`api.ts`), wire
   types, response readers, domain constants and predicates, the balance
   reader of IFC-14, dates, decimals, formatting and the translator.
@@ -30,15 +32,21 @@ container.
   (`findings.ts`), the stale check (`revision.ts`), the latest-only request
   of PAR-15 (`latest-request.ts`) and the `DraftController`, which loads,
   validates, previews and saves the draft for the service page.
-- `src/forms/`: the item form element, its field specifications, the shared
-  field parsers and controls, and the price-component editor used by the
-  item form and the offer.
-- `src/ui/`: the dialog element and `confirmDialog`, the chart helpers, and
-  the shared style sheets in `ui/styles/`. Colours come only from the
-  theme's CSS variables.
+- `src/forms/`: the item form element in its own dialog, its field
+  specifications with their groups and the groups' summaries
+  (`group-summary.ts`), the shared field parsers and controls (field with an
+  info button, segmented toggle, collapsible group), and the
+  price-component editor used by the item form and the offer.
+- `src/ui/`: the dialog shell (`dialog.ts`, full screen below 600 px, fixed
+  footer) with `confirmDialog`, the overflow menu (`menu.ts`), the icons,
+  the narrow-viewport controller of PAR-27 and PAR-28 (`viewport.ts`), the
+  chart helpers and the chart-width controller, and the shared style sheets
+  in `ui/styles/`. Colours come only from the theme's CSS variables.
 - `src/features/`: one folder per feature, each with its pure logic, its
   render functions and its elements. `service/` is the service page with its
-  sections, timeline and save preview; `billing/` the billing section, the
+  sections, the list renderer for tables and cards (`list-view.ts`), the
+  dialog switch (`service-dialogs.ts`), the date question, the timeline and
+  the save preview; `billing/` the billing section, the
   bill form, the comparison table and the bill dialogs (CFG-20 to CFG-22);
   `offer/` the offer comparison with its saving chart (CFG-17 to CFG-19);
   `costs/` the cost overview with its chart and CSV (CFG-14 to CFG-16);

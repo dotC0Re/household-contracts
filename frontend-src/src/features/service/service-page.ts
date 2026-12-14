@@ -7,7 +7,7 @@
  * Spec: CFG-10, CFG-12, U-01.
  */
 
-import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
 
 import type { Translate } from "../../core/i18n.ts";
 import { define } from "../../core/define.ts";
@@ -18,22 +18,20 @@ import {
   applyCopyPeriod,
   applyFollowUp,
   COLLECTION,
-  dependents,
   followUpNeedsEnd,
   getItem,
   type Item,
   type ItemRef,
   putItem,
-  refKey,
   removeItem,
 } from "../../draft/draft.ts";
 import { emptyItem } from "../../forms/field-specs.ts";
-import { applyOffer, canCompare, defaultEnd, offerNeedsEnd, serviceUnit } from "../offer/offer.ts";
+import { applyOffer, canCompare, offerNeedsEnd, serviceUnit } from "../offer/offer.ts";
 import type { OfferTake } from "../offer/offer-view.ts";
 import { decimalSign, formatDate } from "../../core/format.ts";
 import type { FormContext } from "../../forms/item-form.ts";
 import type { GroupId } from "../../forms/group-summary.ts";
-import { findingsByField, locate, type PlacedFindings, placeFindings } from "../../draft/findings.ts";
+import { locate, type PlacedFindings, placeFindings } from "../../draft/findings.ts";
 import { baseStyles } from "../../ui/styles/base.ts";
 import { layoutStyles } from "../../ui/styles/layout.ts";
 import { tableStyles } from "../../ui/styles/table.ts";
@@ -52,24 +50,19 @@ import type {
   TaxPeriod,
   ValidateResult,
 } from "../../core/types.ts";
-import "../billing/bill-form.ts";
 import { localPath } from "../../core/read.ts";
 import { DraftController } from "../../draft/draft-controller.ts";
-import { confirmDialog } from "../../ui/dialog.ts";
 import {
   canCompareBill,
   compareOnRequest,
-  renderBillFormDialog,
-  renderCompareDialog,
   takeNewAdvance,
 } from "../billing/bill-dialogs.ts";
 import { renderContract } from "./contract-section.ts";
-import { renderSavePreview } from "./save-preview.ts";
+import { renderServiceDialog } from "./service-dialogs.ts";
+import { servicePageStyles } from "./service-styles.ts";
 import { contractName, type DialogState, type SectionContext } from "./section-context.ts";
 import { renderConversionPeriods, renderDeadlines, renderTaxPeriods } from "./service-sections.ts";
-import "../../forms/item-form.ts";
 import "../offer/offer-view.ts";
-import "./date-dialog.ts";
 import "./timeline-view.ts";
 
 const EMPTY_PLACED: PlacedFindings = { byItem: new Map(), general: [] };
@@ -130,94 +123,7 @@ export class HcService extends LitElement {
     baseStyles,
     tableStyles,
     layoutStyles,
-    css`
-      :host {
-        display: block;
-      }
-      :host([narrow]) .page {
-        padding: 8px;
-      }
-      .title {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-      }
-      .title h1 {
-        font-size: 22px;
-      }
-      .status {
-        font-size: 13px;
-      }
-      .banner {
-        border: 1px solid var(--warning-color);
-        border-radius: 12px;
-        padding: 12px 16px;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .banner.error {
-        border-color: var(--error-color);
-      }
-      .findings ul {
-        margin: 8px 0 0;
-        padding-inline-start: 18px;
-      }
-      .findings li {
-        margin: 4px 0;
-      }
-      .section {
-        display: grid;
-        gap: 8px;
-      }
-      .components {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-      }
-      .contract-grid {
-        display: grid;
-        gap: 16px;
-      }
-      .subsection {
-        display: grid;
-        gap: 8px;
-        border-top: 1px solid var(--divider-color);
-        padding-top: 8px;
-      }
-      h4 {
-        margin: 0;
-        font-size: 14px;
-        font-weight: 500;
-      }
-      .preview ul {
-        margin: 4px 0 12px;
-        padding-inline-start: 18px;
-      }
-      .draft-bar {
-        position: sticky;
-        bottom: 0;
-        z-index: 2;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px 12px;
-        align-items: center;
-        justify-content: space-between;
-        margin: 0 -16px -16px;
-        padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
-        border-top: 1px solid var(--divider-color);
-        background: var(--card-background-color);
-      }
-      :host([narrow]) .draft-bar {
-        margin: 0 -8px -8px;
-        padding-inline: 8px;
-      }
-      .draft-bar .actions {
-        margin-inline-start: auto;
-      }
-    `,
+    servicePageStyles,
   ];
 
   // The controller's state, read by the render code.
@@ -671,159 +577,36 @@ export class HcService extends LitElement {
     };
   }
 
+  /** The open dialog; the switch is `service-dialogs.ts`, the actions are the page's. */
   private renderDialog(placed: PlacedFindings, ctx: SectionContext): TemplateResult | typeof nothing {
-    const dialog = this.dialog;
-    const t = this.t;
-    if (!dialog || !this.draft) return nothing;
-    switch (dialog.type) {
-      case "item": {
-        const findings = findingsByField(placed.byItem.get(refKey(dialog.ref)) ?? []);
-        const heading = t(dialog.isNew ? `dialog.add.${dialog.ref.kind}` : `dialog.edit.${dialog.ref.kind}`);
-        if (dialog.ref.kind === "bill") {
-          return renderBillFormDialog(ctx, {
-            ws: this.ws,
-            serviceId: this.serviceId,
-            gasUnit: this.result?.gas_unit ?? null,
-            decimalSign: this.formContext(this.draft, dialog.ref).decimalSign,
-            ref: dialog.ref,
-            item: dialog.item as Bill,
-            heading,
-            findings,
-            onInput: (event) => this.onFormInput(event),
-            onSubmit: (event) => this.onFormSubmit(event),
-            onClose: () => this.closeDialog(),
-          });
-        }
-        return html`<household-contracts-item-form
-          .kind=${dialog.ref.kind}
-          .item=${dialog.item}
-          .context=${this.formContext(this.draft, dialog.ref)}
-          .findings=${findings}
-          .t=${t}
-          .heading=${heading}
-          .openGroups=${dialog.groups ?? []}
-          .wide=${dialog.ref.kind === "contract" || dialog.ref.kind === "price_period"}
-          .submitLabel=${t("action.apply")}
-          @hc-form-input=${this.onFormInput}
-          @hc-form-submit=${this.onFormSubmit}
-          @hc-form-cancel=${this.closeDialog}
-        ></household-contracts-item-form>`;
-      }
-      case "delete": {
-        const deps = dependents(this.draft, dialog.ref);
-        const lines = Object.entries(deps)
-          .filter(([, count]) => (count ?? 0) > 0)
-          .map(([name, count]) => t(`delete.with.${name}`, { count: count ?? 0 }));
-        return confirmDialog({
-          heading: t("delete.title"),
-          body: html`<p>${t("delete.question", { item: this.describeRef(dialog.ref) })}</p>
-            ${lines.length ? html`<p>${t("delete.with_it")}</p><ul>${lines.map((line) => html`<li>${line}</li>`)}</ul>` : nothing}
-            <p class="muted">${t("dialog.draft_hint")}</p>`,
-          cancel: t("action.cancel"),
-          confirm: t("action.delete"),
-          danger: true,
-          t,
-          onCancel: () => this.closeDialog(),
-          onConfirm: () => this.confirmDelete(dialog.ref),
-        });
-      }
-      case "follow_up":
-        return this.renderDateDialog(
-          t("follow_up.title"),
-          t("follow_up.question", { contract: contractName(this.draft.contracts[dialog.contract]) }),
-          t("follow_up.end"),
-          this.draft.contracts[dialog.contract].start,
-          (value) => {
-            this.dialog = null;
-            this.followUp(dialog.contract, value);
-          },
-        );
-      case "copy_period": {
-        const period = getItem<PricePeriod>(this.draft, dialog.ref);
-        return this.renderDateDialog(
-          t("copy.title"),
-          t("copy.question", { date: formatDate(period?.valid_from, this.locale) }),
-          t("field.valid_from"),
-          period?.valid_from ?? "",
-          (value) => {
-            this.dialog = null;
-            this.copyPeriod(dialog.ref, value);
-          },
-        );
-      }
-      case "offer_end":
-        return this.renderDateDialog(
-          t("offer.end.title"),
-          t("offer.end.question", { contract: contractName(this.draft.contracts[dialog.contract]) }),
-          t("follow_up.end"),
-          this.draft.contracts[dialog.contract].start,
-          (value) => {
-            this.dialog = null;
-            this.takeOffer(dialog.take, value);
-          },
-          defaultEnd(dialog.take.start),
-        );
-      case "compare":
-        return renderCompareDialog(ctx, dialog.contract, dialog.index, dialog, () => this.closeDialog());
-      case "preview":
-        return this.renderPreview(dialog.result, dialog.error);
-      case "discard":
-        return confirmDialog({
-          heading: t("discard.title"),
-          body: html`<p>${t("discard.question")}</p>`,
-          cancel: t("action.keep_editing"),
-          confirm: t("action.discard"),
-          danger: true,
-          t,
-          onCancel: () => this.closeDialog(),
-          onConfirm: () => this.discard(),
-        });
-      case "reload":
-        return confirmDialog({
-          heading: t("reload.title"),
-          body: html`<p>${t("reload.question")}</p>`,
-          cancel: t("action.cancel"),
-          confirm: t("action.reload"),
-          t,
-          onCancel: () => this.closeDialog(),
-          onConfirm: () => void this.load(),
-        });
-    }
-  }
-
-  private renderDateDialog(
-    heading: string,
-    question: string,
-    label: string,
-    min: string,
-    done: (value: string) => void,
-    value = "",
-  ): TemplateResult {
-    return html`<household-contracts-date-dialog
-      .heading=${heading}
-      .question=${question}
-      .label=${label}
-      .min=${min}
-      .value=${value}
-      .t=${this.t}
-      @hc-date-submit=${(e: CustomEvent<{ value: string }>) => {
+    if (!this.dialog || !this.draft) return nothing;
+    const draft = this.draft;
+    return renderServiceDialog(this.dialog, placed, ctx, {
+      t: this.t,
+      locale: this.locale,
+      ws: this.ws,
+      serviceId: this.serviceId,
+      gasUnit: this.result?.gas_unit ?? null,
+      draft,
+      saving: this.data.saving,
+      stale: this.data.stale,
+      formContext: (ref) => this.formContext(draft, ref),
+      describe: (ref) => this.describeRef(ref),
+      close: () => this.closeDialog(),
+      formInput: (event) => this.onFormInput(event),
+      formSubmit: (event) => this.onFormSubmit(event),
+      dateDone: () => {
         this.formDirty = false;
-        done(e.detail.value);
-      }}
-      @hc-form-cancel=${this.closeDialog}
-    ></household-contracts-date-dialog>`;
-  }
-
-  private renderPreview(result: ValidateResult | null, error?: unknown): TemplateResult {
-    const t = this.t;
-    const valid = Boolean(result?.valid) && !error;
-    return html`<household-contracts-dialog open wide .heading=${t("preview.title")} .t=${t} @hc-dialog-cancel=${this.closeDialog}>
-      <div class="preview">${renderSavePreview(result, error, t, this.locale)}</div>
-      <button slot="footer" @click=${this.closeDialog} ?disabled=${this.data.saving}>${t("action.back")}</button>
-      <button slot="footer" class="primary" ?disabled=${!valid || this.data.saving || this.data.stale} @click=${this.save}>
-        ${this.data.saving ? t("status.saving") : t("action.confirm_save")}
-      </button>
-    </household-contracts-dialog>`;
+        this.dialog = null;
+      },
+      confirmDelete: (ref) => this.confirmDelete(ref),
+      followUp: (contract, end) => this.followUp(contract, end),
+      copyPeriod: (ref, validFrom) => this.copyPeriod(ref, validFrom),
+      takeOffer: (take, end) => this.takeOffer(take, end),
+      save: () => void this.save(),
+      discard: () => this.discard(),
+      reload: () => void this.load(),
+    });
   }
 }
 
