@@ -1,0 +1,545 @@
+{
+  "request": {
+    "id": 7,
+    "type": "household_contracts/compare_offer",
+    "service_id": "00000000-0000-4000-8000-000000000001",
+    "offer": {
+      "supplier": "Synthetic Offer Power",
+      "tariff": "Synthetic Green",
+      "start": "2027-08-01",
+      "components": [
+        {
+          "kind": "unit_price",
+          "basis": "per_unit",
+          "gross": 0.357,
+          "includes_tax": true
+        },
+        {
+          "kind": "base_fee",
+          "basis": "per_month",
+          "gross": "11.90",
+          "includes_tax": true
+        }
+      ],
+      "minimum_term": 12,
+      "guarantee_type": "full",
+      "guarantee_months": 12,
+      "bonuses": [
+        {
+          "label": "Synthetic welcome",
+          "amount": 50,
+          "after_months": 0
+        }
+      ]
+    },
+    "language": "en"
+  },
+  "result": {
+    "valid": true,
+    "service_id": "00000000-0000-4000-8000-000000000001",
+    "today": "2027-06-15",
+    "currency": "CHF",
+    "unit": "kWh",
+    "start": "2027-08-01",
+    "first_year": {
+      "first": "2027-08-01",
+      "last": "2028-07-31"
+    },
+    "term_months": 12,
+    "horizon_months": 36,
+    "basis": {
+      "source": "previous_year",
+      "consumption": 3660.0,
+      "basis_days": {
+        "previous_year": 1096,
+        "average": 0
+      },
+      "scale": null
+    },
+    "current": {
+      "contract_key": "electricity_1",
+      "supplier": "Supplier A",
+      "tariff": null,
+      "fixed": 142.8,
+      "consumption_costs": 1270.325,
+      "total": 1413.125,
+      "term_total": 1413.125,
+      "days_without_price": 0,
+      "days_beyond_guarantee": 1096,
+      "assumed_prices": false,
+      "assumed_days": 0,
+      "guarantee_until": null
+    },
+    "offer": {
+      "fixed": 142.8,
+      "consumption_costs": 1306.62,
+      "total": 1449.42,
+      "term_total": 1449.42,
+      "days_without_price": 0,
+      "days_beyond_guarantee": 730,
+      "bonuses": [
+        {
+          "label": "Synthetic welcome",
+          "amount": 50.0,
+          "expected": "2027-08-01"
+        }
+      ],
+      "guarantee_until": "2028-07-31"
+    },
+    "saving_per_year": -36.295,
+    "bonuses_in_term": 50.0,
+    "saving_over_term": 13.705,
+    "break_even": {
+      "month": 1,
+      "last": "2027-08-31"
+    },
+    "advantage_ends": null,
+    "complete": true,
+    "months": [
+      {
+        "month": 1,
+        "first": "2027-08-01",
+        "last": "2027-08-31",
+        "current": 104.125,
+        "offer": 122.57,
+        "bonuses": 50.0,
+        "saving": 31.555,
+        "cumulative": 31.555
+      },
+      {
+        "month": 2,
+        "first": "2027-09-01",
+        "last": "2027-09-30",
+        "current": 101.15,
+        "offer": 119.0,
+        "bonuses": 0.0,
+        "saving": -17.85,
+        "cumulative": 13.705
+      },
+      {
+        "month": 3,
+        "first": "2027-10-01",
+        "last": "2027-10-31",
+        "current": 122.57,
+        "offer": 122.57,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 4,
+        "first": "2027-11-01",
+        "last": "2027-11-30",
+        "current": 119.0,
+        "offer": 119.0,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 5,
+        "first": "2027-12-01",
+        "last": "2027-12-31",
+        "current": 122.57,
+        "offer": 122.57,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 6,
+        "first": "2028-01-01",
+        "last": "2028-01-31",
+        "current": 122.57,
+        "offer": 122.57,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 7,
+        "first": "2028-02-01",
+        "last": "2028-02-29",
+        "current": 114.002,
+        "offer": 114.002,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 8,
+        "first": "2028-03-01",
+        "last": "2028-03-31",
+        "current": 123.998,
+        "offer": 123.998,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 9,
+        "first": "2028-04-01",
+        "last": "2028-04-30",
+        "current": 119.0,
+        "offer": 119.0,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 10,
+        "first": "2028-05-01",
+        "last": "2028-05-31",
+        "current": 122.57,
+        "offer": 122.57,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 11,
+        "first": "2028-06-01",
+        "last": "2028-06-30",
+        "current": 119.0,
+        "offer": 119.0,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 12,
+        "first": "2028-07-01",
+        "last": "2028-07-31",
+        "current": 122.57,
+        "offer": 122.57,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 13,
+        "first": "2028-08-01",
+        "last": "2028-08-31",
+        "current": 122.57,
+        "offer": 122.57,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 14,
+        "first": "2028-09-01",
+        "last": "2028-09-30",
+        "current": 119.0,
+        "offer": 119.0,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 15,
+        "first": "2028-10-01",
+        "last": "2028-10-31",
+        "current": 122.57,
+        "offer": 122.57,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 16,
+        "first": "2028-11-01",
+        "last": "2028-11-30",
+        "current": 119.0,
+        "offer": 119.0,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 17,
+        "first": "2028-12-01",
+        "last": "2028-12-31",
+        "current": 122.57,
+        "offer": 122.57,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 18,
+        "first": "2029-01-01",
+        "last": "2029-01-31",
+        "current": 122.57,
+        "offer": 122.57,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 19,
+        "first": "2029-02-01",
+        "last": "2029-02-28",
+        "current": 110.432,
+        "offer": 110.432,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 20,
+        "first": "2029-03-01",
+        "last": "2029-03-31",
+        "current": 123.998,
+        "offer": 123.998,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 21,
+        "first": "2029-04-01",
+        "last": "2029-04-30",
+        "current": 119.0,
+        "offer": 119.0,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 22,
+        "first": "2029-05-01",
+        "last": "2029-05-31",
+        "current": 122.57,
+        "offer": 122.57,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 23,
+        "first": "2029-06-01",
+        "last": "2029-06-30",
+        "current": 119.0,
+        "offer": 119.0,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 24,
+        "first": "2029-07-01",
+        "last": "2029-07-31",
+        "current": 122.57,
+        "offer": 122.57,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 25,
+        "first": "2029-08-01",
+        "last": "2029-08-31",
+        "current": 122.57,
+        "offer": 122.57,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 26,
+        "first": "2029-09-01",
+        "last": "2029-09-30",
+        "current": 119.0,
+        "offer": 119.0,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 27,
+        "first": "2029-10-01",
+        "last": "2029-10-31",
+        "current": 122.57,
+        "offer": 122.57,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 28,
+        "first": "2029-11-01",
+        "last": "2029-11-30",
+        "current": 119.0,
+        "offer": 119.0,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 29,
+        "first": "2029-12-01",
+        "last": "2029-12-31",
+        "current": 122.57,
+        "offer": 122.57,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 30,
+        "first": "2030-01-01",
+        "last": "2030-01-31",
+        "current": 122.57,
+        "offer": 122.57,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 31,
+        "first": "2030-02-01",
+        "last": "2030-02-28",
+        "current": 110.432,
+        "offer": 110.432,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 32,
+        "first": "2030-03-01",
+        "last": "2030-03-31",
+        "current": 123.998,
+        "offer": 123.998,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 33,
+        "first": "2030-04-01",
+        "last": "2030-04-30",
+        "current": 119.0,
+        "offer": 119.0,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 34,
+        "first": "2030-05-01",
+        "last": "2030-05-31",
+        "current": 122.57,
+        "offer": 122.57,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 35,
+        "first": "2030-06-01",
+        "last": "2030-06-30",
+        "current": 119.0,
+        "offer": 119.0,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      },
+      {
+        "month": 36,
+        "first": "2030-07-01",
+        "last": "2030-07-31",
+        "current": 122.57,
+        "offer": 122.57,
+        "bonuses": 0.0,
+        "saving": 0.0,
+        "cumulative": 13.705
+      }
+    ],
+    "switch": {
+      "current_end": "2027-07-31",
+      "cancelled": false,
+      "last_cancel_day": "2027-06-30",
+      "earliest_start": "2027-07-16",
+      "gap_days": 0,
+      "overlap_days": 0,
+      "special_cancellation": null,
+      "offer_first_end": "2028-07-31",
+      "offer_first_cancel_by": "2028-06-30"
+    },
+    "contract": {
+      "supplier": "Synthetic Offer Power",
+      "tariff": "Synthetic Green",
+      "start": "2027-08-01",
+      "end": null,
+      "minimum_term": 12,
+      "first_term_end": null,
+      "notice_period": {
+        "number": 1,
+        "unit": "months"
+      },
+      "renewal": "indefinite",
+      "renewal_notice": null,
+      "renewal_months": null,
+      "guarantee_type": "full",
+      "guarantee_until": "2028-07-31",
+      "special_preset": null,
+      "special_window": null,
+      "lead_days": {},
+      "outcome": null,
+      "source_ref": null,
+      "price_periods": [
+        {
+          "valid_from": "2027-08-01",
+          "valid_to": null,
+          "components": [
+            {
+              "kind": "unit_price",
+              "net": "0.3",
+              "basis": "per_unit",
+              "taxed": true,
+              "label": null,
+              "gross": "0.357",
+              "includes_tax": true
+            },
+            {
+              "kind": "base_fee",
+              "net": "10",
+              "basis": "per_month",
+              "taxed": true,
+              "label": null,
+              "gross": "11.9",
+              "includes_tax": true
+            }
+          ],
+          "source_ref": null
+        }
+      ],
+      "notices": [],
+      "bonuses": [
+        {
+          "label": "Synthetic welcome",
+          "amount": "50",
+          "expected": "2027-08-01",
+          "received": null,
+          "source_ref": null
+        }
+      ],
+      "advances": [],
+      "billing_first_end": null,
+      "billing_months": 12
+    }
+  },
+  "invalid_result": {
+    "valid": false,
+    "service_id": "00000000-0000-4000-8000-000000000001",
+    "findings": [
+      {
+        "path": "offer.start",
+        "code": "offer_start_out_of_range",
+        "message": "The start must lie between tomorrow and 60 months ahead: offer.start."
+      }
+    ]
+  }
+}

@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { createDraft } from "../src/draft.ts";
+import { createDraft, toPayload } from "../src/draft.ts";
 import {
   applyOffer,
   basisKey,
@@ -441,4 +441,86 @@ test("SEC-10: no browser storage, no requests besides the panel commands", () =>
     for (const match of source.matchAll(/type: `\$\{DOMAIN\}\/(\w+)`/g)) types.add(match[1]);
   }
   assert.deepEqual([...types].sort(), ["compare_offer", "costs", "overview", "save", "service", "subscribe", "validate"]);
+});
+
+/**
+ * Contract test against the backend's real IFC-20 answer, dumped from
+ * `tests/test_offer.py::test_power_with_meter_and_stored_future_period`
+ * (synthetic household; today 2027-06-15).
+ */
+test("the backend's real IFC-20 answer is read as the panel shows it", () => {
+  const example = JSON.parse(readFileSync(join(import.meta.dirname, "ifc20-example.json"), "utf8"));
+  const view = readComparison(example.result);
+  assert.equal(view.valid, true);
+  const result = view as Comparison;
+  assert.equal(result.start, "2027-08-01");
+  assert.deepEqual(result.firstYear, { first: "2027-08-01", last: "2028-07-31" });
+  assert.equal(result.unit, "kWh");
+  assert.equal(result.currency, "CHF");
+  assert.deepEqual(result.basis, { source: "previous_year", consumption: 3660, basisDays: 0, scale: null });
+  assert.equal(result.current?.total, 1413.125);
+  assert.equal(result.current?.termTotal, 1413.125);
+  assert.equal(result.offer.consumptionCosts, 1306.62);
+  assert.equal(result.savingPerYear, -36.295);
+  assert.equal(result.savingOverTerm, 13.705);
+  assert.deepEqual(termAfterBonuses(result), { current: 1413.125, offer: 1449.42 - 50 });
+  assert.deepEqual(result.breakEven, { month: 1, last: "2027-08-31" });
+  assert.equal(result.advantageEnds, null);
+  assert.equal(result.months.length, 36);
+  assert.deepEqual(
+    [result.months[0].bonuses, result.months[0].cumulative, result.months[1].cumulative],
+    [50, 31.555, 13.705],
+  );
+  assert.deepEqual(comparisonMarks(result, "electricity").map((m) => [m.key, m.count, m.date ?? null]), [
+    ["offer.mark.no_guarantee_current", 1096, null],
+    ["offer.mark.beyond_guarantee_offer", 730, "2028-07-31"],
+  ]);
+  assert.equal(basisKey(result, "electricity"), "offer.basis.previous_year");
+  assert.deepEqual(switchLines(result).map((l) => [l.key, l.date ?? l.count ?? null]), [
+    ["offer.switch.last_cancel_day", "2027-06-30"],
+    ["offer.switch.current_end", "2027-07-31"],
+    ["offer.switch.earliest_start", "2027-07-16"],
+    ["offer.switch.start", "2027-08-01"],
+    ["offer.switch.offer_first_cancel_by", "2028-06-30"],
+    ["offer.switch.offer_first_end", "2028-07-31"],
+  ]);
+  const chart = savingChart(result);
+  assert.equal(chart.points.filter(Boolean).length, 36);
+  assert.deepEqual(chart.bonuses.map((b) => b.month), [1]);
+  assert.equal(chart.breakEven?.month, 1);
+
+  // CFG-18: the real contract goes into the draft and is sent as a gross entry.
+  const draft = createDraft(electricity());
+  const { data, ref } = applyOffer(draft, result.contract as Contract, null);
+  const payload = toPayload(data).contracts[ref.index];
+  assert.deepEqual(payload.price_periods[0].components[0], {
+    kind: "unit_price",
+    basis: "per_unit",
+    taxed: true,
+    label: null,
+    gross: "0.357",
+    includes_tax: true,
+  });
+  assert.equal(payload.bonuses[0].expected, "2027-08-01");
+
+  // The invalid answer: its finding lands at the start field.
+  const invalid = readComparison(example.invalid_result);
+  assert.equal(invalid.valid, false);
+  assert.equal(offerFindings(invalid.valid ? [] : invalid.findings).get("start")?.[0].code, "offer_start_out_of_range");
+
+  // The panel's request for the same offer has the keys of the backend's request.
+  const form = emptyOfferForm("electricity");
+  Object.assign(form, { supplier: "Synthetic Offer Power", tariff: "Synthetic Green", start: "2027-08-01" });
+  form.components[0].text = "0.357";
+  form.components[1].text = "11.90";
+  Object.assign(form, { minimum_term: "12", guarantee_type: "full", guarantee_months: "12" });
+  form.bonuses = [{ label: "Synthetic welcome", amount: "50", after_months: "0" }];
+  const { offer, problems } = offerInput(form, "electricity");
+  assert.deepEqual(problems, []);
+  for (const key of Object.keys(example.request.offer)) assert.ok(key in offer, key);
+  const sent = offer.components as Record<string, unknown>[];
+  example.request.offer.components.forEach((component: Record<string, unknown>, index: number) => {
+    assert.equal(Number(sent[index].gross), Number(component.gross));
+    assert.equal(sent[index].includes_tax, true);
+  });
 });
