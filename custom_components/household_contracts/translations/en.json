@@ -917,6 +917,10 @@
       "menu": "Open the sidebar",
       "back": "Back to the overview"
     },
+    "tab": {
+      "contracts": "Contracts",
+      "costs": "Costs"
+    },
     "common": {
       "loading": "Loading…",
       "none": "None yet.",
@@ -1301,6 +1305,84 @@
     "leave": {
       "title": "Leave without saving?",
       "question": "This service has unsaved changes. They are lost when you leave."
+    },
+    "costs": {
+      "year": "Year",
+      "basis": "Totals",
+      "basis_before": "Before bonuses",
+      "basis_after": "After bonuses",
+      "download": "Download CSV",
+      "no_services": "No services yet.",
+      "current_note": "Costs so far up to {date}. Values in italics are expected by 31 December; they are projected and may change.",
+      "table_title": "Costs {year}",
+      "column": {
+        "service": "Service",
+        "month": "Month",
+        "fixed": "Fixed costs",
+        "consumption_costs": "Consumption costs",
+        "consumption": "Consumption",
+        "bonuses": "Bonuses",
+        "total": "Total",
+        "previous": "Previous year",
+        "difference": "Difference",
+        "state": "State"
+      },
+      "so_far": "so far",
+      "expected_year_end": "expected by 31 December",
+      "expected_amount": "expected {amount}",
+      "expected_bonuses": "{amount} expected later",
+      "whole_year": "whole year {amount}",
+      "group": {
+        "energy_water": "Energy and water",
+        "telecommunication": "Telecommunication",
+        "insurance": "Insurance",
+        "other": "Other"
+      },
+      "subtotal": "Subtotal {name}",
+      "income": "Income",
+      "income_total": "Total income",
+      "household": "Household",
+      "household_costs": "Household costs",
+      "household_net": "Household total after income",
+      "household_total": "Household total",
+      "average_price": "average {price} per {unit}",
+      "incomplete": "Incomplete",
+      "comparison_incomplete": "Incomplete comparison: one of the years lacks days",
+      "missing": {
+        "contract": "no contract on {count} days",
+        "price": "no price on {count} days",
+        "meter": "no meter reading on {count} days",
+        "months": "{count} incomplete months",
+        "projection": "no projection possible",
+        "other": "some days are missing"
+      },
+      "missing_one": {
+        "contract": "no contract on 1 day",
+        "price": "no price on 1 day",
+        "meter": "no meter reading on 1 day",
+        "months": "1 incomplete month"
+      },
+      "months": {
+        "incomplete": "{count} incomplete months"
+      },
+      "months_one": {
+        "incomplete": "1 incomplete month"
+      },
+      "months_title": "{name} by month, {year}",
+      "close_months": "Close",
+      "kind": {
+        "actual": "actual",
+        "mixed": "partly expected",
+        "projected": "expected"
+      },
+      "chart": {
+        "household": "Household by month",
+        "service": "{name} by month",
+        "show_household": "Show household",
+        "title": "Monthly costs: {name}",
+        "values": "Monthly values: {name}",
+        "projected": "Expected (projected)"
+      }
     }
   }
 }

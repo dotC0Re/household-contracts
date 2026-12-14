@@ -917,6 +917,10 @@
       "menu": "Seitenleiste öffnen",
       "back": "Zurück zur Übersicht"
     },
+    "tab": {
+      "contracts": "Verträge",
+      "costs": "Kosten"
+    },
     "common": {
       "loading": "Wird geladen …",
       "none": "Noch keine.",
@@ -1301,6 +1305,84 @@
     "leave": {
       "title": "Ohne Speichern verlassen?",
       "question": "Diese Leistung hat ungespeicherte Änderungen. Sie gehen beim Verlassen verloren."
+    },
+    "costs": {
+      "year": "Jahr",
+      "basis": "Summen",
+      "basis_before": "Vor Boni",
+      "basis_after": "Nach Boni",
+      "download": "CSV herunterladen",
+      "no_services": "Noch keine Leistungen.",
+      "current_note": "Bisherige Kosten bis {date}. Kursive Werte sind bis 31. Dezember erwartet; sie sind hochgerechnet und können sich ändern.",
+      "table_title": "Kosten {year}",
+      "column": {
+        "service": "Leistung",
+        "month": "Monat",
+        "fixed": "Fixkosten",
+        "consumption_costs": "Verbrauchskosten",
+        "consumption": "Verbrauch",
+        "bonuses": "Boni",
+        "total": "Summe",
+        "previous": "Vorjahr",
+        "difference": "Differenz",
+        "state": "Stand"
+      },
+      "so_far": "bisher",
+      "expected_year_end": "erwartet bis 31. Dezember",
+      "expected_amount": "erwartet {amount}",
+      "expected_bonuses": "{amount} später erwartet",
+      "whole_year": "ganzes Jahr {amount}",
+      "group": {
+        "energy_water": "Energie und Wasser",
+        "telecommunication": "Telekommunikation",
+        "insurance": "Versicherungen",
+        "other": "Sonstiges"
+      },
+      "subtotal": "Zwischensumme {name}",
+      "income": "Einnahmen",
+      "income_total": "Summe Einnahmen",
+      "household": "Haushalt",
+      "household_costs": "Kosten des Haushalts",
+      "household_net": "Haushalt nach Einnahmen",
+      "household_total": "Haushalt gesamt",
+      "average_price": "durchschnittlich {price} je {unit}",
+      "incomplete": "Unvollständig",
+      "comparison_incomplete": "Vergleich unvollständig: einem der Jahre fehlen Tage",
+      "missing": {
+        "contract": "kein Vertrag an {count} Tagen",
+        "price": "kein Preis an {count} Tagen",
+        "meter": "kein Zählerstand an {count} Tagen",
+        "months": "{count} unvollständige Monate",
+        "projection": "keine Hochrechnung möglich",
+        "other": "einige Tage fehlen"
+      },
+      "missing_one": {
+        "contract": "kein Vertrag an 1 Tag",
+        "price": "kein Preis an 1 Tag",
+        "meter": "kein Zählerstand an 1 Tag",
+        "months": "1 unvollständiger Monat"
+      },
+      "months": {
+        "incomplete": "{count} unvollständige Monate"
+      },
+      "months_one": {
+        "incomplete": "1 unvollständiger Monat"
+      },
+      "months_title": "{name} nach Monaten, {year}",
+      "close_months": "Schließen",
+      "kind": {
+        "actual": "tatsächlich",
+        "mixed": "teilweise erwartet",
+        "projected": "erwartet"
+      },
+      "chart": {
+        "household": "Haushalt nach Monaten",
+        "service": "{name} nach Monaten",
+        "show_household": "Haushalt zeigen",
+        "title": "Monatliche Kosten: {name}",
+        "values": "Monatswerte: {name}",
+        "projected": "Erwartet (hochgerechnet)"
+      }
     }
   }
 }
