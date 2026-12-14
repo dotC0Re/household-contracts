@@ -1,7 +1,7 @@
 /** T-CFG-10: balance range and warning, bills and their comparison, taking the new advance (CFG-20 to CFG-22, SEC-11). Synthetic data only. */
 
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
@@ -36,6 +36,7 @@ import { createDraft, dependents, getItem, isDirty, putItem, removeItem, toPaylo
 import { findingsByField, placeFindings } from "../src/paths.ts";
 import type { Bill, BillingPeriod, Deadline, ServiceData } from "../src/types.ts";
 import { electricity } from "./fixtures.ts";
+import { sourceFiles } from "./helpers/sources.ts";
 
 const C2 = 1;
 
@@ -471,9 +472,11 @@ test("SEC-11: the comparison sends only IFC-25 and keeps nothing in the browser"
   assert.deepEqual(sent, [
     { type: "household_contracts/compare_bill", service_id: "s1", contract_id: "c2", bill: { period_end: "2026-02-28", total: "1" }, language: "de" },
   ]);
-  const dir = join(import.meta.dirname, "../src");
-  for (const file of readdirSync(dir).filter((f) => f.startsWith("bill"))) {
-    const source = readFileSync(join(dir, file), "utf8");
+  // Every source, not only the bill modules: the bill form, its comparison and
+  // the billing section may live anywhere below src/.
+  const sources = sourceFiles();
+  assert.ok(sources.filter(({ source }) => /compareBill|readBillComparison/.test(source)).length >= 3);
+  for (const { file, source } of sources) {
     assert.doesNotMatch(source, /localStorage|sessionStorage|indexedDB|document\.cookie|\bcaches\b|console\./, file);
   }
 });

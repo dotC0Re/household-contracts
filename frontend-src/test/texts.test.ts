@@ -21,6 +21,7 @@ import { BILL_ERRORS } from "../src/bill-view.ts";
 import { GROUPS } from "../src/costs.ts";
 import { BASIS_SOURCES } from "../src/offer.ts";
 import { TABS } from "../src/panel.ts";
+import { SRC, sourceFiles } from "./helpers/sources.ts";
 
 const root = join(import.meta.dirname, "..");
 const translations = join(root, "../custom_components/household_contracts/translations");
@@ -59,10 +60,8 @@ test("placeholders are the same in both languages", () => {
 });
 
 test("every text key the sources use exists", () => {
-  const dir = join(root, "src");
   const used = new Set<string>();
-  for (const file of readdirSync(dir).filter((f) => f.endsWith(".ts"))) {
-    const source = readFileSync(join(dir, file), "utf8");
+  for (const { source } of sourceFiles()) {
     for (const match of source.matchAll(/\bt\(\s*"([a-z_.]+)"/g)) used.add(match[1]);
   }
   assert.ok(used.size > 100);
@@ -175,4 +174,10 @@ test("texts of the generated keys exist", () => {
   }
   const missing = keys.filter((key) => !en.has(key));
   assert.deepEqual(missing, []);
+});
+
+test("the source scans read src/ recursively (ARC-15)", () => {
+  const all = (readdirSync(SRC, { recursive: true }) as string[]).filter((f) => f.endsWith(".ts"));
+  assert.equal(sourceFiles().length, all.length);
+  assert.ok(sourceFiles().some(({ file }) => file === "panel.ts"));
 });

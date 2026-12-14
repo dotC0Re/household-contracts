@@ -1,7 +1,7 @@
 /** T-CFG-06: the cost overview's table data, marks, chart and CSV (synthetic data). */
 
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
@@ -26,6 +26,7 @@ import {
   yearRange,
 } from "../src/costs.ts";
 import { formatDelta, formatPercent, formatQuantity, KEY_PREFIX, makeTranslator, monthNames } from "../src/format.ts";
+import { sourceFiles } from "./helpers/sources.ts";
 
 const translations = join(import.meta.dirname, "../../custom_components/household_contracts/translations");
 
@@ -482,9 +483,7 @@ test("the year selector runs from the earliest contract year to the current year
 });
 
 test("hidden text-alternative tables sit in a clipping wrapper, so a narrow page does not widen", () => {
-  const dir = join(import.meta.dirname, "../src");
-  for (const file of readdirSync(dir).filter((f) => f.endsWith(".ts"))) {
-    const source = readFileSync(join(dir, file), "utf8");
+  for (const { file, source } of sourceFiles()) {
     assert.doesNotMatch(source, /<table[^>]*class="[^"]*visually-hidden/, file);
   }
 });

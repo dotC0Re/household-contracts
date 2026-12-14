@@ -1,7 +1,7 @@
 /** T-CFG-08: the offer comparison (CFG-17 to CFG-19, SEC-10). Synthetic data only. */
 
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
@@ -30,6 +30,7 @@ import {
 } from "../src/offer.ts";
 import type { Contract } from "../src/types.ts";
 import { electricity } from "./fixtures.ts";
+import { sourceFiles } from "./helpers/sources.ts";
 
 /** A synthetic IFC-20 response: 12 months term, horizon 36, a bonus in month 1. */
 function response(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -431,13 +432,11 @@ test("take as follow-up contract: the current contract's end first, then the off
 });
 
 test("SEC-10: no browser storage, no requests besides the panel commands", () => {
-  const dir = join(import.meta.dirname, "../src");
   const types = new Set<string>();
-  for (const file of readdirSync(dir).filter((f) => f.endsWith(".ts"))) {
-    const source = readFileSync(join(dir, file), "utf8");
+  for (const { file, source } of sourceFiles()) {
     assert.doesNotMatch(source, /localStorage|sessionStorage|indexedDB|document\.cookie|\bcaches\b/, file);
     assert.doesNotMatch(source, /\bfetch\(|XMLHttpRequest|new WebSocket|sendBeacon|EventSource|import\(/, file);
-    if (file !== "api.ts") assert.doesNotMatch(source, /callWS|subscribeMessage/, file);
+    if (!file.endsWith("api.ts")) assert.doesNotMatch(source, /callWS|subscribeMessage/, file);
     for (const match of source.matchAll(/type: `\$\{DOMAIN\}\/(\w+)`/g)) types.add(match[1]);
   }
   assert.deepEqual([...types].sort(), ["compare_bill", "compare_offer", "costs", "overview", "save", "service", "subscribe", "validate"]);
