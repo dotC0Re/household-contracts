@@ -44,6 +44,15 @@ from .core.errors import (
     Problem,
     ScaleError,
 )
+from .core.forecast import (
+    PROJECTION_AVERAGE,
+    PROJECTION_FIXED_ONLY,
+    PROJECTION_PREVIOUS_YEAR,
+    PROJECTION_UNAVAILABLE,
+    SOURCES,
+    average_daily,
+    day_consumption,
+)
 from .core.model.entities import (
     Bonus,
     Component,
@@ -70,15 +79,6 @@ from .core.pricing import (
     tax_rate_on,
 )
 from .core.terms import PeriodSpan, has_term, period_spans, renewal_notice, term_end
-from .forecast import (
-    PROJECTION_AVERAGE,
-    PROJECTION_FIXED_ONLY,
-    PROJECTION_PREVIOUS_YEAR,
-    PROJECTION_UNAVAILABLE,
-    SOURCES,
-    average_daily,
-    day_consumption,
-)
 
 # PAR-17: months over which the cumulative saving is followed, at least T.
 OFFER_HORIZON_MONTHS: Final = 36

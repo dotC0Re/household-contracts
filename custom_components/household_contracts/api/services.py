@@ -69,14 +69,14 @@ from ..core.errors import (
     Problem,
     ValidationError,
 )
-from ..core.model.entities import Service
-from ..core.money import within_bound
-from ..history import (
+from ..core.history import (
     changes,
     export_history,
     gap_findings,
     preview,
 )
+from ..core.model.entities import Service
+from ..core.money import within_bound
 from ..infra.runtime.runtime import HouseholdConfigEntry, HouseholdRuntime
 from ..infra.store import StoreData
 from .queries import QueryError, async_compute_costs, query_meter

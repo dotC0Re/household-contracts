@@ -21,10 +21,10 @@ from ..core.errors import (
     EntryError,
     Problem,
 )
+from ..core.history import export_history
 from ..core.model.entities import Component, Service, TaxPeriod
 from ..core.money import entered_decimal, gross_of, gross_to_net, show
 from ..core.pricing import rate_on, tax_rate_on
-from ..history import export_history
 
 
 def _items(value: Any) -> list[Any]:

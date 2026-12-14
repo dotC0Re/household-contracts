@@ -21,10 +21,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from pytest_homeassistant.typing import WebSocketGenerator
 
-from custom_components.household_contracts import overview
 from custom_components.household_contracts.api import queries
 from custom_components.household_contracts.calculator import CalculationError
 from custom_components.household_contracts.const import DOMAIN
+from custom_components.household_contracts.core import overview
 from custom_components.household_contracts.infra.runtime.cache import YearCache
 from custom_components.household_contracts.overview import YearBase
 

@@ -25,10 +25,11 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.translation import async_get_translations
 
-from ..bills import compare_bill, read_range
 from ..const import DOMAIN
+from ..core.bills import compare_bill, read_range
 from ..core.categories import meter_unit
 from ..core.consumption import DayConsumption
+from ..core.costs import cost_report
 from ..core.errors import (
     CALCULATION_ERRORS,
     ERR_CALCULATION_FAILED,
@@ -41,8 +42,15 @@ from ..core.errors import (
 )
 from ..core.model.entities import Bill, Contract, Service
 from ..core.model.validation import check_bill
+from ..core.overview import (
+    ServiceInput,
+    compute_overview,
+    first_year,
+    overview_record,
+    read_end,
+    read_start,
+)
 from ..core.terms import contract_on
-from ..costs import cost_report
 from ..infra.recorder.meter import (
     Meter,
     async_daily_consumption,
@@ -56,14 +64,6 @@ from ..offer import (
     earliest_start,
     read_consumption,
     read_offer,
-)
-from ..overview import (
-    ServiceInput,
-    compute_overview,
-    first_year,
-    overview_record,
-    read_end,
-    read_start,
 )
 from .writes import revision
 

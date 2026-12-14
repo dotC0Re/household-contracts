@@ -26,8 +26,8 @@ from homeassistant.helpers.dispatcher import (
     async_dispatcher_send,
 )
 
-from ..bills import closed_periods
 from ..const import DOMAIN
+from ..core.bills import closed_periods
 from ..core.categories import meter_unit, policy
 from ..core.constants import (
     BASIS_PER_DAY,
@@ -56,16 +56,16 @@ from ..core.errors import (
     DeadlineError,
     Problem,
 )
+from ..core.history import ImportPlan, changes, gap_findings, size_problem
 from ..core.model.entities import Service
 from ..core.money import gross_of
-from ..core.pricing import tax_rate_on
-from ..core.terms import active_period, contract_on, next_possible_end
-from ..history import ImportPlan, changes, gap_findings, size_problem
-from ..infra.recorder.meter import service_meter
-from ..infra.runtime.runtime import HouseholdConfigEntry, HouseholdRuntime
-from ..overview import (
+from ..core.overview import (
     first_year,
 )
+from ..core.pricing import tax_rate_on
+from ..core.terms import active_period, contract_on, next_possible_end
+from ..infra.recorder.meter import service_meter
+from ..infra.runtime.runtime import HouseholdConfigEntry, HouseholdRuntime
 from .gross_entry import convert_gross, with_gross
 from .queries import (
     QueryError,

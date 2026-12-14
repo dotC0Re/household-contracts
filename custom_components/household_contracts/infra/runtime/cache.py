@@ -11,7 +11,7 @@ from datetime import date
 from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
-    from ...overview import YearBase
+    from ...core.overview import YearBase
 
 # PAR-16: the years whose bases the cache holds.
 COSTS_CACHE_YEARS: Final = 10

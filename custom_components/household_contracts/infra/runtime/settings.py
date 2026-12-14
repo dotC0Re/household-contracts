@@ -14,7 +14,6 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from ...balance import WarningSettings
 from ...const import (
     CONF_ADVANCE_WARNING,
     CONF_ADVANCE_WARNING_MINIMUM,
@@ -28,6 +27,7 @@ from ...const import (
     DEFAULT_LEAD_DAYS,
     LEAD_PREFIX,
 )
+from ...core.balance import WarningSettings
 from ...core.constants import BILL_CHECK_DAYS_OTHER_KEY
 
 
