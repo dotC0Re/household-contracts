@@ -394,6 +394,15 @@ function sideOf(raw: Raw, termTotal: number | null): Side {
   };
 }
 
+/**
+ * The days projected from the average (CAL-13 fallback). IFC-20 gives
+ * `basis_days` as counts by source, e.g. `{previous_year: 353, average: 12}`.
+ */
+function projectedDays(value: unknown): number | null {
+  const counts = obj(value);
+  return counts ? num(counts.average) : num(value);
+}
+
 function monthRef(value: unknown): MonthRef | null {
   if (value === null || value === undefined) return null;
   const direct = num(value);
@@ -478,7 +487,7 @@ export function readComparison(value: unknown): CompareOutcome {
     basis: {
       source: str(basis.source) ?? "unavailable",
       consumption: num(basis.consumption),
-      basisDays: num(basis.basis_days),
+      basisDays: projectedDays(basis.basis_days),
       scale: num(basis.scale),
     },
     current,

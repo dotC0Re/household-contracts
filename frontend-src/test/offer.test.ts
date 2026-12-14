@@ -59,7 +59,7 @@ function response(overrides: Record<string, unknown> = {}): Record<string, unkno
     first_year: { first: "2027-03-01", last: "2028-02-29" },
     term_months: 12,
     horizon_months: 36,
-    basis: { source: "average", consumption: 2500, basis_days: 12, scale: null },
+    basis: { source: "average", consumption: 2500, basis_days: { previous_year: 353, average: 12 }, scale: null },
     current: {
       contract_key: "electricity_2",
       supplier: "Sample Power",
@@ -264,6 +264,8 @@ test("the response is read in one place, missing values are null", () => {
   assert.deepEqual(view.advantageEnds, { month: 7, last: "2027-09-30" });
   assert.equal(view.months.length, 36);
   assert.equal(view.months[0].bonuses, 60);
+  assert.equal(view.basis.basisDays, 12);
+  assert.equal(comparison({ basis: { source: "average", basis_days: 7 } }).basis.basisDays, 7);
   // Costs over the term T = 12 from the months; the offer's after its bonuses.
   assert.equal(view.current?.termTotal, 1200);
   assert.equal(view.offer.termTotal, 1320);
@@ -281,6 +283,15 @@ test("the response is read in one place, missing values are null", () => {
   assert.deepEqual(nested.breakEven, { month: 4, last: null });
   assert.equal(nested.savingPerYear, null);
   // No months: no term sums, never zero.
+  const fixedOnly = comparison({
+    basis: { source: "fixed_only", consumption: null, basis_days: { previous_year: 0, average: 0 }, scale: null },
+    offer: { fixed: 120, consumption_costs: null, total: 120, term_total: 240 },
+    switch: { gap_days: null, overlap_days: null, cancelled: true },
+  });
+  assert.equal(fixedOnly.offer.consumptionCosts, null);
+  assert.equal(fixedOnly.offer.termTotal, 240);
+  assert.equal(fixedOnly.switchDates.gapDays, 0);
+  assert.equal(fixedOnly.switchDates.cancelled, true);
   const bare = comparison({ months: [] });
   assert.equal(bare.offer.termTotal, null);
 });
