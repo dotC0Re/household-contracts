@@ -4,7 +4,7 @@
 |---|---|
 | **Version** | 0.8 (document version, independent of the software version) |
 | **Date** | 2026-12-14 |
-| **Status** | Binding specification for releases 0.1 to 0.4.0. Releases 0.1 to 0.3.1 are built and installed; release 0.4.0 is built and awaits its installation (18.2). Version 0.8 merges the release 0.4.0 specification (owner decisions F-37 to F-42, developer decisions D-52 to D-54) and adds the decisions taken while building 0.4.0 (D-55 to D-64). Home Assistant facts are checked against Core 2026.12.2 and, for the panel, frontend 20261125.5 (18.1). |
+| **Status** | Binding specification for releases 0.1 to 0.4.0. Releases 0.1 to 0.4.0 are built and installed; two REF checks of 0.4.0 are postponed (18.2). Version 0.8 merges the release 0.4.0 specification (owner decisions F-37 to F-42, developer decisions D-52 to D-54) and adds the decisions taken while building 0.4.0 (D-55 to D-64). Home Assistant facts are checked against Core 2026.12.2 and, for the panel, frontend 20261125.5 (18.1). |
 | **Integration domain** | `household_contracts` |
 | **Target platform** | Home Assistant Core 2026.12.x, minimum 2026.12.0 [F-11]; for the panel, frontend 20261125.5 as pinned by Core 2026.12.2 |
 | **Scope of use** | Private households; one household per Home Assistant installation |
@@ -1101,8 +1101,9 @@ Release 0.3.1 is built (2026-12-14): owner decision F-36 (advance payments colle
 
 Release 0.4.0 is built (2026-12-14), during own operation: the websocket commands and the panel registration in three commits, the panel sources, texts, bundle, CI job and developer notes in five. All place P and CI tests of 16.4 are in place: the check passes with 620 pytest tests and 56 frontend unit tests, the built bundle equals the committed one, and CI is green. The panel was also tried in a browser with a stand-in for `hass` and synthetic data, not yet against a real Home Assistant. Remaining:
 
-- Version `0.4.0` in `manifest.json` and `pyproject.toml` (still `0.3.1`) and the tag `v0.4.0`, set with the release, and the installation on REF, each with the owner's approval (QAS-05).
-- After that installation, the REF parts T-CFG-05 and T-SEC-06. T-CFG-05 includes the leave guard through the sidebar, which relies on catching link clicks before Home Assistant's own handler and is not yet verified against the real sidebar.
+- Version `0.4.0` was released and installed on REF on 2026-12-14 with the owner's approval: the panel is registered for administrators with its link on the integration page, no repair issue and no log entry.
+- **T-CFG-05, done on REF on 2026-12-14:** the overview and the service pages show the real data; editing a price period of a closed contract, the save preview (one changed period, no deadline change) and the save work; a save from a second tab makes the first tab show "changed elsewhere" with saving blocked until it reloads; the edit was then reverted through the panel, and the stored service data, its deadlines and its revision equal the state before the test; dark theme and the narrow layout with the menu button work.
+- **Postponed (the owner's decision on 2026-12-14, to be done when the owner is at the computer):** the leave guard through Home Assistant's own sidebar (part of T-CFG-05), and the REF part of T-SEC-06 (the browser's network log while using the panel).
 
 ### 18.3 Risks
 
