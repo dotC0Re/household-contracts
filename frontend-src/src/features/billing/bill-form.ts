@@ -22,6 +22,7 @@ import {
   directionKey,
   offersUnitChoice,
   readBillComparison,
+  billCompareStatus,
 } from "./billing.ts";
 import { type FieldState, fieldMessages, inputField } from "../../forms/controls.ts";
 import { DATE_MAX, DATE_MIN, hasUnitPrices, SOURCE_REF_MAX } from "../../core/domain.ts";
@@ -403,11 +404,14 @@ export class HcBillForm extends LitElement {
 
   private renderComparison(): TemplateResult {
     const t = this.t;
-    let status = "";
-    if (!this.contractId) status = t("billing.status.contract_unsaved");
-    else if (this.pending) status = t("billing.status.comparing");
-    else if (this.result && this.resultKey !== this.inputKey) status = t("billing.status.outdated");
-    else if (!this.result && !this.error) status = t("billing.status.waiting");
+    const state = billCompareStatus({
+      contractSaved: Boolean(this.contractId),
+      pending: this.pending,
+      shown: Boolean(this.result),
+      current: this.resultKey === this.inputKey,
+      failed: Boolean(this.error),
+    });
+    const status = state ? t(`billing.status.${state}`) : "";
     return html`<section aria-labelledby="${this.uid}-cmp">
       <h3 id="${this.uid}-cmp">${t("billing.compare.title")}</h3>
       <p class="hint flush" role="status" aria-live="polite">${status}</p>

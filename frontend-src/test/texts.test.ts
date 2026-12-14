@@ -18,9 +18,9 @@ import {
 } from "../src/core/domain.ts";
 import { FORMS } from "../src/forms/field-specs.ts";
 import { COMMAND_ERRORS } from "../src/core/api.ts";
-import { BILL_ERRORS } from "../src/features/billing/billing.ts";
+import { BILL_COMPARE_STATUSES, BILL_ERRORS } from "../src/features/billing/billing.ts";
 import { GROUPS } from "../src/features/costs/costs.ts";
-import { BASIS_SOURCES, OFFER_ERRORS } from "../src/features/offer/offer.ts";
+import { BASIS_SOURCES, OFFER_ERRORS, OFFER_STATUSES } from "../src/features/offer/offer.ts";
 import { TABS } from "../src/panel.ts";
 import { SRC, sourceFiles } from "./helpers/sources.ts";
 
@@ -106,6 +106,8 @@ test("texts of the generated keys exist", () => {
   family("costs.error", ["heading", "unreadable", "meter_unreadable", "calculation_failed", "other"]);
   // Offer comparison (CFG-17 to CFG-19).
   family("offer.error", OFFER_ERRORS);
+  family("offer.status", OFFER_STATUSES);
+  family("billing.status", BILL_COMPARE_STATUSES);
   family("offer.result", ["better", "worse", "even"]);
   family("offer.basis", [...BASIS_SOURCES, "fixed_only_unit"]);
   family("offer.mark", [

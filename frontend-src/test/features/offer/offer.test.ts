@@ -27,6 +27,7 @@ import {
   serviceUnit,
   switchLines,
   termAfterBonuses,
+  offerStatus,
 } from "../../../src/features/offer/offer.ts";
 import type { Contract } from "../../../src/core/types.ts";
 import { electricity } from "../../fixtures/service.ts";
@@ -522,4 +523,15 @@ test("the backend's real IFC-20 answer is read as the panel shows it", () => {
     assert.equal(Number(sent[index].gross), Number(component.gross));
     assert.equal(sent[index].includes_tax, true);
   });
+});
+
+test("the status line of the offer comparison: computing, findings, incomplete, outdated (CFG-17)", () => {
+  const base = { pending: false, inputProblems: 0, ownProblems: 0, findings: 0, shown: false, current: true };
+  assert.equal(offerStatus({ ...base, pending: true, inputProblems: 2 }), "computing");
+  assert.equal(offerStatus({ ...base, inputProblems: 1, ownProblems: 1 }), "findings");
+  assert.equal(offerStatus({ ...base, inputProblems: 1 }), "incomplete_form");
+  assert.equal(offerStatus({ ...base, findings: 1, shown: true, current: false }), "findings");
+  assert.equal(offerStatus({ ...base, shown: true, current: false }), "outdated");
+  assert.equal(offerStatus({ ...base, shown: true }), null);
+  assert.equal(offerStatus(base), null);
 });

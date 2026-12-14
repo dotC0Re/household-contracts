@@ -595,3 +595,27 @@ export function directionKey(direction: Direction, category: string): string | n
   if (category === "electricity_feed_in") return direction === "refund" ? "further_payment" : "repayment";
   return direction;
 }
+
+/** The states of the bill form's live comparison with a status line, `billing.status.<state>`. */
+export const BILL_COMPARE_STATUSES = ["contract_unsaved", "comparing", "outdated", "waiting"] as const;
+export type BillCompareStatus = (typeof BILL_COMPARE_STATUSES)[number];
+
+/**
+ * The status line of the bill form's live comparison, or null when the shown
+ * result (or error) speaks for itself. A bill of an unsaved contract cannot
+ * be compared; a running request wins over an older result.
+ * Spec: CFG-21.
+ */
+export function billCompareStatus(state: {
+  contractSaved: boolean;
+  pending: boolean;
+  shown: boolean;
+  current: boolean;
+  failed: boolean;
+}): BillCompareStatus | null {
+  if (!state.contractSaved) return "contract_unsaved";
+  if (state.pending) return "comparing";
+  if (state.shown && !state.current) return "outdated";
+  if (!state.shown && !state.failed) return "waiting";
+  return null;
+}

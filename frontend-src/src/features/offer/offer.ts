@@ -715,3 +715,28 @@ export function applyOffer(
 export function latestStart(today: string): string {
   return addMonths(today, OFFER_MONTHS_MAX);
 }
+
+/** The states of the offer comparison with a status line, `offer.status.<state>`. */
+export const OFFER_STATUSES = ["computing", "findings", "incomplete_form", "outdated"] as const;
+export type OfferStatus = (typeof OFFER_STATUSES)[number];
+
+/**
+ * The status line of the offer comparison, or null when the result speaks for
+ * itself. An offer that cannot be sent yet says whether the user has
+ * something to fix (own problems) or only to fill in.
+ * Spec: CFG-17.
+ */
+export function offerStatus(state: {
+  pending: boolean;
+  inputProblems: number;
+  ownProblems: number;
+  findings: number;
+  shown: boolean;
+  current: boolean;
+}): OfferStatus | null {
+  if (state.pending) return "computing";
+  if (state.inputProblems > 0) return state.ownProblems > 0 ? "findings" : "incomplete_form";
+  if (state.findings > 0) return "findings";
+  if (state.shown && !state.current) return "outdated";
+  return null;
+}

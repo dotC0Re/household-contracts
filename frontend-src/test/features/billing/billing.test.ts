@@ -29,6 +29,7 @@ import {
   scheduleDay,
   takeAdvance,
   BILL_ERRORS,
+  billCompareStatus,
 } from "../../../src/features/billing/billing.ts";
 import { isIsoDate } from "../../../src/core/dates.ts";
 import { createDraft, dependents, getItem, isDirty, putItem, removeItem, toPayload } from "../../../src/draft/draft.ts";
@@ -523,4 +524,14 @@ test("the backend's real IFC-25 answers are read as the panel shows them", () =>
     if (isIsoDate(value)) assert.equal(request[key], value, key);
     else assert.equal(Number(request[key]), Number(value), key);
   }
+});
+
+test("the status line of the live comparison: unsaved contract, running, outdated, waiting (CFG-21)", () => {
+  const base = { contractSaved: true, pending: false, shown: false, current: true, failed: false };
+  assert.equal(billCompareStatus({ ...base, contractSaved: false, pending: true }), "contract_unsaved");
+  assert.equal(billCompareStatus({ ...base, pending: true, shown: true, current: false }), "comparing");
+  assert.equal(billCompareStatus({ ...base, shown: true, current: false }), "outdated");
+  assert.equal(billCompareStatus(base), "waiting");
+  assert.equal(billCompareStatus({ ...base, failed: true }), null);
+  assert.equal(billCompareStatus({ ...base, shown: true }), null);
 });

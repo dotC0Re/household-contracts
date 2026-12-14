@@ -56,6 +56,7 @@ import {
   savingTone,
   switchLines,
   termAfterBonuses,
+  offerStatus,
 } from "./offer.ts";
 import { baseStyles } from "../../ui/styles/base.ts";
 import { chartStyles } from "../../ui/styles/chart.ts";
@@ -566,14 +567,15 @@ export class HcOffer extends LitElement {
   // --- Result ----------------------------------------------------------------------
 
   private status(local: LocalProblem[]): string {
-    const t = this.t;
-    if (this.pending) return t("offer.status.computing");
-    if (offerInput(this.form, this.category).problems.length > 0) {
-      return local.length > 0 ? t("offer.status.findings") : t("offer.status.incomplete_form");
-    }
-    if (this.findings.size > 0) return t("offer.status.findings");
-    if (this.result && this.resultKey !== this.inputKey) return t("offer.status.outdated");
-    return "";
+    const state = offerStatus({
+      pending: this.pending,
+      inputProblems: offerInput(this.form, this.category).problems.length,
+      ownProblems: local.length,
+      findings: this.findings.size,
+      shown: Boolean(this.result),
+      current: this.resultKey === this.inputKey,
+    });
+    return state ? this.t(`offer.status.${state}`) : "";
   }
 
   private money(value: number | null): string {
