@@ -8,10 +8,10 @@
 import { css, html, LitElement, nothing, svg, type TemplateResult } from "lit";
 
 import { compareOffer, describeError, errorTexts, type Hass } from "./api.ts";
-import { linePath } from "./costs.ts";
 import { addDays, localToday } from "./dates.ts";
 import { displayDec, parseAmount } from "./decimal.ts";
 import { define } from "./define.ts";
+import { linePath } from "./ui/chart.ts";
 import { componentAmounts, rateOn } from "./draft.ts";
 import { formatDate, formatDecimal, formatDelta, formatMoney, formatQuantity } from "./format.ts";
 import { basesFor, componentKindsFor, DURATION_UNITS, GUARANTEE_TYPES, hasUnitPrices, LABEL_MAX, RENEWALS } from "./core/domain.ts";

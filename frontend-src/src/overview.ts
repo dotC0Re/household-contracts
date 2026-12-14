@@ -6,7 +6,7 @@ import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 
 import { define } from "./define.ts";
 import { describeError, fetchOverview, type Hass } from "./api.ts";
-import { readBalance } from "./bill.ts";
+import { readBalance } from "./core/balance.ts";
 import { formatDate, formatMoney } from "./format.ts";
 import { CATEGORIES } from "./forms.ts";
 import { baseStyles } from "./styles.ts";

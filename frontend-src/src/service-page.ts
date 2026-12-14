@@ -19,7 +19,6 @@ import {
   validateDraft,
 } from "./api.ts";
 import {
-  type BalanceView,
   balanceDirection,
   type BillComparison,
   billingRows,
@@ -29,10 +28,10 @@ import {
   billCheckEnd,
   directionKey,
   hasBillingData,
-  readBalance,
   readBillComparison,
   takeAdvance,
 } from "./bill.ts";
+import { type BalanceView, readBalance } from "./core/balance.ts";
 import { BILLING_MONTHS_DEFAULT, CUBIC_METRE, DATE_MAX, DATE_MIN } from "./core/domain.ts";
 import { localToday } from "./dates.ts";
 import { displayDec } from "./decimal.ts";

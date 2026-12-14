@@ -9,6 +9,18 @@
 
 import { hasUnitPrices, MONEY_TOLERANCE, TELECOMMUNICATION_CATEGORIES } from "./core/domain.ts";
 import { count, num } from "./core/read.ts";
+import {
+  CHART_WIDTH,
+  type LinePoint,
+  niceStep,
+  PLOT_BOTTOM,
+  PLOT_LEFT,
+  PLOT_TOP,
+  STEP_TOLERANCE,
+} from "./ui/chart.ts";
+
+// The chart helpers stay importable from here until the tests move (step 9).
+export { linePath, niceStep } from "./ui/chart.ts";
 
 /** Category groups in table order (CAL-15); income follows them (CAL-18). */
 export const GROUPS = ["energy_water", "telecommunication", "insurance", "other"] as const;
@@ -542,35 +554,26 @@ export interface ChartLayout {
   ticks: { value: number; y: number }[];
   bars: ChartBar[];
   /** Points of the previous-year line; null breaks it. */
-  line: ({ x: number; y: number } | null)[];
-}
-
-/** A step of 1, 2, 2.5 or 5 × 10^n for about `parts` intervals. */
-export function niceStep(range: number, parts = 4): number {
-  if (!(range > 0)) return 1;
-  const raw = range / parts;
-  const power = 10 ** Math.floor(Math.log10(raw));
-  const factor = [1, 2, 2.5, 5, 10].find((f) => f * power >= raw) ?? 10;
-  return factor * power;
+  line: LinePoint[];
 }
 
 /** Positions of the chart in SVG units (CFG-15). */
-export function chartLayout(months: ChartMonth[], width = 720, height = 260): ChartLayout {
-  const left = 64;
-  const top = 12;
-  const bottom = 24;
+export function chartLayout(months: ChartMonth[], width = CHART_WIDTH, height = 260): ChartLayout {
+  const left = PLOT_LEFT;
+  const top = PLOT_TOP;
+  const bottom = PLOT_BOTTOM;
   const plotWidth = width - left - 8;
   const plotHeight = height - top - bottom;
   const high = Math.max(0, ...months.map((m) => Math.max(m.fixed + m.consumption, m.previous ?? 0)));
   const low = Math.min(0, ...months.map((m) => Math.min(-m.income, m.previous ?? 0)));
   const step = niceStep(high - low || 1);
-  const max = Math.max(step, Math.ceil(high / step - 1e-9) * step);
+  const max = Math.max(step, Math.ceil(high / step - STEP_TOLERANCE) * step);
   // Below the axis only as far as needed: income is often small.
-  const min = low < 0 ? Math.max(Math.floor(low / step + 1e-9) * step, low - step / 4) : 0;
+  const min = low < 0 ? Math.max(Math.floor(low / step + STEP_TOLERANCE) * step, low - step / 4) : 0;
   const scale = plotHeight / (max - min);
   const y = (value: number) => top + (max - value) * scale;
   const ticks: { value: number; y: number }[] = [];
-  for (let value = Math.ceil(min / step - 1e-9) * step; value <= max + step / 2; value += step) {
+  for (let value = Math.ceil(min / step - STEP_TOLERANCE) * step; value <= max + step / 2; value += step) {
     ticks.push({ value: round(value) || 0, y: round(y(value)) });
   }
   const slot = plotWidth / 12;
@@ -598,21 +601,6 @@ export function chartLayout(months: ChartMonth[], width = 720, height = 260): Ch
 
 function round(value: number): number {
   return Math.round(value * 100) / 100;
-}
-
-/** The SVG path of the previous-year line, broken where a month has none. */
-export function linePath(points: ({ x: number; y: number } | null)[]): string {
-  let path = "";
-  let open = false;
-  for (const point of points) {
-    if (!point) {
-      open = false;
-      continue;
-    }
-    path += `${open ? "L" : "M"}${point.x} ${point.y}`;
-    open = true;
-  }
-  return path;
 }
 
 // ---------------------------------------------------------------- CSV

@@ -6,7 +6,8 @@
 
 import { css, html, nothing, svg, type TemplateResult } from "lit";
 
-import { type ChartMonth, chartLayout, linePath } from "./costs.ts";
+import { type ChartMonth, chartLayout } from "./costs.ts";
+import { linePath } from "./ui/chart.ts";
 import { formatMoney, monthNames } from "./format.ts";
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;

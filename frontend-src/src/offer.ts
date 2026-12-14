@@ -9,7 +9,6 @@
  * only (F-52, SEC-10).
  */
 
-import { niceStep } from "./costs.ts";
 import { addDays, addMonths, isIsoDate } from "./dates.ts";
 import { decimalPlaces, DECIMALS_MAX, parseAmount } from "./decimal.ts";
 import { clone, type EntryMode, type ItemRef, putItem } from "./draft.ts";
@@ -17,6 +16,7 @@ import { basesFor, componentKindsFor, hasUnitPrices, LABEL_MAX, MONEY_TOLERANCE,
 import type { LocalProblem } from "./forms.ts";
 import type { Contract, Finding, ServiceData } from "./types.ts";
 import { count, num, obj, type Raw, str } from "./core/read.ts";
+import { CHART_WIDTH, type LinePoint, niceStep, PLOT_BOTTOM, PLOT_LEFT, PLOT_TOP, STEP_TOLERANCE } from "./ui/chart.ts";
 
 /** Categories an offer can be compared for (DAT-17). */
 export const OFFER_CATEGORIES = ["electricity", "gas", "heat", "internet", "mobile", "insurance", "other"];
@@ -604,7 +604,7 @@ export interface SavingChart {
   plotHeight: number;
   zero: number;
   ticks: { value: number; y: number }[];
-  points: ({ x: number; y: number } | null)[];
+  points: LinePoint[];
   /** Months with a bonus of the offer. */
   bonuses: { x: number; month: number }[];
   /** Months labelled on the x axis: 1 and every sixth month. */
@@ -618,10 +618,10 @@ function round(value: number): number {
 }
 
 /** The geometry of the cumulative saving line over the horizon (CFG-17). */
-export function savingChart(view: Comparison, width = 720, height = 240): SavingChart {
-  const left = 64;
-  const top = 12;
-  const bottom = 24;
+export function savingChart(view: Comparison, width = CHART_WIDTH, height = 240): SavingChart {
+  const left = PLOT_LEFT;
+  const top = PLOT_TOP;
+  const bottom = PLOT_BOTTOM;
   const plotWidth = width - left - 12;
   const plotHeight = height - top - bottom;
   const months = view.months;
@@ -629,8 +629,8 @@ export function savingChart(view: Comparison, width = 720, height = 240): Saving
   const high = Math.max(0, ...values);
   const low = Math.min(0, ...values);
   const step = niceStep(high - low || 1);
-  const max = Math.max(high > 0 ? step : 0, Math.ceil(high / step - 1e-9) * step);
-  const min = Math.min(low < 0 ? -step : 0, Math.floor(low / step + 1e-9) * step);
+  const max = Math.max(high > 0 ? step : 0, Math.ceil(high / step - STEP_TOLERANCE) * step);
+  const min = Math.min(low < 0 ? -step : 0, Math.floor(low / step + STEP_TOLERANCE) * step);
   const span = max - min || step;
   const scale = plotHeight / span;
   const y = (value: number) => top + (max - value) * scale;

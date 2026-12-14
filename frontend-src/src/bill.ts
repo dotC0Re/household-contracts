@@ -14,44 +14,8 @@ import { parsePath } from "./paths.ts";
 import { num, obj, type Raw, str } from "./core/read.ts";
 import type { Advance, Bill, BillingPeriod, Contract, Deadline, Finding, ServiceData } from "./types.ts";
 
-// --- Balance range and warning (CFG-20) ------------------------------------------
-
-/** The expected balance of today with its range and warning (IFC-12, IFC-14 `balance`). */
-export interface BalanceView {
-  balance: number;
-  low: number | null;
-  high: number | null;
-  advances: number | null;
-  threshold: number | null;
-  /** Percent, signed; null when not available (CAL-23). */
-  drift: number | null;
-  warning: "shortfall" | "surplus" | null;
-  projection: string | null;
-  assumedPrices: boolean;
-  periodStart: string | null;
-  periodEnd: string | null;
-}
-
-/** Read the `balance` of a service of IFC-14; null when there is none. */
-export function readBalance(value: unknown): BalanceView | null {
-  const raw = obj(value);
-  const balance = raw ? num(raw.balance) : null;
-  if (!raw || balance === null) return null;
-  const warning = raw.warning === "shortfall" || raw.warning === "surplus" ? raw.warning : null;
-  return {
-    balance,
-    low: num(raw.balance_low),
-    high: num(raw.balance_high),
-    advances: num(raw.advances),
-    threshold: num(raw.warning_threshold),
-    drift: num(raw.consumption_drift),
-    warning,
-    projection: str(raw.projection),
-    assumedPrices: raw.assumed_prices === true,
-    periodStart: str(raw.period_start),
-    periodEnd: str(raw.period_end),
-  };
-}
+// The balance reader stays importable from here until the tests move (step 9).
+export { type BalanceView, readBalance } from "./core/balance.ts";
 
 /** Whether `contract` is in force on `day`: started, and not past its known last day. */
 export function inForce(contract: Contract, day: string): boolean {
