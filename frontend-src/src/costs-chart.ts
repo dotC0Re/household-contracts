@@ -109,6 +109,11 @@ export interface ChartOptions {
   hasIncome: boolean;
 }
 
+/**
+ * The chart with its legend and its hidden value table. The table sits in a
+ * hidden wrapper: a table is never narrower than its content, so a hidden
+ * table itself would widen a narrow page.
+ */
 export function renderChart(options: ChartOptions): TemplateResult {
   const { months, t, locale, currency } = options;
   const layout = chartLayout(months);
@@ -160,7 +165,8 @@ export function renderChart(options: ChartOptions): TemplateResult {
           </li>`
         : nothing}
     </ul>
-    <table class="visually-hidden">
+    <div class="visually-hidden">
+    <table>
       <caption>${t("costs.chart.values", { name: options.title })}</caption>
       <thead>
         <tr>
@@ -185,5 +191,6 @@ export function renderChart(options: ChartOptions): TemplateResult {
         )}
       </tbody>
     </table>
+    </div>
   </figure>`;
 }

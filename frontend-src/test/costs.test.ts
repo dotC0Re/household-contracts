@@ -1,7 +1,7 @@
 /** T-CFG-06: the cost overview's table data, marks, chart and CSV (synthetic data). */
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
@@ -479,4 +479,12 @@ test("CSV in a decimal-comma locale, with quoting and no formulas", () => {
 test("the year selector runs from the earliest contract year to the current year", () => {
   assert.deepEqual(yearRange(2023, 2026), [2026, 2025, 2024, 2023]);
   assert.deepEqual(yearRange(2027, 2026), [2026]);
+});
+
+test("hidden text-alternative tables sit in a clipping wrapper, so a narrow page does not widen", () => {
+  const dir = join(import.meta.dirname, "../src");
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".ts"))) {
+    const source = readFileSync(join(dir, file), "utf8");
+    assert.doesNotMatch(source, /<table[^>]*class="[^"]*visually-hidden/, file);
+  }
 });

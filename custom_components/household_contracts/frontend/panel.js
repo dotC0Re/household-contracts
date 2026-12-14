@@ -263,7 +263,8 @@ var Ye=globalThis,We=Ye.ShadowRoot&&(Ye.ShadyCSS===void 0||Ye.ShadyCSS.nativeSha
             <svg viewBox="0 0 18 12" aria-hidden="true"><circle cx="9" cy="6" r="3" style="fill:var(--warning-color, #ffa600)"></circle></svg>${e("costs.incomplete")}
           </li>`:p}
     </ul>
-    <table class="visually-hidden">
+    <div class="visually-hidden">
+    <table>
       <caption>${e("costs.chart.values",{name:r.title})}</caption>
       <thead>
         <tr>
@@ -286,6 +287,7 @@ var Ye=globalThis,We=Ye.ShadowRoot&&(Ye.ShadyCSS===void 0||Ye.ShadyCSS.nativeSha
           </tr>`)}
       </tbody>
     </table>
+    </div>
   </figure>`}var gs=/^(\d{4})-(\d{2})-(\d{2})$/;function nt(r){if(typeof r!="string")return!1;let n=gs.exec(r);return n?new Date(Date.UTC(+n[1],+n[2]-1,+n[3])).toISOString().slice(0,10)===r:!1}function Dt(r){let[n,e,t]=r.split("-").map(Number);return new Date(Date.UTC(n,e-1,t))}function nr(r){return r.toISOString().slice(0,10)}function H(r,n){let e=Dt(r);return e.setUTCDate(e.getUTCDate()+n),nr(e)}function ie(r,n){let[e,t,s]=r.split("-").map(Number),i=e*12+(t-1)+n,o=Math.floor(i/12),a=i-o*12,c=new Date(Date.UTC(o,a+1,0)).getUTCDate();return nr(new Date(Date.UTC(o,a,Math.min(s,c))))}function rt(r,n){return Math.round((Dt(n).getTime()-Dt(r).getTime())/864e5)}function ye(r=new Date){let n=r.getFullYear(),e=String(r.getMonth()+1).padStart(2,"0"),t=String(r.getDate()).padStart(2,"0");return`${n}-${e}-${t}`}function Ft(...r){let n=null;for(let e of r)e&&(n===null||e>n)&&(n=e);return n}function rr(...r){let n=null;for(let e of r)e&&(n===null||e<n)&&(n=e);return n}var sr=["fixed","consumption_costs","bonuses","total"],bs=new Set(["unreadable","meter_unreadable","calculation_failed"]);function Ot(r,n,e){return r?n==="fixed"?r.fixed:n==="consumption_costs"?r.consumptionCosts:n==="bonuses"?r.bonuses:$e(r,e):null}var Lt=class extends R{constructor(){super();this.request=0;this.t=e=>e,this.locale="en",this.narrow=!1,this.currentYear=Number(ye().slice(0,4)),this.year=this.currentYear,this.result=null,this.view=null,this.error=null,this.loading=!1,this.selected=null,this.basis="before"}static{this.properties={hass:{attribute:!1},t:{attribute:!1},locale:{attribute:!1},narrow:{attribute:!1},year:{state:!0},result:{state:!0},view:{state:!0},error:{state:!0},loading:{state:!0},selected:{state:!0},basis:{state:!0}}}static{this.styles=[D,er,T`
       :host {
         display: block;
