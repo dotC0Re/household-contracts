@@ -15,8 +15,7 @@ from homeassistant.core import CoreState, HomeAssistant
 
 from custom_components.household_contracts.const import DOMAIN
 
-from .household import (
-    NOON,
+from .builders.household import (
     capture,
     changes,
     contract,
@@ -28,10 +27,16 @@ from .household import (
     subentry,
     unit,
 )
-from .test_runtime import advance_to
-from .test_store import setup_hub_with, stored_file
+from .builders.store import setup_hub_with, stored_file
+from .builders.time import advance_to
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
+
+
+@pytest.fixture(autouse=True)
+def local_time(berlin: Any) -> None:
+    """Europe/Berlin at noon of the synthetic today, before any hub setup."""
+
 
 TERM_END = "electricity_1.term_end"
 GUARANTEE = "electricity_2.price_guarantee_end"
@@ -50,15 +55,6 @@ RECORD_FIELDS = {
     "due",
     "overdue",
 }
-
-
-@pytest.fixture(autouse=True)
-async def berlin(
-    recorder_mock: Any, hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    """Local time zone Europe/Berlin, noon of the synthetic today."""
-    await hass.config.async_set_time_zone("Europe/Berlin")
-    freezer.move_to(NOON)
 
 
 def household() -> list[tuple[Any, dict[str, Any]]]:

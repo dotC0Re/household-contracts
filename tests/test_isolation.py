@@ -23,8 +23,7 @@ from custom_components.household_contracts.infra.recorder import (
     fixed_costs,
 )
 
-from .household import (
-    NOON,
+from .builders.household import (
     contract,
     fee,
     months,
@@ -35,22 +34,19 @@ from .household import (
     subentry,
     unit,
 )
-from .meters import POWER_METER, add_meter, hourly, meter_subentry, utc
+from .builders.meters import POWER_METER, add_meter, hourly, meter_subentry, utc
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
+
+
+@pytest.fixture(autouse=True)
+def local_time(berlin: Any) -> None:
+    """Europe/Berlin at noon of the synthetic today, before any hub setup."""
+
 
 OPEN_DEADLINES = "sensor.household_contracts_open_deadlines"
 ISSUE = "service_not_evaluated"
 BROKEN_METER = "test:synthetic_broken_meter"
-
-
-@pytest.fixture(autouse=True)
-async def berlin(
-    recorder_mock: Any, hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    """Local time zone Europe/Berlin, noon of the synthetic today."""
-    await hass.config.async_set_time_zone("Europe/Berlin")
-    freezer.move_to(NOON)
 
 
 def good(number: int = 2) -> dict[str, Any]:

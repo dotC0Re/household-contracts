@@ -11,7 +11,7 @@ from homeassistant.data_entry_flow import FlowResultType, InvalidData
 
 from custom_components.household_contracts.const import CONF_CURRENCY, DOMAIN, TITLE
 
-from .conftest import CURRENCY, setup_hub
+from .builders.store import CURRENCY, setup_hub
 
 # PAR-01 to PAR-04, PAR-11, PAR-13, PAR-14, PAR-23, the advance warning and
 # PAR-20 and PAR-21 (CFG-23), written out so that a changed default is noticed.

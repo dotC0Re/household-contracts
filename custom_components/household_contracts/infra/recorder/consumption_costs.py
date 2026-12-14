@@ -48,7 +48,6 @@ from ...core.categories import METER_CATEGORIES, is_income
 from ...core.consumption import (
     PriceSegments,
     first_price_change,
-    price_hours,
     price_segments,
 )
 from ...core.dates import ONE_DAY
@@ -59,13 +58,13 @@ from .meter import (
     Meter,
     async_meter_problem,
     async_read_hours,
+    price_meter_hours,
     service_meter,
 )
 from .time import (
     AFTER_ALL_ROWS,
     current_hour,
     first_hour_of,
-    local_date,
 )
 
 if TYPE_CHECKING:
@@ -530,7 +529,7 @@ def _compute(
     day_costs: dict[date, Fraction] = {}
     counts: dict[date, int] = {}
     total = base
-    for hour in price_hours(service, hours, local_date, prices):
+    for hour in price_meter_hours(service, hours, prices):
         if hour.day < since:
             continue
         total += hour.cost

@@ -20,8 +20,7 @@ from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.household_contracts.const import DOMAIN, SUBENTRY_TYPE_SERVICE
 
-from .household import (
-    NOON,
+from .builders.household import (
     contract,
     record,
     service_id,
@@ -34,12 +33,8 @@ pytestmark = pytest.mark.usefixtures("recorder_mock")
 
 
 @pytest.fixture(autouse=True)
-async def berlin(
-    recorder_mock: Any, hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    """Local time zone Europe/Berlin, noon of the synthetic today."""
-    await hass.config.async_set_time_zone("Europe/Berlin")
-    freezer.move_to(NOON)
+def local_time(berlin: Any) -> None:
+    """Europe/Berlin at noon of the synthetic today, before any hub setup."""
 
 
 # The price guarantee of every contract ends on this day; with the default

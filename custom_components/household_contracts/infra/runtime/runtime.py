@@ -50,7 +50,7 @@ from ...core.constants import (
     CATEGORY_OTHER,
     DEADLINE_SPECIAL_CANCEL_BY,
 )
-from ...core.consumption import MeterHour, daily_totals, price_hours
+from ...core.consumption import MeterHour, daily_totals
 from ...core.costs import annual_cost_change, consumption_window
 from ...core.dates import add_months
 from ...core.deadlines.advance_check import evaluate_advance_checks
@@ -80,9 +80,10 @@ from ..recorder.meter import (
     async_meter_problem,
     async_read_hours,
     calculation_meter,
+    price_meter_hours,
     service_meter,
 )
-from ..recorder.time import first_hour_of, local_date
+from ..recorder.time import first_hour_of
 from ..store import (
     SERVICES,
     HouseholdStore,
@@ -826,7 +827,7 @@ def _balance_job(
 ) -> Balance:
     """Price the meter hours and compute the balance, in the executor."""
     meter_days = (
-        None if hours is None else daily_totals(price_hours(service, hours, local_date))
+        None if hours is None else daily_totals(price_meter_hours(service, hours))
     )
     return expected_balance(
         service,

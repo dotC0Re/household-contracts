@@ -12,33 +12,40 @@ from typing import Any
 
 import pytest
 
-from custom_components.household_contracts import domain_const as c
-from custom_components.household_contracts.calculator import is_period_active
-from custom_components.household_contracts.deadlines import (
-    Deadline,
-    DeadlineError,
-    ParsedKey,
-    apply_skips,
+from custom_components.household_contracts.core import constants as c
+from custom_components.household_contracts.core import errors as ec
+from custom_components.household_contracts.core.deadlines.actions import (
     complete_deadline,
-    deadline_key,
-    deadline_record,
+    reopen_deadline,
+)
+from custom_components.household_contracts.core.deadlines.evaluation import (
+    Deadline,
+    apply_skips,
     evaluate_contract,
     evaluate_service,
     existing_deadlines,
     lead_days,
-    parse_key,
-    reopen_deadline,
     resolve_deadline,
     special_cancel_end,
 )
-from custom_components.household_contracts.model import (
+from custom_components.household_contracts.core.deadlines.keys import (
+    ParsedKey,
+    deadline_key,
+    parse_key,
+)
+from custom_components.household_contracts.core.deadlines.records import deadline_record
+from custom_components.household_contracts.core.errors import (
+    DeadlineError,
+    ValidationError,
+)
+from custom_components.household_contracts.core.model.entities import (
     Contract,
     Duration,
     Service,
-    ValidationError,
 )
+from custom_components.household_contracts.core.terms import is_period_active
 
-from .test_model import comp, contract, d, months, notice, period, service
+from .builders.model import comp, contract, d, months, notice, period, service
 
 TODAY = d("2027-06-01")
 
@@ -399,7 +406,7 @@ def test_parse_and_build_keys() -> None:
     ):
         with pytest.raises(DeadlineError) as info:
             parse_key(bad)
-        assert info.value.code == c.ERR_UNKNOWN_KEY
+        assert info.value.code == ec.ERR_UNKNOWN_KEY
 
 
 def test_resolve_deadline() -> None:
@@ -643,7 +650,7 @@ def test_end_before_start_rejected() -> None:
         complete(
             svc, "electricity_1.cancel_by.1", c.DECISION_SWITCHED, end=d("2026-12-31")
         )
-    assert info.value.code == c.ERR_END_BEFORE_START
+    assert info.value.code == ec.ERR_END_BEFORE_START
     assert item.end is None and item.deadline_states == {}
 
 
@@ -682,7 +689,7 @@ def test_price_guarantee_end_decisions() -> None:
     key = "electricity_1.price_guarantee_end"
     with pytest.raises(DeadlineError) as info:
         complete(svc, key, c.DECISION_SWITCHED)
-    assert info.value.code == c.ERR_END_REQUIRED
+    assert info.value.code == ec.ERR_END_REQUIRED
     assert item.deadline_states == {}
     result = complete(svc, key, c.DECISION_SWITCHED, end=d("2028-02-29"))
     assert (result.end, result.outcome) == (d("2028-02-29"), c.DECISION_SWITCHED)
@@ -696,7 +703,7 @@ def test_keep_with_end_rejected() -> None:
     svc = service(c.CATEGORY_ELECTRICITY, indefinite_m())
     with pytest.raises(DeadlineError) as info:
         complete(svc, "electricity_1.cancel_by.1", c.DECISION_KEEP, end=d("2027-12-31"))
-    assert info.value.code == c.ERR_END_NOT_ALLOWED
+    assert info.value.code == ec.ERR_END_NOT_ALLOWED
 
 
 def test_term_end_decisions() -> None:
@@ -706,10 +713,10 @@ def test_term_end_decisions() -> None:
     key = "electricity_1.term_end"
     with pytest.raises(DeadlineError) as info:
         complete(svc, key, c.DECISION_KEEP)
-    assert info.value.code == c.ERR_KEEP_NOT_ALLOWED
+    assert info.value.code == ec.ERR_KEEP_NOT_ALLOWED
     with pytest.raises(DeadlineError) as info:
         complete(svc, key, c.DECISION_SWITCHED, end=d("2027-12-31"))
-    assert info.value.code == c.ERR_END_NOT_ALLOWED
+    assert info.value.code == ec.ERR_END_NOT_ALLOWED
     result = complete(svc, key, c.DECISION_CANCELLED)
     assert (result.end, result.outcome) == (d("2027-12-31"), c.DECISION_CANCELLED)
     assert result.changed_contract
@@ -734,18 +741,18 @@ def test_repeated_and_conflicting_calls() -> None:
     assert svc.to_dict() == snapshot
     with pytest.raises(DeadlineError) as info:
         complete(svc, key, c.DECISION_KEEP)
-    assert info.value.code == c.ERR_DECISION_CONFLICT
+    assert info.value.code == ec.ERR_DECISION_CONFLICT
 
 
 @pytest.mark.parametrize(
     ("key", "decision", "code"),
     [
-        ("electricity_1.cancel_by.1", "maybe", c.ERR_INVALID_VALUE),
-        ("electricity_9.cancel_by.1", c.DECISION_KEEP, c.ERR_UNKNOWN_KEY),
-        ("electricity_1.cancel", c.DECISION_KEEP, c.ERR_UNKNOWN_KEY),
+        ("electricity_1.cancel_by.1", "maybe", ec.ERR_INVALID_VALUE),
+        ("electricity_9.cancel_by.1", c.DECISION_KEEP, ec.ERR_UNKNOWN_KEY),
+        ("electricity_1.cancel", c.DECISION_KEEP, ec.ERR_UNKNOWN_KEY),
         # Exists in no form today.
-        ("electricity_1.cancel_by.2", c.DECISION_KEEP, c.ERR_NOT_LISTED),
-        ("electricity_1.term_end", c.DECISION_SWITCHED, c.ERR_NOT_LISTED),
+        ("electricity_1.cancel_by.2", c.DECISION_KEEP, ec.ERR_NOT_LISTED),
+        ("electricity_1.term_end", c.DECISION_SWITCHED, ec.ERR_NOT_LISTED),
     ],
 )
 def test_completion_rejected(key: str, decision: str, code: str) -> None:
@@ -764,7 +771,7 @@ def test_skipped_key_cannot_be_completed() -> None:
     apply_skips(svc, evaluate_service(svc, TODAY))
     with pytest.raises(DeadlineError) as info:
         complete(svc, "electricity_1.price_guarantee_end", c.DECISION_KEEP)
-    assert info.value.code == c.ERR_NOT_LISTED
+    assert info.value.code == ec.ERR_NOT_LISTED
 
 
 def test_completion_rolled_back_on_invalid_service() -> None:
@@ -779,7 +786,7 @@ def test_completion_rolled_back_on_invalid_service() -> None:
     before = svc.to_dict()
     with pytest.raises(ValidationError) as info:
         complete(svc, key, c.DECISION_SWITCHED, end=d("2028-02-29"))
-    assert info.value.problems[0].code == c.ERR_CONTRACT_OVERLAP
+    assert info.value.problems[0].code == ec.ERR_CONTRACT_OVERLAP
     assert svc.to_dict() == before
 
 
@@ -831,11 +838,11 @@ def test_reopened_key_removed_when_gone() -> None:
 @pytest.mark.parametrize(
     ("key", "code"),
     [
-        ("electricity_1.cancel_by.1", c.ERR_NOT_COMPLETED),
-        ("electricity_1.price_guarantee_end", c.ERR_NOT_COMPLETED),
-        ("electricity_1.term_end", c.ERR_NOT_COMPLETED),
-        ("electricity_9.term_end", c.ERR_UNKNOWN_KEY),
-        ("electricity_1", c.ERR_UNKNOWN_KEY),
+        ("electricity_1.cancel_by.1", ec.ERR_NOT_COMPLETED),
+        ("electricity_1.price_guarantee_end", ec.ERR_NOT_COMPLETED),
+        ("electricity_1.term_end", ec.ERR_NOT_COMPLETED),
+        ("electricity_9.term_end", ec.ERR_UNKNOWN_KEY),
+        ("electricity_1", ec.ERR_UNKNOWN_KEY),
     ],
 )
 def test_reopen_rejected(key: str, code: str) -> None:

@@ -33,10 +33,7 @@ from custom_components.household_contracts.const import (
     OPEN_DEADLINES_ENTITY_ID,
 )
 
-from .household import NOON, record, setup_household, subentry, uid
-from .test_diagnostics import household, leaked
-from .test_runtime import advance_to
-from .test_services import (
+from .builders.actions import (
     CANCEL_1,
     GUARANTEE,
     SPECIAL,
@@ -44,8 +41,17 @@ from .test_services import (
     fixed_contract,
     reopen,
 )
+from .builders.household import record, setup_household, subentry, uid
+from .builders.privacy import household, leaked
+from .builders.time import advance_to
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
+
+
+@pytest.fixture(autouse=True)
+def local_time(berlin: Any) -> None:
+    """Europe/Berlin at noon of the synthetic today, before any hub setup."""
+
 
 TRANSLATIONS = (
     Path(__file__).parents[1]
@@ -68,15 +74,6 @@ EVENT_ATTRIBUTES = (
     "location",
     "description",
 )
-
-
-@pytest.fixture(autouse=True)
-async def berlin(
-    recorder_mock: Any, hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    """Local time zone Europe/Berlin, noon of the synthetic today."""
-    await hass.config.async_set_time_zone("Europe/Berlin")
-    freezer.move_to(NOON)
 
 
 def texts(language: str) -> dict[str, Any]:

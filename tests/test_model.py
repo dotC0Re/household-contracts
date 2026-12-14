@@ -7,151 +7,48 @@ calculator and deadline tests.
 
 from __future__ import annotations
 
-import itertools
-from datetime import date
 from decimal import Decimal
 from fractions import Fraction
 from typing import Any
 
 import pytest
 
-from custom_components.household_contracts import domain_const as c
-from custom_components.household_contracts.model import (
-    Component,
-    Contract,
-    ConversionPeriod,
+from custom_components.household_contracts.core import constants as c
+from custom_components.household_contracts.core import errors as ec
+from custom_components.household_contracts.core.errors import (
     DataError,
+    Problem,
+    ValidationError,
+)
+from custom_components.household_contracts.core.model.entities import (
+    Component,
     DeadlineState,
     Duration,
-    Gap,
-    PriceNotice,
-    PricePeriod,
-    Problem,
     Service,
-    TaxPeriod,
-    ValidationError,
-    check_service,
-    decimal_places,
-    find_gaps,
+)
+from custom_components.household_contracts.core.model.gaps import Gap, find_gaps
+from custom_components.household_contracts.core.model.keys import (
     make_contract_key,
     new_id,
+)
+from custom_components.household_contracts.core.model.validation import (
+    check_service,
     validate_service,
+)
+from custom_components.household_contracts.core.money import decimal_places
+
+from .builders.model import (
+    codes,
+    comp,
+    contract,
+    d,
+    months,
+    notice,
+    period,
+    service,
 )
 
 # --- Builders (synthetic data) --------------------------------------------------------
-
-_ids = itertools.count(1)
-
-
-def uid() -> str:
-    """A UUID-shaped synthetic ID whose first 8 hex digits are unique."""
-    n = next(_ids)
-    return f"{n:08x}-0000-4000-8000-{n:012x}"
-
-
-def d(value: str) -> date:
-    """Date from ISO text."""
-    return date.fromisoformat(value)
-
-
-def comp(
-    kind: str = c.KIND_UNIT_PRICE,
-    net: str = "0.25",
-    basis: str | None = None,
-    *,
-    taxed: bool = True,
-    label: str | None = None,
-) -> Component:
-    """A component; the basis defaults to per unit or per year."""
-    if basis is None:
-        basis = c.BASIS_PER_UNIT if kind == c.KIND_UNIT_PRICE else c.BASIS_PER_YEAR
-    return Component(kind=kind, net=Decimal(net), basis=basis, taxed=taxed, label=label)
-
-
-def period(valid_from: str, *components: Component, valid_to: str | None = None):
-    """A price period; one unit price of 0.25 if no component is given."""
-    return PricePeriod(
-        period_id=uid(),
-        valid_from=d(valid_from),
-        valid_to=None if valid_to is None else d(valid_to),
-        components=list(components) or [comp()],
-    )
-
-
-def notice(
-    received: str,
-    effective: str,
-    kind: str = c.NOTICE_INCREASE,
-    special: bool | None = None,
-    **kwargs: Any,
-) -> PriceNotice:
-    """A price notice."""
-    return PriceNotice(
-        notice_id=uid(),
-        received=d(received),
-        effective=d(effective),
-        kind=kind,
-        special_cancellation=special,
-        **kwargs,
-    )
-
-
-def months(n: int) -> Duration:
-    """A duration in months."""
-    return Duration(n, c.UNIT_MONTHS)
-
-
-def contract(
-    key: str = "electricity_1",
-    start: str = "2027-01-01",
-    *,
-    renewal: str = c.RENEWAL_INDEFINITE,
-    end: str | None = None,
-    periods: list[PricePeriod] | None = None,
-    first_term_end: str | None = None,
-    guarantee_until: str | None = None,
-    **kwargs: Any,
-) -> Contract:
-    """A contract with one period from its start unless periods are given."""
-    return Contract(
-        contract_id=uid(),
-        contract_key=key,
-        supplier="Supplier A",
-        start=d(start),
-        renewal=renewal,
-        end=None if end is None else d(end),
-        first_term_end=None if first_term_end is None else d(first_term_end),
-        guarantee_until=None if guarantee_until is None else d(guarantee_until),
-        price_periods=[period(start)] if periods is None else periods,
-        **kwargs,
-    )
-
-
-def service(
-    category: str = c.CATEGORY_ELECTRICITY,
-    *contracts: Contract,
-    taxes: tuple[tuple[str, str], ...] = (("2000-01-01", "19"),),
-    gas_unit: str | None = None,
-    conversions: tuple[tuple[str, str, str], ...] = (),
-    name: str = "Service A",
-) -> Service:
-    """A service with tax periods and the given contracts."""
-    return Service(
-        service_id=uid(),
-        name=name,
-        category=category,
-        gas_unit=gas_unit,
-        tax_periods=[TaxPeriod(d(f), Decimal(r)) for f, r in taxes],
-        conversion_periods=[
-            ConversionPeriod(d(f), Decimal(cv), Decimal(z)) for f, cv, z in conversions
-        ],
-        contracts=list(contracts),
-    )
-
-
-def codes(svc: Service) -> set[tuple[str, str]]:
-    """Validation findings as (code, path)."""
-    return {(p.code, p.path) for p in check_service(svc)}
 
 
 # --- Round trip (STO-02, IFC-06 format) -----------------------------------------------
@@ -381,52 +278,52 @@ def test_minimal_mapping_gets_defaults() -> None:
 @pytest.mark.parametrize(
     ("change", "path", "code"),
     [
-        (lambda m: m.pop("name"), "name", c.ERR_REQUIRED),
+        (lambda m: m.pop("name"), "name", ec.ERR_REQUIRED),
         (
             lambda m: m["contracts"][0].pop("start"),
             "contracts[0].start",
-            c.ERR_REQUIRED,
+            ec.ERR_REQUIRED,
         ),
         (
             lambda m: m["contracts"][0].update(start="2027-02-30"),
             "contracts[0].start",
-            c.ERR_INVALID_VALUE,
+            ec.ERR_INVALID_VALUE,
         ),
         (
             lambda m: m["tax_periods"][0].update(rate=19.0),
             "tax_periods[0].rate",
-            c.ERR_INVALID_VALUE,
+            ec.ERR_INVALID_VALUE,
         ),
         (
             lambda m: m["tax_periods"][0].update(rate="abc"),
             "tax_periods[0].rate",
-            c.ERR_INVALID_VALUE,
+            ec.ERR_INVALID_VALUE,
         ),
         (
             lambda m: m["tax_periods"][0].update(rate="NaN"),
             "tax_periods[0].rate",
-            c.ERR_INVALID_VALUE,
+            ec.ERR_INVALID_VALUE,
         ),
         (
             lambda m: m["contracts"][0].update(minimum_term=True),
             "contracts[0].minimum_term",
-            c.ERR_INVALID_VALUE,
+            ec.ERR_INVALID_VALUE,
         ),
         (
             lambda m: m["contracts"][0].update(notice_period={"unit": "days"}),
             "contracts[0].notice_period.number",
-            c.ERR_REQUIRED,
+            ec.ERR_REQUIRED,
         ),
         (
             lambda m: m["contracts"][0].update(lead_days={"cancel_by": "7"}),
             "contracts[0].lead_days.cancel_by",
-            c.ERR_INVALID_VALUE,
+            ec.ERR_INVALID_VALUE,
         ),
-        (lambda m: m.update(contracts={}), "contracts", c.ERR_INVALID_VALUE),
+        (lambda m: m.update(contracts={}), "contracts", ec.ERR_INVALID_VALUE),
         (
             lambda m: m["contracts"][0]["notices"][0].update(special_cancellation=1),
             "contracts[0].notices[0].special_cancellation",
-            c.ERR_INVALID_VALUE,
+            ec.ERR_INVALID_VALUE,
         ),
     ],
 )
@@ -665,7 +562,7 @@ def test_overlapping_contracts_rejected() -> None:
             contract("electricity_1"),
             contract("electricity_2", "2027-07-01"),
         ),
-        c.ERR_CONTRACT_OVERLAP,
+        ec.ERR_CONTRACT_OVERLAP,
         "contracts[1].start",
     )
     _one(
@@ -674,7 +571,7 @@ def test_overlapping_contracts_rejected() -> None:
             contract("electricity_2", "2027-06-30"),
             contract("electricity_1", end="2027-06-30"),
         ),
-        c.ERR_CONTRACT_OVERLAP,
+        ec.ERR_CONTRACT_OVERLAP,
         "contracts[0].start",
     )
     # Renewal `none` without `end` lasts until E₁.
@@ -684,7 +581,7 @@ def test_overlapping_contracts_rejected() -> None:
             contract("electricity_1", renewal=c.RENEWAL_NONE, minimum_term=12),
             contract("electricity_2", "2027-12-31"),
         ),
-        c.ERR_CONTRACT_OVERLAP,
+        ec.ERR_CONTRACT_OVERLAP,
         "contracts[1].start",
     )
 
@@ -694,7 +591,7 @@ def test_overlapping_periods_rejected() -> None:
     same = contract(periods=[period("2027-01-01"), period("2027-01-01")])
     _one(
         service(c.CATEGORY_ELECTRICITY, same),
-        c.ERR_PERIOD_OVERLAP,
+        ec.ERR_PERIOD_OVERLAP,
         "contracts[0].price_periods[1].valid_from",
     )
     reaching = contract(
@@ -702,7 +599,7 @@ def test_overlapping_periods_rejected() -> None:
     )
     _one(
         service(c.CATEGORY_ELECTRICITY, reaching),
-        c.ERR_PERIOD_OVERLAP,
+        ec.ERR_PERIOD_OVERLAP,
         "contracts[0].price_periods[0].valid_from",
     )
 
@@ -712,20 +609,20 @@ def test_period_rules_rejected() -> None:
     early = contract(periods=[period("2026-12-31")])
     _one(
         service(c.CATEGORY_ELECTRICITY, early),
-        c.ERR_PERIOD_BEFORE_CONTRACT,
+        ec.ERR_PERIOD_BEFORE_CONTRACT,
         "contracts[0].price_periods[0].valid_from",
     )
     reversed_ = contract(periods=[period("2027-02-01", valid_to="2027-01-31")])
     _one(
         service(c.CATEGORY_ELECTRICITY, reversed_),
-        c.ERR_END_BEFORE_START,
+        ec.ERR_END_BEFORE_START,
         "contracts[0].price_periods[0].valid_to",
     )
     empty = contract(periods=[period("2027-01-01")])
     empty.price_periods[0].components = []
     _one(
         service(c.CATEGORY_ELECTRICITY, empty),
-        c.ERR_COMPONENTS_REQUIRED,
+        ec.ERR_COMPONENTS_REQUIRED,
         "contracts[0].price_periods[0].components",
     )
 
@@ -733,7 +630,7 @@ def test_period_rules_rejected() -> None:
 def test_taxed_component_without_tax_period_rejected() -> None:
     """A taxed component on an active day before the first tax period."""
     svc = service(c.CATEGORY_ELECTRICITY, contract(), taxes=(("2027-01-02", "19"),))
-    _one(svc, c.ERR_NO_TAX_PERIOD, "contracts[0].price_periods[0].valid_from")
+    _one(svc, ec.ERR_NO_TAX_PERIOD, "contracts[0].price_periods[0].valid_from")
     # An inactive period is not checked.
     item = contract(
         end="2027-06-30", periods=[period("2027-01-01"), period("2027-08-01")]
@@ -750,7 +647,7 @@ def test_gas_in_m3_without_conversion_period_rejected() -> None:
         gas_unit=c.GAS_UNIT_M3,
         conversions=(("2027-02-01", "11.2", "0.95"),),
     )
-    _one(svc, c.ERR_NO_CONVERSION_PERIOD, "contracts[0].price_periods[0].valid_from")
+    _one(svc, ec.ERR_NO_CONVERSION_PERIOD, "contracts[0].price_periods[0].valid_from")
     kwh = service(c.CATEGORY_GAS, contract("gas_1"), gas_unit=c.GAS_UNIT_KWH)
     assert check_service(kwh) == []
     # A period with fixed components only needs no conversion value.
@@ -764,7 +661,7 @@ def test_unit_price_on_category_without_unit_prices_rejected() -> None:
     """`unit_price` only for categories with unit prices (DAT-09)."""
     _one(
         service(c.CATEGORY_INTERNET, contract("internet_1")),
-        c.ERR_UNIT_PRICE_NOT_ALLOWED,
+        ec.ERR_UNIT_PRICE_NOT_ALLOWED,
         "contracts[0].price_periods[0].components[0].kind",
     )
 
@@ -778,7 +675,7 @@ def test_unit_price_on_category_without_unit_prices_rejected() -> None:
                 "first_term_end": "2027-12-31",
                 "notice_period": months(1),
             },
-            c.ERR_TERM_CONFLICT,
+            ec.ERR_TERM_CONFLICT,
             "first_term_end",
         ),
         (
@@ -787,17 +684,17 @@ def test_unit_price_on_category_without_unit_prices_rejected() -> None:
                 "renewal_months": 12,
                 "notice_period": months(1),
             },
-            c.ERR_TERM_REQUIRED,
+            ec.ERR_TERM_REQUIRED,
             "minimum_term",
         ),
-        ({"renewal": c.RENEWAL_NONE}, c.ERR_TERM_REQUIRED, "minimum_term"),
+        ({"renewal": c.RENEWAL_NONE}, ec.ERR_TERM_REQUIRED, "minimum_term"),
         (
             {
                 "renewal": c.RENEWAL_FIXED,
                 "minimum_term": 12,
                 "notice_period": months(1),
             },
-            c.ERR_RENEWAL_MONTHS_REQUIRED,
+            ec.ERR_RENEWAL_MONTHS_REQUIRED,
             "renewal_months",
         ),
         (
@@ -807,42 +704,42 @@ def test_unit_price_on_category_without_unit_prices_rejected() -> None:
                 "renewal_months": 0,
                 "notice_period": months(1),
             },
-            c.ERR_NOT_POSITIVE,
+            ec.ERR_NOT_POSITIVE,
             "renewal_months",
         ),
-        ({"minimum_term": 12}, c.ERR_NOTICE_PERIOD_REQUIRED, "notice_period"),
+        ({"minimum_term": 12}, ec.ERR_NOTICE_PERIOD_REQUIRED, "notice_period"),
         (
             {"renewal": c.RENEWAL_FIXED, "minimum_term": 12, "renewal_months": 12},
-            c.ERR_NOTICE_PERIOD_REQUIRED,
+            ec.ERR_NOTICE_PERIOD_REQUIRED,
             "notice_period",
         ),
         (
             {"minimum_term": 0, "notice_period": months(1)},
-            c.ERR_NOT_POSITIVE,
+            ec.ERR_NOT_POSITIVE,
             "minimum_term",
         ),
         (
             {"first_term_end": "2026-12-31", "notice_period": months(1)},
-            c.ERR_END_BEFORE_START,
+            ec.ERR_END_BEFORE_START,
             "first_term_end",
         ),
-        ({"end": "2026-12-31"}, c.ERR_END_BEFORE_START, "end"),
-        ({"renewal": "monthly"}, c.ERR_INVALID_VALUE, "renewal"),
+        ({"end": "2026-12-31"}, ec.ERR_END_BEFORE_START, "end"),
+        ({"renewal": "monthly"}, ec.ERR_INVALID_VALUE, "renewal"),
         (
             {"notice_period": Duration(1, "years")},
-            c.ERR_INVALID_VALUE,
+            ec.ERR_INVALID_VALUE,
             "notice_period.unit",
         ),
         (
             {"notice_period": Duration(-1, c.UNIT_DAYS)},
-            c.ERR_NOT_POSITIVE,
+            ec.ERR_NOT_POSITIVE,
             "notice_period.number",
         ),
-        ({"guarantee_type": "partial"}, c.ERR_INVALID_VALUE, "guarantee_type"),
-        ({"special_preset": "energy_at"}, c.ERR_INVALID_VALUE, "special_preset"),
+        ({"guarantee_type": "partial"}, ec.ERR_INVALID_VALUE, "guarantee_type"),
+        ({"special_preset": "energy_at"}, ec.ERR_INVALID_VALUE, "special_preset"),
         (
             {"special_preset": c.PRESET_WINDOW},
-            c.ERR_SPECIAL_WINDOW_REQUIRED,
+            ec.ERR_SPECIAL_WINDOW_REQUIRED,
             "special_window",
         ),
         (
@@ -850,21 +747,25 @@ def test_unit_price_on_category_without_unit_prices_rejected() -> None:
                 "special_preset": c.PRESET_WINDOW,
                 "special_window": Duration(0, c.UNIT_DAYS),
             },
-            c.ERR_NOT_POSITIVE,
+            ec.ERR_NOT_POSITIVE,
             "special_window.number",
         ),
         (
             {"lead_days": {"cancel_by": c.LEAD_DAYS_MAX + 1}},
-            c.ERR_INVALID_VALUE,
+            ec.ERR_INVALID_VALUE,
             "lead_days.cancel_by",
         ),
-        ({"lead_days": {"unknown": 1}}, c.ERR_INVALID_VALUE, "lead_days.unknown"),
-        ({"outcome": "kept"}, c.ERR_INVALID_VALUE, "outcome"),
-        ({"supplier": ""}, c.ERR_REQUIRED, "supplier"),
-        ({"supplier": "x" * 101}, c.ERR_TEXT_TOO_LONG, "supplier"),
-        ({"tariff": "x" * 101}, c.ERR_TEXT_TOO_LONG, "tariff"),
-        ({"source_ref": "x" * 201}, c.ERR_TEXT_TOO_LONG, "source_ref"),
-        ({"guarantee_until": "2100-01-01"}, c.ERR_DATE_OUT_OF_RANGE, "guarantee_until"),
+        ({"lead_days": {"unknown": 1}}, ec.ERR_INVALID_VALUE, "lead_days.unknown"),
+        ({"outcome": "kept"}, ec.ERR_INVALID_VALUE, "outcome"),
+        ({"supplier": ""}, ec.ERR_REQUIRED, "supplier"),
+        ({"supplier": "x" * 101}, ec.ERR_TEXT_TOO_LONG, "supplier"),
+        ({"tariff": "x" * 101}, ec.ERR_TEXT_TOO_LONG, "tariff"),
+        ({"source_ref": "x" * 201}, ec.ERR_TEXT_TOO_LONG, "source_ref"),
+        (
+            {"guarantee_until": "2100-01-01"},
+            ec.ERR_DATE_OUT_OF_RANGE,
+            "guarantee_until",
+        ),
     ],
 )
 def test_contract_rules_rejected(kwargs: dict[str, Any], code: str, field: str) -> None:
@@ -892,13 +793,13 @@ def test_dates_out_of_range_rejected() -> None:
         contract(start="1999-12-31"),
         taxes=(("1999-12-31", "19"),),
     )
-    assert (c.ERR_DATE_OUT_OF_RANGE, "contracts[0].start") in codes(early)
-    assert (c.ERR_DATE_OUT_OF_RANGE, "tax_periods[0].valid_from") in codes(early)
+    assert (ec.ERR_DATE_OUT_OF_RANGE, "contracts[0].start") in codes(early)
+    assert (ec.ERR_DATE_OUT_OF_RANGE, "tax_periods[0].valid_from") in codes(early)
     late = contract(periods=[period("2027-01-01", valid_to="2100-01-01")])
     late.notices.append(notice("2027-01-01", "2100-01-01"))
     found = codes(service(c.CATEGORY_ELECTRICITY, late))
-    assert (c.ERR_DATE_OUT_OF_RANGE, "contracts[0].price_periods[0].valid_to") in found
-    assert (c.ERR_DATE_OUT_OF_RANGE, "contracts[0].notices[0].effective") in found
+    assert (ec.ERR_DATE_OUT_OF_RANGE, "contracts[0].price_periods[0].valid_to") in found
+    assert (ec.ERR_DATE_OUT_OF_RANGE, "contracts[0].notices[0].effective") in found
     boundary = service(
         c.CATEGORY_ELECTRICITY,
         contract(start="2000-01-01", end="2099-12-31"),
@@ -909,13 +810,13 @@ def test_dates_out_of_range_rejected() -> None:
 @pytest.mark.parametrize(
     ("component", "code", "field"),
     [
-        (comp(net="0.12345678901"), c.ERR_TOO_MANY_DECIMALS, "net"),
-        (comp(c.KIND_GRID_REDUCTION, "10"), c.ERR_GRID_REDUCTION_NOT_NEGATIVE, "net"),
-        (comp(c.KIND_GRID_REDUCTION, "0"), c.ERR_GRID_REDUCTION_NOT_NEGATIVE, "net"),
-        (comp(basis=c.BASIS_PER_DAY), c.ERR_BASIS_INVALID, "basis"),
-        (comp(c.KIND_BASE_FEE, "1", c.BASIS_PER_UNIT), c.ERR_BASIS_INVALID, "basis"),
-        (comp("bonus", "1", c.BASIS_PER_DAY), c.ERR_INVALID_VALUE, "kind"),
-        (comp(c.KIND_OTHER_FIXED, "1", label="x" * 101), c.ERR_TEXT_TOO_LONG, "label"),
+        (comp(net="0.12345678901"), ec.ERR_TOO_MANY_DECIMALS, "net"),
+        (comp(c.KIND_GRID_REDUCTION, "10"), ec.ERR_GRID_REDUCTION_NOT_NEGATIVE, "net"),
+        (comp(c.KIND_GRID_REDUCTION, "0"), ec.ERR_GRID_REDUCTION_NOT_NEGATIVE, "net"),
+        (comp(basis=c.BASIS_PER_DAY), ec.ERR_BASIS_INVALID, "basis"),
+        (comp(c.KIND_BASE_FEE, "1", c.BASIS_PER_UNIT), ec.ERR_BASIS_INVALID, "basis"),
+        (comp("bonus", "1", c.BASIS_PER_DAY), ec.ERR_INVALID_VALUE, "kind"),
+        (comp(c.KIND_OTHER_FIXED, "1", label="x" * 101), ec.ERR_TEXT_TOO_LONG, "label"),
     ],
 )
 def test_component_rules_rejected(component: Component, code: str, field: str) -> None:
@@ -937,34 +838,34 @@ def test_ten_decimal_places_accepted() -> None:
 @pytest.mark.parametrize(
     ("svc_kwargs", "code", "path"),
     [
-        ({"name": ""}, c.ERR_REQUIRED, "name"),
-        ({"name": "x" * 101}, c.ERR_TEXT_TOO_LONG, "name"),
-        ({"category": "phone"}, c.ERR_INVALID_VALUE, "category"),
-        ({"category": c.CATEGORY_GAS}, c.ERR_GAS_UNIT_REQUIRED, "gas_unit"),
+        ({"name": ""}, ec.ERR_REQUIRED, "name"),
+        ({"name": "x" * 101}, ec.ERR_TEXT_TOO_LONG, "name"),
+        ({"category": "phone"}, ec.ERR_INVALID_VALUE, "category"),
+        ({"category": c.CATEGORY_GAS}, ec.ERR_GAS_UNIT_REQUIRED, "gas_unit"),
         (
             {"category": c.CATEGORY_GAS, "gas_unit": "l"},
-            c.ERR_INVALID_VALUE,
+            ec.ERR_INVALID_VALUE,
             "gas_unit",
         ),
-        ({"gas_unit": c.GAS_UNIT_KWH}, c.ERR_GAS_UNIT_NOT_ALLOWED, "gas_unit"),
+        ({"gas_unit": c.GAS_UNIT_KWH}, ec.ERR_GAS_UNIT_NOT_ALLOWED, "gas_unit"),
         (
             {"taxes": (("2027-01-01", "101"),)},
-            c.ERR_RATE_OUT_OF_RANGE,
+            ec.ERR_RATE_OUT_OF_RANGE,
             "tax_periods[0].rate",
         ),
         (
             {"taxes": (("2027-01-01", "-1"),)},
-            c.ERR_RATE_OUT_OF_RANGE,
+            ec.ERR_RATE_OUT_OF_RANGE,
             "tax_periods[0].rate",
         ),
         (
             {"taxes": (("2027-01-01", "19.0000001"),)},
-            c.ERR_TOO_MANY_DECIMALS,
+            ec.ERR_TOO_MANY_DECIMALS,
             "tax_periods[0].rate",
         ),
         (
             {"taxes": (("2027-01-01", "19"), ("2027-01-01", "7"))},
-            c.ERR_DUPLICATE_DATE,
+            ec.ERR_DUPLICATE_DATE,
             "tax_periods[1].valid_from",
         ),
         (
@@ -973,7 +874,7 @@ def test_ten_decimal_places_accepted() -> None:
                 "gas_unit": c.GAS_UNIT_M3,
                 "conversions": (("2027-01-01", "0", "0.95"),),
             },
-            c.ERR_NOT_POSITIVE,
+            ec.ERR_NOT_POSITIVE,
             "conversion_periods[0].calorific_value",
         ),
         (
@@ -985,7 +886,7 @@ def test_ten_decimal_places_accepted() -> None:
                     ("2027-01-01", "11", "0.9"),
                 ),
             },
-            c.ERR_DUPLICATE_DATE,
+            ec.ERR_DUPLICATE_DATE,
             "conversion_periods[1].valid_from",
         ),
     ],
@@ -1005,7 +906,7 @@ def test_contract_key_with_dot_rejected() -> None:
     """A dot would break the deadline keys built on the contract key."""
     _one(
         service(c.CATEGORY_ELECTRICITY, contract("electricity.1")),
-        c.ERR_INVALID_VALUE,
+        ec.ERR_INVALID_VALUE,
         "contracts[0].contract_key",
     )
 
@@ -1021,10 +922,10 @@ def test_duplicate_ids_rejected() -> None:
     second.notices.append(item_notice)
     found = codes(service(c.CATEGORY_ELECTRICITY, first, second))
     assert {
-        (c.ERR_DUPLICATE_ID, "contracts[1].contract_id"),
-        (c.ERR_DUPLICATE_ID, "contracts[1].contract_key"),
-        (c.ERR_DUPLICATE_ID, "contracts[1].price_periods[0].period_id"),
-        (c.ERR_DUPLICATE_ID, "contracts[1].notices[0].notice_id"),
+        (ec.ERR_DUPLICATE_ID, "contracts[1].contract_id"),
+        (ec.ERR_DUPLICATE_ID, "contracts[1].contract_key"),
+        (ec.ERR_DUPLICATE_ID, "contracts[1].price_periods[0].period_id"),
+        (ec.ERR_DUPLICATE_ID, "contracts[1].notices[0].notice_id"),
     } <= found
 
 
@@ -1034,10 +935,10 @@ def test_all_findings_listed() -> None:
     item.supplier = ""
     found = codes(service(c.CATEGORY_ELECTRICITY, item, name=""))
     assert found == {
-        (c.ERR_REQUIRED, "name"),
-        (c.ERR_REQUIRED, "contracts[0].supplier"),
-        (c.ERR_TEXT_TOO_LONG, "contracts[0].source_ref"),
-        (c.ERR_END_BEFORE_START, "contracts[0].end"),
+        (ec.ERR_REQUIRED, "name"),
+        (ec.ERR_REQUIRED, "contracts[0].supplier"),
+        (ec.ERR_TEXT_TOO_LONG, "contracts[0].source_ref"),
+        (ec.ERR_END_BEFORE_START, "contracts[0].end"),
     }
 
 

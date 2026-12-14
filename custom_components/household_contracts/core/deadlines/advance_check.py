@@ -29,7 +29,7 @@ from .evaluation import (
 from .keys import parse_key
 
 if TYPE_CHECKING:
-    from ...balance import Balance
+    from ..balance import Balance
     from ..model.entities import Contract, DeadlineState, Service
 
 

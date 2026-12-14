@@ -9,15 +9,13 @@ from copy import deepcopy
 from typing import Any
 
 import pytest
-from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 
 from custom_components.household_contracts.const import DOMAIN
 
-from .household import (
-    NOON,
+from .builders.household import (
     capture,
     changes,
     contract,
@@ -37,12 +35,8 @@ pytestmark = pytest.mark.usefixtures("recorder_mock")
 
 
 @pytest.fixture(autouse=True)
-async def berlin(
-    recorder_mock: Any, hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    """Local time zone Europe/Berlin, noon of the synthetic today."""
-    await hass.config.async_set_time_zone("Europe/Berlin")
-    freezer.move_to(NOON)
+def local_time(berlin: Any) -> None:
+    """Europe/Berlin at noon of the synthetic today, before any hub setup."""
 
 
 def populated() -> dict[str, Any]:

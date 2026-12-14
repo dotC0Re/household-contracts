@@ -17,8 +17,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.household_contracts import diagnostics
-from custom_components.household_contracts import domain_const as c
-from custom_components.household_contracts.billing import (
+from custom_components.household_contracts.const import (
+    STORAGE_KEY,
+    STORAGE_MINOR_VERSION,
+    STORAGE_VERSION,
+)
+from custom_components.household_contracts.core import constants as c
+from custom_components.household_contracts.core import errors as ec
+from custom_components.household_contracts.core.billing import (
     BillingPeriod,
     Instalment,
     advance_on,
@@ -29,37 +35,41 @@ from custom_components.household_contracts.billing import (
     is_advance_active,
     iter_billing_periods,
 )
-from custom_components.household_contracts.const import (
-    STORAGE_KEY,
-    STORAGE_MINOR_VERSION,
-    STORAGE_VERSION,
-)
-from custom_components.household_contracts.deadlines import (
-    DeadlineError,
+from custom_components.household_contracts.core.deadlines.actions import (
     complete_deadline,
-    deadline_record,
-    evaluate_service,
-    parse_key,
     reopen_deadline,
+)
+from custom_components.household_contracts.core.deadlines.evaluation import (
+    evaluate_service,
     resolve_deadline,
 )
-from custom_components.household_contracts.model import (
+from custom_components.household_contracts.core.deadlines.keys import parse_key
+from custom_components.household_contracts.core.deadlines.records import deadline_record
+from custom_components.household_contracts.core.errors import (
+    DataError,
+    DeadlineError,
+    ValidationError,
+)
+from custom_components.household_contracts.core.model.entities import (
     Advance,
     Contract,
-    DataError,
     Service,
-    ValidationError,
-    validate_service,
 )
-from custom_components.household_contracts.store import HouseholdStore
+from custom_components.household_contracts.core.model.validation import validate_service
+from custom_components.household_contracts.infra.store import HouseholdStore
 
-from . import household as h
-from .test_bonuses import berlin, call, open_keys
-from .test_model import codes, contract, d, notice, service
-from .test_model import uid as model_uid
-from .test_store import setup_hub_with, stored_file
-
-__all__ = ["berlin"]
+from .builders import household as h
+from .builders.actions import call, open_keys
+from .builders.advances import (
+    ADVANCE_ID,
+    LATER_ID,
+    advance,
+    advance_data,
+    bill_key,
+    with_advances,
+)
+from .builders.model import codes, contract, d, notice, service
+from .builders.store import setup_hub_with, stored_file
 
 
 class Release02Store(HouseholdStore):
@@ -69,28 +79,6 @@ class Release02Store(HouseholdStore):
         """Lower the minor version."""
         super().__init__(hass)
         self.minor_version = 2
-
-
-def advance(
-    valid_from: str = "2027-01-15",
-    amount: str = "80",
-    interval: int = 1,
-    **kwargs: Any,
-) -> Advance:
-    """An advance payment entry."""
-    return Advance(
-        advance_id=model_uid(),
-        valid_from=d(valid_from),
-        amount=Decimal(amount),
-        interval_months=interval,
-        **kwargs,
-    )
-
-
-def with_advances(*advances: Advance, **kwargs: Any) -> tuple[Service, Contract]:
-    """An electricity service with one contract from 2027-01-01."""
-    item = contract(advances=list(advances), **kwargs)
-    return service(c.CATEGORY_ELECTRICITY, item), item
 
 
 def periods(item: Contract, until: str | None = None) -> list[tuple[str, str]]:
@@ -130,19 +118,23 @@ def test_valid_advances_and_billing_are_accepted() -> None:
 @pytest.mark.parametrize(
     ("changes", "field", "code"),
     [
-        ({"amount": Decimal(0)}, "amount", c.ERR_NOT_POSITIVE),
-        ({"amount": Decimal("-80")}, "amount", c.ERR_NOT_POSITIVE),
-        ({"amount": Decimal("1.0000001")}, "amount", c.ERR_TOO_MANY_DECIMALS),
-        ({"interval_months": 4}, "interval_months", c.ERR_INVALID_VALUE),
-        ({"interval_months": 0}, "interval_months", c.ERR_INVALID_VALUE),
-        ({"interval_months": 24}, "interval_months", c.ERR_INVALID_VALUE),
-        ({"valid_from": d("2026-12-31")}, "valid_from", c.ERR_ADVANCE_OUTSIDE_CONTRACT),
-        ({"valid_from": d("2100-01-01")}, "valid_from", c.ERR_DATE_OUT_OF_RANGE),
-        ({"valid_from": d("2027-01-15")}, "valid_from", c.ERR_DUPLICATE_DATE),
+        ({"amount": Decimal(0)}, "amount", ec.ERR_NOT_POSITIVE),
+        ({"amount": Decimal("-80")}, "amount", ec.ERR_NOT_POSITIVE),
+        ({"amount": Decimal("1.0000001")}, "amount", ec.ERR_TOO_MANY_DECIMALS),
+        ({"interval_months": 4}, "interval_months", ec.ERR_INVALID_VALUE),
+        ({"interval_months": 0}, "interval_months", ec.ERR_INVALID_VALUE),
+        ({"interval_months": 24}, "interval_months", ec.ERR_INVALID_VALUE),
+        (
+            {"valid_from": d("2026-12-31")},
+            "valid_from",
+            ec.ERR_ADVANCE_OUTSIDE_CONTRACT,
+        ),
+        ({"valid_from": d("2100-01-01")}, "valid_from", ec.ERR_DATE_OUT_OF_RANGE),
+        ({"valid_from": d("2027-01-15")}, "valid_from", ec.ERR_DUPLICATE_DATE),
         (
             {"source_ref": "R" * (c.SOURCE_REF_MAX + 1)},
             "source_ref",
-            c.ERR_TEXT_TOO_LONG,
+            ec.ERR_TEXT_TOO_LONG,
         ),
     ],
 )
@@ -206,15 +198,15 @@ def test_switch_before_a_later_advance_completes() -> None:
         (
             {"billing_first_end": d("2026-12-31")},
             "billing_first_end",
-            c.ERR_END_BEFORE_START,
+            ec.ERR_END_BEFORE_START,
         ),
         (
             {"billing_first_end": d("2100-01-31")},
             "billing_first_end",
-            c.ERR_DATE_OUT_OF_RANGE,
+            ec.ERR_DATE_OUT_OF_RANGE,
         ),
-        ({"billing_months": 0}, "billing_months", c.ERR_INVALID_VALUE),
-        ({"billing_months": 13}, "billing_months", c.ERR_INVALID_VALUE),
+        ({"billing_months": 0}, "billing_months", ec.ERR_INVALID_VALUE),
+        ({"billing_months": 13}, "billing_months", ec.ERR_INVALID_VALUE),
     ],
 )
 def test_billing_field_limits(changes: dict[str, Any], field: str, code: str) -> None:
@@ -243,20 +235,24 @@ def test_duplicate_advance_id_in_the_service() -> None:
         c.CATEGORY_ELECTRICITY, contract(end="2027-12-31", advances=[first]), second
     )
     assert codes(svc) == {
-        (c.ERR_DUPLICATE_ID, "contracts[1].advances[0].advance_id"),
-        (c.ERR_DUPLICATE_DATE, "contracts[1].advances[1].valid_from"),
+        (ec.ERR_DUPLICATE_ID, "contracts[1].advances[0].advance_id"),
+        (ec.ERR_DUPLICATE_DATE, "contracts[1].advances[1].valid_from"),
     }
 
 
 @pytest.mark.parametrize(
     ("changes", "path", "code"),
     [
-        ({"amount": "lots"}, "advances[0].amount", c.ERR_INVALID_VALUE),
-        ({"amount": None}, "advances[0].amount", c.ERR_REQUIRED),
-        ({"advance_id": None}, "advances[0].advance_id", c.ERR_REQUIRED),
-        ({"valid_from": "2027-02-30"}, "advances[0].valid_from", c.ERR_INVALID_VALUE),
-        ({"interval_months": "3"}, "advances[0].interval_months", c.ERR_INVALID_VALUE),
-        ({"interval_months": True}, "advances[0].interval_months", c.ERR_INVALID_VALUE),
+        ({"amount": "lots"}, "advances[0].amount", ec.ERR_INVALID_VALUE),
+        ({"amount": None}, "advances[0].amount", ec.ERR_REQUIRED),
+        ({"advance_id": None}, "advances[0].advance_id", ec.ERR_REQUIRED),
+        ({"valid_from": "2027-02-30"}, "advances[0].valid_from", ec.ERR_INVALID_VALUE),
+        ({"interval_months": "3"}, "advances[0].interval_months", ec.ERR_INVALID_VALUE),
+        (
+            {"interval_months": True},
+            "advances[0].interval_months",
+            ec.ERR_INVALID_VALUE,
+        ),
     ],
 )
 def test_malformed_advance_raises_data_error(
@@ -511,43 +507,6 @@ def test_period_containing_a_day() -> None:
 
 # --- T-STO-04: store 1.3 and the history round trip (STO-06, IFC-06) ------------------
 
-ADVANCE_ID = h.uid(1, 5)
-LATER_ID = h.uid(2, 5)
-
-
-def advance_data() -> dict[str, Any]:
-    """Store content with two advance entries, billing data and an unknown key."""
-    return {
-        "services": {
-            h.service_id(1): h.record(
-                h.contract(
-                    1,
-                    "electricity_1",
-                    "2027-01-01",
-                    advances=[
-                        {
-                            "advance_id": ADVANCE_ID,
-                            "valid_from": "2027-01-15",
-                            "amount": "85.00",
-                            "interval_months": 1,
-                            "source_ref": "Plan 1",
-                            "future_advance_key": "kept",
-                        },
-                        {
-                            "advance_id": LATER_ID,
-                            "valid_from": "2027-07-15",
-                            "amount": "92",
-                            "interval_months": 3,
-                            "source_ref": None,
-                        },
-                    ],
-                    billing_first_end="2027-12-31",
-                    billing_months=12,
-                )
-            )
-        }
-    }
-
 
 @pytest.mark.usefixtures("berlin")
 async def test_version_1_2_file_is_migrated(
@@ -698,11 +657,6 @@ def test_diagnostics_count_advances_only() -> None:
 TODAY = d("2027-06-01")
 
 
-def bill_key(end: str, contract_key: str = "electricity_1") -> str:
-    """The bill check key of the period ending on `end`."""
-    return f"{contract_key}.bill_check.{end.replace('-', '')}"
-
-
 def calendar_billing(
     category: str = c.CATEGORY_ELECTRICITY, **kwargs: Any
 ) -> tuple[Service, Contract]:
@@ -832,10 +786,10 @@ def test_bill_check_lifecycle_and_completion() -> None:
     for decision in (c.DECISION_SWITCHED, c.DECISION_CANCELLED):
         with pytest.raises(DeadlineError) as err:
             complete_deadline(svc, key, decision, today=TODAY)
-        assert err.value.code == c.ERR_DECISION_NOT_ALLOWED
+        assert err.value.code == ec.ERR_DECISION_NOT_ALLOWED
     with pytest.raises(DeadlineError) as err:
         complete_deadline(svc, key, c.DECISION_KEEP, today=TODAY, end=d("2027-12-31"))
-    assert err.value.code == c.ERR_END_NOT_ALLOWED
+    assert err.value.code == ec.ERR_END_NOT_ALLOWED
     assert (item.end, item.outcome) == (None, None)
 
     done = complete_deadline(svc, key, c.DECISION_KEEP, today=TODAY)

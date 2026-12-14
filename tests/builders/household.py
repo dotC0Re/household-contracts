@@ -20,7 +20,7 @@ from custom_components.household_contracts.const import (
     SUBENTRY_TYPE_SERVICE,
 )
 
-from .test_store import service_id, setup_hub_with, stored_file
+from .store import service_id, setup_hub_with, stored_file
 
 __all__ = ["service_id"]
 

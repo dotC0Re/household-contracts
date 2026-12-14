@@ -8,78 +8,34 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from copy import deepcopy
-from types import MappingProxyType
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.household_contracts.const import (
     CONF_CURRENCY,
-    CONF_SERVICE_ID,
     DOMAIN,
     STORAGE_KEY,
     STORAGE_MINOR_VERSION,
     STORAGE_VERSION,
-    SUBENTRY_TYPE_SERVICE,
-    TITLE,
 )
-from custom_components.household_contracts.runtime import HouseholdRuntime
-from custom_components.household_contracts.store import HouseholdStore
+from custom_components.household_contracts.infra.runtime.runtime import HouseholdRuntime
+from custom_components.household_contracts.infra.store import HouseholdStore
 
-from .conftest import CURRENCY, setup_hub
+from .builders.store import (
+    CURRENCY,
+    service_id,
+    service_subentry,
+    setup_hub,
+    setup_hub_with,
+    stored_file,
+)
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
-
-
-def service_id(number: int) -> str:
-    """A synthetic service ID."""
-    return f"00000000-0000-4000-8000-{number:012d}"
-
-
-def service_subentry(number: int, name: str = "Synthetic service") -> ConfigSubentry:
-    """A service subentry with the master data of DAT-02."""
-    return ConfigSubentry(
-        data=MappingProxyType(
-            {
-                CONF_SERVICE_ID: service_id(number),
-                "name": name,
-                "category": "electricity",
-            }
-        ),
-        subentry_type=SUBENTRY_TYPE_SERVICE,
-        title=name,
-        unique_id=service_id(number),
-    )
-
-
-async def setup_hub_with(
-    hass: HomeAssistant, *subentries: ConfigSubentry
-) -> MockConfigEntry:
-    """Set up a hub that already has these subentries."""
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        title=TITLE,
-        data={CONF_CURRENCY: CURRENCY},
-        subentries_data=[subentry.as_dict() for subentry in subentries],
-    )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
-    return entry
-
-
-def stored_file(data: dict[str, Any], version: int, minor: int) -> dict[str, Any]:
-    """The content of the store file."""
-    return {
-        "version": version,
-        "minor_version": minor,
-        "key": STORAGE_KEY,
-        "data": data,
-    }
 
 
 def record(number: int) -> dict[str, Any]:

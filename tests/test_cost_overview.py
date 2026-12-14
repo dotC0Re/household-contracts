@@ -19,22 +19,41 @@ import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.household_contracts.api import queries
-from custom_components.household_contracts.calculator import CalculationError
 from custom_components.household_contracts.const import DOMAIN
 from custom_components.household_contracts.core import overview
+from custom_components.household_contracts.core.errors import CalculationError
+from custom_components.household_contracts.core.overview import YearBase
 from custom_components.household_contracts.infra.runtime.cache import YearCache
-from custom_components.household_contracts.overview import YearBase
 
-from .household import contract, fee, period, record, setup_household, subentry, uid
-from .household import unit as unit_price
-from .meters import FEED_IN_METER, POWER_METER, WATER_METER, add_meter, meter_subentry
-from .test_store import service_id
-from .test_websocket import Client
+from .builders.household import (
+    contract,
+    fee,
+    period,
+    record,
+    setup_household,
+    subentry,
+    uid,
+)
+from .builders.household import unit as unit_price
+from .builders.meters import (
+    FEED_IN_METER,
+    POWER_METER,
+    WATER_METER,
+    add_meter,
+    meter_subentry,
+)
+from .builders.store import service_id
+from .builders.websocket import Client
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
+
+
+@pytest.fixture(autouse=True)
+def local_time(utc_zone: Any) -> None:
+    """UTC at noon of 2027-06-15, before any hub setup."""
+
 
 POWER = service_id(1)
 GAS = service_id(2)
@@ -42,21 +61,6 @@ FEED_IN = service_id(3)
 INTERNET = service_id(4)
 INSURANCE = service_id(5)
 WATER = service_id(6)
-
-
-@pytest.fixture(autouse=True)
-async def utc_zone(
-    recorder_mock: Any, hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    """UTC as time zone, noon of 2027-06-15."""
-    await hass.config.async_set_time_zone("UTC")
-    freezer.move_to("2027-06-15T12:00:00+00:00")
-
-
-@pytest.fixture
-async def client(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> Client:
-    """A client of an administrator."""
-    return Client(await hass_ws_client(hass))
 
 
 # --- Synthetic household --------------------------------------------------------------

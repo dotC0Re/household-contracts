@@ -17,16 +17,28 @@ from unittest.mock import patch
 import pytest
 from homeassistant.core import HomeAssistant
 
-from .household import contract, fee, period, record, setup_household, subentry, uid
-from .household import unit as unit_price
-from .meters import GAS_METER, POWER_METER, add_meter, meter_subentry
-from .test_offer import approx, client, day_rows, utc_zone
-from .test_store import service_id
-from .test_websocket import Client
-
-__all__ = ["client", "utc_zone"]
+from .builders.household import (
+    contract,
+    fee,
+    period,
+    record,
+    setup_household,
+    subentry,
+    uid,
+)
+from .builders.household import unit as unit_price
+from .builders.meters import GAS_METER, POWER_METER, add_meter, meter_subentry
+from .builders.offer import approx, day_rows
+from .builders.store import service_id
+from .builders.websocket import Client
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
+
+
+@pytest.fixture(autouse=True)
+def local_time(utc_zone: Any) -> None:
+    """UTC at noon of 2027-06-15, before any hub setup."""
+
 
 POWER = service_id(1)
 POWER_CONTRACT = uid(1)

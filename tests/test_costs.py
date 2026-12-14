@@ -24,29 +24,29 @@ from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.household_contracts.const import DOMAIN
 
-from .household import capture, contract, fee, period, record, setup_household, uid
-from .meters import (
-    POWER_METER,
-    add_meter,
-    meter_subentry,
-    utc,
+from .builders.household import (
+    capture,
+    contract,
+    fee,
+    period,
+    record,
+    setup_household,
+    uid,
 )
-from .test_store import service_id
+from .builders.meters import POWER_METER, add_meter, meter_subentry, utc
+from .builders.store import service_id
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
+
+
+@pytest.fixture(autouse=True)
+def local_time(utc_zone: Any) -> None:
+    """UTC at noon of 2027-06-15, before any hub setup."""
+
 
 SPECIAL = "electricity_1.special_cancel_by.00000003"
 SPECIAL_INSURANCE = "insurance_1.special_cancel_by.00000004"
 ATTRIBUTE = "sensor.household_contracts_open_deadlines"
-
-
-@pytest.fixture(autouse=True)
-async def utc_zone(
-    recorder_mock: Any, hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    """UTC as time zone, noon of 2027-06-15."""
-    await hass.config.async_set_time_zone("UTC")
-    freezer.move_to("2027-06-15T12:00:00+00:00")
 
 
 def comp(kind: str, net: str, basis: str, *, taxed: bool = True) -> dict[str, Any]:

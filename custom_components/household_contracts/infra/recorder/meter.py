@@ -9,7 +9,7 @@ recorder's queue (D-30) and run in the recorder's executor.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from fractions import Fraction
@@ -26,13 +26,20 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from ...core.categories import meter_unit
-from ...core.consumption import DayConsumption, MeterHour, daily_totals, price_hours
+from ...core.consumption import (
+    DayConsumption,
+    MeterHour,
+    PricedHour,
+    daily_totals,
+    price_hours,
+)
 from ...core.dates import ONE_DAY
 from ...core.errors import ERR_METER_NO_SUM, ERR_METER_UNIT_CLASS, ERR_METER_UNKNOWN
 from .time import BEFORE_ALL_ROWS, async_wait_for_queue, first_hour_of, local_date
 
 if TYPE_CHECKING:
     from ...core.model.entities import Service
+    from ...core.pricing import UnitPrice
 
 # Subentry key of the meter's statistic ID (DAT-13).
 CONF_METER: Final = "meter"
@@ -172,6 +179,16 @@ def _read_hours(
     ]
 
 
+def price_meter_hours(
+    service: Service,
+    hours: Iterable[MeterHour],
+    cache: dict[date, UnitPrice | None] | None = None,
+) -> list[PricedHour]:
+    """`price_hours` with the local date of Home Assistant's time zone, the
+    one every recorder hour is priced by (CAL-08)."""
+    return price_hours(service, hours, local_date, cache)
+
+
 async def async_daily_consumption(
     hass: HomeAssistant, service: Service, meter: Meter, first: date, last: date
 ) -> dict[date, DayConsumption]:
@@ -183,4 +200,4 @@ async def async_daily_consumption(
     hours = await async_read_hours(
         hass, meter, first_hour_of(first), first_hour_of(last + ONE_DAY)
     )
-    return daily_totals(price_hours(service, hours, local_date))
+    return daily_totals(price_meter_hours(service, hours))

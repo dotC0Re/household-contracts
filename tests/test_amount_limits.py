@@ -13,7 +13,6 @@ from copy import deepcopy
 from typing import Any
 
 import pytest
-from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import SOURCE_RECONFIGURE
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
@@ -21,8 +20,7 @@ from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.household_contracts.const import DOMAIN, SUBENTRY_TYPE_SERVICE
 
-from .household import (
-    NOON,
+from .builders.household import (
     contract,
     fee,
     period,
@@ -37,19 +35,16 @@ from .household import (
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
 
+
+@pytest.fixture(autouse=True)
+def local_time(berlin: Any) -> None:
+    """Europe/Berlin at noon of the synthetic today, before any hub setup."""
+
+
 TOO_LARGE = ["1E+80", "1E+999999", "1" * 60, "1000000000", "-1000000000"]
 LARGEST = "999999999.999999"
 NET = "contracts[0].price_periods[0].components[0].net"
 MIB = 1024 * 1024
-
-
-@pytest.fixture(autouse=True)
-async def berlin(
-    recorder_mock: Any, hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    """Local time zone Europe/Berlin, noon of the synthetic today."""
-    await hass.config.async_set_time_zone("Europe/Berlin")
-    freezer.move_to(NOON)
 
 
 def power(net: str = "0.2500") -> dict[str, Any]:

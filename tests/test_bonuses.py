@@ -16,37 +16,42 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 
-from custom_components.household_contracts import domain_const as c
 from custom_components.household_contracts.const import (
-    DOMAIN,
     STORAGE_KEY,
     STORAGE_MINOR_VERSION,
     STORAGE_VERSION,
 )
-from custom_components.household_contracts.deadlines import (
-    DeadlineError,
+from custom_components.household_contracts.core import constants as c
+from custom_components.household_contracts.core import errors as ec
+from custom_components.household_contracts.core.deadlines.actions import (
     complete_deadline,
-    deadline_record,
-    evaluate_service,
-    parse_key,
     reopen_deadline,
+)
+from custom_components.household_contracts.core.deadlines.evaluation import (
+    evaluate_service,
     resolve_deadline,
 )
-from custom_components.household_contracts.model import (
+from custom_components.household_contracts.core.deadlines.keys import parse_key
+from custom_components.household_contracts.core.deadlines.records import deadline_record
+from custom_components.household_contracts.core.errors import (
+    DataError,
+    DeadlineError,
+    ValidationError,
+)
+from custom_components.household_contracts.core.model.entities import (
     Bonus,
     Contract,
-    DataError,
     Service,
-    ValidationError,
-    validate_service,
 )
-from custom_components.household_contracts.store import HouseholdStore
+from custom_components.household_contracts.core.model.validation import validate_service
+from custom_components.household_contracts.infra.store import HouseholdStore
 
-from . import household as h
-from .test_model import codes, contract, d, service
-from .test_model import uid as model_uid
-from .test_runtime import advance_to
-from .test_store import setup_hub_with, stored_file
+from .builders import household as h
+from .builders.actions import call, open_keys
+from .builders.model import codes, contract, d, service
+from .builders.model import uid as model_uid
+from .builders.store import setup_hub_with, stored_file
+from .builders.time import advance_to
 
 TODAY = d("2027-06-01")
 
@@ -97,20 +102,20 @@ def test_valid_bonuses_are_accepted() -> None:
 @pytest.mark.parametrize(
     ("changes", "field", "code"),
     [
-        ({"label": " "}, "label", c.ERR_REQUIRED),
-        ({"label": "L" * (c.LABEL_MAX + 1)}, "label", c.ERR_TEXT_TOO_LONG),
-        ({"amount": Decimal(0)}, "amount", c.ERR_NOT_POSITIVE),
-        ({"amount": Decimal("-5")}, "amount", c.ERR_NOT_POSITIVE),
-        ({"amount": Decimal("1.0000001")}, "amount", c.ERR_TOO_MANY_DECIMALS),
-        ({"expected": d("2026-12-31")}, "expected", c.ERR_BONUS_BEFORE_CONTRACT),
-        ({"expected": d("2100-01-01")}, "expected", c.ERR_DATE_OUT_OF_RANGE),
-        ({"received": d("2100-01-01")}, "received", c.ERR_DATE_OUT_OF_RANGE),
+        ({"label": " "}, "label", ec.ERR_REQUIRED),
+        ({"label": "L" * (c.LABEL_MAX + 1)}, "label", ec.ERR_TEXT_TOO_LONG),
+        ({"amount": Decimal(0)}, "amount", ec.ERR_NOT_POSITIVE),
+        ({"amount": Decimal("-5")}, "amount", ec.ERR_NOT_POSITIVE),
+        ({"amount": Decimal("1.0000001")}, "amount", ec.ERR_TOO_MANY_DECIMALS),
+        ({"expected": d("2026-12-31")}, "expected", ec.ERR_BONUS_BEFORE_CONTRACT),
+        ({"expected": d("2100-01-01")}, "expected", ec.ERR_DATE_OUT_OF_RANGE),
+        ({"received": d("2100-01-01")}, "received", ec.ERR_DATE_OUT_OF_RANGE),
         # 367 days before `expected` (2027-09-01) is a typo of the year.
-        ({"received": d("2026-08-30")}, "received", c.ERR_RECEIVED_TOO_EARLY),
+        ({"received": d("2026-08-30")}, "received", ec.ERR_RECEIVED_TOO_EARLY),
         (
             {"source_ref": "R" * (c.SOURCE_REF_MAX + 1)},
             "source_ref",
-            c.ERR_TEXT_TOO_LONG,
+            ec.ERR_TEXT_TOO_LONG,
         ),
     ],
 )
@@ -142,17 +147,17 @@ def test_duplicate_bonus_id_in_the_service() -> None:
     svc = service(
         c.CATEGORY_ELECTRICITY, contract(end="2027-12-31", bonuses=[first]), second
     )
-    assert codes(svc) == {(c.ERR_DUPLICATE_ID, "contracts[1].bonuses[0].bonus_id")}
+    assert codes(svc) == {(ec.ERR_DUPLICATE_ID, "contracts[1].bonuses[0].bonus_id")}
 
 
 @pytest.mark.parametrize(
     ("changes", "path", "code"),
     [
-        ({"amount": "many"}, "bonuses[0].amount", c.ERR_INVALID_VALUE),
-        ({"amount": None}, "bonuses[0].amount", c.ERR_REQUIRED),
-        ({"label": None}, "bonuses[0].label", c.ERR_REQUIRED),
-        ({"expected": "2027-13-01"}, "bonuses[0].expected", c.ERR_INVALID_VALUE),
-        ({"received": 5}, "bonuses[0].received", c.ERR_INVALID_VALUE),
+        ({"amount": "many"}, "bonuses[0].amount", ec.ERR_INVALID_VALUE),
+        ({"amount": None}, "bonuses[0].amount", ec.ERR_REQUIRED),
+        ({"label": None}, "bonuses[0].label", ec.ERR_REQUIRED),
+        ({"expected": "2027-13-01"}, "bonuses[0].expected", ec.ERR_INVALID_VALUE),
+        ({"received": 5}, "bonuses[0].received", ec.ERR_INVALID_VALUE),
     ],
 )
 def test_malformed_bonus_raises_data_error(
@@ -279,12 +284,12 @@ def test_switched_and_cancelled_rejected(decision: str) -> None:
     svc, owner = with_bonuses(item)
     with pytest.raises(DeadlineError) as err:
         complete_deadline(svc, key_of(item), decision, today=TODAY)
-    assert err.value.code == c.ERR_DECISION_NOT_ALLOWED
+    assert err.value.code == ec.ERR_DECISION_NOT_ALLOWED
     with pytest.raises(DeadlineError) as err:
         complete_deadline(
             svc, key_of(item), c.DECISION_KEEP, today=TODAY, end=d("2027-12-31")
         )
-    assert err.value.code == c.ERR_END_NOT_ALLOWED
+    assert err.value.code == ec.ERR_END_NOT_ALLOWED
     assert item.received is None and owner.deadline_states == {}
     assert owner.end is None and owner.outcome is None
 
@@ -295,7 +300,7 @@ def test_keep_rolled_back_when_invalid() -> None:
     svc, owner = with_bonuses(item)
     with pytest.raises(ValidationError) as err:
         complete_deadline(svc, key_of(item), c.DECISION_KEEP, today=TODAY)
-    assert err.value.problems[0].code == c.ERR_RECEIVED_TOO_EARLY
+    assert err.value.problems[0].code == ec.ERR_RECEIVED_TOO_EARLY
     assert item.received is None and owner.deadline_states == {}
 
 
@@ -332,16 +337,6 @@ BONUS_KEY = "electricity_1.bonus_check.00000004"
 PAST_ID = h.uid(2, 4)
 
 
-@pytest.fixture
-async def berlin(
-    recorder_mock: Any, hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> FrozenDateTimeFactory:
-    """Local time zone Europe/Berlin, noon of the synthetic today (2027-06-15)."""
-    await hass.config.async_set_time_zone("Europe/Berlin")
-    freezer.move_to(h.NOON)
-    return freezer
-
-
 def bonus_record(*bonuses: dict[str, Any]) -> dict[str, Any]:
     """An electricity record with one open-ended contract from 2027-01-01."""
     return h.record(h.contract(1, "electricity_1", "2027-01-01", bonuses=list(bonuses)))
@@ -351,19 +346,6 @@ def stored_bonus(hass_storage: dict[str, Any], index: int = 0) -> dict[str, Any]
     """A saved bonus of the contract."""
     services = h.stored(hass_storage)["services"]
     return services[h.service_id(1)]["contracts"][0]["bonuses"][index]
-
-
-def open_keys(hass: HomeAssistant) -> list[str]:
-    """Keys of the open deadlines."""
-    state = hass.states.get("sensor.household_contracts_open_deadlines")
-    return [record["key"] for record in state.attributes["deadlines"]]
-
-
-async def call(hass: HomeAssistant, action: str, **data: Any) -> dict[str, Any]:
-    """Call an action of the integration with a response."""
-    return await hass.services.async_call(
-        DOMAIN, action, data, blocking=True, return_response=True
-    )
 
 
 @pytest.mark.usefixtures("berlin")

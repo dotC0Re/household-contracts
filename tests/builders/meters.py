@@ -31,7 +31,7 @@ from custom_components.household_contracts.const import (
     SUBENTRY_TYPE_SERVICE,
 )
 
-from .test_store import service_id
+from .store import service_id
 
 POWER_METER = "test:synthetic_power_meter"
 POWER_METER_WH = "test:synthetic_power_meter_wh"

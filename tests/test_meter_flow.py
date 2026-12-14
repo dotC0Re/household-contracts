@@ -14,8 +14,8 @@ from pytest_homeassistant.components.recorder.common import async_wait_recording
 
 from custom_components.household_contracts.const import DOMAIN
 
-from .conftest import setup_hub
-from .meters import (
+from .builders.flow import Flow, create_service, form_fields
+from .builders.meters import (
     GAS_METER,
     NO_SUM_METER,
     POWER_METER,
@@ -25,8 +25,7 @@ from .meters import (
     read_rows,
     utc,
 )
-from .test_service_flow import Flow, create_service, form_fields
-from .test_store import setup_hub_with
+from .builders.store import setup_hub, setup_hub_with
 
 pytestmark = [
     pytest.mark.usefixtures("recorder_mock"),

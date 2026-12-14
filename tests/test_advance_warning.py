@@ -18,14 +18,18 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.components.recorder.common import async_wait_recording_done
 
-from .household import capture, changes, stored
-from .test_bonuses import call, open_keys
-from .test_forecast_interface import BALANCE, forecast, setup, utc_zone
-from .test_store import service_id
-
-__all__ = ["utc_zone"]
+from .builders.actions import call, open_keys
+from .builders.forecast import BALANCE, forecast, setup
+from .builders.household import capture, changes, stored
+from .builders.store import service_id
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
+
+
+@pytest.fixture(autouse=True)
+def local_time(utc_zone: Any) -> None:
+    """UTC at noon of 2027-06-15, before any hub setup."""
+
 
 KEY = "electricity_1.advance_check.20271231"
 

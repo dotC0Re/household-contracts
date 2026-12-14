@@ -1,19 +1,25 @@
-"""Shared fixtures and helpers: configuration directory and hub setup."""
+"""Shared fixtures: configuration directory, frontend stand-in, time zones,
+the household currency, a websocket client and the blocking-call detection.
+
+Builders of test data live in `tests/builders/` (B-26).
+"""
 
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant import block_async_io
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.typing import WebSocketGenerator
 
-from custom_components.household_contracts.const import CONF_CURRENCY, DOMAIN, TITLE
-
-# Synthetic currency, distinct from the test instance's default.
-CURRENCY = "CHF"
+from .builders.household import NOON
+from .builders.store import CURRENCY
+from .builders.websocket import Client
 
 
 @pytest.fixture(autouse=True)
@@ -35,16 +41,39 @@ def hass_config_dir(hass_tmp_config_dir: str) -> str:
     return hass_tmp_config_dir
 
 
-async def setup_hub(hass: HomeAssistant) -> MockConfigEntry:
-    """Add and set up a hub entry as the hub flow creates it."""
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        title=TITLE,
-        data={CONF_CURRENCY: CURRENCY},
-        version=1,
-        minor_version=1,
-    )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
-    return entry
+@pytest.fixture
+async def berlin(
+    recorder_mock: Any, hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> FrozenDateTimeFactory:
+    """Local time zone Europe/Berlin, noon of the synthetic today (2027-06-15)."""
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    freezer.move_to(NOON)
+    return freezer
+
+
+@pytest.fixture
+async def utc_zone(
+    recorder_mock: Any, hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """UTC as time zone, noon of 2027-06-15."""
+    await hass.config.async_set_time_zone("UTC")
+    freezer.move_to("2027-06-15T12:00:00+00:00")
+
+
+@pytest.fixture
+async def household_currency(hass: HomeAssistant) -> None:
+    """The system currency equal to the household currency."""
+    await hass.config.async_update(currency=CURRENCY)
+
+
+@pytest.fixture
+async def client(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> Client:
+    """A websocket client of an administrator."""
+    return Client(await hass_ws_client(hass))
+
+
+@pytest.fixture
+def detection(disable_block_async_io: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Enable the blocking-call detection with every call it knows."""
+    monkeypatch.setattr(block_async_io, "_IN_TESTS", False)
+    block_async_io.enable()

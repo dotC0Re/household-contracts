@@ -37,9 +37,8 @@ from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.household_contracts.const import DOMAIN, STORAGE_KEY
 
-from .conftest import CURRENCY
-from .household import contract, period, record, unit
-from .meters import (
+from .builders.household import contract, period, record, unit
+from .builders.meters import (
     FEED_IN_METER,
     GAS_METER,
     POWER_METER,
@@ -51,8 +50,8 @@ from .meters import (
     read_rows,
     utc,
 )
-from .test_runtime import advance_to
-from .test_store import service_id, setup_hub_with, stored_file
+from .builders.store import CURRENCY, service_id, setup_hub_with, stored_file
+from .builders.time import advance_to
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
 

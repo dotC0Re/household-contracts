@@ -24,8 +24,7 @@ from custom_components.household_contracts.const import (
     OPEN_DEADLINES_ENTITY_ID,
 )
 
-from .household import (
-    NOON,
+from .builders.household import (
     contract,
     fee,
     months,
@@ -36,9 +35,15 @@ from .household import (
     subentry,
     unit,
 )
-from .test_runtime import advance_to
+from .builders.time import advance_to
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
+
+
+@pytest.fixture(autouse=True)
+def local_time(berlin: Any) -> None:
+    """Europe/Berlin at noon of the synthetic today, before any hub setup."""
+
 
 TRANSLATIONS = Path(__file__).parents[1] / "custom_components" / DOMAIN / "translations"
 
@@ -77,15 +82,6 @@ def chain() -> dict[str, Any]:
             tariff="Tariff B",
         ),
     )
-
-
-@pytest.fixture(autouse=True)
-async def berlin(
-    recorder_mock: Any, hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    """Local time zone Europe/Berlin, noon of the synthetic today."""
-    await hass.config.async_set_time_zone("Europe/Berlin")
-    freezer.move_to(NOON)
 
 
 def entity_id(hass: HomeAssistant, number: int, key: str) -> str | None:

@@ -15,28 +15,34 @@ from typing import Any
 import pytest
 from homeassistant.core import HomeAssistant
 
-from custom_components.household_contracts import domain_const as c
-from custom_components.household_contracts.consumption import (
+from custom_components.household_contracts.core import constants as c
+from custom_components.household_contracts.core.categories import meter_unit
+from custom_components.household_contracts.core.consumption import (
+    MeterHour,
+    daily_totals,
+    first_price_change,
+    price_segments,
+)
+from custom_components.household_contracts.core.errors import (
     ERR_METER_NO_SUM,
     ERR_METER_UNIT_CLASS,
     ERR_METER_UNKNOWN,
+)
+from custom_components.household_contracts.core.model.entities import Component
+from custom_components.household_contracts.infra.recorder.meter import (
     Meter,
-    MeterHour,
     async_daily_consumption,
     async_first_meter_day,
     async_meter_problem,
     async_read_hours,
-    daily_totals,
-    first_hour_of,
-    first_price_change,
-    meter_unit,
-    price_hours,
-    price_segments,
     service_meter,
 )
-from custom_components.household_contracts.model import Component
+from custom_components.household_contracts.infra.recorder.meter import (
+    price_meter_hours as price_hours,
+)
+from custom_components.household_contracts.infra.recorder.time import first_hour_of
 
-from .meters import (
+from .builders.meters import (
     GAS_METER,
     NO_SUM_METER,
     POWER_METER,
@@ -45,7 +51,7 @@ from .meters import (
     hourly,
     utc,
 )
-from .test_model import comp, contract, d, period, service
+from .builders.model import comp, contract, d, period, service
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
 

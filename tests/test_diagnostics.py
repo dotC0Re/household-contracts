@@ -12,7 +12,6 @@ import logging
 from typing import Any
 
 import pytest
-from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.components.diagnostics import (
     get_diagnostics_for_config_entry,
@@ -21,116 +20,19 @@ from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.household_contracts.const import DOMAIN, STORAGE_KEY
 
-from .household import (
-    NOON,
-    contract,
-    fee,
-    months,
-    period,
-    record,
+from .builders.household import (
     service_id,
     setup_household,
-    subentry,
-    uid,
-    unit,
 )
-from .test_store import setup_hub_with, stored_file
+from .builders.privacy import household, leaked
+from .builders.store import setup_hub_with, stored_file
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
 
-# Values that must never leave the household (SEC-03).
-SECRETS = (
-    "Zebra power",
-    "Okapi water",
-    "Quokka Energy",
-    "Narwhal Tariff",
-    "SECRET-REF-77",
-    "NOTICE-REF-88",
-    "0.4321",
-    "17.89",
-    "2026-03-17",
-    "2027-03-16",
-    "2027-05-11",
-    "2027-07-01",
-    "2027-12-24",
-    # Bonuses (SEC-06): label, amounts, dates and reference.
-    "Platypus bonus",
-    "Axolotl bonus",
-    "73.21",
-    "41.07",
-    "2027-08-19",
-    "2027-02-03",
-    "BONUS-REF-99",
-)
-
 
 @pytest.fixture(autouse=True)
-async def berlin(
-    recorder_mock: Any, hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    """Local time zone Europe/Berlin, noon of the synthetic today."""
-    await hass.config.async_set_time_zone("Europe/Berlin")
-    freezer.move_to(NOON)
-
-
-def household() -> list[tuple[Any, dict[str, Any]]]:
-    """Two services with every kind of contract data."""
-    power = record(
-        contract(
-            1,
-            "electricity_1",
-            "2026-03-17",
-            period(1, "2026-03-17", unit("0.4321"), fee("17.89")),
-            renewal="fixed",
-            minimum_term=12,
-            renewal_months=12,
-            notice_period=months(1),
-            supplier="Quokka Energy",
-            tariff="Narwhal Tariff",
-            source_ref="SECRET-REF-77",
-            guarantee_type="full",
-            guarantee_until="2027-12-24",
-            notices=[
-                {
-                    "notice_id": uid(1, 3),
-                    "received": "2027-05-11",
-                    "effective": "2027-07-01",
-                    "kind": "increase",
-                    "source_ref": "NOTICE-REF-88",
-                }
-            ],
-            bonuses=[
-                {
-                    "bonus_id": uid(1, 4),
-                    "label": "Platypus bonus",
-                    "amount": "73.21",
-                    "expected": "2027-08-19",
-                    "source_ref": "BONUS-REF-99",
-                },
-                {
-                    "bonus_id": uid(2, 4),
-                    "label": "Axolotl bonus",
-                    "amount": "41.07",
-                    "expected": "2027-03-16",
-                    "received": "2027-02-03",
-                },
-            ],
-        ),
-        taxes=(("2026-03-17", "19"),),
-    )
-    water = record(
-        contract(2, "water_1", "2026-03-17", period(2, "2026-03-17", unit("0.4321"))),
-        taxes=(("2026-03-17", "7"),),
-    )
-    return [
-        (subentry(1, "Zebra power"), power),
-        (subentry(2, "Okapi water", "water"), water),
-    ]
-
-
-def leaked(text: str) -> list[str]:
-    """The secrets found in a text."""
-    return [secret for secret in SECRETS if secret in text]
+def local_time(berlin: Any) -> None:
+    """Europe/Berlin at noon of the synthetic today, before any hub setup."""
 
 
 async def test_diagnostics_hold_ids_counts_and_states_only(

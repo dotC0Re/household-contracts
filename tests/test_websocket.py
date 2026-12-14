@@ -10,16 +10,15 @@ from copy import deepcopy
 from typing import Any
 
 import pytest
-from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.household_contracts.const import DOMAIN
 
-from . import test_forecast_interface as forecast
-from .household import (
-    NOON,
+from .builders import forecast
+from .builders.flow import Flow, add_tax
+from .builders.household import (
     capture,
     changes,
     contract,
@@ -34,9 +33,15 @@ from .household import (
     uid,
     unit,
 )
-from .test_service_flow import Flow, add_tax
+from .builders.websocket import Client
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
+
+
+@pytest.fixture(autouse=True)
+def local_time(berlin: Any) -> None:
+    """Europe/Berlin at noon of the synthetic today, before any hub setup."""
+
 
 COMMANDS = (
     "overview",
@@ -47,15 +52,6 @@ COMMANDS = (
     "costs",
     "compare_offer",
 )
-
-
-@pytest.fixture(autouse=True)
-async def berlin(
-    recorder_mock: Any, hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    """Local time zone Europe/Berlin, noon of the synthetic today."""
-    await hass.config.async_set_time_zone("Europe/Berlin")
-    freezer.move_to(NOON)
 
 
 def power() -> dict[str, Any]:
@@ -104,31 +100,6 @@ async def household(hass: HomeAssistant, hass_storage: dict[str, Any]):
         (subentry(1), power()),
         (subentry(2, "Synthetic internet", "internet"), internet()),
     )
-
-
-class Client:
-    """A websocket client that numbers its commands."""
-
-    def __init__(self, ws: Any) -> None:
-        """Wrap the test client."""
-        self.ws = ws
-
-    async def call(self, name: str, **data: Any) -> dict[str, Any]:
-        """Send a command and return the whole response message."""
-        await self.ws.send_json_auto_id({"type": f"{DOMAIN}/{name}", **data})
-        return await self.ws.receive_json()
-
-    async def result(self, name: str, **data: Any) -> Any:
-        """Send a command and return its result; it must succeed."""
-        message = await self.call(name, **data)
-        assert message["success"], message
-        return message["result"]
-
-
-@pytest.fixture
-async def client(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> Client:
-    """A client of an administrator."""
-    return Client(await hass_ws_client(hass))
 
 
 # --- T-IFC-12: overview and service read ----------------------------------------------

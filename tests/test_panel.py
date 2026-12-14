@@ -18,7 +18,7 @@ from pytest_homeassistant.typing import ClientSessionGenerator, WebSocketGenerat
 from custom_components.household_contracts import panel
 from custom_components.household_contracts.const import DOMAIN
 
-from .conftest import setup_hub
+from .builders.store import setup_hub
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
 

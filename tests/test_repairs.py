@@ -8,15 +8,12 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
 from custom_components.household_contracts.const import DOMAIN
 
-from .conftest import CURRENCY
-from .household import (
-    NOON,
+from .builders.household import (
     contract,
     period,
     record,
@@ -25,18 +22,14 @@ from .household import (
     subentry,
     unit,
 )
+from .builders.store import CURRENCY
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
 
 
 @pytest.fixture(autouse=True)
-async def berlin(
-    recorder_mock: Any, hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    """Local time zone Europe/Berlin, the household currency, synthetic today."""
-    await hass.config.async_set_time_zone("Europe/Berlin")
-    await hass.config.async_update(currency=CURRENCY)
-    freezer.move_to(NOON)
+def local_time(berlin: Any, household_currency: Any) -> None:
+    """Europe/Berlin, noon and the household currency, before any hub setup."""
 
 
 def issues(hass: HomeAssistant) -> dict[str, ir.IssueEntry]:

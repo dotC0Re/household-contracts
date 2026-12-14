@@ -8,27 +8,13 @@ from unittest.mock import Mock
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant.common import async_fire_time_changed
 
-from custom_components.household_contracts.runtime import HouseholdRuntime
+from custom_components.household_contracts.infra.runtime.runtime import HouseholdRuntime
 
-from .conftest import setup_hub
-from .test_store import service_id, service_subentry, setup_hub_with
+from .builders.store import service_id, service_subentry, setup_hub, setup_hub_with
+from .builders.time import advance_to
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
-
-
-async def advance_to(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory, moment: str
-) -> None:
-    """Move the clock, run the timers that are due and wait for their jobs.
-
-    Time-triggered jobs run as background tasks, which `async_block_till_done`
-    waits for only when asked to.
-    """
-    freezer.move_to(moment)
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done(wait_background_tasks=True)
 
 
 async def test_runtime_object(hass: HomeAssistant) -> None:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from custom_components.household_contracts.contract_keys import (
+from custom_components.household_contracts.core.model.keys import (
     CONTRACT_NUMBERS,
     next_contract_key,
 )

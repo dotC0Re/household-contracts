@@ -13,7 +13,6 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from homeassistant import block_async_io
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.typing import WebSocketGenerator
 
@@ -23,29 +22,29 @@ from custom_components.household_contracts.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 
-from .household import contract, period, record, setup_household, stored, subentry
-from .meters import POWER_METER, add_meter, meter_subentry
-from .test_offer import day_rows, gross_entry, power_offer, power_record, untaxed
-from .test_store import service_id
-from .test_websocket import Client
+from .builders.household import (
+    contract,
+    period,
+    record,
+    setup_household,
+    stored,
+    subentry,
+)
+from .builders.meters import POWER_METER, add_meter, meter_subentry
+from .builders.offer import day_rows, gross_entry, power_offer, power_record, untaxed
+from .builders.store import service_id
+from .builders.websocket import Client
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
 
-POWER = service_id(1)
-INSURANCE = service_id(2)
-
 
 @pytest.fixture(autouse=True)
-async def utc_zone(recorder_mock: Any, hass: HomeAssistant, freezer: Any) -> None:
-    """UTC as time zone, noon of 2027-06-15."""
-    await hass.config.async_set_time_zone("UTC")
-    freezer.move_to("2027-06-15T12:00:00+00:00")
+def local_time(utc_zone: Any) -> None:
+    """UTC at noon of 2027-06-15, before any hub setup."""
 
 
-@pytest.fixture
-async def client(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> Client:
-    """A client of an administrator."""
-    return Client(await hass_ws_client(hass))
+POWER = service_id(1)
+INSURANCE = service_id(2)
 
 
 def insurance() -> dict[str, Any]:
@@ -381,13 +380,6 @@ async def test_nothing_is_stored_and_no_value_is_logged(
         assert value not in diagnostics, value
     assert stored(hass_storage) == before
     assert (await client.result("service", service_id=POWER))["revision"] == revision
-
-
-@pytest.fixture
-def detection(disable_block_async_io: None, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Enable the detection with every blocking call it knows."""
-    monkeypatch.setattr(block_async_io, "_IN_TESTS", False)
-    block_async_io.enable()
 
 
 @pytest.mark.usefixtures("detection")

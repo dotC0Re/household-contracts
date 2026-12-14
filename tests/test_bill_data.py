@@ -21,27 +21,22 @@ from pytest_homeassistant.components.diagnostics import (
 from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.household_contracts import diagnostics
-from custom_components.household_contracts import domain_const as c
-from custom_components.household_contracts.billing import is_matched
 from custom_components.household_contracts.const import STORAGE_KEY, STORAGE_VERSION
-from custom_components.household_contracts.model import (
-    Bill,
-    Service,
-    check_service,
-)
-from custom_components.household_contracts.store import HouseholdStore
+from custom_components.household_contracts.core import constants as c
+from custom_components.household_contracts.core.billing import is_matched
+from custom_components.household_contracts.core.model.entities import Bill, Service
+from custom_components.household_contracts.core.model.validation import check_service
+from custom_components.household_contracts.infra.store import HouseholdStore
 
-from . import household as h
-from .test_advances import advance
-from .test_bonuses import berlin, call
-from .test_forecast_interface import BALANCE
-from .test_forecast_interface import setup as balance_household
-from .test_model import comp, contract, d, period, service
-from .test_model import uid as model_uid
-from .test_store import setup_hub_with, stored_file
-from .test_websocket import Client, client
-
-__all__ = ["berlin", "client"]
+from .builders import household as h
+from .builders.actions import call
+from .builders.advances import advance
+from .builders.forecast import BALANCE
+from .builders.forecast import setup as balance_household
+from .builders.model import comp, contract, d, period, service
+from .builders.model import uid as model_uid
+from .builders.store import setup_hub_with, stored_file
+from .builders.websocket import Client
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
 

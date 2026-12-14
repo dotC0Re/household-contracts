@@ -19,9 +19,7 @@ from homeassistant.core import HomeAssistant, State
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import mock_restore_cache_with_extra_data
 
-from .conftest import CURRENCY
-from .household import (
-    NOON,
+from .builders.household import (
     contract,
     period,
     record,
@@ -29,9 +27,16 @@ from .household import (
     subentry,
     unit,
 )
-from .test_runtime import advance_to
+from .builders.store import CURRENCY
+from .builders.time import advance_to
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
+
+
+@pytest.fixture(autouse=True)
+def local_time(berlin: Any, household_currency: Any) -> None:
+    """Europe/Berlin, noon and the household currency, before any hub setup."""
+
 
 IMPORT_PRICE = "sensor.synthetic_power_price"
 EXPORT_PRICE = "sensor.synthetic_feed_in_price"
@@ -39,16 +44,6 @@ GAS_M3_PRICE = "sensor.synthetic_gas_m3_price"
 GAS_KWH_PRICE = "sensor.synthetic_gas_kwh_price"
 WATER_PRICE = "sensor.synthetic_water_price"
 PRICES = (IMPORT_PRICE, EXPORT_PRICE, GAS_M3_PRICE, GAS_KWH_PRICE, WATER_PRICE)
-
-
-@pytest.fixture(autouse=True)
-async def berlin(
-    recorder_mock: Any, hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    """Local time zone Europe/Berlin, the household currency, synthetic today."""
-    await hass.config.async_set_time_zone("Europe/Berlin")
-    await hass.config.async_update(currency=CURRENCY)
-    freezer.move_to(NOON)
 
 
 def meter(hass: HomeAssistant, entity_id: str, value: float, unit_: str) -> None:

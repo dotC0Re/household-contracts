@@ -12,18 +12,18 @@ from datetime import date, timedelta
 from decimal import Decimal
 from fractions import Fraction as F
 
-from custom_components.household_contracts import domain_const as c
-from custom_components.household_contracts.balance import (
+from custom_components.household_contracts.core import constants as c
+from custom_components.household_contracts.core.balance import (
     WarningSettings,
     consumption_drift,
     expected_balance,
 )
-from custom_components.household_contracts.forecast import (
+from custom_components.household_contracts.core.forecast import (
     PROJECTION_FIXED_ONLY,
     PROJECTION_UNAVAILABLE,
 )
 
-from .test_balance import (
+from .builders.balance import (
     END,
     METER,
     PRICE,
@@ -36,7 +36,7 @@ from .test_balance import (
     monthly,
     power,
 )
-from .test_model import comp, contract, d, period, service
+from .builders.model import comp, contract, d, period, service
 
 CONSUMPTION = 2 * PRICE  # 0.595 a day
 SETTINGS = WarningSettings(percent=F(10), minimum=F(50))

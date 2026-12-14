@@ -11,9 +11,9 @@ from fractions import Fraction as F
 
 import pytest
 
-from custom_components.household_contracts import domain_const as c
-from custom_components.household_contracts.calculator import CalculationError
-from custom_components.household_contracts.forecast import (
+from custom_components.household_contracts.core import constants as c
+from custom_components.household_contracts.core.errors import CalculationError
+from custom_components.household_contracts.core.forecast import (
     PROJECTION_AVERAGE,
     PROJECTION_FIXED_ONLY,
     PROJECTION_PREVIOUS_YEAR,
@@ -25,7 +25,7 @@ from custom_components.household_contracts.forecast import (
     twelve_months_after,
 )
 
-from .test_model import comp, contract, d, period, service
+from .builders.model import comp, contract, d, period, service
 
 # 0.25 net per kWh and 36.50 net per year (0.10 a day in 365-day years),
 # 19 % tax: 0.2975 gross per kWh and 0.119 gross a day.

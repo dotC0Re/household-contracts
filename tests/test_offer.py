@@ -8,112 +8,43 @@ hand in the docstrings and comments. Local time is UTC, today 2027-06-15.
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import UTC, date, datetime, timedelta
+from datetime import date
 from typing import Any
 
 import pytest
-from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant.typing import WebSocketGenerator
 
-from .household import contract, fee, period, record, setup_household, subentry
-from .household import unit as unit_price
-from .meters import POWER_METER, add_meter, meter_subentry
-from .test_store import service_id
-from .test_websocket import Client
+from .builders.household import contract, fee, period, record, setup_household, subentry
+from .builders.household import unit as unit_price
+from .builders.meters import POWER_METER, add_meter, meter_subentry
+from .builders.offer import (
+    approx,
+    day_rows,
+    gross_entry,
+    power_offer,
+    power_record,
+    untaxed,
+)
+from .builders.store import service_id
+from .builders.websocket import Client
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
 
-POWER = service_id(1)
-
 
 @pytest.fixture(autouse=True)
-async def utc_zone(
-    recorder_mock: Any, hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    """UTC as time zone, noon of 2027-06-15."""
-    await hass.config.async_set_time_zone("UTC")
-    freezer.move_to("2027-06-15T12:00:00+00:00")
+def local_time(utc_zone: Any) -> None:
+    """UTC at noon of 2027-06-15, before any hub setup."""
 
 
-@pytest.fixture
-async def client(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> Client:
-    """A client of an administrator."""
-    return Client(await hass_ws_client(hass))
-
-
-def approx(value: float) -> Any:
-    """A float of an exact amount, compared to the hundred-thousandth."""
-    return pytest.approx(value, abs=1e-5)
+POWER = service_id(1)
 
 
 # --- Synthetic data -------------------------------------------------------------------
 
 
-def day_rows(
-    first: str, last: str, value: Callable[[date], float | None]
-) -> list[tuple[datetime, float]]:
-    """One meter row per day at 00:00 UTC carrying that day's consumption;
-    a day whose value is None has no row and adds nothing."""
-    rows = []
-    total = 0.0
-    day = date.fromisoformat(first)
-    end = date.fromisoformat(last)
-    while day <= end:
-        change = value(day)
-        if change is not None:
-            total += change
-            rows.append((datetime(day.year, day.month, day.day, tzinfo=UTC), total))
-        day += timedelta(days=1)
-    return rows
-
-
 def ten_a_day(day: date) -> float:
     """10 kWh a day; 6 on 2027-02-28 and 14 on 2027-03-01 (mean 10)."""
     return {date(2027, 2, 28): 6.0, date(2027, 3, 1): 14.0}.get(day, 10.0)
-
-
-def gross_entry(kind: str, amount: Any, basis: str) -> dict[str, Any]:
-    """A component typed gross, as the panel sends it."""
-    return {"kind": kind, "basis": basis, "gross": amount, "includes_tax": True}
-
-
-def untaxed(kind: str, net: str, basis: str = "per_month") -> dict[str, Any]:
-    """An untaxed component typed net."""
-    return {"kind": kind, "basis": basis, "net": net, "taxed": False}
-
-
-def power_record() -> dict[str, Any]:
-    """Electricity from 2027-01-01, indefinite without a term, with a stored
-    future period from 2027-10-01 (19 % tax)."""
-    return record(
-        contract(
-            1,
-            "electricity_1",
-            "2027-01-01",
-            period(1, "2027-01-01", unit_price("0.2500"), fee("10.00")),
-            period(2, "2027-10-01", unit_price("0.3000"), fee("10.00")),
-        )
-    )
-
-
-def power_offer(**fields: Any) -> dict[str, Any]:
-    """0.357 gross per kWh, 11.90 gross a month, from 2027-08-01, 12 months'
-    term and guarantee, a bonus of 50 at the start."""
-    return {
-        "supplier": "Synthetic Offer Power",
-        "tariff": "Synthetic Green",
-        "start": "2027-08-01",
-        "components": [
-            gross_entry("unit_price", 0.357, "per_unit"),
-            gross_entry("base_fee", "11.90", "per_month"),
-        ],
-        "minimum_term": 12,
-        "guarantee_type": "full",
-        "guarantee_months": 12,
-        "bonuses": [{"label": "Synthetic welcome", "amount": 50, "after_months": 0}],
-        **fields,
-    }
 
 
 async def power_household(

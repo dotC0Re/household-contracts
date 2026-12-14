@@ -1,9 +1,10 @@
-"""Layers of the integration package (T-ARC-07: ARC-11).
+"""Layers of the integration package (T-ARC-07: ARC-11) and of the tests (B-26).
 
 Every module of the core is scanned for its imports, following the package's
 own imports transitively: none may reach Home Assistant or the schema
 library. Imports under `TYPE_CHECKING` count as well, since they tie the
-core to a layer above it just the same.
+core to a layer above it just the same. Test modules share builders and
+fixtures, never each other.
 """
 
 from __future__ import annotations
@@ -16,28 +17,6 @@ PACKAGE = (
     Path(__file__).parent.parent / "custom_components" / "household_contracts"
 ).resolve()
 FORBIDDEN = ("homeassistant", "voluptuous", "probatio")
-
-# Modules of the core that still sit at the package root until they move
-# (chapter 6, steps 4 to 9).
-ROOT_CORE = (
-    "advance_check",
-    "balance",
-    "billing",
-    "bills",
-    "calculator",
-    "contract_keys",
-    "costs",
-    "deadline_calendar",
-    "deadlines",
-    "domain_const",
-    "forecast",
-    "history",
-    "model",
-    "offer",
-    "overview",
-)
-# Today's violations; this list only shrinks, and is empty from step 5 on.
-ALLOWED: set[str] = set()
 
 
 def _module_path(name: str) -> Path | None:
@@ -103,38 +82,45 @@ def _reaches(name: str) -> set[str]:
 
 
 def core_modules() -> list[str]:
-    """Dotted names of every core module: `core/` and those still at the root."""
-    names = [name for name in ROOT_CORE if _module_path(name) is not None]
-    core = PACKAGE / "core"
-    if core.is_dir():
-        for path in sorted(core.rglob("*.py")):
-            relative = path.relative_to(PACKAGE).with_suffix("")
-            parts = list(relative.parts)
-            if parts[-1] == "__init__":
-                parts.pop()
-            names.append(".".join(parts))
+    """Dotted names of every module under `core/`."""
+    names = []
+    for path in sorted((PACKAGE / "core").rglob("*.py")):
+        parts = list(path.relative_to(PACKAGE).with_suffix("").parts)
+        if parts[-1] == "__init__":
+            parts.pop()
+        names.append(".".join(parts))
     return names
 
 
 def test_core_imports_no_home_assistant() -> None:
-    """No core module reaches Home Assistant, outside the shrinking allowlist."""
+    """No core module reaches Home Assistant."""
+    assert len(core_modules()) > 20
     violations = {
-        name: sorted(found)
-        for name in core_modules()
-        if (found := _reaches(name)) and name not in ALLOWED
+        name: sorted(found) for name in core_modules() if (found := _reaches(name))
     }
     assert violations == {}
 
 
-def test_allowlist_only_shrinks() -> None:
-    """Every allowed module still exists and still violates the rule."""
-    for name in ALLOWED:
-        assert _module_path(name) is not None, name
-        assert _reaches(name), f"{name} is clean: remove it from ALLOWED"
-
-
 def test_scan_finds_violations() -> None:
     """The scan itself follows the package's imports to Home Assistant."""
-    assert _reaches("runtime") >= {"homeassistant"}
+    assert _reaches("infra.runtime.runtime") >= {"homeassistant"}
     assert _reaches("flow_forms") >= {"homeassistant", "probatio"}
-    assert not _reaches("model")
+    assert not _reaches("core.model.entities")
+
+
+def test_tests_do_not_import_each_other() -> None:
+    """Test modules import builders and fixtures, never another test module."""
+    tests = Path(__file__).parent
+    found = []
+    for path in sorted([*tests.glob("*.py"), *tests.glob("builders/*.py")]):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom):
+                names = [node.module or "", *(a.name for a in node.names)]
+            elif isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            else:
+                continue
+            if any(name.split(".")[-1].startswith("test_") for name in names):
+                found.append(f"{path.name}:{node.lineno}")
+    assert found == []

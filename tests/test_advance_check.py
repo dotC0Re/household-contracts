@@ -15,24 +15,31 @@ from typing import Any
 
 import pytest
 
-from custom_components.household_contracts import domain_const as c
-from custom_components.household_contracts.advance_check import (
+from custom_components.household_contracts.core import constants as c
+from custom_components.household_contracts.core import errors as ec
+from custom_components.household_contracts.core.deadlines.actions import (
+    complete_deadline,
+    reopen_deadline,
+)
+from custom_components.household_contracts.core.deadlines.advance_check import (
     evaluate_advance_checks,
 )
-from custom_components.household_contracts.deadlines import (
-    DeadlineError,
-    complete_deadline,
-    deadline_record,
+from custom_components.household_contracts.core.deadlines.evaluation import (
     evaluate_service,
-    parse_key,
-    reopen_deadline,
     resolve_deadline,
 )
-from custom_components.household_contracts.model import Bill, Contract, Service
+from custom_components.household_contracts.core.deadlines.keys import parse_key
+from custom_components.household_contracts.core.deadlines.records import deadline_record
+from custom_components.household_contracts.core.errors import DeadlineError
+from custom_components.household_contracts.core.model.entities import (
+    Bill,
+    Contract,
+    Service,
+)
 
-from .test_advances import advance, bill_key
-from .test_model import contract, d, service
-from .test_model import uid as model_uid
+from .builders.advances import advance, bill_key
+from .builders.model import contract, d, service
+from .builders.model import uid as model_uid
 
 TODAY = d("2027-06-15")
 KEY = "electricity_1.advance_check.20271231"
@@ -193,15 +200,15 @@ def test_completion_and_reopen() -> None:
     svc, item = billed()
     with pytest.raises(DeadlineError) as err:
         complete_deadline(svc, KEY, c.DECISION_KEEP, today=TODAY)
-    assert err.value.code == c.ERR_NOT_LISTED
+    assert err.value.code == ec.ERR_NOT_LISTED
     run(svc, TODAY, Stand(warning=SHORT))
     for decision in (c.DECISION_SWITCHED, c.DECISION_CANCELLED):
         with pytest.raises(DeadlineError) as err:
             complete_deadline(svc, KEY, decision, today=TODAY)
-        assert err.value.code == c.ERR_DECISION_NOT_ALLOWED
+        assert err.value.code == ec.ERR_DECISION_NOT_ALLOWED
     with pytest.raises(DeadlineError) as err:
         complete_deadline(svc, KEY, c.DECISION_KEEP, today=TODAY, end=d("2027-12-31"))
-    assert err.value.code == c.ERR_END_NOT_ALLOWED
+    assert err.value.code == ec.ERR_END_NOT_ALLOWED
     assert (item.end, item.outcome) == (None, None)
 
     done = complete_deadline(svc, KEY, c.DECISION_KEEP, today=TODAY)

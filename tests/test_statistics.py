@@ -29,22 +29,20 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.components.recorder.common import async_wait_recording_done
 
-from custom_components.household_contracts import domain_const as c
 from custom_components.household_contracts.const import CONF_CURRENCY, DOMAIN, TITLE
-from custom_components.household_contracts.model import Service, TaxPeriod
-from custom_components.household_contracts.runtime import HouseholdRuntime
-from custom_components.household_contracts.statistics import (
+from custom_components.household_contracts.core import constants as c
+from custom_components.household_contracts.core.model.entities import Service, TaxPeriod
+from custom_components.household_contracts.infra.recorder.fixed_costs import (
     LABEL_KEY,
     async_clear_all_statistics,
     async_clear_statistic,
-    async_update_statistics,
     statistic_id,
 )
-from custom_components.household_contracts.store import HouseholdStore
+from custom_components.household_contracts.infra.runtime.runtime import HouseholdRuntime
+from custom_components.household_contracts.infra.store import HouseholdStore
 
-from .conftest import CURRENCY
-from .test_model import comp, contract, d, period, service
-from .test_store import service_id, service_subentry
+from .builders.model import comp, contract, d, period, service
+from .builders.store import CURRENCY, service_id, service_subentry
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
 
@@ -54,6 +52,11 @@ IMPORT = (
     "custom_components.household_contracts.infra.recorder.fixed_costs."
     "async_add_external_statistics"
 )
+
+
+async def async_update_statistics(runtime: HouseholdRuntime) -> None:
+    """Bring the fixed-cost statistics of `runtime` up to date."""
+    await runtime.fixed_costs.async_update()
 
 
 def make_runtime(hass: HomeAssistant, *services: Service) -> HouseholdRuntime:

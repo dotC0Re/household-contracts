@@ -18,13 +18,11 @@ from typing import Any
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant import block_async_io
 from homeassistant.core import HomeAssistant
 
 from custom_components.household_contracts.const import DOMAIN
 
-from .household import (
-    NOON,
+from .builders.household import (
     contract,
     fee,
     months,
@@ -35,26 +33,15 @@ from .household import (
     uid,
     unit,
 )
-from .meters import POWER_METER, add_meter, hourly, meter_subentry, utc
-from .test_runtime import advance_to
+from .builders.meters import POWER_METER, add_meter, hourly, meter_subentry, utc
+from .builders.time import advance_to
 
 pytestmark = pytest.mark.usefixtures("recorder_mock")
 
 
 @pytest.fixture(autouse=True)
-async def berlin(
-    recorder_mock: Any, hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    """Local time zone Europe/Berlin, noon of the synthetic today."""
-    await hass.config.async_set_time_zone("Europe/Berlin")
-    freezer.move_to(NOON)
-
-
-@pytest.fixture
-def detection(disable_block_async_io: None, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Enable the detection with every blocking call it knows."""
-    monkeypatch.setattr(block_async_io, "_IN_TESTS", False)
-    block_async_io.enable()
+def local_time(berlin: Any) -> None:
+    """Europe/Berlin at noon of the synthetic today, before any hub setup."""
 
 
 @pytest.mark.usefixtures("detection")

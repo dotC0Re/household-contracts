@@ -18,41 +18,35 @@ import pytest
 from homeassistant.core import HomeAssistant
 
 from custom_components.household_contracts import diagnostics
-from custom_components.household_contracts import domain_const as c
-from custom_components.household_contracts.balance import (
+from custom_components.household_contracts.const import (
+    STORAGE_KEY,
+    STORAGE_MINOR_VERSION,
+    STORAGE_VERSION,
+)
+from custom_components.household_contracts.core import constants as c
+from custom_components.household_contracts.core.balance import (
     billing_inputs,
     expected_balance,
 )
-from custom_components.household_contracts.billing import (
+from custom_components.household_contracts.core.billing import (
     attributed_day,
     billing_period_on,
     instalments,
     is_advance_active,
     period_instalments,
 )
-from custom_components.household_contracts.const import (
-    STORAGE_KEY,
-    STORAGE_MINOR_VERSION,
-    STORAGE_VERSION,
-)
-from custom_components.household_contracts.model import (
-    Advance,
-    Contract,
-    DataError,
-    ValidationError,
-    validate_service,
-)
-from custom_components.household_contracts.store import HouseholdStore
+from custom_components.household_contracts.core.errors import DataError, ValidationError
+from custom_components.household_contracts.core.model.entities import Advance, Contract
+from custom_components.household_contracts.core.model.validation import validate_service
+from custom_components.household_contracts.infra.store import HouseholdStore
 
-from . import household as h
-from .test_advances import ADVANCE_ID, LATER_ID, advance_data, with_advances
-from .test_balance import DAY, METER, tariff
-from .test_bonuses import berlin, call
-from .test_model import contract, d, service
-from .test_model import uid as model_uid
-from .test_store import setup_hub_with, stored_file
-
-__all__ = ["berlin"]
+from .builders import household as h
+from .builders.actions import call
+from .builders.advances import ADVANCE_ID, LATER_ID, advance_data, with_advances
+from .builders.balance import DAY, METER, tariff
+from .builders.model import contract, d, service
+from .builders.model import uid as model_uid
+from .builders.store import setup_hub_with, stored_file
 
 
 def arrears(valid_from: str, amount: str = "80", interval: int = 1) -> Advance:

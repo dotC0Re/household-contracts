@@ -13,36 +13,44 @@ from fractions import Fraction as F
 
 import pytest
 
-from custom_components.household_contracts import domain_const as c
-from custom_components.household_contracts.calculator import (
-    CalculationError,
-    active_period,
+from custom_components.household_contracts.core import constants as c
+from custom_components.household_contracts.core.dates import (
     add_duration,
     add_months,
-    component_day_net,
-    contract_last_day,
-    contract_on,
-    conversion_factor_on,
     days_in_month,
     days_in_year,
+    is_month_end,
+    last_notice_day,
+)
+from custom_components.household_contracts.core.errors import CalculationError
+from custom_components.household_contracts.core.model.entities import (
+    Contract,
+    Duration,
+    Service,
+)
+from custom_components.household_contracts.core.money import gross
+from custom_components.household_contracts.core.pricing import (
+    component_day_net,
+    conversion_factor_on,
     first_contract_start,
     fixed_cost_on,
     fixed_cost_series,
-    gross,
     has_fixed_components,
-    is_month_end,
+    tax_rate_on,
+    unit_price_on,
+)
+from custom_components.household_contracts.core.terms import (
+    active_period,
+    contract_last_day,
+    contract_on,
     is_period_active,
-    last_notice_day,
     next_possible_end,
     period_spans,
     renewal_notice,
-    tax_rate_on,
     term_end,
-    unit_price_on,
 )
-from custom_components.household_contracts.model import Contract, Duration, Service
 
-from .test_model import comp, contract, d, months, period, service
+from .builders.model import comp, contract, d, months, period, service
 
 UNTAXED = ()
 

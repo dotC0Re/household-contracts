@@ -11,12 +11,15 @@ from typing import Any
 
 import pytest
 
-from custom_components.household_contracts.model import (
+from custom_components.household_contracts.core.model.entities import (
     Contract,
     Duration,
     PricePeriod,
 )
-from custom_components.household_contracts.offer import earliest_start, switch_dates
+from custom_components.household_contracts.core.offer.switch import (
+    earliest_start,
+    switch_dates,
+)
 
 TODAY = date(2027, 6, 15)
 MONTH = Duration(1, "months")
