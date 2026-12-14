@@ -4,7 +4,7 @@
 |---|---|
 | **Version** | 0.2 (document version) |
 | **Date** | 2026-12-14 |
-| **Status** | Specified; scope set by owner decision F-44 and owner decisions F-45 to F-49 taken on 2026-12-14 (chapter 8). Binding for building release 0.5.0. It extends `docs/specification.md` version 0.8, whose conventions, identifiers and rules apply unless this document says otherwise. Once release 0.5.0 is built, this document is merged into `docs/specification.md` and removed. |
+| **Status** | Specified; scope set by owner decision F-44 and owner decisions F-45 to F-49 taken on 2026-12-14 (chapter 8). Binding for building release 0.5.0. It extends `docs/specification.md` version 0.9, whose conventions, identifiers and rules apply unless this document says otherwise. Once release 0.5.0 is built, this document is merged into `docs/specification.md` and removed. |
 | **Target platform** | Home Assistant Core 2026.12.x, minimum 2026.12.0; frontend 20261125.5 (unchanged) |
 
 **Contents:** 1 Scope · 2 Calculation · 3 Interface · 4 Panel · 5 Privacy and security · 6 Parameters · 7 Tests · 8 Decisions · 9 Facts and risks · 10 Change history
