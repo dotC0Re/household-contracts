@@ -1015,7 +1015,7 @@ One row for each hour with a meter row, from local midnight of the first contrac
 
 **CFG-20 Balance range and warning in the panel (0.7.0):**
 
-- The overview card (CFG-09) shows the expected balance with its range ("between <low> and <high>") and, with a warning, a mark "Shortfall expected" or "Surplus expected".
+- The overview card (CFG-09) shows the expected balance with its range ("between <low> and <high>") and, with a warning, a mark "Back-payment expected" or "Refund expected".
 - The billing section of the contract in force today (CFG-10) shows the expected balance, its range, the period, the advances of the period, the threshold, the consumption drift and the warning, with the `projection` of CAL-13 and its assumed prices. Without a range it says "No range available" (CAL-22), without a threshold "Advance warning switched off", and without a drift "Not available". A fixed note says that the range comes from the projection's uncertainty and is not a guarantee, and that the warning is passed to the task system as a deadline.
 - The service page reads today's balance from IFC-14, in parallel with IFC-15, which carries no balance; when IFC-14 fails, only the balance block is left out.
 - In the deadlines section, an `advance_check` row shows its `balance_direction`.

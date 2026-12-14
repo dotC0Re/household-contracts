@@ -128,8 +128,8 @@ test("the note and the marks of CFG-20 exist in both languages", () => {
     assert.match(billing.balance.between, /\{low\}.*\{high\}/);
     assert.ok(billing.warning.shortfall && billing.warning.surplus);
   }
-  assert.equal(texts("en").warning.shortfall, "Shortfall expected");
-  assert.equal(texts("en").warning.surplus, "Surplus expected");
+  assert.equal(texts("en").warning.shortfall, "Back-payment expected");
+  assert.equal(texts("en").warning.surplus, "Refund expected");
 });
 
 // --- CFG-21: list ------------------------------------------------------------------

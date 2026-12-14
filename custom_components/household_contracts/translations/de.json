@@ -334,7 +334,7 @@
     "balance_direction": {
       "options": {
         "shortfall": "Nachzahlung erwartet",
-        "surplus": "Erstattung erwartet"
+        "surplus": "Guthaben erwartet"
       }
     }
   },

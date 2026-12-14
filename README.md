@@ -173,8 +173,8 @@ a guarantee and conditions not entered are unknown.
 
 From release 0.7.0 the billing section of a contract shows the expected
 balance with its range, the threshold, the consumption drift and a warning,
-and the overview card shows the range and "Shortfall expected" or "Surplus
-expected". The section also lists the closed billing periods with their bill
+and the overview card shows the range and "Back-payment expected" or
+"Refund expected". The section also lists the closed billing periods with their bill
 check and bill. "Record bill" (on a period, on a bill check in the deadlines
 or at the head of the section) takes a bill's key figures as billed, gross:
 the billed consumption (for gas in m³ also in kWh), the total of all cost

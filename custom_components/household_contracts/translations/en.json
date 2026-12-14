@@ -1101,8 +1101,8 @@
         "note": "The range comes from the uncertainty of the projected consumption and is not a guarantee. A warning is passed to the task system as an advance check deadline; the integration sends no notification."
       },
       "warning": {
-        "shortfall": "Shortfall expected",
-        "surplus": "Surplus expected"
+        "shortfall": "Back-payment expected",
+        "surplus": "Refund expected"
       },
       "projection": {
         "previous_year": "same days of the previous year",
