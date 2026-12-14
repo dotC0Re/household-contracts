@@ -32,10 +32,19 @@ const MENU_ICON = "M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z";
 /** mdi:arrow-left. */
 const BACK_ICON = "M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z";
 
-/** The service of a route path, `/<service_id>`, or null for the overview. */
+/**
+ * The service of a route path, `/<service_id>`, or null for the overview.
+ * A malformed escape (`%E0%A4%A`) also gives the overview: the route is set
+ * from the address bar, and an exception here would break the panel.
+ */
 export function serviceOf(path: string | undefined): string | null {
   const part = (path ?? "").split("/").filter(Boolean)[0];
-  return part ? decodeURIComponent(part) : null;
+  if (!part) return null;
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return null;
+  }
 }
 
 export class HouseholdContractsPanel extends LitElement {
