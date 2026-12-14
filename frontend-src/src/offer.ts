@@ -13,7 +13,8 @@ import { niceStep } from "./costs.ts";
 import { addDays, addMonths, isIsoDate } from "./dates.ts";
 import { decimalPlaces, DECIMALS_MAX, parseAmount } from "./decimal.ts";
 import { clone, type EntryMode, type ItemRef, putItem } from "./draft.ts";
-import { basesFor, componentKindsFor, LABEL_MAX, type LocalProblem, UNIT_PRICE_CATEGORIES } from "./forms.ts";
+import { basesFor, componentKindsFor, hasUnitPrices, LABEL_MAX, MONEY_TOLERANCE, MONTHS_MAX } from "./core/domain.ts";
+import type { LocalProblem } from "./forms.ts";
 import type { Contract, Finding, ServiceData } from "./types.ts";
 import { count, num, obj, type Raw, str } from "./core/read.ts";
 
@@ -37,11 +38,6 @@ export function canCompare(category: string | undefined): boolean {
 export function serviceUnit(category: string, gasUnit?: string | null): string | null {
   if (category === "gas") return gasUnit || "kWh";
   return category === "electricity" || category === "heat" ? "kWh" : null;
-}
-
-/** Whether a category has unit prices, so consumption counts (DAT-03). */
-export function hasUnitPrices(category: string): boolean {
-  return UNIT_PRICE_CATEGORIES.has(category);
 }
 
 // ---------------------------------------------------------------- form
@@ -154,7 +150,7 @@ function label(text: string, field: string, problems: LocalProblem[], required: 
 }
 
 function duration(entry: DurationEntry, field: string, problems: LocalProblem[]): { number: number; unit: string } | null {
-  const number = integer(entry.number, field, 0, 1200, problems);
+  const number = integer(entry.number, field, 0, MONTHS_MAX, problems);
   return number === null ? null : { number, unit: entry.unit || "months" };
 }
 
@@ -205,7 +201,7 @@ export function offerInput(form: OfferForm, category: string): OfferInput {
     if (renewalNotice) offer.renewal_notice = renewalNotice;
   }
   if (offer.renewal === "fixed") {
-    const months = integer(form.renewal_months, "renewal_months", 1, 1200, problems);
+    const months = integer(form.renewal_months, "renewal_months", 1, MONTHS_MAX, problems);
     if (months !== null) offer.renewal_months = months;
   }
   if (form.guarantee_type) offer.guarantee_type = form.guarantee_type;
@@ -500,8 +496,8 @@ export function readComparison(value: unknown): CompareOutcome {
 /** "better" when the offer is cheaper (plus means money for the household, F-33). */
 export function savingTone(value: number | null): "better" | "worse" | "even" | "none" {
   if (value === null) return "none";
-  if (value >= 0.005) return "better";
-  if (value <= -0.005) return "worse";
+  if (value >= MONEY_TOLERANCE) return "better";
+  if (value <= -MONEY_TOLERANCE) return "worse";
   return "even";
 }
 

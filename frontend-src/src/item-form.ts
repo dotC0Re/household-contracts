@@ -13,8 +13,14 @@ import { formatDecimal } from "./format.ts";
 import {
   basesFor,
   componentKindsFor,
+  DATE_MAX,
+  DATE_MIN,
   DEADLINE_KINDS,
   DURATION_UNITS,
+  LABEL_MAX,
+  LEAD_DAYS_MAX,
+} from "./core/domain.ts";
+import {
   type FieldSpec,
   FORMS,
   fromFormValues,
@@ -400,7 +406,7 @@ export class HcItemForm extends LitElement {
                   id=${leadId}
                   type="number"
                   min="0"
-                  max="3650"
+                  max=${LEAD_DAYS_MAX}
                   step="1"
                   inputmode="numeric"
                   aria-invalid=${invalid}
@@ -420,8 +426,8 @@ export class HcItemForm extends LitElement {
           <input
             id=${id}
             type=${type}
-            min=${field.type === "date" ? "2000-01-01" : field.type === "integer" && field.min !== undefined ? field.min : nothing}
-            max=${field.type === "date" ? "2099-12-31" : field.type === "integer" && field.max !== undefined ? field.max : nothing}
+            min=${field.type === "date" ? DATE_MIN : field.type === "integer" && field.min !== undefined ? field.min : nothing}
+            max=${field.type === "date" ? DATE_MAX : field.type === "integer" && field.max !== undefined ? field.max : nothing}
             step=${field.type === "integer" ? "1" : nothing}
             maxlength=${field.type === "text" && field.max ? field.max : nothing}
             inputmode=${field.type === "decimal" ? "decimal" : field.type === "integer" ? "numeric" : nothing}
@@ -562,7 +568,7 @@ export class HcItemForm extends LitElement {
                   <label for=${ids.label}>${t("field.component_label")}</label>
                   <input
                     id=${ids.label}
-                    maxlength="100"
+                    maxlength=${LABEL_MAX}
                     .value=${row.label}
                     @input=${(e: Event) => this.setRow(index, { label: (e.target as HTMLInputElement).value })}
                   />

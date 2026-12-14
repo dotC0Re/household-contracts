@@ -28,6 +28,7 @@ import {
   totalOf,
   yearRange,
 } from "./costs.ts";
+import { MONEY_TOLERANCE } from "./core/domain.ts";
 import { localToday } from "./dates.ts";
 import { define } from "./define.ts";
 import { formatDate, formatDelta, formatMoney, formatPercent, formatQuantity, monthNames } from "./format.ts";
@@ -463,7 +464,7 @@ export class HcCosts extends LitElement {
     const t = this.t;
     if (comparison.delta === null) return html`–`;
     const delta = income ? -comparison.delta : comparison.delta;
-    const cls = delta > 0.005 ? "up" : delta < -0.005 ? "down" : "";
+    const cls = delta > MONEY_TOLERANCE ? "up" : delta < -MONEY_TOLERANCE ? "down" : "";
     const percent = formatPercent(comparison.percent, this.locale);
     return html`<span class=${cls}>${formatDelta(comparison.delta, this.view?.currency, this.locale)}${percent ? ` (${percent})` : ""}</span>${comparison.complete
       ? nothing

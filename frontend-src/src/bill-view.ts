@@ -14,7 +14,6 @@ import {
   billFieldFindings,
   billFindings,
   billForm,
-  billHasConsumption,
   billInput,
   comparisonMarks,
   comparisonRequest,
@@ -24,6 +23,7 @@ import {
   offersUnitChoice,
   readBillComparison,
 } from "./bill.ts";
+import { DATE_MAX, DATE_MIN, hasUnitPrices, QUANTITY_TOLERANCE, SOURCE_REF_MAX } from "./core/domain.ts";
 import { addDays, localToday } from "./dates.ts";
 import { define } from "./define.ts";
 import { formatDate, formatDelta, formatMoney, formatPercent, formatQuantity } from "./format.ts";
@@ -160,7 +160,7 @@ export class HcBillComparison extends LitElement {
   private quantity(value: number | null, unit: string | null, signed = false): string {
     if (value === null) return "–";
     const text = formatQuantity(Math.abs(value), unit, this.locale);
-    if (!signed || Math.abs(value) < 1e-9) return value < 0 ? `−${text}` : text;
+    if (!signed || Math.abs(value) < QUANTITY_TOLERANCE) return value < 0 ? `−${text}` : text;
     return `${value > 0 ? "+" : "−"}${text}`;
   }
 
@@ -483,9 +483,9 @@ export class HcBillForm extends LitElement {
         id=${id}
         type=${type === "date" ? "date" : "text"}
         inputmode=${type === "decimal" ? "decimal" : nothing}
-        min=${type === "date" ? options.min ?? "2000-01-01" : nothing}
-        max=${type === "date" ? options.max ?? "2099-12-31" : nothing}
-        maxlength=${field === "source_ref" ? "200" : nothing}
+        min=${type === "date" ? options.min ?? DATE_MIN : nothing}
+        max=${type === "date" ? options.max ?? DATE_MAX : nothing}
+        maxlength=${field === "source_ref" ? SOURCE_REF_MAX : nothing}
         ?required=${options.required}
         aria-required=${options.required ? "true" : "false"}
         aria-invalid=${invalid ? "true" : "false"}
@@ -519,7 +519,7 @@ export class HcBillForm extends LitElement {
         ${this.input("billed_from", "date", local, server, { max: yesterday })}
         ${this.input("billed_to", "date", local, server, { max: yesterday })}
       </div>
-      ${billHasConsumption(category)
+      ${hasUnitPrices(category)
         ? html`<div class="grid">
             ${this.input("consumption", "decimal", local, server, {
               label: consumptionUnit ? t("billing.field.consumption_in", { unit: consumptionUnit }) : t("billing.field.consumption"),

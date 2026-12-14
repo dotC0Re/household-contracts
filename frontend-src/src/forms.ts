@@ -3,47 +3,45 @@
  * the conversion between an entry of the draft and the form's text values.
  */
 
-import { decimalPlaces, DECIMALS_MAX } from "./decimal.ts";
-import { clone, type Item, type ItemKind } from "./draft.ts";
-import { parseAmount } from "./decimal.ts";
+import {
+  ADVANCE_INTERVALS,
+  BILLING_MONTHS_DEFAULT,
+  BILLING_MONTHS_MAX,
+  DEADLINE_KINDS,
+  GUARANTEE_TYPES,
+  LABEL_MAX,
+  LEAD_DAYS_MAX,
+  MONTHS_MAX,
+  NOTICE_KINDS,
+  OUTCOMES,
+  PRESETS,
+  RENEWALS,
+  SOURCE_REF_MAX,
+} from "./core/domain.ts";
 import { isIsoDate } from "./dates.ts";
+import { decimalPlaces, DECIMALS_MAX, parseAmount } from "./decimal.ts";
+import { clone, type Item, type ItemKind } from "./draft.ts";
 
-/** PAR-08 and PAR-09. */
-export const SOURCE_REF_MAX = 200;
-export const LABEL_MAX = 100;
-/** Upper bound of a lead-days override (DLN-05). */
-export const LEAD_DAYS_MAX = 3650;
-
-export const CATEGORIES = [
-  "electricity",
-  "electricity_feed_in",
-  "gas",
-  "heat",
-  "water",
-  "internet",
-  "mobile",
-  "insurance",
-  "other",
-] as const;
-export const UNIT_PRICE_CATEGORIES = new Set(["electricity", "electricity_feed_in", "gas", "heat", "water"]);
-export const RENEWALS = ["indefinite", "fixed", "none"];
-export const DURATION_UNITS = ["days", "weeks", "months"];
-export const GUARANTEE_TYPES = ["full", "restricted", "energy_only", "fixed_price"];
-export const PRESETS = ["energy_de", "telecom_de", "window", "none"];
-export const OUTCOMES = ["keep", "switched", "cancelled"];
-export const NOTICE_KINDS = ["increase", "decrease", "terms"];
-export const COMPONENT_KINDS = ["unit_price", "base_fee", "metering", "grid_reduction", "other_fixed"];
-export const FIXED_BASES = ["per_day", "per_month", "per_year"];
-export const ADVANCE_INTERVALS = [1, 2, 3, 6, 12];
-export const DEADLINE_KINDS = [
-  "cancel_by",
-  "special_cancel_by",
-  "price_guarantee_end",
-  "term_end",
-  "bonus_check",
-  "bill_check",
-  "advance_check",
-];
+// The domain values stay importable from here until the tests move (step 9).
+export {
+  ADVANCE_INTERVALS,
+  basesFor,
+  CATEGORIES,
+  COMPONENT_KINDS,
+  componentKindsFor,
+  DEADLINE_KINDS,
+  DURATION_UNITS,
+  FIXED_BASES,
+  GUARANTEE_TYPES,
+  LABEL_MAX,
+  LEAD_DAYS_MAX,
+  NOTICE_KINDS,
+  OUTCOMES,
+  PRESETS,
+  RENEWALS,
+  SOURCE_REF_MAX,
+  UNIT_PRICE_CATEGORIES,
+} from "./core/domain.ts";
 
 export type FieldType =
   | "text"
@@ -96,7 +94,7 @@ export const FORMS: Record<ItemKind, FieldSpec[]> = {
     { name: "start", type: "date", required: true },
     { name: "end", type: "date" },
     { name: "renewal", type: "select", required: true, options: RENEWALS },
-    { name: "minimum_term", type: "integer", min: 1, max: 1200 },
+    { name: "minimum_term", type: "integer", min: 1, max: MONTHS_MAX },
     { name: "first_term_end", type: "date" },
     { name: "notice_period", type: "duration" },
     {
@@ -108,7 +106,7 @@ export const FORMS: Record<ItemKind, FieldSpec[]> = {
       name: "renewal_months",
       type: "integer",
       min: 1,
-      max: 1200,
+      max: MONTHS_MAX,
       visible: (values) => values.renewal === "fixed",
     },
     { name: "guarantee_type", type: "select", options: GUARANTEE_TYPES, empty: true },
@@ -120,7 +118,7 @@ export const FORMS: Record<ItemKind, FieldSpec[]> = {
       visible: (values) => values.special_preset === "window",
     },
     { name: "billing_first_end", type: "date" },
-    { name: "billing_months", type: "integer", min: 1, max: 12 },
+    { name: "billing_months", type: "integer", min: 1, max: BILLING_MONTHS_MAX },
     { name: "outcome", type: "select", options: OUTCOMES, empty: true },
     { name: "lead_days", type: "lead_days" },
     SOURCE_REF,
@@ -170,7 +168,7 @@ export function emptyItem(kind: ItemKind, defaults: { day?: string } = {}): Item
         supplier: "",
         start: day,
         renewal: "indefinite",
-        billing_months: 12,
+        billing_months: BILLING_MONTHS_DEFAULT,
         price_periods: [],
         notices: [],
         bonuses: [],
@@ -368,16 +366,4 @@ export function fromFormValues(
     }
   }
   return { item: item as Item, problems };
-}
-
-/** The bases a component kind allows (DAT-09). */
-export function basesFor(kind: string): string[] {
-  return kind === "unit_price" ? ["per_unit"] : FIXED_BASES;
-}
-
-/** The component kinds a category allows (DAT-03, DAT-09). */
-export function componentKindsFor(category: string): string[] {
-  return UNIT_PRICE_CATEGORIES.has(category)
-    ? COMPONENT_KINDS
-    : COMPONENT_KINDS.filter((kind) => kind !== "unit_price");
 }

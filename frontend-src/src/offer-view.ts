@@ -14,7 +14,8 @@ import { displayDec, parseAmount } from "./decimal.ts";
 import { define } from "./define.ts";
 import { componentAmounts, rateOn } from "./draft.ts";
 import { formatDate, formatDecimal, formatDelta, formatMoney, formatQuantity } from "./format.ts";
-import { basesFor, componentKindsFor, DURATION_UNITS, GUARANTEE_TYPES, type LocalProblem, RENEWALS } from "./forms.ts";
+import { basesFor, componentKindsFor, DURATION_UNITS, GUARANTEE_TYPES, hasUnitPrices, LABEL_MAX, RENEWALS } from "./core/domain.ts";
+import type { LocalProblem } from "./forms.ts";
 import {
   basisKey,
   type BonusEntry,
@@ -24,7 +25,6 @@ import {
   type ComponentEntry,
   type DurationEntry,
   emptyOfferForm,
-  hasUnitPrices,
   latestStart,
   OFFER_BONUSES_MAX,
   OFFER_MONTHS_MAX,
@@ -443,7 +443,7 @@ export class HcOffer extends LitElement {
         min=${options.min ?? nothing}
         max=${options.max ?? nothing}
         step=${options.numeric ? "1" : nothing}
-        maxlength=${options.type === undefined && !options.decimal && !options.numeric ? "100" : nothing}
+        maxlength=${options.type === undefined && !options.decimal && !options.numeric ? LABEL_MAX : nothing}
         inputmode=${options.decimal ? "decimal" : options.numeric ? "numeric" : nothing}
         aria-required=${options.required ? "true" : "false"}
         aria-invalid=${invalid ? "true" : "false"}
@@ -607,7 +607,7 @@ export class HcOffer extends LitElement {
           ${row.kind === "other_fixed"
             ? html`<div class="field">
                 <label for="${id}-label">${t("field.component_label")}</label>
-                <input id="${id}-label" maxlength="100" .value=${row.label} @input=${(e: Event) => this.setComponent(index, { label: (e.target as HTMLInputElement).value })} />
+                <input id="${id}-label" maxlength=${LABEL_MAX} .value=${row.label} @input=${(e: Event) => this.setComponent(index, { label: (e.target as HTMLInputElement).value })} />
               </div>`
             : nothing}
           <div class="field">

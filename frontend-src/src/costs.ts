@@ -7,13 +7,12 @@
  * on the view model, so a change of the response shape stays in one place.
  */
 
+import { hasUnitPrices, MONEY_TOLERANCE, TELECOMMUNICATION_CATEGORIES } from "./core/domain.ts";
 import { count, num } from "./core/read.ts";
 
 /** Category groups in table order (CAL-15); income follows them (CAL-18). */
 export const GROUPS = ["energy_water", "telecommunication", "insurance", "other"] as const;
 export const INCOME_CATEGORY = "electricity_feed_in";
-const ENERGY_WATER = new Set(["electricity", "electricity_feed_in", "gas", "heat", "water"]);
-const TELECOMMUNICATION = new Set(["internet", "mobile"]);
 
 export type MonthKind = "actual" | "mixed" | "projected";
 /** Which total the table, comparison and chart line use (F-47). */
@@ -190,8 +189,8 @@ const NO_MISSING: Missing = { contract: 0, price: 0, meter: 0 };
 
 /** The group of a category, when the command does not send one. */
 export function groupOf(category: string): string {
-  if (ENERGY_WATER.has(category)) return "energy_water";
-  if (TELECOMMUNICATION.has(category)) return "telecommunication";
+  if (hasUnitPrices(category)) return "energy_water";
+  if (TELECOMMUNICATION_CATEGORIES.has(category)) return "telecommunication";
   if (category === "insurance") return "insurance";
   return "other";
 }
@@ -422,7 +421,7 @@ export function compare(value: Figures | null, previous: Figures | null, basis: 
   return {
     previous: b,
     delta,
-    percent: Math.abs(b) < 0.005 ? null : (delta / Math.abs(b)) * 100,
+    percent: Math.abs(b) < MONEY_TOLERANCE ? null : (delta / Math.abs(b)) * 100,
     complete: Boolean(value?.complete && previous?.complete),
   };
 }

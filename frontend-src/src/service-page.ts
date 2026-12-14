@@ -33,6 +33,7 @@ import {
   readBillComparison,
   takeAdvance,
 } from "./bill.ts";
+import { BILLING_MONTHS_DEFAULT, CUBIC_METRE, DATE_MAX, DATE_MIN } from "./core/domain.ts";
 import { localToday } from "./dates.ts";
 import { displayDec } from "./decimal.ts";
 import {
@@ -1026,7 +1027,7 @@ export class HcService extends LitElement {
       ${this.sectionHead("bi-h", t("section.billing"))}
       <dl class="terms">
         ${term_(t("field.billing_first_end"), contract.billing_first_end ? formatDate(contract.billing_first_end, this.locale) : t("billing.from_start"))}
-        ${term_(t("field.billing_months"), String(contract.billing_months ?? 12))}
+        ${term_(t("field.billing_months"), String(contract.billing_months ?? BILLING_MONTHS_DEFAULT))}
         ${term_(t("billing.last_day"), lastDay(contract) ? formatDate(lastDay(contract), this.locale) : t("contract.open_ended"))}
       </dl>
       <div><button class="small" @click=${() => this.openItem({ kind: "contract", index })}>${t("action.edit_billing")}</button></div>
@@ -1217,7 +1218,7 @@ export class HcService extends LitElement {
     const draft = this.draft as ServiceData;
     const periods = draft.conversion_periods ?? [];
     const gasUnit = this.result?.gas_unit ?? (draft.gas_unit as string | undefined);
-    if (draft.category !== "gas" || (gasUnit !== "m³" && periods.length === 0)) return nothing;
+    if (draft.category !== "gas" || (gasUnit !== CUBIC_METRE && periods.length === 0)) return nothing;
     return html`<section class="card section" aria-labelledby="conv-h">
       ${this.sectionHead("conv-h", t("section.conversion_periods"), () => this.openItem({ kind: "conversion_period", index: -1 }, true), t("action.add_conversion_period"))}
       ${periods.length === 0
@@ -1482,7 +1483,7 @@ export class HcService extends LitElement {
         <p>${question}</p>
         <div class="field">
           <label for="date-input">${label} *</label>
-          <input id="date-input" type="date" required aria-required="true" min=${min || "2000-01-01"} max="2099-12-31" .value=${value} />
+          <input id="date-input" type="date" required aria-required="true" min=${min || DATE_MIN} max=${DATE_MAX} .value=${value} />
         </div>
         <div class="buttons">
           <button type="button" @click=${this.closeDialog}>${t("action.cancel")}</button>

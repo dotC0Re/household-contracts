@@ -2,6 +2,8 @@
  * Texts and formats in the user's language (CFG-08, CFG-13).
  */
 
+import { MONEY_TOLERANCE } from "./core/domain.ts";
+
 /** Prefix of the panel's keys in Home Assistant's translations. */
 export const KEY_PREFIX = "component.household_contracts.config_panel.";
 
@@ -89,7 +91,7 @@ export function formatPercent(value: number | null, locale: string): string {
 export function formatDelta(value: number | null, currency: string | undefined, locale: string): string {
   if (value === null) return "–";
   const text = formatMoney(Math.abs(value), currency, locale);
-  if (Math.abs(value) < 0.005) return text;
+  if (Math.abs(value) < MONEY_TOLERANCE) return text;
   return `${value > 0 ? "+" : "−"}${text}`;
 }
 

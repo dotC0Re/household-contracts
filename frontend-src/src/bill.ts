@@ -8,7 +8,8 @@
 import { isIsoDate } from "./dates.ts";
 import { compareDec, decimalPlaces, DECIMALS_MAX, formatDec, parseAmount, parseDec } from "./decimal.ts";
 import { clone, lastDay } from "./draft.ts";
-import { type LocalProblem, SOURCE_REF_MAX, UNIT_PRICE_CATEGORIES } from "./forms.ts";
+import { CUBIC_METRE, hasUnitPrices, SOURCE_REF_MAX } from "./core/domain.ts";
+import type { LocalProblem } from "./forms.ts";
 import { parsePath } from "./paths.ts";
 import { num, obj, type Raw, str } from "./core/read.ts";
 import type { Advance, Bill, BillingPeriod, Contract, Deadline, Finding, ServiceData } from "./types.ts";
@@ -192,14 +193,9 @@ export const BILL_FIELDS = [
   "source_ref",
 ] as const;
 
-/** Whether a bill states a consumption for the category (DAT-18: unit prices only). */
-export function billHasConsumption(category: string): boolean {
-  return UNIT_PRICE_CATEGORIES.has(category);
-}
-
 /** Whether the form offers the unit of the billed consumption, m³ or kWh (F-65). */
 export function offersUnitChoice(context: BillContext): boolean {
-  return context.category === "gas" && context.gasUnit === "m³";
+  return context.category === "gas" && context.gasUnit === CUBIC_METRE;
 }
 
 function decimalText(value: unknown, sign: string): string {
@@ -274,7 +270,7 @@ export function billInput(original: Bill, form: BillForm, context: BillContext):
     return value;
   };
 
-  const hasConsumption = billHasConsumption(context.category);
+  const hasConsumption = hasUnitPrices(context.category);
   const consumption = hasConsumption ? amount("consumption", form.consumption, "min0") : null;
   put(bill, source, "consumption", kept(source.consumption, consumption));
   if (offersUnitChoice(context) && consumption !== null) {
@@ -513,7 +509,7 @@ export interface ComparisonRow {
  */
 export function comparisonRows(view: BillComparison, category: string): ComparisonRow[] {
   const rows: ComparisonRow[] = [];
-  if (billHasConsumption(category) || view.bill.consumption !== null || view.own.consumption !== null) {
+  if (hasUnitPrices(category) || view.bill.consumption !== null || view.own.consumption !== null) {
     rows.push({
       key: "consumption",
       // Compared in the service unit, as `deviation.consumption` is (IFC-25).
