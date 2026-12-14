@@ -29,6 +29,16 @@ import {
   type LocalProblem,
   toFormValues,
 } from "./forms.ts";
+import {
+  checkField,
+  describedBy,
+  durationField,
+  type FieldState,
+  fieldMessages,
+  inputField,
+  isInvalid,
+  selectField,
+} from "./forms/controls.ts";
 import { baseStyles } from "./styles.ts";
 import type { Component, Finding, PricePeriod, TaxPeriod } from "./types.ts";
 
@@ -128,7 +138,8 @@ export class HcItemForm extends LitElement {
         padding: 8px 12px 12px;
         margin: 0;
       }
-      .row {
+      .row,
+      .pair {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 8px;
@@ -324,78 +335,55 @@ export class HcItemForm extends LitElement {
 
   private renderField(field: FieldSpec, local: LocalProblem[]): TemplateResult {
     const t = this.t;
-    const id = this.fieldId(field.name);
-    const label = t(`field.${field.label ?? field.name}`) + (field.required ? " *" : "");
     const { server, own } = this.messagesFor(field.name, local);
-    const invalid = server.length > 0 || own.length > 0 ? "true" : "false";
-    const describedBy = invalid === "true" ? `${id}-msg` : nothing;
+    const state: FieldState = {
+      id: this.fieldId(field.name),
+      label: t(`field.${field.label ?? field.name}`),
+      required: field.required,
+      own: own.map((p) => t(`problem.${p.code}`)),
+      found: server,
+      help: HELP_FIELDS.has(field.name) ? t(`help.${field.name}`) : undefined,
+    };
     const value = this.values[field.name];
-    const help = HELP_FIELDS.has(field.name) ? html`<span class="hint">${t(`help.${field.name}`)}</span>` : nothing;
-    const messages = this.renderMessages(server, own, `${id}-msg`);
 
     switch (field.type) {
       case "components":
         return this.renderComponents(local);
       case "boolean":
-        return html`<div class="field">
-          <label class="check"
-            ><input
-              type="checkbox"
-              id=${id}
-              .checked=${value === true}
-              aria-invalid=${invalid}
-              aria-describedby=${describedBy}
-              @change=${(e: Event) => this.setValue(field.name, (e.target as HTMLInputElement).checked)}
-            />${t(`field.${field.name}`)}</label
-          >
-          ${field.name === "in_arrears" ? html`<span class="hint">${t("help.in_arrears")}</span>` : nothing} ${messages}
-        </div>`;
+        return checkField({
+          ...state,
+          label: t(`field.${field.name}`),
+          help: field.name === "in_arrears" ? t("help.in_arrears") : undefined,
+          checked: value === true,
+          onChange: (checked) => this.setValue(field.name, checked),
+        });
       case "select":
-      case "tristate": {
-        const options = this.optionsFor(field);
-        return html`<div class="field">
-          <label for=${id}>${label}</label>
-          <select
-            id=${id}
-            aria-invalid=${invalid}
-            aria-describedby=${describedBy}
-            @change=${(e: Event) => this.setValue(field.name, (e.target as HTMLSelectElement).value)}
-          >
-            ${options.map(([v, text]) => html`<option value=${v} ?selected=${String(value ?? "") === v}>${text}</option>`)}
-          </select>
-          ${help} ${messages}
-        </div>`;
-      }
+      case "tristate":
+        return selectField({
+          ...state,
+          value: String(value ?? ""),
+          options: this.optionsFor(field),
+          onChange: (next) => this.setValue(field.name, next),
+        });
       case "duration": {
         const duration = (value ?? { number: "", unit: "months" }) as Record<string, string>;
-        return html`<fieldset aria-describedby=${describedBy}>
-          <legend>${label}</legend>
-          <div class="row">
-            <input
-              type="number"
-              min="0"
-              step="1"
-              inputmode="numeric"
-              aria-label=${t("field.duration_number")}
-              aria-invalid=${invalid}
-              .value=${duration.number ?? ""}
-              @input=${(e: Event) => this.setValue(field.name, { ...duration, number: (e.target as HTMLInputElement).value })}
-            />
-            <select
-              aria-label=${t("field.duration_unit")}
-              @change=${(e: Event) => this.setValue(field.name, { ...duration, unit: (e.target as HTMLSelectElement).value })}
-            >
-              ${DURATION_UNITS.map((u) => html`<option value=${u} ?selected=${duration.unit === u}>${t(`unit.${u}`)}</option>`)}
-            </select>
-          </div>
-          ${help} ${messages}
-        </fieldset>`;
+        return durationField({
+          ...state,
+          number: duration.number ?? "",
+          unit: duration.unit,
+          units: DURATION_UNITS.map((u) => [u, t(`unit.${u}`)]),
+          numberLabel: t("field.duration_number"),
+          unitLabel: t("field.duration_unit"),
+          onChange: (next) => this.setValue(field.name, { ...duration, ...next }),
+        });
       }
       case "lead_days": {
         const lead = (value ?? {}) as Record<string, string>;
-        return html`<fieldset aria-describedby=${describedBy}>
-          <legend>${t("field.lead_days")}</legend>
-          <span class="hint">${t("help.lead_days")}</span>
+        const fieldset = { ...state, help: t("help.lead_days") };
+        const invalid = isInvalid(fieldset) ? "true" : "false";
+        return html`<fieldset aria-describedby=${describedBy(fieldset)}>
+          <legend>${fieldset.label}</legend>
+          <span class="hint" id="${fieldset.id}-help">${fieldset.help}</span>
           <div class="lead">
             ${DEADLINE_KINDS.map((kind) => {
               const leadId = this.fieldId(`lead_${kind}`);
@@ -415,31 +403,19 @@ export class HcItemForm extends LitElement {
               </div>`;
             })}
           </div>
-          ${messages}
+          ${fieldMessages(`${fieldset.id}-msg`, fieldset.own, fieldset.found)}
         </fieldset>`;
       }
-      default: {
-        const type = field.type === "date" ? "date" : field.type === "integer" ? "number" : "text";
-        return html`<div class="field">
-          <label for=${id}>${label}</label>
-          <input
-            id=${id}
-            type=${type}
-            min=${field.type === "date" ? DATE_MIN : field.type === "integer" && field.min !== undefined ? field.min : nothing}
-            max=${field.type === "date" ? DATE_MAX : field.type === "integer" && field.max !== undefined ? field.max : nothing}
-            step=${field.type === "integer" ? "1" : nothing}
-            maxlength=${field.type === "text" && field.max ? field.max : nothing}
-            inputmode=${field.type === "decimal" ? "decimal" : field.type === "integer" ? "numeric" : nothing}
-            ?required=${field.required}
-            aria-required=${field.required ? "true" : "false"}
-            aria-invalid=${invalid}
-            aria-describedby=${describedBy}
-            .value=${String(value ?? "")}
-            @input=${(e: Event) => this.setValue(field.name, (e.target as HTMLInputElement).value)}
-          />
-          ${help} ${messages}
-        </div>`;
-      }
+      default:
+        return inputField({
+          ...state,
+          type: field.type === "date" || field.type === "integer" || field.type === "decimal" ? field.type : "text",
+          value: String(value ?? ""),
+          min: field.type === "date" ? DATE_MIN : field.type === "integer" ? field.min : undefined,
+          max: field.type === "date" ? DATE_MAX : field.type === "integer" ? field.max : undefined,
+          maxlength: field.type === "text" ? field.max : undefined,
+          onInput: (next) => this.setValue(field.name, next),
+        });
     }
   }
 
