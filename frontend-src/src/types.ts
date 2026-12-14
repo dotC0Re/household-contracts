@@ -164,6 +164,8 @@ export interface Deadline extends Extra {
   completed?: string | null;
   due?: boolean;
   overdue?: boolean;
+  /** `advance_check` only (DLN-11, 0.7.0): `shortfall` or `surplus`. */
+  balance_direction?: string | null;
 }
 
 export interface Gap extends Extra {

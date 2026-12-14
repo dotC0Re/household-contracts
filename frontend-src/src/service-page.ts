@@ -1171,7 +1171,9 @@ export class HcService extends LitElement {
             <tbody>
               ${deadlines.map((deadline) => html`<tr class=${deadline.state && deadline.state !== "open" ? "inactive" : ""}>
                 <td>${formatDate(deadline.date, this.locale)} ${deadline.overdue && deadlineState(deadline) === "open" ? html`<span class="badge error">${t("deadline.overdue")}</span>` : nothing}</td>
-                <td>${t(`deadline_kind.${deadline.kind}`)}</td>
+                <td>${t(`deadline_kind.${deadline.kind}`)}${advanceDirection(deadline)
+                  ? html` <span class="badge warning">${t(`billing.warning.${advanceDirection(deadline)}`)}</span>`
+                  : nothing}</td>
                 <td>${deadline.contract_key ?? "–"}</td>
                 <td>${deadline.remind_on ? formatDate(deadline.remind_on, this.locale) : "–"}</td>
                 <td>${t(`deadline_state.${deadlineState(deadline)}`)}${deadline.decision ? html`, ${t(`outcome.${deadline.decision}`)}` : nothing}</td>
@@ -1462,6 +1464,12 @@ function contractLabel(contract: Contract): string {
 
 function draft_category(draft: ServiceData | null): string {
   return draft?.category ?? "other";
+}
+
+/** The direction of an `advance_check` (DLN-11): `shortfall` or `surplus`, else null. */
+function advanceDirection(deadline: Deadline): string | null {
+  const direction = deadline.balance_direction;
+  return deadline.kind === "advance_check" && (direction === "shortfall" || direction === "surplus") ? direction : null;
 }
 
 function deadlineState(deadline: Deadline): string {
