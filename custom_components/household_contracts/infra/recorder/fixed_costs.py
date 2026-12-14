@@ -294,9 +294,14 @@ class FixedCosts:
 def _resume_index(
     days: list[DailyCost], sums: tuple[float, ...], stored: Stored
 ) -> int | None:
-    """Where to continue after the last stored row (ENE-05).
+    """Where to continue after the last stored row.
 
-    None if there is no row, or if it is not one the data gives today.
+    The recorder keeps a running sum, so a row is only right if every day
+    before it is: the last stored row's sum must equal the sum the data gives
+    for that day. Then only the days after it are written; otherwise (also
+    without a row) None, and the caller writes the whole series again.
+    Searching from the end stops at the first day before the stored row,
+    because the days are in order. [ENE-05]
     """
     if stored.start is None:
         return None

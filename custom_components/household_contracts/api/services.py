@@ -129,7 +129,8 @@ FORECAST_SCHEMA = probatio.Schema(
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
     """Register the actions of IFC-03."""
-    # Every household member may tick a task (D-09).
+    # Every household member may tick a task, also one that sets a contract
+    # end; only an administrator can undo it with reopen_deadline (D-09).
     hass.services.async_register(
         DOMAIN,
         SERVICE_COMPLETE_DEADLINE,

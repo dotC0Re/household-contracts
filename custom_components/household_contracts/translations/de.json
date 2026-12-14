@@ -860,7 +860,7 @@
   "services": {
     "complete_deadline": {
       "name": "Frist erledigen",
-      "description": "Markiert eine offene Frist mit der getroffenen Entscheidung als erledigt. Bei Wechsel oder Kündigung setzt sie den letzten Vertragstag; bei einer Bonusprüfung bedeutet „behalten“, dass der Bonus heute eingegangen ist, bei einer Rechnungsprüfung, dass die Rechnung geprüft ist, bei einer Abschlagsprüfung, dass der Abschlag geprüft ist.",
+      "description": "Markiert eine offene Frist mit der getroffenen Entscheidung als erledigt. Bei Wechsel oder Kündigung setzt sie den letzten Vertragstag; bei einer Bonusprüfung bedeutet „behalten“, dass der Bonus heute eingegangen ist, bei einer Rechnungsprüfung, dass die Rechnung geprüft ist, bei einer Abschlagsprüfung, dass der Abschlag geprüft ist. Jede Person kann sie aufrufen; ein damit gesetztes Vertragsende ändert die Fristen und Kostenstatistiken des Vertrags, und nur ein Administrator kann es mit „Frist wieder öffnen“ zurücknehmen.",
       "fields": {
         "key": {
           "name": "Schlüssel",
