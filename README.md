@@ -6,9 +6,10 @@ with a dated price history and fixed costs, and reports the deadlines that
 matter: the end of a price guarantee, the last day to
 cancel and the window for a special cancellation after a price change.
 
-**Status:** pilot. Releases up to 0.7.0 (the Contracts panel with its Costs
+**Status:** pilot. Releases up to 0.9.0 (the Contracts panel with its Costs
 tab, the offer comparison, the deadline calendar, the advance check and
-recorded bills) are published and run on the developer's own installation.
+recorded bills, restructured in 0.8.0 and made usable on a phone in 0.9.0)
+are published and run on the developer's own installation.
 Not yet recommended for general use.
 
 - Specification: [docs/specification.md](docs/specification.md)
