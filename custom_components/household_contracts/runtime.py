@@ -35,7 +35,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
-from . import cost_statistics, statistics
+from . import cost_statistics
 from .balance import (
     Balance,
     BillingInputs,
@@ -101,6 +101,7 @@ from .core.model.gaps import find_gaps
 from .core.pricing import UnitPrice, unit_price_or_none
 from .costs import annual_cost_change, consumption_window
 from .forecast import basis_window
+from .infra.recorder import fixed_costs
 from .infra.recorder.meter import (
     async_daily_consumption,
     async_first_meter_day,
@@ -223,6 +224,8 @@ class HouseholdRuntime:
         self._pending_events: list[dict[str, Any]] = []
         # Consumption cost statistics (ENE-07, ENE-08).
         self.consumption_costs = cost_statistics.ConsumptionCosts(self)
+        # Fixed-cost statistics (ENE-02, ENE-04).
+        self.fixed_costs = fixed_costs.FixedCosts(self)
         # Consumption of the CAL-10 window per service, by (meter, today).
         self._annual_consumption: dict[
             str, tuple[tuple[str, date], Fraction | None]
@@ -865,7 +868,7 @@ class HouseholdRuntime:
     async def _async_update_statistics(self) -> None:
         """Write or rewrite the fixed-cost statistics (ENE-04, ENE-05)."""
         try:
-            await statistics.async_update_statistics(self)
+            await self.fixed_costs.async_update()
         except Exception as err:
             # A statistics fault must not stop deadlines and entities; the
             # error class only (SEC-03).
@@ -875,7 +878,8 @@ class HouseholdRuntime:
 
     async def _async_clear_statistic(self, service_id: str) -> None:
         """Clear the statistics of a removed service (ENE-06, ENE-10)."""
-        await statistics.async_clear_statistic(self.hass, service_id)
+        self.fixed_costs.forget(service_id)
+        await fixed_costs.async_clear_statistic(self.hass, service_id)
         self.consumption_costs.forget(service_id)
         await cost_statistics.async_clear_statistic(self.hass, service_id)
 
@@ -1077,4 +1081,4 @@ async def async_clear_all_statistics(hass: HomeAssistant) -> None:
 
     Runs after the unload when the hub is removed, so it needs no runtime.
     """
-    await statistics.async_clear_all_statistics(hass)
+    await fixed_costs.async_clear_all_statistics(hass)

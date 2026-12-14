@@ -17,8 +17,9 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
-from custom_components.household_contracts import cost_statistics, statistics
+from custom_components.household_contracts import cost_statistics
 from custom_components.household_contracts.const import DOMAIN
+from custom_components.household_contracts.infra.recorder import fixed_costs
 
 from .household import (
     NOON,
@@ -138,8 +139,8 @@ async def test_recorder_error_of_one_service_writes_the_others(
 ) -> None:
     """A recorder error reading the first service's fixed-cost statistic does
     not stop the second one's (ENE-04)."""
-    first = statistics.statistic_id(service_id(1))
-    original = statistics.async_read_stored
+    first = fixed_costs.statistic_id(service_id(1))
+    original = fixed_costs.async_read_stored
 
     async def failing(hass: HomeAssistant, stat_id: str) -> Any:
         if stat_id == first:
@@ -147,11 +148,11 @@ async def test_recorder_error_of_one_service_writes_the_others(
         return await original(hass, stat_id)
 
     with (
-        patch.object(statistics, "async_read_stored", failing),
+        patch.object(fixed_costs, "async_read_stored", failing),
         patch.object(
-            statistics,
+            fixed_costs,
             "async_add_external_statistics",
-            wraps=statistics.async_add_external_statistics,
+            wraps=fixed_costs.async_add_external_statistics,
         ) as written,
     ):
         await setup_household(
@@ -162,7 +163,7 @@ async def test_recorder_error_of_one_service_writes_the_others(
         )
 
     ids = {call.args[1]["statistic_id"] for call in written.call_args_list}
-    assert ids == {statistics.statistic_id(service_id(2))}
+    assert ids == {fixed_costs.statistic_id(service_id(2))}
     messages = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
     assert any(
         service_id(1) in message and "OSError" in message for message in messages

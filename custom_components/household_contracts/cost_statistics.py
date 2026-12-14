@@ -50,6 +50,7 @@ from .core.consumption import (
 from .core.dates import ONE_DAY
 from .core.model.entities import Service
 from .core.pricing import UnitPrice, first_contract_start
+from .infra.recorder.fixed_costs import async_read_stored
 from .infra.recorder.meter import (
     Meter,
     async_meter_problem,
@@ -62,7 +63,6 @@ from .infra.recorder.time import (
     first_hour_of,
     local_date,
 )
-from .statistics import async_read_stored
 
 if TYPE_CHECKING:
     from .runtime import HouseholdRuntime, ServiceInfo

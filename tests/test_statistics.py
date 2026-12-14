@@ -51,7 +51,8 @@ pytestmark = pytest.mark.usefixtures("recorder_mock")
 SID = service_id(1)
 STAT_ID = f"{DOMAIN}:fixed_costs_00000000000040008000000000000001"
 IMPORT = (
-    "custom_components.household_contracts.statistics.async_add_external_statistics"
+    "custom_components.household_contracts.infra.recorder.fixed_costs."
+    "async_add_external_statistics"
 )
 
 
@@ -267,7 +268,8 @@ async def test_translated_name(hass: HomeAssistant, utc) -> None:
     utc("2027-01-02")
     runtime = make_runtime(hass, fixed_service(name="Strom"))
     with patch(
-        "custom_components.household_contracts.statistics.async_get_translations",
+        "custom_components.household_contracts.infra.recorder.fixed_costs."
+        "async_get_translations",
         return_value={LABEL_KEY: "Fixkosten"},
     ):
         await async_update_statistics(runtime)
