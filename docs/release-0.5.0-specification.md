@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Version** | 0.1 draft (document version) |
+| **Version** | 0.2 (document version) |
 | **Date** | 2026-12-14 |
-| **Status** | Draft. It extends `docs/specification.md` version 0.8, whose conventions, identifiers and rules apply unless this document says otherwise. The scope was set by owner decision F-44 (2026-12-14). Owner decisions F-45 to F-49 are proposed and still open (chapter 8), and nothing of this release is built before they are taken. Once release 0.5.0 is built, this document is merged into `docs/specification.md` and removed. |
+| **Status** | Specified; scope set by owner decision F-44 and owner decisions F-45 to F-49 taken on 2026-12-14 (chapter 8). Binding for building release 0.5.0. It extends `docs/specification.md` version 0.8, whose conventions, identifiers and rules apply unless this document says otherwise. Once release 0.5.0 is built, this document is merged into `docs/specification.md` and removed. |
 | **Target platform** | Home Assistant Core 2026.12.x, minimum 2026.12.0; frontend 20261125.5 (unchanged) |
 
 **Contents:** 1 Scope · 2 Calculation · 3 Interface · 4 Panel · 5 Privacy and security · 6 Parameters · 7 Tests · 8 Decisions · 9 Facts and risks · 10 Change history
@@ -135,14 +135,16 @@ Required for release 0.5.0: all tests above in places P and CI. T-CFG-07 runs af
 
 ### 8.1 Owner decisions
 
-| ID | Question | Recommendation / decision | Reason | Consequence |
+F-44 to F-49 were decided by the owner on 2026-12-14, each presented on its own with a recommendation; F-44 chose one of three proposals, F-45 to F-49 accepted the recommendation.
+
+| ID | Question | Decision | Reason | Consequence |
 |---|---|---|---|---|
-| F-44 | Scope of release 0.5.0 (decided 2026-12-14) | A household cost overview in the panel | Chosen by the owner from three proposals (bill reconciliation, cost overview, readiness for general use) | This document |
-| F-45 | Time basis (proposed) | Calendar years | A household budget runs by calendar year; billing periods differ per supplier and are already covered by `forecast_balance` and the bill check | CAL-15 |
-| F-46 | Current year (proposed) | Costs so far plus a marked projection to 31 December | Answers "where is this year heading"; the projection method is the one already checked (CAL-13), and projected values are always marked | CAL-16 |
-| F-47 | Bonuses (proposed) | A separate column; totals before and after bonuses | Bonuses distort a year (one-off, often paid with the bill); showing both keeps the comparison honest and matches F-28 | CAL-15, CAL-17 |
-| F-48 | Where the figures appear (proposed) | Only in the panel, with a CSV download; no new entities or statistics | The yearly view is a report, not a state; entities would add recorder history of amounts (D-12) | IFC-19, CFG-14 |
-| F-49 | Chart (proposed) | A simple monthly bar chart as own SVG, no chart library | The months are easier to read as a chart; own SVG keeps the bundle small and avoids another JavaScript dependency (R-15) | CFG-15 |
+| F-44 | Scope of release 0.5.0 | A household cost overview in the panel | Chosen by the owner from three proposals (bill reconciliation, cost overview, readiness for general use) | This document |
+| F-45 | Time basis | Calendar years | A household budget runs by calendar year; billing periods differ per supplier and are already covered by `forecast_balance` and the bill check | CAL-15 |
+| F-46 | Current year | Costs so far plus a marked projection to 31 December | Answers "where is this year heading"; the projection method is the one already checked (CAL-13), and projected values are always marked | CAL-16 |
+| F-47 | Bonuses | A separate column; totals before and after bonuses | Bonuses distort a year (one-off, often paid with the bill); showing both keeps the comparison honest and matches F-28 | CAL-15, CAL-17 |
+| F-48 | Where the figures appear | Only in the panel, with a CSV download; no new entities or statistics | The yearly view is a report, not a state; entities would add recorder history of amounts (D-12) | IFC-19, CFG-14 |
+| F-49 | Chart | A simple monthly bar chart as own SVG, no chart library | The months are easier to read as a chart; own SVG keeps the bundle small and avoids another JavaScript dependency (R-15) | CFG-15 |
 
 ### 8.2 Developer decisions
 
@@ -168,3 +170,4 @@ Required for release 0.5.0: all tests above in places P and CI. T-CFG-07 runs af
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-14 | Draft after owner decision F-44; checked against REF; owner decisions F-45 to F-49 proposed |
+| 0.2 | 2026-12-14 | Owner decisions F-45 to F-49 taken as recommended |
