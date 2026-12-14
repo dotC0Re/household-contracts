@@ -1,8 +1,9 @@
 /**
- * The fields of each item form with the limits of the flows, and the
- * conversion between an entry of the draft and the form's text values.
+ * The fields of each item form with the limits of the flows and the group
+ * each sits in, and the conversion between an entry of the draft and the
+ * form's text values.
  *
- * Spec: CFG-11.
+ * Spec: CFG-11, CFG-27.
  */
 
 import {
@@ -21,6 +22,7 @@ import {
   SOURCE_REF_MAX,
 } from "../core/domain.ts";
 import { clone, type Item, type ItemKind } from "../draft/draft.ts";
+import type { GroupId } from "./group-summary.ts";
 import {
   decimalText,
   type Parsed,
@@ -55,13 +57,15 @@ export interface FieldSpec {
   empty?: boolean;
   /** Shown only when this returns true for the current values. */
   visible?: (values: FormValues) => boolean;
+  /** The collapsible group the field sits in; without one it is open (CFG-27). */
+  group?: GroupId;
 }
 
 /** Text values of a form; durations and lead days as nested text values. */
 export type FormValue = string | boolean | null | { [key: string]: string };
 export type FormValues = Record<string, FormValue>;
 
-const SOURCE_REF: FieldSpec = { name: "source_ref", type: "text", max: SOURCE_REF_MAX };
+const SOURCE_REF: FieldSpec = { name: "source_ref", type: "text", max: SOURCE_REF_MAX, group: "source" };
 
 export const FORMS: Record<ItemKind, FieldSpec[]> = {
   tax_period: [
@@ -80,34 +84,37 @@ export const FORMS: Record<ItemKind, FieldSpec[]> = {
     { name: "tariff", type: "text", max: LABEL_MAX },
     { name: "start", type: "date", required: true },
     { name: "end", type: "date" },
-    { name: "renewal", type: "select", required: true, options: RENEWALS },
-    { name: "minimum_term", type: "integer", min: 1, max: MONTHS_MAX },
-    { name: "first_term_end", type: "date" },
-    { name: "notice_period", type: "duration" },
+    { name: "renewal", group: "term", type: "select", required: true, options: RENEWALS },
+    { name: "minimum_term", group: "term", type: "integer", min: 1, max: MONTHS_MAX },
+    { name: "first_term_end", group: "term", type: "date" },
+    { name: "notice_period", group: "term", type: "duration" },
     {
       name: "renewal_notice",
+      group: "term",
       type: "duration",
       visible: (values) => values.renewal === "indefinite",
     },
     {
       name: "renewal_months",
+      group: "term",
       type: "integer",
       min: 1,
       max: MONTHS_MAX,
       visible: (values) => values.renewal === "fixed",
     },
-    { name: "guarantee_type", type: "select", options: GUARANTEE_TYPES, empty: true },
-    { name: "guarantee_until", type: "date" },
-    { name: "special_preset", type: "select", options: PRESETS, empty: true },
+    { name: "guarantee_type", group: "guarantee", type: "select", options: GUARANTEE_TYPES, empty: true },
+    { name: "guarantee_until", group: "guarantee", type: "date" },
+    { name: "special_preset", group: "guarantee", type: "select", options: PRESETS, empty: true },
     {
       name: "special_window",
+      group: "guarantee",
       type: "duration",
       visible: (values) => values.special_preset === "window",
     },
-    { name: "billing_first_end", type: "date" },
-    { name: "billing_months", type: "integer", min: 1, max: BILLING_MONTHS_MAX },
-    { name: "outcome", type: "select", options: OUTCOMES, empty: true },
-    { name: "lead_days", type: "lead_days" },
+    { name: "billing_first_end", group: "billing", type: "date" },
+    { name: "billing_months", group: "billing", type: "integer", min: 1, max: BILLING_MONTHS_MAX },
+    { name: "outcome", group: "outcome", type: "select", options: OUTCOMES, empty: true },
+    { name: "lead_days", group: "reminders", type: "lead_days" },
     SOURCE_REF,
   ],
   price_period: [

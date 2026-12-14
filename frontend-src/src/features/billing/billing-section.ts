@@ -44,7 +44,7 @@ export function renderBilling(ctx: SectionContext, contract: Contract, index: nu
       ${termItem(t("field.billing_months"), String(contract.billing_months ?? BILLING_MONTHS_DEFAULT))}
       ${termItem(t("billing.last_day"), lastDay(contract) ? formatDate(lastDay(contract), ctx.locale) : t("contract.open_ended"))}
     </dl>
-    <div><button class="small" @click=${() => ctx.open({ kind: "contract", index })}>${t("action.edit_billing")}</button></div>
+    <div><button class="small" @click=${() => ctx.open({ kind: "contract", index }, false, undefined, ["billing"])}>${t("action.edit_billing")}</button></div>
     ${inForce && ctx.balance ? renderBalance(ctx, ctx.balance) : nothing}
     ${renderBills(ctx, contract, index, placed)}
   </div>`;

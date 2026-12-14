@@ -29,11 +29,13 @@ export interface ComponentRow {
    * (CFG-04). Absent counts as typed: an offer has no stored amounts.
    */
   edited?: boolean;
+  /** The row's editor is expanded; a stored row shows as one line (CFG-27). Not part of the input. */
+  open?: boolean;
 }
 
-/** A new row of `kind`, entered gross (CFG-11). */
+/** A new row of `kind`, entered gross (CFG-11), with its editor expanded (CFG-27). */
 export function newRow(kind: string, basis = basesFor(kind)[0]): ComponentRow {
-  return { kind, basis, taxed: true, label: "", mode: "gross", text: "", edited: true };
+  return { kind, basis, taxed: true, label: "", mode: "gross", text: "", edited: true, open: true };
 }
 
 /**

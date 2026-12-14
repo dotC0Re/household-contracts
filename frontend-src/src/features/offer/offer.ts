@@ -95,9 +95,9 @@ export interface OfferForm {
   consumption: string;
 }
 
-/** A new component row of a kind, entered gross (CFG-11). */
+/** A new component row of a kind, entered gross (CFG-11), with its editor expanded (CFG-27). */
 export function componentEntry(kind: string): ComponentEntry {
-  return { kind, basis: kind === "base_fee" ? "per_month" : basesFor(kind)[0], taxed: true, label: "", mode: "gross", text: "" };
+  return { kind, basis: kind === "base_fee" ? "per_month" : basesFor(kind)[0], taxed: true, label: "", mode: "gross", text: "", open: true };
 }
 
 /** The empty form: a unit price and a monthly base fee where the category has unit prices. */

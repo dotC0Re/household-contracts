@@ -1,10 +1,13 @@
 /**
- * The price-component rows of the item form and the offer: kind, basis,
- * label, tax, entry mode and amount with the amount on the other side of the
- * tax. The element around it keeps the rows, the legend, its hints and the
- * add button; this renders the rows and reports changes.
+ * The price-component rows of the item form and the offer. A row shows as one
+ * line, "Unit price · per unit · 0.312 € gross"; tapping it expands its
+ * editor with kind, basis, the amount and a segmented gross/net toggle, the
+ * amount on the other side of the tax, and "More" with the tax flag and the
+ * label. A new row, and a row with a problem, are expanded. The element
+ * around it keeps the rows, the legend, its hints and the add button; this
+ * renders the rows and reports changes.
  *
- * Spec: CFG-04, CFG-11, U-08.
+ * Spec: CFG-04, CFG-11, CFG-27, U-08.
  */
 
 import { html, nothing, type TemplateResult } from "lit";
@@ -12,11 +15,13 @@ import { html, nothing, type TemplateResult } from "lit";
 import { basesFor, LABEL_MAX } from "../core/domain.ts";
 import type { Translate } from "../core/i18n.ts";
 import { displayDec } from "../core/decimal.ts";
+import { componentAmounts } from "../draft/contract-rules.ts";
 import type { EntryMode } from "../draft/draft.ts";
-import { formatDecimal } from "../core/format.ts";
+import { formatDecimal, formatMoney } from "../core/format.ts";
 import type { Finding } from "../core/types.ts";
-import { basisOptions, type ComponentRow, kindOptions, otherAmount } from "./component-entry.ts";
-import { fieldMessages } from "./controls.ts";
+import { CHEVRON_ICON, icon } from "../ui/icons.ts";
+import { basisOptions, type ComponentRow, kindOptions, otherAmount, rowComponent } from "./component-entry.ts";
+import { fieldMessages, segmentedField } from "./controls.ts";
 
 export interface RowMessages {
   /** Translated own problems of the row (amount, label, kind). */
@@ -32,6 +37,7 @@ export interface ComponentsEditor {
   category: string;
   rate: string | null;
   locale: string;
+  currency?: string;
   t: Translate;
   /** The ID prefix of row `index`; controls are `<prefix>-kind`, `-basis`, `-label`, `-mode`, `-amount`. */
   idOf: (index: number) => string;
@@ -41,93 +47,131 @@ export interface ComponentsEditor {
   onRemove: (index: number) => void;
 }
 
-/** One group per row; the messages of a row follow it. */
-export function componentRows(editor: ComponentsEditor): TemplateResult[] {
+/** The one line a collapsed row shows: kind, basis and the amount as typed, gross or net. */
+export function componentLine(row: ComponentRow, rate: string | null, t: Translate, locale: string, currency?: string): string {
+  const kind = row.kind === "other_fixed" && row.label.trim() ? row.label.trim() : t(`option.component_kind.${row.kind}`);
+  const component = rowComponent(row, rate);
+  let amount = "–";
+  if (component) {
+    const amounts = componentAmounts(component, rate);
+    const value = row.mode === "net" || !row.taxed ? amounts.net : amounts.gross;
+    if (value !== null) amount = formatMoney(displayDec(value), currency, locale, 6);
+  }
+  const tax = row.taxed ? t(row.mode === "gross" ? "price.gross" : "price.net") : t("price.untaxed");
+  return [kind, t(`option.basis.${row.basis}`), `${amount} ${tax}`].join(" · ");
+}
+
+/** One expandable group per row; the messages of a row follow its editor. */
+export function componentRows(editor: ComponentsEditor): TemplateResult {
   const t = editor.t;
-  return editor.rows.map((row, index) => {
-    const id = editor.idOf(index);
-    const messages = editor.messagesOf(index);
-    const other = otherAmount(row, editor.rate);
-    const set = (patch: Partial<ComponentRow>) => editor.onChange(index, patch);
-    return html`<div class="component" role="group" aria-label=${t("price.component_n", { n: index + 1 })}>
-      <div class="component-grid">
-        <div class="field">
-          <label for="${id}-kind">${t("field.kind")}</label>
-          <select
-            id="${id}-kind"
-            @change=${(e: Event) => {
-              const kind = (e.target as HTMLSelectElement).value;
-              const bases = basesFor(kind);
-              set({ kind, basis: bases.includes(row.basis) ? row.basis : bases[0] });
-            }}
-          >
-            ${kindOptions(editor.category, row.kind).map(
-              (k) => html`<option value=${k} ?selected=${row.kind === k}>${t(`option.component_kind.${k}`)}</option>`,
-            )}
-          </select>
-        </div>
-        <div class="field">
-          <label for="${id}-basis">${t("field.basis")}</label>
-          <select id="${id}-basis" @change=${(e: Event) => set({ basis: (e.target as HTMLSelectElement).value })}>
-            ${basisOptions(row.kind, row.basis).map(
-              (b) => html`<option value=${b} ?selected=${row.basis === b}>${t(`option.basis.${b}`)}</option>`,
-            )}
-          </select>
-        </div>
-        ${row.kind === "other_fixed"
-          ? html`<div class="field">
-              <label for="${id}-label">${t("field.component_label")}</label>
+  return html`<div class="components-list">
+    ${editor.rows.map((row, index) => {
+      const id = editor.idOf(index);
+      const messages = editor.messagesOf(index);
+      const problem = messages.amountInvalid || messages.own.length > 0 || messages.found.length > 0;
+      const open = Boolean(row.open) || problem;
+      const other = otherAmount(row, editor.rate);
+      const set = (patch: Partial<ComponentRow>) => editor.onChange(index, patch);
+      return html`<details
+        class="component ${problem ? "has-problem" : ""}"
+        ?open=${open}
+        @toggle=${(e: Event) => {
+          const now = (e.currentTarget as HTMLDetailsElement).open;
+          if (now !== open) set({ open: now });
+        }}
+      >
+        <summary>
+          <span class="component-line">${componentLine(row, editor.rate, t, editor.locale, editor.currency)}</span>${icon(CHEVRON_ICON)}
+        </summary>
+        <div class="component-body" role="group" aria-label=${t("price.component_n", { n: index + 1 })}>
+          <div class="component-grid">
+            <div class="field">
+              <label for="${id}-kind">${t("field.kind")}</label>
+              <select
+                id="${id}-kind"
+                @change=${(e: Event) => {
+                  const kind = (e.target as HTMLSelectElement).value;
+                  const bases = basesFor(kind);
+                  set({ kind, basis: bases.includes(row.basis) ? row.basis : bases[0] });
+                }}
+              >
+                ${kindOptions(editor.category, row.kind).map(
+                  (k) => html`<option value=${k} ?selected=${row.kind === k}>${t(`option.component_kind.${k}`)}</option>`,
+                )}
+              </select>
+            </div>
+            <div class="field">
+              <label for="${id}-basis">${t("field.basis")}</label>
+              <select id="${id}-basis" @change=${(e: Event) => set({ basis: (e.target as HTMLSelectElement).value })}>
+                ${basisOptions(row.kind, row.basis).map(
+                  (b) => html`<option value=${b} ?selected=${row.basis === b}>${t(`option.basis.${b}`)}</option>`,
+                )}
+              </select>
+            </div>
+          </div>
+          <div class="amount-row">
+            <div class="field">
+              <label for="${id}-amount">${t("field.amount")} *</label>
               <input
-                id="${id}-label"
-                maxlength=${LABEL_MAX}
-                .value=${row.label}
-                @input=${(e: Event) => set({ label: (e.target as HTMLInputElement).value })}
+                id="${id}-amount"
+                inputmode="decimal"
+                aria-required="true"
+                aria-invalid=${messages.amountInvalid ? "true" : "false"}
+                aria-describedby=${messages.amountInvalid ? `${id}-amount-msg` : `${id}-amount-other`}
+                .value=${row.text}
+                @input=${(e: Event) => set({ text: (e.target as HTMLInputElement).value, edited: true })}
               />
-            </div>`
-          : nothing}
-        <label class="check"
-          ><input
-            type="checkbox"
-            .checked=${row.taxed}
-            @change=${(e: Event) => set({ taxed: (e.target as HTMLInputElement).checked })}
-          />${t("field.taxed")}</label
-        >
-      </div>
-      <div class="component-grid">
-        <div class="field">
-          <label for="${id}-mode">${t("field.entry_mode")}</label>
-          <select
-            id="${id}-mode"
-            ?disabled=${!row.taxed}
-            @change=${(e: Event) => editor.onMode(index, (e.target as HTMLSelectElement).value as EntryMode)}
-          >
-            <option value="gross" ?selected=${row.mode === "gross"}>${t("price.includes_tax")}</option>
-            <option value="net" ?selected=${row.mode === "net"}>${t("price.excludes_tax")}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="${id}-amount">${t("field.amount")} *</label>
-          <input
-            id="${id}-amount"
-            inputmode="decimal"
-            aria-required="true"
-            aria-invalid=${messages.amountInvalid ? "true" : "false"}
-            aria-describedby=${messages.amountInvalid ? `${id}-amount-msg` : `${id}-amount-other`}
-            .value=${row.text}
-            @input=${(e: Event) => set({ text: (e.target as HTMLInputElement).value, edited: true })}
-          />
-        </div>
-        <div class="field">
+            </div>
+            ${segmentedField({
+              id: `${id}-mode`,
+              label: t("field.entry_mode"),
+              own: [],
+              found: [],
+              value: row.taxed ? row.mode : "",
+              disabled: !row.taxed,
+              options: [
+                ["gross", t("price.gross_short")],
+                ["net", t("price.net_short")],
+              ],
+              onChange: (mode) => editor.onMode(index, mode as EntryMode),
+            })}
+          </div>
           <span class="hint" id="${id}-amount-other" aria-live="polite"
             >${row.taxed
               ? html`${row.mode === "gross" ? t("price.net") : t("price.gross")}:
                 ${other === null ? "–" : formatDecimal(displayDec(other), editor.locale)}`
               : t("price.untaxed")}</span
           >
-          <button type="button" class="small danger" @click=${() => editor.onRemove(index)}>${t("action.remove_component")}</button>
+          <details class="more" ?open=${row.kind === "other_fixed"}>
+            <summary>${t("group.more")}${icon(CHEVRON_ICON)}</summary>
+            <div>
+              <label class="check"
+                ><input
+                  type="checkbox"
+                  id="${id}-taxed"
+                  .checked=${row.taxed}
+                  @change=${(e: Event) => set({ taxed: (e.target as HTMLInputElement).checked })}
+                />${t("field.taxed")}</label
+              >
+              ${row.kind === "other_fixed"
+                ? html`<div class="field">
+                    <label for="${id}-label">${t("field.component_label")}</label>
+                    <input
+                      id="${id}-label"
+                      maxlength=${LABEL_MAX}
+                      .value=${row.label}
+                      @input=${(e: Event) => set({ label: (e.target as HTMLInputElement).value })}
+                    />
+                  </div>`
+                : nothing}
+            </div>
+          </details>
+          <div class="actions">
+            <button type="button" class="small danger" @click=${() => editor.onRemove(index)}>${t("action.remove_component")}</button>
+          </div>
+          ${fieldMessages(`${id}-amount-msg`, messages.own, messages.found)}
         </div>
-      </div>
-      ${fieldMessages(`${id}-amount-msg`, messages.own, messages.found)}
-    </div>`;
-  });
+      </details>`;
+    })}
+  </div>`;
 }

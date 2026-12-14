@@ -1078,7 +1078,9 @@
       "excludes_tax": "Amount without tax",
       "tax_rate": "Tax rate on the first day: {rate} %",
       "no_tax_rate": "No tax period covers the first day: enter taxed amounts without tax, or add a tax period.",
-      "component_n": "Component {n}"
+      "component_n": "Component {n}",
+      "gross_short": "Gross",
+      "net_short": "Net"
     },
     "advance": {
       "in_arrears": "in arrears"
@@ -1448,7 +1450,8 @@
       "reload": "Reload",
       "back": "Back",
       "show": "Show",
-      "close": "Close"
+      "close": "Close",
+      "help": "Show or hide help"
     },
     "dialog": {
       "draft_hint": "Changes go to the draft. Nothing is stored until you save.",
@@ -1752,6 +1755,24 @@
       "title": "Discard changes?",
       "question": "The input in this form is lost.",
       "confirm": "Discard"
+    },
+    "group": {
+      "term": "Term and cancellation",
+      "guarantee": "Price guarantee and special cancellation",
+      "billing": "Billing",
+      "outcome": "Outcome",
+      "reminders": "Reminders",
+      "source": "Source",
+      "more": "More"
+    },
+    "summary": {
+      "notice": "{period} notice",
+      "no_guarantee": "No price guarantee",
+      "billing_every": "Every {period}",
+      "first_end": "first period ends {date}",
+      "default": "Default",
+      "lead_days": "Own lead days: {count}",
+      "none": "None"
     }
   }
 }

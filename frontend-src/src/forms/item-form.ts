@@ -1,11 +1,13 @@
 /**
  * `household-contracts-item-form`: the form of one entry in its dialog, with
  * native date inputs, the limits of the flows, gross or net entry per price
- * component, and the findings of the draft at their fields. It knows whether
- * its input differs from what it was opened with, and asks before a changed
- * input is dropped.
+ * component, and the findings of the draft at their fields. Its essential
+ * fields are open, the rest in collapsible groups with a summary; a group
+ * with a problem opens by itself. Help texts sit behind an info button. It
+ * knows whether its input differs from what it was opened with, and asks
+ * before a changed input is dropped.
  *
- * Spec: CFG-04, CFG-11, CFG-12, CFG-25, CFG-32.
+ * Spec: CFG-04, CFG-11, CFG-12, CFG-25, CFG-27, CFG-28, CFG-32.
  */
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
@@ -35,12 +37,16 @@ import {
   checkField,
   describedBy,
   durationField,
+  fieldGroup,
   type FieldState,
   fieldMessages,
+  GroupState,
+  infoButton,
   inputField,
   isInvalid,
   selectField,
 } from "./controls.ts";
+import { type GroupId, GROUPS, groupSummary } from "./group-summary.ts";
 import {
   amountProblem,
   type ComponentRow,
@@ -63,9 +69,11 @@ export interface FormContext {
   periods?: PricePeriod[];
   locale: string;
   decimalSign: string;
+  /** The service's currency, for the line of a price component. */
+  currency?: string;
 }
 
-/** Fields with a help text `help.<name>` under them. */
+/** Fields with a help text `help.<name>`, behind an info button (CFG-28). */
 const HELP_FIELDS = new Set([
   "start",
   "end",
@@ -81,6 +89,9 @@ const HELP_FIELDS = new Set([
   "source_ref",
 ]);
 
+/** Help that stays visible: the household must see it to enter correctly (CFG-05, CFG-28). */
+const VISIBLE_HELP = new Set(["source_ref"]);
+
 let formCounter = 0;
 
 export class HcItemForm extends LitElement {
@@ -93,6 +104,7 @@ export class HcItemForm extends LitElement {
     submitLabel: { attribute: false },
     heading: { attribute: false },
     wide: { attribute: false },
+    openGroups: { attribute: false },
     values: { state: true },
     rows: { state: true },
     submitted: { state: true },
@@ -111,6 +123,8 @@ export class HcItemForm extends LitElement {
   /** The dialog's title. */
   declare heading: string;
   declare wide: boolean;
+  /** The groups open when the form opens, such as `billing` for "Edit billing" (CFG-20, CFG-27). */
+  declare openGroups: GroupId[];
   /** Whether "Discard changes?" is asked (CFG-32). */
   declare asking: boolean;
   private readonly uid = `f${(formCounter += 1)}`;
@@ -118,6 +132,7 @@ export class HcItemForm extends LitElement {
   /** The input as opened, to tell a changed form (CFG-32). */
   private opened = "";
   private reportedDirty = false;
+  private groups = new GroupState();
 
   constructor() {
     super();
@@ -129,6 +144,7 @@ export class HcItemForm extends LitElement {
     this.submitLabel = "";
     this.heading = "";
     this.wide = false;
+    this.openGroups = [];
     this.asking = false;
   }
 
@@ -143,17 +159,15 @@ export class HcItemForm extends LitElement {
       }
       .lead {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
         gap: 8px;
       }
-      .component {
-        margin-top: 10px;
+      .grid > .wide-field {
+        grid-column: 1 / -1;
       }
-      .component:first-of-type {
-        margin-top: 0;
-      }
-      .add-component {
-        margin-top: 10px;
+      fieldset.components {
+        display: grid;
+        gap: 8px;
       }
     `,
   ];
@@ -167,6 +181,7 @@ export class HcItemForm extends LitElement {
   override willUpdate(): void {
     if (this.initialized || !this.item || !this.kind) return;
     this.initialized = true;
+    this.groups = new GroupState(this.openGroups);
     this.values = toFormValues(this.kind, this.item, this.context.decimalSign);
     if (this.kind === "price_period") {
       const rate = this.rate(this.values);
@@ -265,14 +280,64 @@ export class HcItemForm extends LitElement {
     const formId = `${this.uid}-form`;
     return html`<household-contracts-dialog open .heading=${this.heading} .t=${t} ?wide=${this.wide} @hc-dialog-cancel=${this.requestCancel}>
         <form id=${formId} @submit=${this.submit} novalidate>
-          ${this.renderMessages(this.findings.get(null) ?? [], [])}
-          ${FORMS[this.kind].map((field) => (field.visible && !field.visible(this.values) ? nothing : this.renderField(field, local)))}
+          ${this.renderMessages(this.findings.get(null) ?? [], [])} ${this.renderFields(local)}
         </form>
         <p class="muted dialog-hint">${t("dialog.draft_hint")}</p>
         <button slot="footer" type="button" @click=${this.requestCancel}>${t("action.cancel")}</button>
         <button slot="footer" type="submit" form=${formId} class="primary">${this.submitLabel || t("action.apply")}</button>
       </household-contracts-dialog>
       ${this.asking ? discardFormDialog(t, () => (this.asking = false), () => this.cancel()) : nothing}`;
+  }
+
+  /**
+   * The open fields, grouped side by side where there is room, then the
+   * collapsible groups (CFG-27). Hidden fields are left out; their values are
+   * cleared on submit as before (CFG-11).
+   */
+  private renderFields(local: LocalProblem[]): TemplateResult {
+    const t = this.t;
+    const fields = FORMS[this.kind].filter((field) => !field.visible || field.visible(this.values));
+    const open: TemplateResult[] = [];
+    let row: TemplateResult[] = [];
+    const flush = () => {
+      if (row.length) open.push(html`<div class="grid">${row}</div>`);
+      row = [];
+    };
+    for (const field of fields.filter((f) => !f.group)) {
+      if (field.type === "components") {
+        flush();
+        open.push(this.renderField(field, local));
+      } else {
+        row.push(this.renderField(field, local));
+      }
+    }
+    flush();
+    const groups = GROUPS.filter((id) => fields.some((field) => field.group === id)).map((id) => {
+      const members = fields.filter((field) => field.group === id);
+      const problem = members.some((field) => this.hasMessages(field.name, local));
+      return fieldGroup({
+        id,
+        title: t(`group.${id}`),
+        summary: groupSummary(id, this.values, t, this.context.locale),
+        open: this.groups.isOpen(id, problem),
+        problem,
+        onToggle: (isOpen) => {
+          this.groups.set(id, isOpen);
+          this.requestUpdate();
+        },
+        content: html`<div class="grid">${members.map((field) => this.renderField(field, local))}</div>`,
+      });
+    });
+    return html`${open}${groups}`;
+  }
+
+  /** Whether a field shows a problem of its own or a finding, also of a part such as `lead_days.cancel_by`. */
+  private hasMessages(name: string, local: LocalProblem[]): boolean {
+    if (local.some((p) => p.field === name)) return true;
+    for (const [field, list] of this.findings) {
+      if (list.length && field !== null && (field === name || field.startsWith(`${name}.`) || field.startsWith(`${name}[`))) return true;
+    }
+    return false;
   }
 
   private messagesFor(name: string, local: LocalProblem[]): { server: Finding[]; own: LocalProblem[] } {
@@ -300,6 +365,8 @@ export class HcItemForm extends LitElement {
       own: own.map((p) => t(`problem.${p.code}`)),
       found: server,
       help: HELP_FIELDS.has(field.name) ? t(`help.${field.name}`) : undefined,
+      helpVisible: VISIBLE_HELP.has(field.name),
+      helpLabel: t("action.help"),
     };
     const value = this.values[field.name];
 
@@ -338,9 +405,9 @@ export class HcItemForm extends LitElement {
         const lead = (value ?? {}) as Record<string, string>;
         const fieldset = { ...state, help: t("help.lead_days") };
         const invalid = isInvalid(fieldset) ? "true" : "false";
-        return html`<fieldset aria-describedby=${describedBy(fieldset)}>
-          <legend>${fieldset.label}</legend>
-          <span class="hint" id="${fieldset.id}-help">${fieldset.help}</span>
+        return html`<fieldset class="wide-field" aria-describedby=${describedBy(fieldset)}>
+          <legend><span class="label-row">${fieldset.label}${infoButton(fieldset)}</span></legend>
+          <span class="hint" id="${fieldset.id}-help" hidden>${fieldset.help}</span>
           <div class="lead">
             ${DEADLINE_KINDS.map((kind) => {
               const leadId = this.fieldId(`lead_${kind}`);
@@ -406,7 +473,8 @@ export class HcItemForm extends LitElement {
     const rows = this.rows.slice();
     rows[index] = { ...rows[index], ...patch };
     this.rows = rows;
-    this.changed();
+    // Expanding or collapsing a row changes no input.
+    if (Object.keys(patch).some((key) => key !== "open")) this.changed();
   }
 
   private switchMode(index: number, mode: EntryMode): void {
@@ -439,7 +507,7 @@ export class HcItemForm extends LitElement {
     const t = this.t;
     const rate = this.rate(this.values);
     const { server, own } = this.messagesFor("components", local);
-    return html`<fieldset>
+    return html`<fieldset class="components">
       <legend>${t("field.components")}</legend>
       ${rate === null
         ? html`<p class="hint">${t("price.no_tax_rate")}</p>`
@@ -449,6 +517,7 @@ export class HcItemForm extends LitElement {
         category: this.context.category,
         rate,
         locale: this.context.locale,
+        currency: this.context.currency,
         t,
         idOf: (index) => this.fieldId(`components[${index}]`),
         messagesOf: (index) => this.rowMessages(index, local),

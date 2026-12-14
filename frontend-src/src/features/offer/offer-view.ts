@@ -312,7 +312,9 @@ export class HcOffer extends LitElement {
   private setComponent(index: number, patch: Partial<ComponentEntry>): void {
     const components = this.form.components.slice();
     components[index] = { ...components[index], ...patch };
-    this.change({ components }, `components[${index}].amount`);
+    // Expanding or collapsing a row changes no input and touches no field.
+    if (Object.keys(patch).every((key) => key === "open")) this.form = { ...this.form, components };
+    else this.change({ components }, `components[${index}].amount`);
   }
 
   private setBonus(index: number, patch: Partial<BonusEntry>, field: string): void {

@@ -1078,7 +1078,9 @@
       "excludes_tax": "Betrag ohne Steuer",
       "tax_rate": "Steuersatz am ersten Tag: {rate} %",
       "no_tax_rate": "Kein Steuerzeitraum deckt den ersten Tag ab: Gib steuerpflichtige Beträge ohne Steuer ein oder lege einen Steuerzeitraum an.",
-      "component_n": "Bestandteil {n}"
+      "component_n": "Bestandteil {n}",
+      "gross_short": "Brutto",
+      "net_short": "Netto"
     },
     "advance": {
       "in_arrears": "nachträglich"
@@ -1448,7 +1450,8 @@
       "reload": "Neu laden",
       "back": "Zurück",
       "show": "Anzeigen",
-      "close": "Schließen"
+      "close": "Schließen",
+      "help": "Hilfe ein- oder ausblenden"
     },
     "dialog": {
       "draft_hint": "Änderungen gehen in den Entwurf. Gespeichert wird erst mit „Speichern“.",
@@ -1752,6 +1755,24 @@
       "title": "Änderungen verwerfen?",
       "question": "Die Eingaben in diesem Formular gehen verloren.",
       "confirm": "Verwerfen"
+    },
+    "group": {
+      "term": "Laufzeit und Kündigung",
+      "guarantee": "Preisgarantie und Sonderkündigung",
+      "billing": "Abrechnung",
+      "outcome": "Ergebnis",
+      "reminders": "Erinnerungen",
+      "source": "Quelle",
+      "more": "Mehr"
+    },
+    "summary": {
+      "notice": "Kündigungsfrist {period}",
+      "no_guarantee": "Keine Preisgarantie",
+      "billing_every": "Alle {period}",
+      "first_end": "erster Zeitraum endet am {date}",
+      "default": "Standard",
+      "lead_days": "Eigene Vorlaufzeiten: {count}",
+      "none": "Keine"
     }
   }
 }

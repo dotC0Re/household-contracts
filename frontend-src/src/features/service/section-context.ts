@@ -13,6 +13,7 @@ import type { BillComparison } from "../billing/billing.ts";
 import type { BalanceView } from "../../core/balance.ts";
 import type { Translate } from "../../core/i18n.ts";
 import type { Item, ItemRef } from "../../draft/draft.ts";
+import type { GroupId } from "../../forms/group-summary.ts";
 import { contractLabel } from "../../core/format.ts";
 import type { OfferTake } from "../offer/offer-view.ts";
 import { hasFindings, type PlacedFindings } from "../../draft/findings.ts";
@@ -20,7 +21,7 @@ import type { Contract, Deadline, Finding, ServiceData, ServiceResult, ValidateR
 
 /** The dialogs of the service page; one is open at a time. */
 export type DialogState =
-  | { type: "item"; ref: ItemRef; item: Item; isNew: boolean }
+  | { type: "item"; ref: ItemRef; item: Item; isNew: boolean; groups?: GroupId[] }
   | { type: "delete"; ref: ItemRef }
   | { type: "follow_up"; contract: number }
   | { type: "copy_period"; ref: ItemRef }
@@ -40,8 +41,8 @@ export interface SectionContext {
   result: ServiceResult | null;
   balance: BalanceView | null;
   dirty: boolean;
-  /** Open an entry in its form; `isNew` adds it at the end of its list. */
-  open: (ref: ItemRef, isNew?: boolean, item?: Item) => void;
+  /** Open an entry in its form; `isNew` adds it at the end of its list; `groups` open with it (CFG-27). */
+  open: (ref: ItemRef, isNew?: boolean, item?: Item, groups?: GroupId[]) => void;
   /** Open one of the page's dialogs. */
   ask: (dialog: DialogState) => void;
   select: (contract: number) => void;

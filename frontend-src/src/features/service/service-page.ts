@@ -32,6 +32,7 @@ import { applyOffer, canCompare, defaultEnd, offerNeedsEnd, serviceUnit } from "
 import type { OfferTake } from "../offer/offer-view.ts";
 import { decimalSign, formatDate } from "../../core/format.ts";
 import type { FormContext } from "../../forms/item-form.ts";
+import type { GroupId } from "../../forms/group-summary.ts";
 import { findingsByField, locate, type PlacedFindings, placeFindings } from "../../draft/findings.ts";
 import { baseStyles } from "../../ui/styles/base.ts";
 import { layoutStyles } from "../../ui/styles/layout.ts";
@@ -271,7 +272,7 @@ export class HcService extends LitElement {
     return this.validation ? placeFindings(this.validation.findings ?? []) : EMPTY_PLACED;
   }
 
-  private openItem(ref: ItemRef, isNew = false, item?: Item): void {
+  private openItem(ref: ItemRef, isNew = false, item?: Item, groups: GroupId[] = []): void {
     if (!this.draft) return;
     const today = this.today();
     let value = item ?? getItem(this.draft, ref);
@@ -288,7 +289,7 @@ export class HcService extends LitElement {
       target = { ...ref, index: list.length };
     }
     if (!value) return;
-    this.dialog = { type: "item", ref: target, item: value, isNew };
+    this.dialog = { type: "item", ref: target, item: value, isNew, groups };
   }
 
   private onFormInput(event: CustomEvent<{ item: Item; problems: unknown[] }>): void {
@@ -576,7 +577,7 @@ export class HcService extends LitElement {
       result: this.result,
       balance: this.balance,
       dirty: this.dirty,
-      open: (ref, isNew, item) => this.openItem(ref, isNew, item),
+      open: (ref, isNew, item, groups) => this.openItem(ref, isNew, item, groups),
       ask: (dialog) => (this.dialog = dialog),
       select: (contract) => (this.selected = contract),
       describe: (ref) => this.describeRef(ref),
@@ -618,6 +619,7 @@ export class HcService extends LitElement {
       periods: ref.contract !== undefined ? draft.contracts[ref.contract]?.price_periods : undefined,
       locale: this.locale,
       decimalSign: sign,
+      currency: this.currency(),
     };
   }
 
@@ -651,6 +653,7 @@ export class HcService extends LitElement {
           .findings=${findings}
           .t=${t}
           .heading=${heading}
+          .openGroups=${dialog.groups ?? []}
           .wide=${dialog.ref.kind === "contract" || dialog.ref.kind === "price_period"}
           .submitLabel=${t("action.apply")}
           @hc-form-input=${this.onFormInput}
