@@ -1,6 +1,6 @@
 /**
- * The panel commands (IFC-14 to IFC-20) over Home Assistant's websocket.
- * The panel talks to nothing else (SEC-08, SEC-09, SEC-10).
+ * The panel commands (IFC-14 to IFC-20, IFC-25) over Home Assistant's
+ * websocket. The panel talks to nothing else (SEC-08 to SEC-11).
  */
 
 import type { CostsResult } from "./costs.ts";
@@ -104,6 +104,26 @@ export function compareOffer(
     service_id: serviceId,
     offer,
     ...(consumption === null ? {} : { consumption }),
+    ...language(hass),
+  });
+}
+
+/**
+ * The comparison of one bill of a contract with the integration's own
+ * figures (IFC-25). It stores nothing; the bill is sent as in the draft or
+ * as stored (SEC-11).
+ */
+export function compareBill(
+  hass: Hass,
+  serviceId: string,
+  contractId: string,
+  bill: Record<string, unknown>,
+): Promise<unknown> {
+  return hass.callWS<unknown>({
+    type: `${DOMAIN}/compare_bill`,
+    service_id: serviceId,
+    contract_id: contractId,
+    bill,
     ...language(hass),
   });
 }

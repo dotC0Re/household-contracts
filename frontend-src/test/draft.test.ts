@@ -78,6 +78,7 @@ test("deleting a contract names what goes with it", () => {
     notices: 1,
     bonuses: 1,
     advances: 1,
+    bills: 0,
   });
   const next = removeItem(data, { kind: "contract", index: 1 });
   assert.equal(next.contracts.length, 1);

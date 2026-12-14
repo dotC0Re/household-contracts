@@ -440,7 +440,7 @@ test("SEC-10: no browser storage, no requests besides the panel commands", () =>
     if (file !== "api.ts") assert.doesNotMatch(source, /callWS|subscribeMessage/, file);
     for (const match of source.matchAll(/type: `\$\{DOMAIN\}\/(\w+)`/g)) types.add(match[1]);
   }
-  assert.deepEqual([...types].sort(), ["compare_offer", "costs", "overview", "save", "service", "subscribe", "validate"]);
+  assert.deepEqual([...types].sort(), ["compare_bill", "compare_offer", "costs", "overview", "save", "service", "subscribe", "validate"]);
 });
 
 /**

@@ -9,6 +9,7 @@ import { addDays, addMonths } from "./dates.ts";
 import { DECIMALS_MAX, grossOf, netOf, parseAmount } from "./decimal.ts";
 import type {
   Advance,
+  Bill,
   Bonus,
   Component,
   Contract,
@@ -26,7 +27,8 @@ export type ItemKind =
   | "price_period"
   | "notice"
   | "bonus"
-  | "advance";
+  | "advance"
+  | "bill";
 
 /** Kinds that belong to a contract. */
 export const CONTRACT_ITEM_KINDS: readonly ItemKind[] = [
@@ -34,6 +36,7 @@ export const CONTRACT_ITEM_KINDS: readonly ItemKind[] = [
   "notice",
   "bonus",
   "advance",
+  "bill",
 ];
 
 /** Collection name of an item kind in the export mapping. */
@@ -45,6 +48,7 @@ export const COLLECTION: Record<ItemKind, string> = {
   notice: "notices",
   bonus: "bonuses",
   advance: "advances",
+  bill: "bills",
 };
 
 /** ID key of an item kind, where it has one. */
@@ -54,6 +58,7 @@ export const ID_KEY: Partial<Record<ItemKind, string>> = {
   notice: "notice_id",
   bonus: "bonus_id",
   advance: "advance_id",
+  bill: "bill_id",
 };
 
 /** An entry of the draft: its kind, its contract (if any) and its index. */
@@ -70,7 +75,8 @@ export type Item =
   | PricePeriod
   | Notice
   | Bonus
-  | Advance;
+  | Advance
+  | Bill;
 
 /** A stable text key of an entry, e.g. `contract:2/price_period:0`. */
 export function refKey(ref: ItemRef): string {
@@ -111,6 +117,7 @@ export function normalizeContract(contract: Contract): Contract {
     notices: contract.notices ?? [],
     bonuses: contract.bonuses ?? [],
     advances: contract.advances ?? [],
+    bills: contract.bills ?? [],
   };
 }
 
@@ -170,6 +177,7 @@ export interface Dependents {
   notices?: number;
   bonuses?: number;
   advances?: number;
+  bills?: number;
   components?: number;
   /** Notices that refer to a deleted price period and lose that link. */
   linked_notices?: number;
@@ -186,6 +194,7 @@ export function dependents(data: ServiceData, ref: ItemRef): Dependents {
       notices: contract.notices.length,
       bonuses: contract.bonuses.length,
       advances: contract.advances.length,
+      bills: (contract.bills ?? []).length,
     };
   }
   if (ref.kind === "price_period") {
@@ -200,8 +209,8 @@ export function dependents(data: ServiceData, ref: ItemRef): Dependents {
 }
 
 /**
- * Delete an entry. A contract goes with its periods, notices, bonuses and
- * advance payments; notices that named a deleted price period lose the link.
+ * Delete an entry. A contract goes with its periods, notices, bonuses,
+ * advance payments and bills; notices that named a deleted price period lose the link.
  */
 export function removeItem(data: ServiceData, ref: ItemRef): ServiceData {
   const next = clone(data);
@@ -284,6 +293,7 @@ export function followUpContract(contract: Contract, end?: string): Contract {
     notices: [],
     bonuses: [],
     advances: [],
+    bills: [],
   };
   for (const field of FOLLOW_UP_FIELDS) {
     const value = contract[field];

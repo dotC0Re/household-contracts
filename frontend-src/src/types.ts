@@ -74,6 +74,38 @@ export interface Advance extends Extra {
   source_ref?: string | null;
 }
 
+/**
+ * A recorded bill (DAT-18, 0.7.0): the key figures of one bill that settles
+ * one billing period. Amounts are decimal strings, gross as billed; `balance`
+ * is signed as F-33 (positive: money for the household).
+ */
+export interface Bill extends Extra {
+  bill_id?: string;
+  period_end: string;
+  billed_from?: string | null;
+  billed_to?: string | null;
+  issued?: string | null;
+  consumption?: string | null;
+  /** Gas in m³ only: `m3` (default) or `kWh`, as the bill states it (F-65). */
+  consumption_unit?: string | null;
+  total: string;
+  credits?: string | null;
+  advances?: string | null;
+  balance?: string | null;
+  new_advance?: string | null;
+  new_advance_from?: string | null;
+  source_ref?: string | null;
+}
+
+/** A closed billing period of IFC-15 `billing_periods` (0.7.0). */
+export interface BillingPeriod extends Extra {
+  contract_id: string;
+  start: string;
+  end: string;
+  /** The matched bill, or null. */
+  bill_id?: string | null;
+}
+
 export interface Contract extends Extra {
   contract_id?: string;
   contract_key?: string;
@@ -98,6 +130,8 @@ export interface Contract extends Extra {
   notices: Notice[];
   bonuses: Bonus[];
   advances: Advance[];
+  /** Recorded bills (DAT-18, 0.7.0); a missing collection is empty. */
+  bills?: Bill[];
   billing_first_end?: string | null;
   billing_months?: number;
   deadline_states?: Json;
@@ -180,8 +214,8 @@ export interface OverviewService extends Extra {
   price?: OverviewPrice | null;
   next_deadline?: Deadline | null;
   open_deadlines?: number;
-  /** The IFC-12 state and attributes, or null. */
-  balance?: { balance: number } | null;
+  /** The IFC-12 state and attributes, or null (read by `readBalance`). */
+  balance?: ({ balance: number } & Extra) | null;
   gaps?: Gap[];
   /** Translation keys of the active repair issues. */
   issues?: string[];
@@ -208,6 +242,8 @@ export interface ServiceResult extends Extra {
   revision: string;
   deadlines: Deadline[];
   tax_rates?: TaxPeriod[];
+  /** The closed billing periods of the contracts with billing data (0.7.0). */
+  billing_periods?: BillingPeriod[];
   link?: PageLink;
 }
 

@@ -42,6 +42,7 @@ export const DEADLINE_KINDS = [
   "term_end",
   "bonus_check",
   "bill_check",
+  "advance_check",
 ];
 
 export type FieldType =
@@ -152,6 +153,8 @@ export const FORMS: Record<ItemKind, FieldSpec[]> = {
     { name: "in_arrears", type: "boolean" },
     SOURCE_REF,
   ],
+  // A bill has its own form with the balance as amount and direction (bill.ts, CFG-21).
+  bill: [],
 };
 
 /** A new, empty entry of a kind. */
@@ -181,6 +184,8 @@ export function emptyItem(kind: ItemKind, defaults: { day?: string } = {}): Item
       return { label: "", amount: "", expected: day, received: null, source_ref: null };
     case "advance":
       return { valid_from: day, amount: "", interval_months: 1, in_arrears: false, source_ref: null };
+    case "bill":
+      return { period_end: "", total: "" };
   }
 }
 
