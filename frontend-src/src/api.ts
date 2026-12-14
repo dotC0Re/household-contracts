@@ -1,8 +1,9 @@
 /**
- * The panel commands (IFC-14 to IFC-18) over Home Assistant's websocket.
- * The panel talks to nothing else (SEC-08).
+ * The panel commands (IFC-14 to IFC-19) over Home Assistant's websocket.
+ * The panel talks to nothing else (SEC-08, SEC-09).
  */
 
+import type { CostsResult } from "./costs.ts";
 import type {
   ChangeMessage,
   OverviewResult,
@@ -81,6 +82,11 @@ export function saveDraft(
     revision,
     ...language(hass),
   });
+}
+
+/** The household cost overview of a calendar year (IFC-19). */
+export function fetchCosts(hass: Hass, year: number): Promise<CostsResult> {
+  return hass.callWS<CostsResult>({ type: `${DOMAIN}/costs`, year, ...language(hass) });
 }
 
 export function subscribeChanges(

@@ -72,3 +72,31 @@ export function formatDecimal(value: string | null | undefined, locale: string):
   const whole = match[2].replace(/\B(?=(\d{3})+(?!\d))/g, group);
   return `${match[1] ? "−" : ""}${whole}${match[3] ? decimal + match[3] : ""}`;
 }
+
+/** Short month names in the user's language. */
+export function monthNames(locale: string, style: "short" | "long" = "short"): string[] {
+  const format = new Intl.DateTimeFormat(locale, { month: style, timeZone: "UTC" });
+  return Array.from({ length: 12 }, (_, index) => format.format(new Date(Date.UTC(2024, index, 1))));
+}
+
+/** A signed percentage in the user's language, e.g. "+12.9 %". */
+export function formatPercent(value: number | null, locale: string): string {
+  if (value === null) return "";
+  return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" }).format(value / 100);
+}
+
+/** A signed amount, e.g. "+12.50 €". */
+export function formatDelta(value: number | null, currency: string | undefined, locale: string): string {
+  if (value === null) return "–";
+  const text = formatMoney(Math.abs(value), currency, locale);
+  if (Math.abs(value) < 0.005) return text;
+  return `${value > 0 ? "+" : "−"}${text}`;
+}
+
+/** A consumption in the service unit, e.g. "3,000 kWh". */
+export function formatQuantity(value: number | null, unit: string | null, locale: string): string {
+  if (value === null) return "–";
+  const digits = Math.abs(value) >= 100 ? 0 : 2;
+  const text = new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value);
+  return unit ? `${text} ${unit}` : text;
+}
