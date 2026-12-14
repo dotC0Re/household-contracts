@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.8 (document version, independent of the software version) |
+| **Version** | 0.9 (document version, independent of the software version) |
 | **Date** | 2026-12-14 |
 | **Status** | Binding specification for releases 0.1 to 0.4.0. Releases 0.1 to 0.4.0 are built and installed; two REF checks of 0.4.0 are postponed (18.2). Version 0.8 merges the release 0.4.0 specification (owner decisions F-37 to F-42, developer decisions D-52 to D-54) and adds the decisions taken while building 0.4.0 (D-55 to D-64). Home Assistant facts are checked against Core 2026.12.2 and, for the panel, frontend 20261125.5 (18.1). |
 | **Integration domain** | `household_contracts` |
@@ -91,7 +91,7 @@ Release 0.4.0 (management panel) adds a sidebar panel "Contracts" for administra
 - A price entity for heat and percentage or time-variable grid-fee reductions (§ 14a EnWG modules 2 and 3) [F-30]; see chapter 13.
 - Actual payments, bank matching and reminders for missing payments: advance payments are a planned schedule, and the owner's bank records stay authoritative [F-04, F-31].
 - Tariff comparison or catalogues; dynamic, time-of-use or tiered prices; price forecasts beyond the price periods entered (the projection prices future days with the prices stored for them, and otherwise with the last known price, CAL-13).
-- Sending notifications [D-14]; a code dependency on any task integration [F-08]; a deadlines calendar.
+- Sending notifications [D-14]; a code dependency on any task integration [F-08]. A read-only deadlines calendar was excluded until 2026-12-14 and is now a candidate for a release after 0.5.0 [F-50].
 - Legal advice: presets only fill defaults, every computed input is editable.
 - Changing the Energy dashboard's own cost calculation (R-01); release 0.2 offers a cost statistic to choose instead (ENE-09).
 - Several households or currencies per installation; a separate development instance [F-10]; own backup and restore (data is in the configuration directory and in Home Assistant backups).
@@ -953,6 +953,7 @@ F-01 to F-09 were decided on 2026-12-12 in the planning of the owner's Home Assi
 | F-41 | Reconfigure menus (release 0.4.0) | Keep unchanged as the fallback | They work without the panel, for example from the mobile app's settings, and are tested; removing them gains nothing now | CFG-03, CFG-06, CFG-07 unchanged |
 | F-42 | Deadlines in the panel (release 0.4.0) | Read-only list with state and decision | Completing is the task system's job (IFC-04); two places to complete would confuse | CFG-10 |
 | F-43 | How are releases named? | Three parts (MAJOR.MINOR.PATCH), equal to version and tag, from release 0.4.0 on | Leaves room for fix releases such as 0.3.1 in names, plans and requirement marks | Chapter 0; roadmap phases and the marks of release 0.4.0 use three parts |
+| F-50 | Which features of similar projects become candidates? | Offer comparison with break-even, advance-payment warning with a balance range, recording a bill's key figures at the bill check, and a read-only deadlines calendar; planned after 0.5.0, each specified before it is built | Chosen on 2026-12-14 from a comparison with similar projects (`docs/comparison.md`); all fit the scope, none needs documents, bank data or notifications | Chapter 1.3 (calendar no longer excluded); roadmap |
 
 ### 17.2 Developer decisions
 
@@ -1176,3 +1177,4 @@ Release 0.4.0 is built (2026-12-14), during own operation: the websocket command
 | 0.6 | 2026-12-14 | Owner decision F-36 of 2026-12-13 (advance payments collected in arrears, release 0.3.1): DAT-15 (`in_arrears`, attributed day, contract end by attributed day, activity), CAL-12 (assignment by the attributed day), CAL-14 (instalments still due of the period), IFC-06 (additive key), IFC-13 (`covers`), CFG-07 ("Paid in arrears"), STO-01 and new STO-07 (store 1.4); tests T-DAT-04, T-CAL-10, T-CAL-12, T-IFC-11, T-STO-04 and T-CFG-03 amended; chapters 15, 17.1, 18.2 and 19 updated; release 0.3.1 built |
 | 0.7 | 2026-12-14 | Release names with three parts from 0.4.0 on (F-43, chapter 0) |
 | 0.8 | 2026-12-14 | Release 0.4.0 merged from its own specification (document versions 0.1 to 0.3 of 2026-12-14, now removed): ARC-07 to ARC-09, IFC-14 to IFC-18 with the common rules of the websocket commands, CFG-08 to CFG-13, SEC-08, PAR-15, tests of 16.4; owner decisions F-37 to F-42; developer decisions D-52 to D-54 and, from the build of 0.4.0, D-55 to D-64; clarifications from the build in ARC-07 (setup order, existing panel, static path flag), ARC-08 (esbuild, licence file, element names, `npm test`), ARC-09 (one code path with the import), IFC-14 (field list, sorting, `readable`, `gaps`, `issues`, `fixed_per_year`), IFC-15 (field list, `gross`, deadline states, sorting), IFC-16 (draft rules, finding paths and messages, failed gross entry, malformed fields), IFC-17 (result shape, unchanged draft), IFC-18 (no fields, removed service, reload), CFG-08 to CFG-12 (narrow layout, badges, hidden contract fields, follow-up fields, copy, delete, validation while a form is open, leave guard) and SEC-08 (no other requests, no session storage); 0.4.0 additions to ARC-04 (dependencies), IFC-05 (commands outside interface version 1), CFG-03 (menus kept), QAS-01 (frontend job, stand-in package) and QAS-05; T-CFG-05 checks the leave guard through the sidebar, T-ARC-05 covers ARC-04; risks R-15 and R-16; Part A renamed to releases 0.1 to 0.4.0; chapters 1, 13 (no further release planned), 15 (0.4.0, its installation, 1.0.0), 16 (16.4 Release 0.4.0, later tests now 16.5), 18 and 19 updated; release 0.4.0 built |
+| 0.9 | 2026-12-14 | Owner decision F-50: candidates from the comparison with similar projects; the deadlines calendar is no longer excluded (1.3) |
