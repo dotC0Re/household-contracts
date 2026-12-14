@@ -2,15 +2,15 @@
 
 | | |
 |---|---|
-| **Version** | 0.9 (document version, independent of the software version) |
+| **Version** | 0.10 (document version, independent of the software version) |
 | **Date** | 2026-12-14 |
-| **Status** | Binding specification for releases 0.1 to 0.4.0. Releases 0.1 to 0.4.0 are built and installed; two REF checks of 0.4.0 are postponed (18.2). Version 0.8 merges the release 0.4.0 specification (owner decisions F-37 to F-42, developer decisions D-52 to D-54) and adds the decisions taken while building 0.4.0 (D-55 to D-64). Home Assistant facts are checked against Core 2026.12.2 and, for the panel, frontend 20261125.5 (18.1). |
+| **Status** | Binding specification for releases 0.1 to 0.5.0. Releases 0.1 to 0.4.0 are built and installed; two REF checks of 0.4.0 are postponed (18.2). Release 0.5.0 is built and waits for an installation approved by the owner (18.2). Version 0.10 merges the release 0.5.0 specification (owner decisions F-44 to F-49, developer decisions D-65 and D-66) and adds the decisions taken while building 0.5.0 (D-67 to D-74). Home Assistant facts are checked against Core 2026.12.2 and, for the panel, frontend 20261125.5 (18.1). |
 | **Integration domain** | `household_contracts` |
 | **Target platform** | Home Assistant Core 2026.12.x, minimum 2026.12.0 [F-11]; for the panel, frontend 20261125.5 as pinned by Core 2026.12.2 |
 | **Scope of use** | Private households; one household per Home Assistant installation |
 | **Language** | Everything in the repository is English. The user interface is English with a German localization. |
 
-**Contents:** 0 Conventions · 1 Foundations · **Part A – Releases 0.1 to 0.4.0:** 2 Architecture · 3 Data model · 4 Calculation · 5 Deadlines · 6 Interface · 7 Energy dashboard and statistics · 8 Configuration UI · 9 Storage · 10 Privacy and security · 11 Parameters · 12 Quality assurance · **Part B – Outlook:** 13 Later releases · 14 Removed identifiers · **Part C – Release and evidence:** 15 Required tests per release · 16 Test catalogue · 17 Decisions · 18 Status and risks · 19 Glossary · 20 References · 21 Change history
+**Contents:** 0 Conventions · 1 Foundations · **Part A – Releases 0.1 to 0.5.0:** 2 Architecture · 3 Data model · 4 Calculation · 5 Deadlines · 6 Interface · 7 Energy dashboard and statistics · 8 Configuration UI · 9 Storage · 10 Privacy and security · 11 Parameters · 12 Quality assurance · **Part B – Outlook:** 13 Later releases · 14 Removed identifiers · **Part C – Release and evidence:** 15 Required tests per release · 16 Test catalogue · 17 Decisions · 18 Status and risks · 19 Glossary · 20 References · 21 Change history
 
 ---
 
@@ -27,7 +27,7 @@ Identifiers are never reused; removed ones are listed in chapter 14.
 
 **Release names [F-43]:** From 2026-12-14 on, releases are named with three parts, MAJOR.MINOR.PATCH, equal to the version in `manifest.json` and the tag (for example 0.4.0), so that a fix release (for example 0.4.1) has its own name. Earlier names with two parts mean the release with patch 0, so 0.1 is 0.1.0; the marks of earlier releases stay as written, and marks of release 0.4.0 and later have three parts.
 
-**Releases:** Requirements without a mark belong to release 0.1. Requirements added in release 0.2, 0.3 or 0.4.0 carry "(0.2)", "(0.3)" or "(0.4.0)" after their name; additions of a later release to an earlier requirement are marked with that release where they appear.
+**Releases:** Requirements without a mark belong to release 0.1. Requirements added in release 0.2, 0.3, 0.4.0 or 0.5.0 carry "(0.2)", "(0.3)", "(0.4.0)" or "(0.5.0)" after their name; additions of a later release to an earlier requirement are marked with that release where they appear.
 
 **Obligation:** Requirements are binding (MUST) unless marked *SHOULD*, *MAY* or *informative*. Every requirement of chapters 1 to 10 is named in at least one "Covers" cell of chapter 16; this is checked whenever the specification changes.
 
@@ -45,9 +45,9 @@ Identifiers are never reused; removed ones are listed in chapter 14.
 
 ### 1.1 Product goal
 
-Household Contracts is a custom integration for Home Assistant, distributed through the Marketplace (HACS), that keeps the household's supply and service contracts – electricity, gas, water, district heating, internet, mobile, insurance and similar – with a dated price history. It exposes the price in force to the Energy dashboard, books the fixed costs into the long-term statistics, prices the consumption of the household's meters (from release 0.2), forecasts the balance of a billing period against the advance payments (from release 0.3), and reports the deadlines that need a decision: end of a price guarantee, last day to cancel, special cancellation after a price change, and the end of a contract without a follow-up. Deadlines are offered through a generic interface (entity, event, actions) for any task system or automation [F-08]. From release 0.4.0, a sidebar panel shows the contract data of all services and edits it in forms. Own public repository, MIT licence, local data only [F-02].
+Household Contracts is a custom integration for Home Assistant, distributed through the Marketplace (HACS), that keeps the household's supply and service contracts – electricity, gas, water, district heating, internet, mobile, insurance and similar – with a dated price history. It exposes the price in force to the Energy dashboard, books the fixed costs into the long-term statistics, prices the consumption of the household's meters (from release 0.2), forecasts the balance of a billing period against the advance payments (from release 0.3), and reports the deadlines that need a decision: end of a price guarantee, last day to cancel, special cancellation after a price change, and the end of a contract without a follow-up. Deadlines are offered through a generic interface (entity, event, actions) for any task system or automation [F-08]. From release 0.4.0, a sidebar panel shows the contract data of all services and edits it in forms; from release 0.5.0 it also shows what the household spends on its contracts per calendar year. Own public repository, MIT licence, local data only [F-02].
 
-### 1.2 Scope of releases 0.1 to 0.4.0
+### 1.2 Scope of releases 0.1 to 0.5.0
 
 Release 0.1:
 
@@ -85,6 +85,14 @@ Release 0.4.0 (management panel) adds a sidebar panel "Contracts" for administra
 - A draft per service: findings shown while editing, and a preview of the deadline changes before one save (CFG-12) [F-39].
 - Websocket commands that reuse the import path of IFC-06, so the panel validates exactly as flows and actions do (IFC-14 to IFC-18, ARC-09).
 
+Release 0.5.0 (household cost overview) adds a tab "Costs" to the panel [F-44], so that the household sees what it spends on its contracts in a year, how that compares with the year before, and where the current year is heading:
+
+- A cost overview per calendar year [F-45] for every service, per category group and for the household: fixed costs, consumption costs and bonuses; consumption and the average price per unit; a split per month; a comparison with the previous year (CAL-15, CAL-17).
+- For the current year, the costs so far plus a projection to 31 December, marked as such [F-46] (CAL-16).
+- Feed-in shown as income, and the household total net of it (CAL-18).
+- Coverage marks wherever days lack a price, a meter reading or a contract, so incomplete figures are never shown as complete (CAL-15).
+- A table, a monthly chart and a CSV download in the panel (CFG-14, CFG-15) [F-48, F-49], read through one websocket command (IFC-19).
+
 ### 1.3 Out of scope
 
 - A second record of the household's documents: no copies of contracts, invoices or letters, no customer, contract, meter or market location numbers, no bank details. The owner's records stay authoritative [F-04].
@@ -95,7 +103,8 @@ Release 0.4.0 (management panel) adds a sidebar panel "Contracts" for administra
 - Legal advice: presets only fill defaults, every computed input is editable.
 - Changing the Energy dashboard's own cost calculation (R-01); release 0.2 offers a cost statistic to choose instead (ENE-09).
 - Several households or currencies per installation; a separate development instance [F-10]; own backup and restore (data is in the configuration directory and in Home Assistant backups).
-- In the panel (0.4.0): creating, renaming and deleting services, binding the meter and the hub options, which stay on Home Assistant's integration page, to which the panel links [F-40]; completing or reopening deadlines, which stays with the task system and the actions of IFC-04 and IFC-08 [F-42]; charts of costs or consumption (the Energy dashboard and the statistics cover them); document uploads. The reconfigure menus are not removed; they stay unchanged as the fallback [F-41].
+- In the panel (0.4.0): creating, renaming and deleting services, binding the meter and the hub options, which stay on Home Assistant's integration page, to which the panel links [F-40]; completing or reopening deadlines, which stays with the task system and the actions of IFC-04 and IFC-08 [F-42]; charts of consumption, and charts of costs other than the monthly chart of the cost overview (CFG-15, 0.5.0), because the Energy dashboard and the statistics cover them; document uploads. The reconfigure menus are not removed; they stay unchanged as the fallback [F-41].
+- In the cost overview (0.5.0): costs outside the contracts entered (no manual expense entries), budgets and targets; new entities or statistics for its figures [F-48], so the Energy dashboard and the statistics of releases 0.1 and 0.2 stay as they are; views by billing period, which the bill check (DLN-09) and `forecast_balance` (IFC-13) already cover.
 
 ### 1.4 Principles
 
@@ -107,7 +116,7 @@ Release 0.4.0 (management panel) adds a sidebar panel "Contracts" for administra
 
 ---
 
-# Part A – Releases 0.1 to 0.4.0
+# Part A – Releases 0.1 to 0.5.0
 
 ## 2 Architecture
 
@@ -117,6 +126,7 @@ flowchart LR
   A[Actions] --> S
   P[Contracts panel, 0.4.0] -->|websocket: validate, save through the import path| S
   S -->|websocket: overview, service, subscribe| P
+  C -->|websocket: costs, 0.5.0| P
   S --> C[Calculator: prices, fixed costs, consumption costs, forecast, deadlines]
   M[Recorder: meter statistics, 0.2] --> C
   C --> E[Entities]
@@ -133,7 +143,7 @@ flowchart LR
 
 **ARC-02 Runtime and recomputation [D-23]:** A runtime object in `entry.runtime_data` holds the model, the calculator, the daily tick and the entities; it lives from setup to unload of the hub. A store change made by a flow or an action triggers recomputation of deadlines, entities and statistics directly. Adding, changing or removing a subentry reloads the hub entry (`async_schedule_reload`). A service's `category` cannot be changed after creation.
 
-**ARC-03 Event loop only:** All computation runs in the event loop and is small, except computations over a meter's history (0.2: the setup catch-up of ENE-08 and IFC-10; 0.3: the forecast of CAL-12 to CAL-14 for IFC-12 and IFC-13), which run in the executor [D-39, D-43, D-45]. Statistic writes are queued through the recorder's import functions; recorder reads run in the recorder's executor. No threads of its own.
+**ARC-03 Event loop only:** All computation runs in the event loop and is small, except computations over a meter's history (0.2: the setup catch-up of ENE-08 and IFC-10; 0.3: the forecast of CAL-12 to CAL-14 for IFC-12 and IFC-13; 0.5.0: the cost overview of IFC-19), which run in the executor [D-39, D-43, D-45]. Statistic writes are queued through the recorder's import functions; recorder reads run in the recorder's executor. No threads of its own.
 
 **ARC-04 Package and distribution [D-15]**
 
@@ -165,11 +175,11 @@ flowchart LR
 
 - The panel is a set of web components in TypeScript with Lit 3, bundled by esbuild into one minified ES module `frontend/panel.js` with a banner pointing to `frontend/panel.js.LICENSE.txt`, which holds the licence texts of the bundled packages. The build is deterministic and has no source map. The bundle is committed, so installation through the marketplace needs no build.
 - Sources and their unit tests live in `frontend-src/`, outside the integration package. `package.json` pins the tool versions exactly and `package-lock.json` locks them. `npm test` type-checks the sources and runs the unit tests with Node's own test runner [D-64]; `npm run build` writes the bundle.
-- Element names: `household-contracts-panel` (ARC-07) and the internal `household-contracts-overview`, `-service`, `-item-form`, `-timeline` and `-dialog`. Every definition is guarded, so a second load of the module does not fail.
+- Element names: `household-contracts-panel` (ARC-07) and the internal `household-contracts-overview`, `-service`, `-item-form`, `-timeline`, `-dialog` and, from 0.5.0, `-costs` (CFG-14). Every definition is guarded, so a second load of the module does not fail.
 - The panel uses none of Home Assistant's internal frontend elements (`ha-form`, `ha-data-table` and similar). They are loaded lazily and can only be reached through private names, which changed in frontend 20261125.5 (18.1). It brings its own small form, table, timeline and dialog elements, styled only with the theme's CSS variables.
 - No new Python dependency. Lit is a build-time dependency of the frontend only and is justified here (AGENTS.md, R-15).
 
-**ARC-09 Data path (0.4.0):** The panel holds no data of its own. It reads a service through IFC-15, edits a draft in the browser and sends the whole draft to IFC-16 for validation and to IFC-17 for saving. IFC-17 applies the draft through the same code as `import_history` without `dry_run` (IFC-06): one validation (DAT-12), one atomic replacement, one store write, recomputation (ARC-02) and the deadline events (IFC-02). A change made by the panel therefore has exactly the effects of the same change made by import.
+**ARC-09 Data path (0.4.0):** The panel holds no data of its own. It reads a service through IFC-15, edits a draft in the browser and sends the whole draft to IFC-16 for validation and to IFC-17 for saving. IFC-17 applies the draft through the same code as `import_history` without `dry_run` (IFC-06): one validation (DAT-12), one atomic replacement, one store write, recomputation (ARC-02) and the deadline events (IFC-02). A change made by the panel therefore has exactly the effects of the same change made by import. The Costs tab (0.5.0) only reads, through IFC-19, and changes nothing.
 
 ## 3 Data model
 
@@ -332,6 +342,8 @@ Without a meter, with a meter problem (IFC-11), or when the meter's first row is
 
 Bonuses whose `received` lies in the range are listed and subtracted in a separate total [F-28]. With a given `consumption` for the range, every day's consumption costs are scaled by consumption ÷ meter total; the reported consumption stays the unscaled meter total. This prices a bill's consumption with the household's own load profile, where the billing meter differs from the household's meter (R-12). The scaling is refused when the meter total is not positive (`scale_not_possible`), and a given `consumption` without a bound meter is rejected (`consumption_without_meter`). A bound meter that is missing or has the wrong unit class (IFC-11) gives zero consumption, with every day counted as without meter data; the request does not fail. A calculation error in the range rejects the request with `calculation_failed`, which names no amount.
 
+From 0.5.0 each day also records whether a contract is in force on it, and the same day figures, unscaled, serve the months of the cost overview with the count of days without a contract (CAL-15) [D-66]. A day without a contract has no price, so it counts in `days_without_price` as well. The IFC-10 response is unchanged.
+
 **CAL-12 Expected balance (0.3):** For a day t (today, or the `date` of IFC-13) and the billing period P of the contract in force on t that contains t, from its start S to its end E (DAT-16):
 
 - `costs_so_far`: the gross costs from S to the day before t: per day the fixed costs (CAL-07) and the metered day's consumption costs (CAL-09), exact. This equals the gross total of CAL-11 without bonuses [F-28]; unpriced metered days count 0.
@@ -359,6 +371,40 @@ Values are exact (CAL-01) and floats at output. The balance is not available whe
 - The current interval is that of the advance payment entry in force on t, else of the first entry, else 1.
 - It is rounded up to a whole currency unit; for feed-in it is rounded down. It is not available when the projection is `unavailable`, or when the contract ends on or before E (there is no following period). With `fixed_only` it is computed from the fixed costs.
 - `balance_neutral_advance`: the uniform instalment for the instalments of the current period (assigned by their attributed day, CAL-12) still due (due date after t) that brings the period to zero: (their sum − `balance`) ÷ their number; for feed-in (their sum + `balance`) ÷ their number. It is rounded as `recommended_advance` and never below 0. It is not available when no instalment remains or the projection is `unavailable`.
+
+**CAL-15 Cost overview of a year (0.5.0) [F-45]:**
+
+- A service is in the overview of a calendar year Y when a contract of it is in force on at least one day of Y; a service without one is left out of that year [D-67].
+- For each service and each month m of Y, from the first to the last day of the month (clipped to today − 1 for the current year; these are the *actual* days):
+  - `fixed`, `consumption_costs`: gross amounts, computed exactly as `compute_costs` (CAL-11, unscaled) for the month, so the twelve months of a service add up to `compute_costs` for the year [D-66]. Without a meter, `consumption_costs` is not available.
+  - `consumption`: the meter total, in the unit of the service; not available without a meter.
+  - `bonuses`: the amounts of bonuses with `received` in the month. They are kept apart and enter only the totals "after bonuses" [F-47].
+  - Coverage: `days`, `days_without_contract`, `days_without_price` and `days_without_meter` (only while a meter is bound), as in IFC-10; a day without a contract counts in `days_without_price` too (CAL-11).
+- A month is *complete* when it has no day without a contract or price and, with a meter bound, no day without a reading. Otherwise it is *incomplete*, and its figures are lower bounds. The coverage counts and completeness of the current year: CAL-16.
+- `total` = fixed + consumption costs. For costs, `total_after_bonuses` = total − bonuses; for income (CAL-18) it is total + bonuses, because a bonus is always money for the household.
+- Totals per service, per category group and for the household:
+  - groups in this order: energy and water (`electricity`, `electricity_feed_in`, `gas`, `heat`, `water`), telecommunication (`internet`, `mobile`), insurance, other; only groups with services;
+  - before and after bonuses;
+  - the year as a whole, with the number of incomplete months and whether it is complete.
+- `average_unit_price` per service with a meter = (fixed + consumption costs) ÷ consumption over the complete actual months, in currency per unit. It is not available when no such month exists or their consumption is zero.
+- Amounts are exact (CAL-01) and floats at output; the floats of the twelve months add up to the year to the cent.
+
+**CAL-16 Current year (0.5.0) [F-46]:**
+
+- For the current year, the days from today to the end of each month are projected with CAL-13 (as of today): previous-year days, falling back to the average, with the prices stored for each day or else the last known price. Fixed costs are exact. Each month is projected on its own, and the projection value of the year is the weakest of its months [D-68].
+- Each month carries `kind`: `actual` (fully before today), `mixed` (contains today) or `projected` (after today), and for a mixed or projected month its projected part with `projection`, `basis_days` and `assumed_prices` as in CAL-13. A projected part without a projection (`unavailable`) has no consumption costs.
+- Coverage counts cover the actual days only (a projected month counts zero). A month is complete when its actual days are complete (CAL-15) and its projected part has a projection other than `unavailable` [D-68].
+- `expected_total` = actual so far + projected rest, before and after bonuses; in past years and actual months it equals `total`.
+- Bonuses with an `expected` date in the rest of the year and not yet received are listed as expected, per service with their amount and date. They are not added to `expected_total` (F-28).
+
+**CAL-17 Previous-year comparison (0.5.0):**
+
+- For every month and total: the value of the same month (or year) of Y − 1, and the differences `delta` (absolute) and `delta_percent` = (now − before) ÷ |before| × 100 (none when the previous value is zero), before and after bonuses. A service without a contract in Y − 1 has no previous value (CAL-15).
+- Month and annual comparisons use `expected_total`, so in the current year the annual comparison is `expected_total` against the previous year's total.
+- For the current year, a year-to-date comparison sets the actual total so far against the same days of the previous year: 1 January to yesterday, one year earlier, with 29 February mapped to 28 February.
+- A comparison is marked incomplete when either side is incomplete or there is no previous value.
+
+**CAL-18 Income (0.5.0):** For `electricity_feed_in`, the remuneration is income. It is shown with a positive sign in its own block, and the household total (`net`) is costs − income, before and after bonuses. Bonuses of a feed-in contract count as income: they are added to its total after bonuses (CAL-15).
 
 ## 5 Deadlines
 
@@ -462,7 +508,7 @@ Only contracts with at least one advance payment entry or a `billing_first_end` 
 
 `switched` and `cancelled` set `outcome`, `keep` leaves it unchanged; a given `end` must not lie before the contract start. After the change, deadlines are recomputed: those that no longer exist are removed, and a `term_end` appears if no following contract exists [F-20]. A repeated call with the same decision returns the stored result; another decision for a completed key is rejected. The response contains the completed deadline and the contract's `end` and `outcome`.
 
-**IFC-05 Interface version:** Deadline record, event data and action fields form interface version 1. Adding fields and adding deadline kinds are compatible; consumers must accept deadline kinds they do not know [D-31]. Any other change raises `interface_version`. The websocket commands of the panel (IFC-14 to IFC-18, 0.4.0) are not part of interface version 1 and may change with the panel [D-54].
+**IFC-05 Interface version:** Deadline record, event data and action fields form interface version 1. Adding fields and adding deadline kinds are compatible; consumers must accept deadline kinds they do not know [D-31]. Any other change raises `interface_version`. The websocket commands of the panel (IFC-14 to IFC-18, 0.4.0; IFC-19, 0.5.0) are not part of interface version 1 and may change with the panel [D-54].
 
 **IFC-06 Import and export [D-10]:** `export_history` returns a service's tax periods, conversion periods and contracts with periods, components, notices, bonuses (0.2, an additive key that release 0.1 keeps as unknown), advance payment entries, `billing_first_end` and `billing_months` (0.3, additive keys that earlier releases keep as unknown), `in_arrears` of an advance payment entry (0.3.1, additive; a missing key is false, release 0.3.0 keeps it as unknown), `outcome` and deadline states, in a mapping with `format_version` (1), `service_id`, `category` and the field names of chapter 3, unknown keys included. `import_history` (with `dry_run`) replaces that data of a service as a whole after full validation (DAT-12); `format_version` must be 1, a given `category` must match, `service_id`, `name` and `gas_unit` are ignored and the meter (DAT-13) is neither exported nor imported [D-33]; entries with IDs keep them and their deadline states (taken from the store if left out), a known contract keeps its `contract_key`, entries without get new ones; past deadlines are skipped (DLN-04). An export imported unchanged leaves the store unchanged. The response has `dry_run` and `changes`; a dry run adds `valid`, all `findings` [D-26], `gaps` and the `deadlines` listed and skipped. Limits PAR-07.
 
@@ -557,6 +603,20 @@ Draft rules:
 - Otherwise the draft is applied as IFC-16 validated it (ARC-09), and the result carries `saved` true, `changes` and the new `revision`, taken after the recomputation. An unchanged draft stores nothing and returns `changes` empty and the same revision.
 
 **IFC-18 `household_contracts/subscribe` (0.4.0):** without fields. After every store change, from any source, it sends `{service_id, revision}` for each changed service; `revision` is null when the service was removed. After the panel's own save, the message carries the revision that the save returned, so the panel can tell its own save from a change elsewhere [D-53]. It needs a loaded hub only to start and survives a reload of the hub; it ends with the standard `unsubscribe_events` or when the connection closes.
+
+**IFC-19 `household_contracts/costs` (0.5.0):** the cost overview of a calendar year (CAL-15 to CAL-18) [F-48].
+
+- Fields: `year` (an integer, from `first_year` to the current year) and optional `language`, which is accepted and not used: the response holds no texts, only codes the panel translates [D-69].
+- Admin-only. The errors and their format follow the common rules of the websocket commands: `unauthorized`, `not_loaded`, `invalid_format` for a `year` that is not an integer, and `year_out_of_range` (translation key `year_out_of_range`, placeholder `key` = the year) for a year before `first_year` or after the current year.
+- Response (amounts are floats of the exact values, positive for costs and for income; null means "not available", never zero):
+  - `year`, `today`, `currency`, `current` (whether it is the current year), `first_year` (the year of the earliest contract start, at most the current year);
+  - `services`, sorted by group (CAL-15), category, then name. Per service: `service_id`, `name`, `category`, `group`, `unit` (`kWh`, `m³` or null), `meter` (whether one is bound), `income` (feed-in, CAL-18), `months` (twelve, CAL-15 to CAL-17, `month` as `YYYY-MM`), `total` (the year; in the current year the actual amounts are the year so far, with the projected rest, `expected_total`, the sum of the expected bonuses and the `year_to_date` comparison), `average_unit_price`, `incomplete_months` and `bonuses_expected` (CAL-16, empty in past years);
+  - `groups` and `household`: per group and for the household, the costs and the income summed over their services with months and totals, and for the household `net` (CAL-18) with its comparisons;
+  - `previous`: the totals of Y − 1 for the household's costs, income and net, or null;
+  - `errors`: the services left out because their stored data cannot be read (`unreadable`) or their figures cannot be computed (`calculation_failed`), each with `service_id`, `name` and `code`, sorted by name [D-70].
+- Computed in the executor (ARC-03) for all services at once, with one reading of the meter per service and call, from 1 January of Y − 1 (in the current year from the earlier of that and today − 366 days) to the earlier of 31 December of Y and yesterday, and only when the year is current or a base is not cached.
+- Cache [D-65, D-71]: the *base* of a past year (its actual month figures and bonuses) is cached per service and store revision (D-53 hash), for at most PAR-16 years, the least recently used year leaving first; responses and the current year are never cached. A rewrite of a service's consumption cost statistic (ENE-08, the hourly job included) drops that service's cached years from the year of its first rewritten day on, a full rewrite all of them; a change of the time zone drops everything, and a new runtime starts empty. A computation that overlapped a drop stores nothing.
+- The command is not part of interface version 1 (D-54).
 
 ## 7 Energy dashboard and statistics
 
@@ -676,6 +736,33 @@ One row for each hour with a meter row, from local midnight of the first contrac
 
 **CFG-13 Texts (0.4.0):** All panel texts, field labels, confirmations and finding messages in English and German (CFG-05), in the category `config_panel` with equal keys and placeholders in both languages; every key the panel uses exists. Finding messages are the `message` of IFC-16, which reuses the error texts of the flows, in the user's language (`language` = the user's language) [D-56].
 
+**CFG-14 Tab "Costs" (0.5.0) [F-44, F-48]:**
+
+- The start page of the panel gets two tabs, "Contracts" (the overview of CFG-09) and "Costs", operated as tabs with the keyboard (arrow keys). The selected tab is held in the panel element only: not in the URL, and nothing is stored (SEC-08).
+- The Costs tab reads IFC-19 and has:
+  - a year selector, from `first_year` to the current year, newest first, default the current year;
+  - a selector "Totals: Before bonuses / After bonuses", default before, which drives the Total, Previous year and Difference columns and the month view [F-47, D-73];
+  - a table with one row per service, grouped by the groups of CAL-15, with a subtotal row for each group with more than one service, a block "Income" for feed-in, and the rows "Household costs", "Income" and "Household total after income" (only "Household total" without income). Group and household rows and the differences are summed and compared in the browser from the service figures [D-72]. Its columns: fixed, consumption costs, bonuses, total, previous year (Y − 1), difference (amount and percent). With a meter, the consumption and the average price per unit are shown under the service name, and the number of incomplete months below it. A difference toward more costs is shown in red and toward less in green, the other way round for income;
+  - above the table, a notice naming the services that IFC-19 left out (`errors`) [D-70]; a command error shows the server's message.
+- Incomplete values carry a mark "!" on the Total, Previous year and Difference cells, with a tooltip and label naming the missing days ("Incomplete: no price on 12 days, no meter reading on 1 day"), "no projection possible" for a projected month without one, and "Incomplete comparison" on differences.
+- In the current year, each amount cell has two lines: the amount so far and, in italics, "expected" with the expected amount. The Total header says "so far / expected by 31 December"; Previous year shows the same days of Y − 1 and the whole previous year; Difference shows so far against the same days and, in italics, expected against the whole previous year. Bonuses expected later appear as "expected later" and are never added (CAL-16).
+- Selecting a service shows its twelve months below the table (fixed, consumption costs, consumption, bonuses, total, previous, difference; mixed and projected months in italics, marked "partly expected" or "expected") and switches the chart to that service; "Close" or "Show household" go back.
+
+**CFG-15 Chart and download (0.5.0) [F-49]:**
+
+- A monthly bar chart of the household or of the selected service, drawn as inline SVG by the panel's own element (no chart library):
+  - stacked fixed costs (accent colour) and consumption costs (primary colour), before bonuses;
+  - income below the axis (success colour); the axis goes below zero only a quarter step beyond the largest income;
+  - projected and mixed months hatched;
+  - the previous year as a dashed line (for an income service, its previous income below the axis);
+  - a mark over incomplete months;
+  - a legend, the theme's colours and a text alternative listing the values.
+- "Download CSV" creates the year's table in the browser and saves it as `household-costs-<year>.csv`. Nothing is sent or stored on the server.
+  - One row per service and month, sorted by service name, with the columns `year`, `month`, `service_id`, `service`, `category`, `group`, `kind`, `complete`, `days`, `days_without_contract`, `days_without_price`, `days_without_meter`, `fixed`, `consumption_costs`, `consumption`, `unit`, `bonuses`, `total`, `total_after_bonuses`, `projected_fixed`, `projected_consumption_costs`, `projected_consumption`, `projection`, `expected_total`, `expected_total_after_bonuses`, `previous_total`, `previous_total_after_bonuses`, `currency`. The amount columns hold the actual days, comparable with `compute_costs` for the month.
+  - Numbers without grouping and with up to 6 decimal places. In a locale with a decimal comma, such as German, the separator is `;` and the decimal sign `,`; otherwise `,` and `.` [D-74]. Lines end with CRLF; UTF-8 without BOM; a text starting with `=`, `+` or `@` gets a leading `'`.
+
+**CFG-16 Texts (0.5.0):** English and German for the tabs, the selectors, the columns, the marks, the tooltips, the chart and the CSV (CFG-13), in `config_panel.tab` and `config_panel.costs`. Counts of 1 use their own keys ending in `_one` (for example "no price on 1 day"), as the panel uses no plural rules. Numbers, percentages, months and currency follow the user's locale.
+
 ## 9 Storage
 
 **STO-01 Store:** One file `.storage/household_contracts` (`helpers.storage.Store` with `version` and `minor_version`) with all services' tax and conversion periods, contracts, periods, notices and deadline states, saved immediately after each change. It is part of every Home Assistant backup. Content: `services` (per `service_id` a record with `tax_periods`, `conversion_periods` and `contracts`, each contract with `price_periods`, `notices`, `bonuses` (0.2), `advances` (0.3) and `deadline_states`; a missing collection is empty) and `contract_numbers` (highest number handed out per category, ARC-05). Store version 1.1 in release 0.1, 1.2 from release 0.2 (STO-05), 1.3 from release 0.3 (STO-06), 1.4 from release 0.3.1 (STO-07); `contract_numbers` was added without a minor-version change because no release had been published.
@@ -711,6 +798,8 @@ One row for each hour with a meter row, from local midnight of the first contrac
 - Contract data reaches only the browser of the signed-in administrator. The panel keeps no copy after it is closed: no local or session storage; the draft lives in memory only.
 - Logs and diagnostics follow SEC-03. Commands log neither drafts nor findings with values, only counts and error codes.
 
+**SEC-09 Cost overview (0.5.0):** The cost overview follows SEC-08: it is admin-only and makes no external requests, and the CSV is generated in the browser only. Logs contain the year and counts (services, bases from the cache, errors), and for a failed service its ID and error class; no amounts, names or dates. Diagnostics are unchanged.
+
 ## 11 Parameters
 
 | ID | Name | Initial value | Used in |
@@ -728,6 +817,7 @@ One row for each hour with a meter row, from local midnight of the first contrac
 | PAR-13 | `lead_bill_check` (0.3) | 0 days | DLN-09 |
 | PAR-14 | `bill_check_days_other` (0.3) | 42 days (hub option, 0 to 3650) | DLN-09 |
 | PAR-15 | `panel_validate_delay` (0.4.0) | 500 ms after the last change | CFG-12 |
+| PAR-16 | `costs_cache_years` (0.5.0) | 10 years held in the cache | IFC-19 |
 
 ## 12 Quality assurance
 
@@ -737,7 +827,7 @@ One row for each hour with a meter row, from local midnight of the first contrac
 
 **QAS-03 New Home Assistant version:** Pin both packages to the new version and run the local script and CI. `hacs.json` moves only when support for an older minor version ends.
 
-**QAS-05 Deployment to REF:** The first installation follows only after all 0.1 tests of place P have passed; an installation of release 0.2, 0.3 or 0.4.0 only after all tests of place P (from 0.4.0 also CI) of that release have passed. Every installation, update and restart requires the owner's approval each time. Real data is entered by the owner, or imported with the owner's approval, and never enters the repository. Rollback: reinstall the previous release; across a store major version, restore the backup taken before the update.
+**QAS-05 Deployment to REF:** The first installation follows only after all 0.1 tests of place P have passed; an installation of release 0.2, 0.3, 0.4.0 or 0.5.0 only after all tests of place P (from 0.4.0 also CI) of that release have passed. Every installation, update and restart requires the owner's approval each time. Real data is entered by the owner, or imported with the owner's approval, and never enters the repository. Rollback: reinstall the previous release; across a store major version, restore the backup taken before the update.
 
 ---
 
@@ -749,7 +839,16 @@ Release 0.3 (advance payments and forecast) was specified in its own implementat
 
 Release 0.4.0 (management panel, owner's decision on 2026-12-13) was specified in its own implementation specification (owner decisions F-37 to F-42) and merged into this document in version 0.8 after it was built; it is part of Part A.
 
-No further release is planned. Own operation continues (T-QAS-02), and release 1.0.0 follows one year without manual correction (T-QAS-03). A further release is outlined in `docs/roadmap.md` and specified before it is built.
+Release 0.5.0 (household cost overview, owner's decision F-44 on 2026-12-14) was specified in its own implementation specification (owner decisions F-44 to F-49) and merged into this document in version 0.10 after it was built; it is part of Part A.
+
+Candidates for releases after 0.5.0 (owner's decision F-50 on 2026-12-14, from the comparison with similar projects in `docs/comparison.md`; their grouping into releases is open, and each is specified before it is built, as outlined in `docs/roadmap.md`):
+
+- comparing an offer the user types in with the real consumption: yearly difference, break-even and the last day to cancel;
+- a warning when the expected balance (CAL-12) passes a threshold, with a range;
+- recording a bill's key figures at the bill check (DLN-09) and showing the deviation;
+- a read-only deadlines calendar entity (no longer excluded, chapter 1.3).
+
+Own operation continues (T-QAS-02), and release 1.0.0 follows one year without manual correction (T-QAS-03).
 
 Items of the 0.2 outline that are not in release 0.2 [F-30]:
 
@@ -762,6 +861,8 @@ Items of the 0.2 outline that are not in release 0.2 [F-30]:
 Not in release 0.3: actual payments, bank matching and reminders for missing payments [F-31]; tariff comparison and price forecasts beyond the price periods entered (chapter 1.3).
 
 Not in release 0.4.0: service, meter and hub settings in the panel [F-40], removing the reconfigure menus [F-41], completing deadlines in the panel [F-42], charts and document uploads (chapter 1.3).
+
+Not in release 0.5.0: manual expense entries, budgets and targets; entities or statistics for the cost overview [F-48]; views by billing period (chapter 1.3).
 
 ## 14 Removed identifiers
 
@@ -798,11 +899,13 @@ Phases and their status are kept in `docs/roadmap.md`.
 | 0.3.1 | All tests of 16.3 as amended for F-36 in place P, and all tests of 16.1 and 16.2 in places P and CI still passing |
 | 0.4.0 | All tests of 16.4 in places P and CI, and all tests of 16.1 to 16.3 in places P and CI still passing |
 | Installation of 0.4.0 on REF | T-CFG-05, REF part of T-SEC-06 |
+| 0.5.0 | All tests of 16.5 in places P and CI, and all tests of 16.1 to 16.4 in places P and CI still passing |
+| Installation of 0.5.0 on REF | T-CFG-07 |
 | 1.0.0 | T-QAS-03 |
 
 ## 16 Test catalogue
 
-The place P and CI tests of 16.1 passed on 2026-12-13, their REF parts on the same day after the first installation; the state of 16.2 to 16.4 is in 18.2; 16.5 is open. Test data is synthetic.
+The place P and CI tests of 16.1 passed on 2026-12-13, their REF parts on the same day after the first installation; the state of 16.2 to 16.5 is in 18.2; 16.6 is open. Test data is synthetic.
 
 ### 16.1 Release 0.1
 
@@ -895,7 +998,19 @@ All with synthetic data in the places named; place P includes the frontend unit 
 | T-CFG-05 | CFG-08 to CFG-12 | REF | On REF, in the browser at 1920×1200 and in the narrow layout, light and dark: open the overview, edit a real price period and save, cancel a draft, leave a dirty draft through the sidebar, provoke a stale save from a second tab | Works as specified; the store change equals the edit; no log entry |
 | T-SEC-06 | SEC-08 | P, REF | P: command logs with debug on. REF: the browser's network log while using the panel | No values in logs; no request leaves Home Assistant |
 
-### 16.5 Later
+### 16.5 Release 0.5.0
+
+All with synthetic data in the places named; place P includes the frontend unit tests, and CI runs every place P test. REF parts after an approved installation of 0.5.0 (QAS-05).
+
+| ID | Covers | Place | Check | Expectation |
+|---|---|---|---|---|
+| T-CAL-14 | CAL-15, CAL-18, CAL-11 | P | Synthetic household with energy services with and without meters, a telecommunication and an insurance contract, feed-in, a contract switch mid-month, a tax change, a gap without price, a bonus; months computed by hand; the first year with contracts | Months add up to `compute_costs` of the year to the cent; coverage, days without contract and completeness as specified; groups, income and the household total net of income; no previous values in the first year |
+| T-CAL-15 | CAL-16, CAL-17 | P | Current year with a fixed clock on several dates (1 January, 10 January, mid-year, 20 December), with and without previous-year data, a bonus expected later in the year | `kind`, projection values, `expected_total`, month, annual and year-to-date comparisons as specified; expected bonuses listed, not added |
+| T-IFC-15 | IFC-19, SEC-09, PAR-16 | P | Command for past, current and out-of-range years and a non-integer year; non-admin; unloaded hub; a service that cannot be read or computed; cache hit and invalidation by a store change, by an hourly rewrite, by a rewrite on 1 January and by a time zone change; the cache's size limit; logs with debug on | As specified; `unauthorized`, `not_loaded`, `invalid_format`, `year_out_of_range`; the service listed in `errors`; recomputed after the change; no amounts in logs |
+| T-CFG-06 | CFG-14 to CFG-16 | P (frontend unit tests), CI | Table, grouping and household rows, totals before and after bonuses, marks and tooltips, current-year labels and expected bonuses, month view, chart data and geometry, CSV content, separators and file name, year selector range, left-out services, en/de keys | As specified |
+| T-CFG-07 | CFG-14, CFG-15 | REF | The Costs tab for a past year and the current year, in the light and dark theme and in the narrow layout; the CSV against `compute_costs` for one service and year | Figures equal `compute_costs`; marks shown where days are missing; readable in both themes |
+
+### 16.6 Later
 
 | ID | Place | Expectation |
 |---|---|---|
@@ -906,7 +1021,7 @@ All with synthetic data in the places named; place P includes the frontend unit 
 
 ### 17.1 Owner decisions
 
-F-01 to F-09 were decided on 2026-12-12 in the planning of the owner's Home Assistant configuration and handed over in the first version of the roadmap (commit `03e8a13`). F-10 to F-16 were decided on 2026-12-12, F-17 to F-22 on 2026-12-13 on the open questions of the review. F-26 to F-30 were decided on 2026-12-13 for release 0.2, and F-31 to F-35 on the same day for release 0.3, each presented on its own with a recommendation; every recommendation was accepted. F-36 was decided on 2026-12-13 after release 0.3 had been installed, for release 0.3.1. F-37 to F-42 were decided on 2026-12-14 for release 0.4.0, each presented on its own with a recommendation; every recommendation was accepted. F-43 was decided on the same day on the naming of releases.
+F-01 to F-09 were decided on 2026-12-12 in the planning of the owner's Home Assistant configuration and handed over in the first version of the roadmap (commit `03e8a13`). F-10 to F-16 were decided on 2026-12-12, F-17 to F-22 on 2026-12-13 on the open questions of the review. F-26 to F-30 were decided on 2026-12-13 for release 0.2, and F-31 to F-35 on the same day for release 0.3, each presented on its own with a recommendation; every recommendation was accepted. F-36 was decided on 2026-12-13 after release 0.3 had been installed, for release 0.3.1. F-37 to F-42 were decided on 2026-12-14 for release 0.4.0, each presented on its own with a recommendation; every recommendation was accepted. F-43 was decided on the same day on the naming of releases. F-44 to F-49 were decided on 2026-12-14 for release 0.5.0, each presented on its own with a recommendation: F-44 chose one of three proposals, and F-45 to F-49 accepted the recommendation. F-50 was decided on the same day on the candidates for later releases.
 
 | ID | Question | Decision | Reason | Consequence |
 |---|---|---|---|---|
@@ -953,11 +1068,17 @@ F-01 to F-09 were decided on 2026-12-12 in the planning of the owner's Home Assi
 | F-41 | Reconfigure menus (release 0.4.0) | Keep unchanged as the fallback | They work without the panel, for example from the mobile app's settings, and are tested; removing them gains nothing now | CFG-03, CFG-06, CFG-07 unchanged |
 | F-42 | Deadlines in the panel (release 0.4.0) | Read-only list with state and decision | Completing is the task system's job (IFC-04); two places to complete would confuse | CFG-10 |
 | F-43 | How are releases named? | Three parts (MAJOR.MINOR.PATCH), equal to version and tag, from release 0.4.0 on | Leaves room for fix releases such as 0.3.1 in names, plans and requirement marks | Chapter 0; roadmap phases and the marks of release 0.4.0 use three parts |
+| F-44 | Scope of release 0.5.0 | A household cost overview in the panel | Chosen by the owner from three proposals (bill reconciliation, cost overview, readiness for general use) | Chapter 1.2, CAL-15 to CAL-18, IFC-19, CFG-14 to CFG-16 |
+| F-45 | Time basis of the cost overview (release 0.5.0) | Calendar years | A household budget runs by calendar year; billing periods differ per supplier and are already covered by `forecast_balance` and the bill check | CAL-15 |
+| F-46 | Current year in the cost overview (release 0.5.0) | Costs so far plus a marked projection to 31 December | Answers "where is this year heading"; the projection method is the one already checked (CAL-13), and projected values are always marked | CAL-16 |
+| F-47 | Bonuses in the cost overview (release 0.5.0) | A separate column; totals before and after bonuses | Bonuses distort a year (one-off, often paid with the bill); showing both keeps the comparison honest and matches F-28 | CAL-15, CAL-17, CFG-14 |
+| F-48 | Where the cost figures appear (release 0.5.0) | Only in the panel, with a CSV download; no new entities or statistics | The yearly view is a report, not a state; entities would add recorder history of amounts (D-12) | IFC-19, CFG-14, chapter 1.3 |
+| F-49 | Chart of the cost overview (release 0.5.0) | A simple monthly bar chart as own SVG, no chart library | The months are easier to read as a chart; own SVG keeps the bundle small and avoids another JavaScript dependency (R-15) | CFG-15 |
 | F-50 | Which features of similar projects become candidates? | Offer comparison with break-even, advance-payment warning with a balance range, recording a bill's key figures at the bill check, and a read-only deadlines calendar; planned after 0.5.0, each specified before it is built | Chosen on 2026-12-14 from a comparison with similar projects (`docs/comparison.md`); all fit the scope, none needs documents, bank data or notifications | Chapter 1.3 (calendar no longer excluded); roadmap |
 
 ### 17.2 Developer decisions
 
-D-26 to D-30 were taken on 2026-12-13 while implementing release 0.1, D-31 to D-34 on 2026-12-13 in the specification of release 0.2, D-35 to D-43 on 2026-12-13 while building release 0.2, D-44 and D-45 on 2026-12-13 in the specification of release 0.3, D-46 to D-51 on 2026-12-13 while building release 0.3 (D-46 by the coordinating session), D-52 to D-54 on 2026-12-14 in the specification of release 0.4.0, D-55 to D-64 on 2026-12-14 while building release 0.4.0; from D-26 on the affected IDs follow each decision.
+D-26 to D-30 were taken on 2026-12-13 while implementing release 0.1, D-31 to D-34 on 2026-12-13 in the specification of release 0.2, D-35 to D-43 on 2026-12-13 while building release 0.2, D-44 and D-45 on 2026-12-13 in the specification of release 0.3, D-46 to D-51 on 2026-12-13 while building release 0.3 (D-46 by the coordinating session), D-52 to D-54 on 2026-12-14 in the specification of release 0.4.0, D-55 to D-64 on 2026-12-14 while building release 0.4.0, D-65 and D-66 on 2026-12-14 in the specification of release 0.5.0, D-67 to D-74 on 2026-12-14 while building release 0.5.0 (D-74 accepted by the coordinating session); from D-26 on the affected IDs follow each decision.
 
 | ID | Decision | Reason |
 |---|---|---|
@@ -1025,6 +1146,16 @@ D-26 to D-30 were taken on 2026-12-13 while implementing release 0.1, D-31 to D-
 | D-62 | The static path is served without cache headers; the version query `?v=` busts caches across versions (ARC-07) | A reinstalled bundle of the same version loads at once; the browser revalidates a bundle of about 28 kB compressed |
 | D-63 | Place P tests replace the `hass_frontend` package with a stand-in module instead of installing `home-assistant-frontend` (QAS-01, T-ARC-05) | The wheel is about 119 MB, and only the panel registry and static routes are needed; no change to the test requirements or CI |
 | D-64 | Frontend unit tests run with Node's built-in test runner and type stripping; the sources use erasable TypeScript only (ARC-08, T-CFG-04) | No test framework as a further npm dependency (R-15) |
+| D-65 | No stored aggregates; years are computed on demand, with past years cached in memory (IFC-19) | A year per service is computed in well under 0.1 s on REF (18.1); stored aggregates would need their own invalidation and migration |
+| D-66 | The months of a year reuse the CAL-11 day figures of `compute_costs` per month (CAL-11, CAL-15) | One cost implementation; the sum of the months equals the year by construction (T-CAL-14) |
+| D-67 | A service with no contract on any day of a year is left out of that year's overview, and its previous value is null when it had no contract in Y − 1; days without a contract inside a year with a contract still count (CAL-15, CAL-17) | Otherwise every contract taken out later, such as an insurance, would mark all earlier household years incomplete with 365 days without contract |
+| D-68 | In the current year, coverage counts and completeness cover the actual days; a projected part is complete when its projection is available. Each month is projected on its own with CAL-13, and the year's projection value is the weakest of its months (CAL-16) | Projected days have no readings; a gap in one month must not make the whole rest of the year unavailable |
+| D-69 | IFC-19 accepts `language` and does not use it: the response holds codes (groups, kinds, projection values, error codes), which the panel translates (IFC-19, CFG-16) | Keeps the response language-independent and its bases cacheable |
+| D-70 | A service whose stored data cannot be read, or whose figures cannot be computed, is left out of the overview and listed in `errors`; the panel names it in a notice above the table (IFC-19, CFG-14) | One faulty service must not fail the household's whole overview (as D-29); the notice keeps the totals from looking complete |
+| D-71 | The cache holds the bases of past years (actual month figures and bonuses) per service and revision, not responses; the current year is never cached; the cache lives on the runtime and is dropped by statistic rewrites and time zone changes (IFC-19, PAR-16) | Bases are what depends on stored data and meters; a response also depends on today and on Y − 1 |
+| D-72 | The panel sums group subtotals and household rows and compares the differences itself from the service figures, with the same arithmetic as the command (floats summed, shown rounded to cents); it does not use the command's `groups`, `household`, top-level `previous` and `delta` fields, which stay in the response (CFG-14, IFC-19) | The panel was built in parallel against the backend's working draft, which had only the service figures settled; consequence: two implementations of the sums, both tested (T-CAL-14, T-CFG-06) |
+| D-73 | One selector "Totals: Before bonuses / After bonuses", default before, switches the Total, Previous year and Difference columns and the month view, instead of showing both totals side by side (CFG-14) | Both totals of F-47 stay available while the table keeps its width, also in the narrow layout |
+| D-74 | The CSV uses `;` and a decimal comma in a locale with a decimal comma, such as German, and `,` and `.` otherwise (CFG-15) | Spreadsheet programs in such locales open it directly; a fixed `,`/`.` format would open as one column there |
 
 ## 18 Status and risks
 
@@ -1085,6 +1216,12 @@ Three projection methods and one variant were backtested against the meter stati
 - Scaled to the ratio against the previous year: helped electricity in one year, but was unstable early in a gas period (errors above 100 %).
 - Years with a structural change in the household defeat every method: the gas consumption changed by about 40 % between two years, and the grid import changed after a change of the household's installation (R-14).
 
+**Reference installation for release 0.5.0** (checked on 2026-12-14, aggregated statements only):
+
+- `compute_costs` for a whole calendar year returns in about 0.04 to 0.09 s per service beyond the websocket round trip, so the overview can compute every year on demand without stored aggregates (D-65).
+- The calendar-year totals of the two energy services cover every day with a price and a meter reading from 2024 on. One service has no price for most of its earliest year, because its contract history begins in that year's fourth quarter. Coverage marks are therefore required, not optional (CAL-15).
+- Annual consumption changed by up to about 40 % between years. The previous-year comparison is informative, and the projection for the current year carries the limits of R-14.
+
 **Statutes** (gesetze-im-internet.de): read on 2026-12-12: § 41 Abs. 5 and 6, § 41a Abs. 4 (S. 4: no § 41 Abs. 5 right for agreed pass-through increases), § 14a EnWG; §§ 56, 57 TKG; § 309 Nr. 9 BGB. Checked by the review on 2026-12-13: §§ 187, 188 BGB; Art. 229 § 60 EGBGB (§ 309 Nr. 9 BGB in its present form for contracts from 2022-03-01, hence `fixed` renewal); § 12 Abs. 2 and Anlage 2 UStG (7 % on tap water), § 28 Abs. 5 and 6 UStG; §§ 11, 40 VVG (renewals of at most one year; one month after receipt of a premium increase). Read on 2026-12-13 for release 0.3: § 40c Abs. 2 S. 1 EnWG (the bill is due no later than six weeks after the end of the billing period; a final bill six weeks after the end of supply), § 40c Abs. 2 S. 2 (three weeks for monthly billing), § 40b Abs. 1 (the billing period is at most one year; monthly, quarterly or half-yearly billing must be offered); §§ 40b and 40c contain no rule on the amount of advance payments.
 
 ### 18.2 Open work
@@ -1106,6 +1243,12 @@ Release 0.4.0 is built (2026-12-14), during own operation: the websocket command
 - **T-CFG-05, done on REF on 2026-12-14:** the overview and the service pages show the real data; editing a price period of a closed contract, the save preview (one changed period, no deadline change) and the save work; a save from a second tab makes the first tab show "changed elsewhere" with saving blocked until it reloads; the edit was then reverted through the panel, and the stored service data, its deadlines and its revision equal the state before the test; dark theme and the narrow layout with the menu button work.
 - **Postponed (the owner's decision on 2026-12-14, to be done when the owner is at the computer):** the leave guard through Home Assistant's own sidebar (part of T-CFG-05), and the REF part of T-SEC-06 (the browser's network log while using the panel).
 
+Release 0.5.0 is built (2026-12-14), during own operation [F-44]: the panel's texts, logic, Costs tab and bundle in seven commits, the range figures of CAL-11 and the command IFC-19 in two. The place P and CI tests of 16.5 are in place: the check passes with 634 pytest tests and 68 frontend unit tests, the built bundle equals the committed one, and CI is green. One case of T-IFC-15 is not yet exercised by the command's tests: a service that cannot be read or computed, listed in `errors` (D-70); the panel's tests cover reading such a list. The panel was also tried in a browser with a stand-in for `hass` and synthetic data (light and dark, English and German, wide and narrow, CSV download), before the command was final, not against a real Home Assistant. Remaining:
+
+- The version `0.5.0` (manifest and tag, ARC-04, and `frontend-src/package.json`) is set with the release, which follows an installation on REF approved by the owner (QAS-05).
+- T-CFG-07 (REF), after that installation.
+- The postponed REF checks of 0.4.0 above (leave guard through the sidebar, REF part of T-SEC-06) stay open.
+
 ### 18.3 Risks
 
 | ID | Risk | Handling | Status |
@@ -1126,6 +1269,7 @@ Release 0.4.0 is built (2026-12-14), during own operation: the websocket command
 | R-14 | A structural change in the household (new generator, heat pump, vehicle) makes every history-based projection wrong for up to a year (18.1) | Documented, with the method and basis reported in each result (CAL-13); the balance-neutral advance updates daily as actual consumption arrives (CAL-14) | Accepted |
 | R-15 | A JavaScript toolchain enters a Python repository (Node, npm packages with their own updates and advisories) (0.4.0) | Exact pins and a lock file, build only in CI and by the developer, bundle committed and compared in CI (T-ARC-05), no test framework (D-64); no runtime dependency | Accepted |
 | R-16 | Own form and table elements look and feel slightly different from Home Assistant's (0.4.0) | Theme variables only, simple layout, REF review in both themes (T-CFG-05) | Accepted |
+| R-17 | A year comparison of the cost overview is read as a trend although the household changed (R-14) (0.5.0) | Marks for incomplete and projected values; the consumption and the average price per unit are shown next to the costs, so a cost change can be told from a consumption change (CFG-14) | Accepted |
 
 ## 19 Glossary
 
@@ -1155,6 +1299,7 @@ Release 0.4.0 is built (2026-12-14), during own operation: the websocket command
 | Draft | Entwurf | The unsaved edits of one service in the panel, validated as a whole and saved at once (CFG-12) |
 | Revision | Revision | A hash of a service's stored data; a save with an outdated one is rejected as stale (IFC-15, IFC-17) |
 | Follow-up contract | Folgevertrag | The contract after the selected one, starting the day after its end (CFG-11) |
+| Cost overview | Kostenübersicht | The household's costs of a calendar year per service, group and month, with the previous year and, for the current year, a projection (CAL-15 to CAL-18, CFG-14) |
 
 ## 20 References
 
@@ -1178,3 +1323,4 @@ Release 0.4.0 is built (2026-12-14), during own operation: the websocket command
 | 0.7 | 2026-12-14 | Release names with three parts from 0.4.0 on (F-43, chapter 0) |
 | 0.8 | 2026-12-14 | Release 0.4.0 merged from its own specification (document versions 0.1 to 0.3 of 2026-12-14, now removed): ARC-07 to ARC-09, IFC-14 to IFC-18 with the common rules of the websocket commands, CFG-08 to CFG-13, SEC-08, PAR-15, tests of 16.4; owner decisions F-37 to F-42; developer decisions D-52 to D-54 and, from the build of 0.4.0, D-55 to D-64; clarifications from the build in ARC-07 (setup order, existing panel, static path flag), ARC-08 (esbuild, licence file, element names, `npm test`), ARC-09 (one code path with the import), IFC-14 (field list, sorting, `readable`, `gaps`, `issues`, `fixed_per_year`), IFC-15 (field list, `gross`, deadline states, sorting), IFC-16 (draft rules, finding paths and messages, failed gross entry, malformed fields), IFC-17 (result shape, unchanged draft), IFC-18 (no fields, removed service, reload), CFG-08 to CFG-12 (narrow layout, badges, hidden contract fields, follow-up fields, copy, delete, validation while a form is open, leave guard) and SEC-08 (no other requests, no session storage); 0.4.0 additions to ARC-04 (dependencies), IFC-05 (commands outside interface version 1), CFG-03 (menus kept), QAS-01 (frontend job, stand-in package) and QAS-05; T-CFG-05 checks the leave guard through the sidebar, T-ARC-05 covers ARC-04; risks R-15 and R-16; Part A renamed to releases 0.1 to 0.4.0; chapters 1, 13 (no further release planned), 15 (0.4.0, its installation, 1.0.0), 16 (16.4 Release 0.4.0, later tests now 16.5), 18 and 19 updated; release 0.4.0 built |
 | 0.9 | 2026-12-14 | Owner decision F-50: candidates from the comparison with similar projects; the deadlines calendar is no longer excluded (1.3) |
+| 0.10 | 2026-12-14 | Release 0.5.0 merged from its own specification (document versions 0.1 and 0.2 of 2026-12-14, now removed): CAL-15 to CAL-18, IFC-19, CFG-14 to CFG-16, SEC-09, PAR-16, tests of 16.5; owner decisions F-44 to F-49 (placed before F-50); developer decisions D-65, D-66 and, from the build of 0.5.0, D-67 to D-74; clarifications from the build in CAL-11 (days without contract, IFC-10 unchanged), CAL-15 (services without a contract in the year, groups and their order, totals after bonuses for costs and income, average price over complete actual months), CAL-16 (each month projected, coverage of actual days, completeness of a projected part), CAL-17 (formula of `delta_percent`, month comparisons by `expected_total`, year to date with 29 February), CAL-18 (`net`), IFC-19 (errors `invalid_format` and `year_out_of_range`, `first_year`, `errors`, field list, meter reading window, cache and its drops), CFG-14 (tabs, totals selector, subtotal and household rows, marks, two-line current-year cells, month view, notice of left-out services), CFG-15 (chart details, CSV columns and format) and CFG-16 (`_one` keys); 0.5.0 additions to chapter 0, ARC-03, ARC-08, ARC-09, IFC-05 and QAS-05; T-IFC-15 covers PAR-16; risk R-17; Part A renamed to releases 0.1 to 0.5.0; chapters 1, 13 (F-50 candidates as the outlook), 15, 16 (16.5 Release 0.5.0, later tests now 16.6), 18 and 19 updated; release 0.5.0 built |
