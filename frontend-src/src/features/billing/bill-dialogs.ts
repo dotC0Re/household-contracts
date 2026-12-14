@@ -64,7 +64,7 @@ export function renderBillFormDialog(ctx: SectionContext, dialog: BillFormDialog
   const t = ctx.t;
   const draft = ctx.draft;
   const contract = draft.contracts[dialog.ref.contract ?? -1];
-  return html`<household-contracts-dialog open wide .heading=${dialog.heading} @hc-dialog-cancel=${dialog.onClose}>
+  return html`<household-contracts-dialog open wide .heading=${dialog.heading} .t=${t} @hc-dialog-cancel=${dialog.onClose}>
     <household-contracts-bill-form
       .hass=${dialog.hass}
       .serviceId=${dialog.serviceId}
@@ -105,10 +105,8 @@ export function renderCompareDialog(ctx: SectionContext, contract: number, index
       .currency=${ctx.currency}
     ></household-contracts-bill-comparison>`;
   };
-  return html`<household-contracts-dialog open wide .heading=${t("billing.compare.heading", { bill: ctx.describe(ref) })} @hc-dialog-cancel=${onClose}>
+  return html`<household-contracts-dialog open wide .heading=${t("billing.compare.heading", { bill: ctx.describe(ref) })} .t=${t} @hc-dialog-cancel=${onClose}>
     ${body()}
-    <div class="buttons">
-      <button class="primary" @click=${onClose}>${t("billing.action.close")}</button>
-    </div>
+    <button slot="footer" class="primary" @click=${onClose}>${t("billing.action.close")}</button>
   </household-contracts-dialog>`;
 }

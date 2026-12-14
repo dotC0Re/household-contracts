@@ -1447,7 +1447,8 @@
       "leave": "Leave without saving",
       "reload": "Reload",
       "back": "Back",
-      "show": "Show"
+      "show": "Show",
+      "close": "Close"
     },
     "dialog": {
       "draft_hint": "Changes go to the draft. Nothing is stored until you save.",
@@ -1746,6 +1747,11 @@
       "import_limit": "The draft is too large.",
       "unauthorized": "Only an administrator can do this.",
       "other": "The request failed: {message}"
+    },
+    "discard_form": {
+      "title": "Discard changes?",
+      "question": "The input in this form is lost.",
+      "confirm": "Discard"
     }
   }
 }

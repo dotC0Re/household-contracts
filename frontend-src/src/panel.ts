@@ -18,6 +18,7 @@ import { guardsLink, guardsRoute } from "./leave-guard.ts";
 import { baseStyles } from "./ui/styles/base.ts";
 import "./features/costs/costs-view.ts";
 import { confirmDialog } from "./ui/dialog.ts";
+import { BACK_ICON, icon, MENU_ICON } from "./ui/icons.ts";
 import "./features/overview/overview-view.ts";
 import "./features/service/service-page.ts";
 
@@ -29,11 +30,6 @@ interface Route {
   prefix: string;
   path: string;
 }
-
-/** mdi:menu, inline: the panel loads nothing from outside (SEC-08). */
-const MENU_ICON = "M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z";
-/** mdi:arrow-left. */
-const BACK_ICON = "M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z";
 
 /**
  * The service of a route path, `/<service_id>`, or null for the overview.
@@ -115,21 +111,6 @@ export class HouseholdContractsPanel extends LitElement {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-      }
-      .icon {
-        border: 0;
-        border-radius: 50%;
-        width: 40px;
-        height: 40px;
-        min-height: 0;
-        padding: 8px;
-        color: inherit;
-        justify-content: center;
-      }
-      .icon svg {
-        width: 24px;
-        height: 24px;
-        fill: currentColor;
       }
       .icon:focus-visible {
         outline-color: currentColor;
@@ -330,14 +311,10 @@ export class HouseholdContractsPanel extends LitElement {
     return html`
       <header>
         ${this.narrow
-          ? html`<button class="icon" aria-label=${t("panel.menu")} title=${t("panel.menu")} @click=${this.toggleMenu}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d=${MENU_ICON}></path></svg>
-            </button>`
+          ? html`<button class="icon" aria-label=${t("panel.menu")} @click=${this.toggleMenu}>${icon(MENU_ICON)}</button>`
           : nothing}
         ${this.serviceId
-          ? html`<button class="icon" aria-label=${t("panel.back")} title=${t("panel.back")} @click=${() => this.go(this.basePath())}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d=${BACK_ICON}></path></svg>
-            </button>`
+          ? html`<button class="icon" aria-label=${t("panel.back")} @click=${() => this.go(this.basePath())}>${icon(BACK_ICON)}</button>`
           : nothing}
         <h1>${t("panel.title")}</h1>
       </header>
@@ -359,6 +336,8 @@ export class HouseholdContractsPanel extends LitElement {
             body: html`<p>${t("leave.question")}</p>`,
             cancel: t("action.keep_editing"),
             confirm: t("action.leave"),
+            danger: true,
+            t,
             onCancel: () => (this.pendingPath = null),
             onConfirm: () => this.leave(),
           })

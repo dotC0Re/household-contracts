@@ -45,6 +45,15 @@ after(async () => {
   await window.happyDOM.close();
 });
 
+/**
+ * Set the viewport width, as a phone (375) or a desktop (1280) would have it.
+ * happy-dom evaluates media queries against it and fires their `change`
+ * events; it computes no layout, so tests check the classes that drive it.
+ */
+export function viewport(width: number, height = 812): void {
+  window.happyDOM.setViewport({ width, height });
+}
+
 /** Let pending promises and Lit's update cycles run. */
 export async function settle(element?: Element & { updateComplete?: Promise<unknown> }): Promise<void> {
   for (let i = 0; i < 10; i += 1) {

@@ -643,6 +643,7 @@ export class HcService extends LitElement {
         return html`<household-contracts-dialog
           open
           .heading=${heading}
+          .t=${t}
           ?wide=${dialog.ref.kind === "contract" || dialog.ref.kind === "price_period"}
           @hc-dialog-cancel=${this.closeDialog}
         >
@@ -672,6 +673,8 @@ export class HcService extends LitElement {
             <p class="muted">${t("dialog.draft_hint")}</p>`,
           cancel: t("action.cancel"),
           confirm: t("action.delete"),
+          danger: true,
+          t,
           onCancel: () => this.closeDialog(),
           onConfirm: () => this.confirmDelete(dialog.ref),
         });
@@ -722,6 +725,8 @@ export class HcService extends LitElement {
           body: html`<p>${t("discard.question")}</p>`,
           cancel: t("action.keep_editing"),
           confirm: t("action.discard"),
+          danger: true,
+          t,
           onCancel: () => this.closeDialog(),
           onConfirm: () => this.discard(),
         });
@@ -731,6 +736,7 @@ export class HcService extends LitElement {
           body: html`<p>${t("reload.question")}</p>`,
           cancel: t("action.cancel"),
           confirm: t("action.reload"),
+          t,
           onCancel: () => this.closeDialog(),
           onConfirm: () => void this.load(),
         });
@@ -756,32 +762,28 @@ export class HcService extends LitElement {
       }
       done(input.value);
     };
-    return html`<household-contracts-dialog open .heading=${heading} @hc-dialog-cancel=${this.closeDialog}>
-      <form @submit=${submit} novalidate>
+    return html`<household-contracts-dialog open .heading=${heading} .t=${t} @hc-dialog-cancel=${this.closeDialog}>
+      <form id="date-form" @submit=${submit} novalidate>
         <p>${question}</p>
         <div class="field">
           <label for="date-input">${label} *</label>
           <input id="date-input" type="date" required aria-required="true" min=${min || DATE_MIN} max=${DATE_MAX} .value=${value} />
         </div>
-        <div class="buttons">
-          <button type="button" @click=${this.closeDialog}>${t("action.cancel")}</button>
-          <button type="submit" class="primary">${t("action.continue")}</button>
-        </div>
       </form>
+      <button slot="footer" type="button" @click=${this.closeDialog}>${t("action.cancel")}</button>
+      <button slot="footer" type="submit" form="date-form" class="primary">${t("action.continue")}</button>
     </household-contracts-dialog>`;
   }
 
   private renderPreview(result: ValidateResult | null, error?: unknown): TemplateResult {
     const t = this.t;
     const valid = Boolean(result?.valid) && !error;
-    return html`<household-contracts-dialog open wide .heading=${t("preview.title")} @hc-dialog-cancel=${this.closeDialog}>
+    return html`<household-contracts-dialog open wide .heading=${t("preview.title")} .t=${t} @hc-dialog-cancel=${this.closeDialog}>
       <div class="preview">${renderSavePreview(result, error, t, this.locale)}</div>
-      <div class="buttons">
-        <button @click=${this.closeDialog} ?disabled=${this.data.saving}>${t("action.back")}</button>
-        <button class="primary" ?disabled=${!valid || this.data.saving || this.data.stale} @click=${this.save}>
-          ${this.data.saving ? t("status.saving") : t("action.confirm_save")}
-        </button>
-      </div>
+      <button slot="footer" @click=${this.closeDialog} ?disabled=${this.data.saving}>${t("action.back")}</button>
+      <button slot="footer" class="primary" ?disabled=${!valid || this.data.saving || this.data.stale} @click=${this.save}>
+        ${this.data.saving ? t("status.saving") : t("action.confirm_save")}
+      </button>
     </household-contracts-dialog>`;
   }
 }

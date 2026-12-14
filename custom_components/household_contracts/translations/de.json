@@ -1447,7 +1447,8 @@
       "leave": "Ohne Speichern verlassen",
       "reload": "Neu laden",
       "back": "Zurück",
-      "show": "Anzeigen"
+      "show": "Anzeigen",
+      "close": "Schließen"
     },
     "dialog": {
       "draft_hint": "Änderungen gehen in den Entwurf. Gespeichert wird erst mit „Speichern“.",
@@ -1746,6 +1747,11 @@
       "import_limit": "Der Entwurf ist zu groß.",
       "unauthorized": "Das darf nur ein Administrator.",
       "other": "Die Anfrage ist fehlgeschlagen: {message}"
+    },
+    "discard_form": {
+      "title": "Änderungen verwerfen?",
+      "question": "Die Eingaben in diesem Formular gehen verloren.",
+      "confirm": "Verwerfen"
     }
   }
 }
