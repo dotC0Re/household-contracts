@@ -394,8 +394,11 @@ export interface BillComparison {
   unit: string | null;
   period: { start: string | null; end: string | null; matched: boolean } | null;
   range: { first: string | null; last: string | null; billedDates: boolean } | null;
+  /** Null fields when there are no own figures (`range` null). */
   own: {
     consumption: number | null;
+    /** Gas in m³ with a bill in kWh: the metered m³ times the factor. */
+    consumptionKwh: number | null;
     costs: number | null;
     costsAtBilled: number | null;
     scale: number | null;
@@ -414,8 +417,8 @@ export interface BillComparison {
     consumption: number | null;
     /** `kWh` for a gas bill in kWh (F-65), else null. */
     consumptionUnit: string | null;
-    /** A billed consumption in kWh converted to the service unit, when given. */
-    consumptionConverted: number | null;
+    /** The billed consumption in the service unit (`consumption_in_unit`; converted for a bill in kWh). */
+    consumptionInUnit: number | null;
     total: number | null;
     credits: number | null;
     advances: number | null;
@@ -464,6 +467,7 @@ export function readBillComparison(value: unknown): BillOutcome {
       : null,
     own: {
       consumption: num(own.consumption),
+      consumptionKwh: num(own.consumption_kwh),
       costs: num(own.costs),
       costsAtBilled: num(own.costs_at_billed_consumption),
       scale: num(own.scale),
@@ -481,7 +485,7 @@ export function readBillComparison(value: unknown): BillOutcome {
     bill: {
       consumption: num(bill.consumption),
       consumptionUnit: unit === "kWh" ? "kWh" : null,
-      consumptionConverted: num(bill.consumption_converted ?? bill.consumption_service_unit ?? bill.consumption_m3),
+      consumptionInUnit: num(bill.consumption_in_unit),
       total: num(bill.total),
       credits: num(bill.credits),
       advances: num(bill.advances),
@@ -520,7 +524,8 @@ export function comparisonRows(view: BillComparison, category: string): Comparis
   if (billHasConsumption(category) || view.bill.consumption !== null || view.own.consumption !== null) {
     rows.push({
       key: "consumption",
-      bill: view.bill.consumptionConverted ?? (view.bill.consumptionUnit ? null : view.bill.consumption),
+      // Compared in the service unit, as `deviation.consumption` is (IFC-25).
+      bill: view.bill.consumptionInUnit ?? (view.bill.consumptionUnit ? null : view.bill.consumption),
       own: view.own.consumption,
       deviation: view.deviation.consumption,
       quantity: true,

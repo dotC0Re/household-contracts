@@ -181,7 +181,7 @@ export class HcBillComparison extends LitElement {
     const billConsumption = (): string => {
       if (view.bill.consumptionUnit === "kWh") {
         const kwh = this.quantity(view.bill.consumption, "kWh");
-        return view.bill.consumptionConverted === null ? kwh : `${kwh} = ${this.quantity(view.bill.consumptionConverted, unit)}`;
+        return view.bill.consumptionInUnit === null ? kwh : `${kwh} = ${this.quantity(view.bill.consumptionInUnit, unit)}`;
       }
       return this.quantity(view.bill.consumption, unit);
     };
@@ -220,7 +220,9 @@ export class HcBillComparison extends LitElement {
                       ? ""
                       : this.money(row.bill);
               const ownText = row.quantity
-                ? this.quantity(row.own, unit)
+                ? view.bill.consumptionUnit === "kWh" && view.own.consumptionKwh !== null
+                  ? `${this.quantity(row.own, unit)} = ${this.quantity(view.own.consumptionKwh, "kWh")}`
+                  : this.quantity(row.own, unit)
                 : row.key === "balance"
                   ? this.signed(row.own)
                   : this.money(row.own);

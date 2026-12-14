@@ -373,17 +373,21 @@ test("marks: incomplete own figures, derived balance, refused scaling, unmatched
     { key: "balance_derived" },
     { key: "scale_refused" },
   ]);
-  const unmatched = readBillComparison(answer({ period: { start: null, end: null, matched: false }, range: null, own: {} })) as BillComparison;
+  // No own figures: `own` and `range` are null (IFC-25).
+  const unmatched = readBillComparison(answer({ period: { start: null, end: "2026-01-15", matched: false }, range: null, own: null })) as BillComparison;
+  assert.equal(unmatched.own.costs, null);
   assert.deepEqual(comparisonMarks(unmatched).map((m) => m.key), ["unmatched", "no_range"]);
 });
 
 test("a gas bill in kWh shows both units", () => {
   const view = readBillComparison(answer({
     unit: "m³",
-    bill: { consumption: 12000, consumption_unit: "kWh", consumption_converted: 1090.9, total: 900, balance: 0 },
+    own: { consumption: 1050, consumption_kwh: 11550, costs: 880, complete: true },
+    bill: { consumption: 12000, consumption_unit: "kWh", consumption_in_unit: 1090.9, total: 900, balance: 0 },
   })) as BillComparison;
   assert.equal(view.bill.consumptionUnit, "kWh");
-  assert.equal(view.bill.consumptionConverted, 1090.9);
+  assert.equal(view.bill.consumptionInUnit, 1090.9);
+  assert.equal(view.own.consumptionKwh, 11550);
   assert.equal(comparisonRows(view, "gas")[0].bill, 1090.9);
 });
 
