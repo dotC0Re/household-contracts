@@ -1,6 +1,6 @@
 # Roadmap
 
-`docs/specification.md` (version 0.11) is authoritative. This file only tracks
+`docs/specification.md` (version 0.12) is authoritative. This file only tracks
 where the project stands and what comes next; it repeats no requirements.
 
 ## Phases
@@ -9,7 +9,7 @@ Releases are named with three parts, equal to version and tag (0.4.0; owner's de
 
 | Phase | Scope | Status |
 |---|---|---|
-| Specification | Version 0.1 (2026-12-12), independent review, version 0.2 (2026-12-13), version 0.3 with the implementation decisions of 0.1 (2026-12-13), version 0.4 with release 0.2 merged in (2026-12-13), version 0.5 with release 0.3 merged in (2026-12-13), version 0.6 with F-36 (2026-12-14), 0.7 with three-part release names (F-43), 0.8 with release 0.4.0 merged in, 0.9 with the feature candidates (F-50), 0.10 with release 0.5.0 merged in, 0.11 with release 0.6.0 merged in (all 2026-12-14) | Done |
+| Specification | Version 0.1 (2026-12-12), independent review, version 0.2 (2026-12-13), version 0.3 with the implementation decisions of 0.1 (2026-12-13), version 0.4 with release 0.2 merged in (2026-12-13), version 0.5 with release 0.3 merged in (2026-12-13), version 0.6 with F-36 (2026-12-14), 0.7 with three-part release names (F-43), 0.8 with release 0.4.0 merged in, 0.9 with the feature candidates (F-50), 0.10 with release 0.5.0 merged in, 0.11 with release 0.6.0 merged in, 0.12 with release 0.7.0 merged in (all 2026-12-14) | Done |
 | 0 Repository setup | Tooling, CI, private-data checks, integration skeleton with the hub flow and an empty store | Done on 2026-12-13 |
 | 0.1 Contracts, prices and deadlines | Specification Part A; all tests of chapter 16.1 in places P and CI | Built on 2026-12-13 |
 | First installation on REF | Only with the owner's approval (QAS-05); the owner enters or imports the real data | Installed and real data imported on 2026-12-13; all REF test parts passed; T-QAS-02 in own operation **next** |
@@ -19,7 +19,7 @@ Releases are named with three parts, equal to version and tag (0.4.0; owner's de
 | 0.4.0 Management panel | A sidebar panel to view and edit services and contracts (overview, contract-chain timeline, forms, deadline preview), using the existing validation; owner's decision on 2026-12-13 after 0.3 | Specified on 2026-12-14 (specification 0.8, owner decisions F-37 to F-42); built on 2026-12-14, parallel to own operation (620 pytest and 56 frontend tests, CI green); installed on REF on 2026-12-14; panel checked on REF except the leave guard through the sidebar and the network log (T-CFG-05 part, T-SEC-06 REF part), postponed until the owner is at the computer |
 | 0.5.0 Household cost overview | Costs of all contracts per calendar year in the panel, previous-year comparison, current-year projection (owner's decision F-44 on 2026-12-14) | Specified on 2026-12-14 (specification 0.10, owner decisions F-44 to F-49); built on 2026-12-14, parallel to own operation (CI green); released and installed on REF on 2026-12-14, the command checked there; the browser check T-CFG-07 is postponed until the owner is at the computer |
 | 0.6.0 Offer comparison and deadline calendar | Price an offer typed in by the user against the last 365 days of consumption, with break-even and the last day to cancel, take it as follow-up contract draft; one read-only calendar entity with open and completed deadlines (owner's decision F-51 on 2026-12-14) | Specified on 2026-12-14 (specification 0.11, owner decisions F-51 to F-57); built on 2026-12-14, parallel to own operation (CI green); released and installed on REF on 2026-12-14, the command and the calendar checked there through the API; the browser checks are postponed until the owner is at the computer |
-| 0.7.0 Billing: advance check and recorded bills | A deadline `advance_check` when the whole range of the expected balance passes a threshold, with the range on the expected-balance entity; bills' key figures recorded per contract in the panel with their deviation from the integration's own figures, and "take new advance" into the draft (owner decisions F-58 to F-67 on 2026-12-14) | Specified on 2026-12-14 ([`release-0.7.0-specification.md`](release-0.7.0-specification.md)); REF checks done on 2026-12-14 (range shares raised); build started on 2026-12-14, parallel to own operation |
+| 0.7.0 Billing: advance check and recorded bills | A deadline `advance_check` when the whole range of the expected balance passes a threshold, with the range on the expected-balance entity; bills' key figures recorded per contract in the panel with their deviation from the integration's own figures, and "take new advance" into the draft (owner decisions F-58 to F-67 on 2026-12-14) | Specified on 2026-12-14 (specification 0.12); REF checks done on 2026-12-14 (range shares raised); built on 2026-12-14, parallel to own operation (CI green); installation on REF only with the owner's approval |
 | 1.0.0 | One year of own operation without manual correction (T-QAS-03) | Later |
 
 ## Phase 0 result (2026-12-13)
@@ -193,7 +193,7 @@ data on REF (aggregated statements only), before it is built.
 
 Owner decisions are recorded with date, reason and consequence in the
 specification, chapter 17.1: F-01 to F-09 (handed over on 2026-12-12),
-F-10 to F-16 (2026-12-12), F-17 to F-22 (2026-12-13, on the review) and F-23 to F-25 (2026-12-13, on the implementation). F-26 to F-30 were decided on 2026-12-13, on release 0.2; F-31 to F-35 on the same day, on release 0.3; F-36 on 2026-12-14, on release 0.3.1; F-37 to F-42 on 2026-12-14, on release 0.4.0; F-43 (release names) on 2026-12-14; F-44 to F-49 on 2026-12-14, on release 0.5.0; F-50 (candidates from the project comparison) on 2026-12-14; F-51 to F-57 on 2026-12-14, on release 0.6.0; F-58 to F-67 on 2026-12-14, on release 0.7.0 (in its specification, chapter 11, until it is merged).
+F-10 to F-16 (2026-12-12), F-17 to F-22 (2026-12-13, on the review) and F-23 to F-25 (2026-12-13, on the implementation). F-26 to F-30 were decided on 2026-12-13, on release 0.2; F-31 to F-35 on the same day, on release 0.3; F-36 on 2026-12-14, on release 0.3.1; F-37 to F-42 on 2026-12-14, on release 0.4.0; F-43 (release names) on 2026-12-14; F-44 to F-49 on 2026-12-14, on release 0.5.0; F-50 (candidates from the project comparison) on 2026-12-14; F-51 to F-57 on 2026-12-14, on release 0.6.0; F-58 to F-67 on 2026-12-14, on release 0.7.0.
 The review's findings and their disposition are in
 [`reviews/specification-0.1-review.md`](reviews/specification-0.1-review.md).
 
