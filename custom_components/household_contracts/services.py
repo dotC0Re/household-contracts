@@ -48,6 +48,14 @@ from .const import (
 )
 from .core.categories import meter_unit
 from .core.constants import DECISIONS, LABEL_MAX, RANGE_MAX_DAYS
+from .core.deadlines.actions import (
+    Completion,
+    Reopening,
+    complete_deadline,
+    reopen_deadline,
+)
+from .core.deadlines.keys import parse_key
+from .core.deadlines.records import deadline_record
 from .core.errors import (
     ERR_CALCULATION_FAILED,
     ERR_CONSUMPTION_WITHOUT_METER,
@@ -61,21 +69,13 @@ from .core.errors import (
     ERR_UNKNOWN_KEY,
     ERR_UNKNOWN_SERVICE,
     CalculationError,
+    DeadlineError,
     Problem,
     ValidationError,
 )
 from .core.model.entities import Service
 from .core.money import within_bound
 from .costs import cost_report
-from .deadlines import (
-    Completion,
-    DeadlineError,
-    Reopening,
-    complete_deadline,
-    deadline_record,
-    parse_key,
-    reopen_deadline,
-)
 from .history import (
     ImportPlan,
     apply_import,

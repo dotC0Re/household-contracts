@@ -30,6 +30,7 @@ from .core.constants import (
     IMPORT_MAX_PRICE_PERIODS,
     IMPORT_MAX_TAX_PERIODS,
 )
+from .core.deadlines.evaluation import apply_skips, evaluate_service
 from .core.errors import (
     ERR_CATEGORY_MISMATCH,
     ERR_CONTRACT_KEY_CHANGED,
@@ -44,7 +45,6 @@ from .core.model.entities import Service
 from .core.model.gaps import find_gaps
 from .core.model.keys import new_id, next_contract_key
 from .core.model.validation import check_service
-from .deadlines import apply_skips, evaluate_service
 
 FORMAT_VERSION = 1
 FORMAT_KEY = "format_version"

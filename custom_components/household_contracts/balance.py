@@ -21,7 +21,12 @@ from datetime import date
 from fractions import Fraction
 from typing import TYPE_CHECKING, Any, Final, Protocol
 
-from .billing import advance_on, billing_period_on, period_instalments, sorted_advances
+from .core.billing import (
+    advance_on,
+    billing_period_on,
+    period_instalments,
+    sorted_advances,
+)
 from .core.constants import (
     ADVANCE_WARNING_RELEASE,
     DEFAULT_ADVANCE_INTERVAL,

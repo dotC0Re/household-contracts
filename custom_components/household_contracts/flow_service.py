@@ -30,8 +30,8 @@ from homeassistant.helpers.selector import StatisticSelector
 
 from . import cost_statistics
 from .api.writes import async_write_service
-from .billing import is_advance_active
 from .const import CONF_SERVICE_ID
+from .core.billing import is_advance_active
 from .core.categories import UNIT_KWH, meter_unit, policy
 from .core.constants import (
     ADVANCE_INTERVALS,
@@ -58,6 +58,7 @@ from .core.constants import (
     TAX_PREFILL_DE,
     UNIT_MONTHS,
 )
+from .core.deadlines.evaluation import evaluate_service
 from .core.errors import (
     ERR_INVALID_VALUE,
     ERR_NO_TAX_PERIOD,
@@ -81,7 +82,6 @@ from .core.model.keys import new_id, next_contract_key
 from .core.model.validation import check_service
 from .core.money import entered_decimal, gross_of, gross_to_net, show, show_decimal
 from .core.pricing import tax_rate_on
-from .deadlines import evaluate_service
 from .flow_forms import (
     BASE,
     NONE_TEXT,

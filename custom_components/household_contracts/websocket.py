@@ -44,6 +44,8 @@ from .core.constants import (
     STATE_SKIPPED,
 )
 from .core.dates import days_in_year
+from .core.deadlines.evaluation import Deadline, evaluate_service
+from .core.deadlines.records import deadline_record, diff_deadlines, key_record
 from .core.errors import (
     ERR_CALCULATION_FAILED,
     ERR_HUB_NOT_LOADED,
@@ -61,6 +63,7 @@ from .core.errors import (
     ERR_YEAR_OUT_OF_RANGE,
     CalculationError,
     DataError,
+    DeadlineError,
     EntryError,
     Problem,
 )
@@ -69,14 +72,6 @@ from .core.model.validation import check_bill
 from .core.money import entered_decimal, gross_of, gross_to_net, show
 from .core.pricing import rate_on, tax_rate_on
 from .core.terms import active_period, contract_on, next_possible_end
-from .deadlines import (
-    Deadline,
-    DeadlineError,
-    deadline_record,
-    evaluate_service,
-    parse_key,
-    resolve_deadline,
-)
 from .history import ImportPlan, changes, export_history, gap_findings, size_problem
 from .infra.recorder.meter import async_daily_consumption, service_meter
 from .offer import (
@@ -527,25 +522,13 @@ def _all_deadlines(
             if key in shown or not (state.is_completed or state.skipped):
                 continue
             try:
-                deadline = resolve_deadline(service, key, runtime.deadline_defaults)
-                kind = parse_key(key).kind
+                record = key_record(
+                    service, key, labels, today, runtime.deadline_defaults
+                )
             except DeadlineError:
                 continue
-            if deadline is None:
-                record: dict[str, Any] = {
-                    "key": key,
-                    "kind": kind,
-                    "service": service.name,
-                    "service_id": service.service_id,
-                    "contract": contract.label,
-                    "contract_key": contract.contract_key,
-                    "contract_id": contract.contract_id,
-                    "date": None,
-                }
-            else:
-                record = deadline_record(
-                    service, deadline, labels.get(kind, kind), today
-                )
+            # A key whose basis is gone has no date (D-81).
+            record.setdefault("date", None)
             record["state"] = STATE_COMPLETED if state.is_completed else STATE_SKIPPED
             record["completed"] = _iso(state.completed)
             record["decision"] = state.decision
@@ -616,34 +599,24 @@ def _deadline_changes(
         label = labels.get(deadline.kind, deadline.kind)
         return deadline_record(service, deadline, label, today)
 
-    before = {d.key: d for d in evaluate_service(current, today, lead).listed}
-    after = {d.key: d for d in evaluate_service(new, today, lead).listed}
-    changed = []
-    for key, deadline in after.items():
-        old = before.get(key)
-        if old is None:
-            continue
-        if (old.date, old.remind_on, old.effective) != (
-            deadline.date,
-            deadline.remind_on,
-            deadline.effective,
-        ):
-            changed.append(
-                {
-                    **record(new, deadline),
-                    "previous": {
-                        "date": old.date.isoformat(),
-                        "remind_on": old.remind_on.isoformat(),
-                        "effective": old.effective.isoformat(),
-                    },
-                }
-            )
+    diff = diff_deadlines(
+        evaluate_service(current, today, lead).listed,
+        evaluate_service(new, today, lead).listed,
+    )
     return {
-        "added": [record(new, d) for key, d in after.items() if key not in before],
-        "changed": changed,
-        "removed": [
-            record(current, d) for key, d in before.items() if key not in after
+        "added": [record(new, d) for d in diff.added],
+        "changed": [
+            {
+                **record(new, d),
+                "previous": {
+                    "date": old.date.isoformat(),
+                    "remind_on": old.remind_on.isoformat(),
+                    "effective": old.effective.isoformat(),
+                },
+            }
+            for old, d in diff.changed
         ],
+        "removed": [record(current, d) for d in diff.removed],
     }
 
 

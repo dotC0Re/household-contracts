@@ -36,7 +36,6 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
 from . import cost_statistics, statistics
-from .advance_check import evaluate_advance_checks
 from .balance import (
     Balance,
     BillingInputs,
@@ -77,21 +76,30 @@ from .core.constants import (
 )
 from .core.consumption import MeterHour, daily_totals, price_hours
 from .core.dates import add_months
-from .core.errors import DataError
+from .core.deadlines.advance_check import evaluate_advance_checks
+from .core.deadlines.calendar_events import (
+    LABELS,
+    CalendarTexts,
+    DeadlineEvent,
+    deadline_events,
+)
+from .core.deadlines.evaluation import (
+    Deadline,
+    apply_skips,
+    evaluate_service,
+)
+from .core.deadlines.records import (
+    UPDATE_FIELDS,
+    DeadlineRecord,
+    deadline_record,
+    identifying_record,
+    key_record,
+)
+from .core.errors import DataError, DeadlineError
 from .core.model.entities import DeadlineState, Service
 from .core.model.gaps import find_gaps
 from .core.pricing import UnitPrice, unit_price_or_none
 from .costs import annual_cost_change, consumption_window
-from .deadline_calendar import LABELS, CalendarTexts, DeadlineEvent, deadline_events
-from .deadlines import (
-    Deadline,
-    DeadlineError,
-    apply_skips,
-    deadline_record,
-    evaluate_service,
-    parse_key,
-    resolve_deadline,
-)
 from .forecast import basis_window
 from .infra.recorder.meter import (
     async_daily_consumption,
@@ -116,11 +124,6 @@ _LOGGER = logging.getLogger(__name__)
 DATA_FIRED_RECORDS = f"{DOMAIN}_fired_records"
 
 type HouseholdConfigEntry = ConfigEntry[HouseholdRuntime]
-type DeadlineRecord = dict[str, Any]
-
-# Fields whose change gives an `updated` event (IFC-02); `balance_direction`
-# only an advance check has (DLN-11).
-_UPDATE_FIELDS = ("date", "remind_on", "effective", "title", "balance_direction")
 # Core configuration changes that need a recomputation: midnight moves with the
 # time zone, titles follow the language, and the currency issue the currency.
 _CONFIG_FIELDS = ("time_zone", "language", "currency")
@@ -709,7 +712,7 @@ class HouseholdRuntime:
                 state.first_listed = today
                 changed.add(service.service_id)
             elif previous is not None and any(
-                previous.get(name) != record.get(name) for name in _UPDATE_FIELDS
+                previous.get(name) != record.get(name) for name in UPDATE_FIELDS
             ):
                 self._fire(CHANGE_UPDATED, record)
             if record["due"] and state.due_fired is None:
@@ -1066,25 +1069,9 @@ def _gone_record(
     fields only (the basis, such as a notice, was deleted).
     """
     try:
-        deadline = resolve_deadline(service, key, lead_days)
-        kind = parse_key(key).kind
+        return key_record(service, key, labels, today, lead_days)
     except DeadlineError:
-        deadline, kind = None, ""
-    if deadline is not None:
-        return deadline_record(service, deadline, labels.get(kind, kind), today)
-    contract_key = key.split(".", 1)[0]
-    contract = service.contract_by_key(contract_key)
-    record: DeadlineRecord = {
-        "key": key,
-        "kind": kind,
-        "service": service.name,
-        "service_id": service.service_id,
-        "contract_key": contract_key,
-    }
-    if contract is not None:
-        record["contract"] = contract.label
-        record["contract_id"] = contract.contract_id
-    return record
+        return identifying_record(service, key, "")
 
 
 async def async_clear_all_statistics(hass: HomeAssistant) -> None:

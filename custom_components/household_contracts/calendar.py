@@ -17,7 +17,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from .const import CALENDAR_ENTITY_ID, DOMAIN, KEY_DEADLINES_CALENDAR
-from .deadline_calendar import DeadlineEvent, current_event
+from .core.deadlines.calendar_events import DeadlineEvent, current_event
 from .runtime import HouseholdConfigEntry, HouseholdRuntime
 
 PARALLEL_UPDATES = 0

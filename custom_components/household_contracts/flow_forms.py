@@ -33,10 +33,11 @@ from homeassistant.helpers.translation import async_get_translations
 
 from .const import DOMAIN
 from .core.constants import DURATION_UNITS, LEAD_DAYS_MAX, UNIT_MONTHS
+from .core.deadlines.evaluation import Deadline
+from .core.deadlines.records import diff_deadlines
 from .core.errors import ERR_INVALID_VALUE, EntryError, Problem
 from .core.model.entities import Duration
 from .core.money import gross_of, show, show_decimal
-from .deadlines import Deadline
 
 BASE = "base"
 NONE_TEXT = "–"
@@ -283,22 +284,15 @@ def deadline_changes(
     labels: Labels, before: Iterable[Deadline], after: Iterable[Deadline]
 ) -> DeadlineChanges:
     """Compare the listed deadlines before and after a change."""
-    old = {deadline.key: deadline for deadline in before}
-    new = {deadline.key: deadline for deadline in after}
-    added = [_line(labels, d) for key, d in new.items() if key not in old]
-    removed = [_line(labels, d) for key, d in old.items() if key not in new]
-    changed = []
-    for key, deadline in new.items():
-        previous = old.get(key)
-        if previous is None:
-            continue
-        if (previous.date, previous.remind_on, previous.effective) != (
-            deadline.date,
-            deadline.remind_on,
-            deadline.effective,
-        ):
-            changed.append(f"{_line(labels, deadline)} ({previous.date.isoformat()})")
-    return DeadlineChanges(added, changed, removed)
+    diff = diff_deadlines(before, after)
+    return DeadlineChanges(
+        [_line(labels, d) for d in diff.added],
+        [
+            f"{_line(labels, d)} ({previous.date.isoformat()})"
+            for previous, d in diff.changed
+        ],
+        [_line(labels, d) for d in diff.removed],
+    )
 
 
 def bullet_list(lines: Iterable[str]) -> str:

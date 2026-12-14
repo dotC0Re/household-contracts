@@ -14,8 +14,8 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
-from .billing import is_matched
 from .const import DOMAIN, INTERFACE_VERSION, STORAGE_MINOR_VERSION, STORAGE_VERSION
+from .core.billing import is_matched
 from .core.constants import STATE_COMPLETED, STATE_OPEN
 from .core.model.entities import Contract, Service
 from .runtime import HouseholdConfigEntry, HouseholdRuntime
