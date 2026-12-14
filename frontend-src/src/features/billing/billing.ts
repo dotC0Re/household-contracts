@@ -300,7 +300,8 @@ export function billRequest(bill: Bill): Record<string, unknown> {
 /**
  * What the open form sends to IFC-25 (CFG-21): the request of a changed bill,
  * or null when it is not sent: a contract not yet saved (no ID), problems of
- * the form's own, or the same input as the last answer.
+ * the form's own, or the same input as the last answer (a failed request is
+ * none, so its input is sent again). Spec: F-77.
  */
 export function comparisonRequest(
   bill: Bill,

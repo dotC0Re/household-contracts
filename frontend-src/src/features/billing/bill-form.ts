@@ -127,8 +127,6 @@ export class HcBillForm extends LitElement {
   declare pending: boolean;
   declare error: string | null;
   private inputKey = "";
-  /** The input of the last answer, valid or not: the same input is not sent again. */
-  private answeredKey = "";
   private requested: Request | null = null;
   private initialized = false;
   private readonly uid = `b${(counter += 1)}`;
@@ -161,9 +159,9 @@ export class HcBillForm extends LitElement {
       onResult: (value) => this.onResult(value),
       onError: (error) => {
         this.pending = false;
-        this.answeredKey = this.requested?.key ?? "";
         this.error = describeError(error, this.t, BILL_ERROR_TEXTS);
       },
+      keyOf: (request) => request.key,
     });
   }
 
@@ -210,7 +208,7 @@ export class HcBillForm extends LitElement {
 
   /** Send a changed bill without own problems, at most once per PAR-15 (CFG-21). */
   private schedule(bill: Bill, problems: LocalProblem[]): void {
-    const { key, request } = comparisonRequest(bill, problems, this.contractId, this.answeredKey);
+    const { key, request } = comparisonRequest(bill, problems, this.contractId, this.comparer.answeredKey);
     this.inputKey = key;
     if (request === null) {
       this.comparer.cancel();
@@ -227,7 +225,6 @@ export class HcBillForm extends LitElement {
     this.error = null;
     const outcome = readBillComparison(value);
     const key = this.requested?.key ?? "";
-    this.answeredKey = key;
     if (!outcome.valid) {
       // The shown comparison, if any, stays that of an earlier input (outdated).
       this.compareFindings = billFindings(outcome.findings);

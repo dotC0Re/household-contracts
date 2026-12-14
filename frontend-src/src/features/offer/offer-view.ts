@@ -121,8 +121,6 @@ export class HcOffer extends LitElement {
   declare pending: boolean;
   declare error: string | null;
   private inputKey = "";
-  /** The input of the last answer, valid or not: the same input is not sent again. */
-  private answeredKey = "";
   private readonly uid = `o${(counter += 1)}`;
   private readonly comparer: LatestRequest<Request, unknown>;
   private requested: Request | null = null;
@@ -153,6 +151,7 @@ export class HcOffer extends LitElement {
         this.pending = false;
         this.error = describeError(error, this.t, OFFER_ERROR_TEXTS);
       },
+      keyOf: (request) => request.key,
     });
   }
 
@@ -285,7 +284,7 @@ export class HcOffer extends LitElement {
       this.pending = false;
       return;
     }
-    if (key === this.answeredKey) {
+    if (key === this.comparer.answeredKey) {
       this.comparer.cancel();
       this.pending = false;
       return;
@@ -300,7 +299,6 @@ export class HcOffer extends LitElement {
     this.error = null;
     const outcome = readOfferComparison(value);
     const key = this.requested?.key ?? "";
-    this.answeredKey = key;
     if (!outcome.valid) {
       // The shown result, if any, stays that of an earlier input (outdated).
       this.findings = offerFindings(outcome.findings);

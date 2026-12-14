@@ -91,3 +91,37 @@ test("cancel drops a waiting validation; now validates at once", async () => {
     mock.timers.reset();
   }
 });
+
+test("a failed request is no answer: its input is sent again, an answered one is not (F-77)", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    let fail = true;
+    const calls: string[] = [];
+    const errors: unknown[] = [];
+    const request = new LatestRequest<{ key: string }, string>({
+      request: async (input) => {
+        calls.push(input.key);
+        if (fail) throw new Error("not_loaded");
+        return input.key;
+      },
+      onResult: () => undefined,
+      onError: (error) => errors.push(error),
+      keyOf: (input) => input.key,
+    });
+    request.schedule({ key: "a" });
+    mock.timers.tick(VALIDATE_DELAY_MS);
+    await flush();
+    assert.deepEqual(calls, ["a"]);
+    assert.equal(errors.length, 1);
+    assert.equal(request.answeredKey, "", "the failed input is not answered");
+    fail = false;
+    request.schedule({ key: "a" });
+    mock.timers.tick(VALIDATE_DELAY_MS);
+    await flush();
+    assert.deepEqual(calls, ["a", "a"]);
+    assert.equal(request.answeredKey, "a");
+  } finally {
+    mock.timers.reset();
+  }
+});
+

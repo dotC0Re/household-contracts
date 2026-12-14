@@ -3,17 +3,19 @@
 import "../../helpers/dom.ts";
 
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 
 import "../../../src/features/billing/bill-form.ts";
 import { enter, mount, settle, shadow, submit, text } from "../../helpers/dom.ts";
-import { FakeHass } from "../../helpers/fake-hass.ts";
+import { commandError, FakeHass } from "../../helpers/fake-hass.ts";
+import { VALIDATE_DELAY_MS } from "../../../src/draft/latest-request.ts";
 
 type Form = HTMLElement & { updateComplete: Promise<unknown> };
 
-async function form(): Promise<Form> {
+async function form(hass = new FakeHass(), contractId: string | null = null): Promise<Form> {
   return mount<Form>("household-contracts-bill-form", {
-    hass: new FakeHass(),
+    hass,
+    contractId,
     serviceId: "s1",
     item: { period_end: "", total: "" },
     context: { category: "electricity" },
@@ -66,3 +68,32 @@ test("a bill typed with a decimal comma is handed over with canonical amounts (C
   assert.equal(handed[0].total, "1234.5");
   assert.equal(handed[0].balance, "-12.3");
 });
+
+test("after a failed comparison the same bill is sent again after the next change (F-77)", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const hass = new FakeHass().fail("compare_bill", commandError("not_loaded"));
+    const element = await form(hass, "c1");
+    enter(field(element, "period_end"), "2026-11-30");
+    enter(field(element, "total"), "900");
+    await settle(element);
+    mock.timers.tick(VALIDATE_DELAY_MS);
+    await settle(element);
+    assert.equal(hass.calls("compare_bill").length, 1);
+    hass.answer("compare_bill", { valid: false, findings: [] });
+    enter(field(element, "total"), "901");
+    enter(field(element, "total"), "900");
+    await settle(element);
+    mock.timers.tick(VALIDATE_DELAY_MS);
+    await settle(element);
+    assert.equal(hass.calls("compare_bill").length, 2, "the failed input is sent again");
+    enter(field(element, "total"), "900,0");
+    await settle(element);
+    mock.timers.tick(VALIDATE_DELAY_MS);
+    await settle(element);
+    assert.equal(hass.calls("compare_bill").length, 2, "an answered input is not sent again");
+  } finally {
+    mock.timers.reset();
+  }
+});
+
