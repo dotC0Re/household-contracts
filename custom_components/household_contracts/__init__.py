@@ -2,7 +2,8 @@
 
 The hub entry (ARC-01) owns the store (STO-01) and a runtime object (ARC-02)
 with the sensor platform (IFC-01); the actions (IFC-03) and the panel's
-websocket commands (IFC-14 to IFC-18) are registered once in `async_setup`.
+websocket commands (IFC-14 to IFC-18) are registered once in `async_setup`; the
+sidebar panel (ARC-07) lives from the hub's setup to its unload.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN
+from .panel import async_register_panel, async_remove_panel
 from .runtime import (
     DATA_FIRED_RECORDS,
     HouseholdConfigEntry,
@@ -61,6 +63,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: HouseholdConfigEntry) ->
     # The panel's subscriptions compare revisions after every recomputation.
     entry.async_on_unload(runtime.async_add_listener(lambda: async_store_changed(hass)))
     entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
+    # Last, so a failed setup leaves no panel behind (ARC-07).
+    await async_register_panel(hass)
+    entry.async_on_unload(lambda: async_remove_panel(hass))
     return True
 
 

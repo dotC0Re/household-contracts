@@ -38,7 +38,7 @@ def test_manifest() -> None:
         "categories": ["energy.energy_prices", "finance"],
         "codeowners": ["@dotC0Re"],
         "config_flow": True,
-        "dependencies": ["recorder"],
+        "dependencies": ["frontend", "http", "panel_custom", "recorder"],
         "documentation": "https://github.com/dotC0Re/household-contracts",
         "integration_type": "hub",
         "iot_class": "calculated",

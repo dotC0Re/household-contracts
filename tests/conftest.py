@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+from types import ModuleType
+
 import pytest
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.common import MockConfigEntry
@@ -10,6 +14,19 @@ from custom_components.household_contracts.const import CONF_CURRENCY, DOMAIN, T
 
 # Synthetic currency, distinct from the test instance's default.
 CURRENCY = "CHF"
+
+
+@pytest.fixture(autouse=True)
+def hass_frontend(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A stand-in for the frontend package, so the `frontend` dependency
+    (ARC-07) sets up without the large wheel of the built frontend."""
+    root = tmp_path / "hass_frontend"
+    for name in ("static", "frontend_latest", "frontend_es5"):
+        (root / name).mkdir(parents=True)
+    module = ModuleType("hass_frontend")
+    module.where = lambda: root  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "hass_frontend", module)
+    return root
 
 
 @pytest.fixture
