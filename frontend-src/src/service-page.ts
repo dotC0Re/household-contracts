@@ -156,6 +156,12 @@ export class HcService extends LitElement {
   private unsubscribe: (() => Promise<void> | void) | null = null;
   private subscribing = false;
   private loadedId: string | null = null;
+  /**
+   * Sequence numbers of the latest load and save preview (U-22, U-26): a
+   * slower answer of an older request is dropped, never shown over a newer one.
+   */
+  private loadSequence = 0;
+  private previewSequence = 0;
   private validator: DebouncedValidator<ServiceData, ValidateResult>;
   /** The candidate draft of an open item form, validated while typing. */
   private candidate: ServiceData | null = null;
@@ -401,6 +407,7 @@ export class HcService extends LitElement {
   /** Load the service and start a new draft; drops the old draft. */
   async load(): Promise<void> {
     const serviceId = this.serviceId;
+    const sequence = ++this.loadSequence;
     this.loadedId = serviceId;
     this.validator.cancel();
     this.loadError = null;
@@ -411,7 +418,7 @@ export class HcService extends LitElement {
         fetchService(this.hass, serviceId),
         fetchOverview(this.hass).catch(() => null),
       ]);
-      if (serviceId !== this.serviceId) return;
+      if (sequence !== this.loadSequence) return;
       this.result = result;
       this.balance = readBalance(overview?.services?.find((s) => s.service_id === serviceId)?.balance);
       this.original = createDraft(result.data);
@@ -427,6 +434,7 @@ export class HcService extends LitElement {
         this.selected = defaultContract(this.draft, today);
       }
     } catch (error) {
+      if (sequence !== this.loadSequence) return;
       this.loadError = error ?? new Error("unknown");
     }
   }
@@ -562,14 +570,16 @@ export class HcService extends LitElement {
 
   private async preview(): Promise<void> {
     if (!this.draft) return;
+    const sequence = ++this.previewSequence;
     this.dialog = { type: "preview", result: null };
+    const current = () => sequence === this.previewSequence && this.dialog?.type === "preview";
     try {
       const result = await this.validator.now(this.draft);
       this.validating = false;
-      if (this.dialog?.type === "preview") this.dialog = { type: "preview", result };
+      if (current()) this.dialog = { type: "preview", result };
     } catch (error) {
       this.validating = false;
-      if (this.dialog?.type === "preview") this.dialog = { type: "preview", result: null, error: error ?? new Error("unknown") };
+      if (current()) this.dialog = { type: "preview", result: null, error: error ?? new Error("unknown") };
     }
   }
 
