@@ -20,27 +20,34 @@ build (T-ARC-05); `scripts/check.ps1` does it locally in a `node:26`
 container.
 
 - `src/panel.ts`: the element `household-contracts-panel`, routing, texts,
-  narrow-layout menu button and the unsaved-changes guard.
-- `src/overview.ts`, `src/service-page.ts`, `src/item-form.ts`,
-  `src/timeline-view.ts`, `src/dialog.ts`, `src/costs-view.ts`,
-  `src/costs-chart.ts`: the views, built only from own elements and the
-  theme's CSS variables. The cost chart is inline SVG, without a chart
-  library.
-- `src/offer-view.ts`: the offer comparison of a service (form, result, cumulative
-  saving chart as inline SVG); `src/offer.ts`: its pure logic (offer input,
-  findings by field, the IFC-20 response adapter, marks, switch dates, chart
-  geometry, taking the offer into the draft), tested in `test/offer.test.ts`.
-- `src/bill-view.ts`: the bill form with its live comparison and the
-  comparison table (CFG-21); `src/bill.ts`: their pure logic (balance range
-  and warning of IFC-14, billing periods and unmatched bills, bill form and
-  own problems, findings by field, the IFC-25 response adapter, rows and
-  marks, "Take new advance" of CFG-22), tested in `test/bill.test.ts`
-  together with the backend's real IFC-25 answers (`test/ifc25-example.json`).
-- `src/costs.ts`: the cost overview's pure logic (response adapter, groups
-  and totals, marks, chart geometry, CSV), tested in `test/costs.test.ts`.
-- `src/draft.ts`, `src/paths.ts`, `src/decimal.ts`, `src/forms.ts`,
-  `src/guard.ts`, `src/validator.ts`, `src/timeline.ts`: the pure logic, with
-  its tests in `test/`.
+  narrow-layout menu button and the unsaved-changes guard
+  (`src/leave-guard.ts`).
+- `src/core/`: the websocket commands and their errors (`api.ts`), wire
+  types, response readers, domain constants and predicates, the balance
+  reader of IFC-14, dates, decimals, formatting and the translator.
+- `src/draft/`: the draft of a service and its operations (`draft.ts`), the
+  contract rules (`contract-rules.ts`), findings by entry and field
+  (`findings.ts`), the stale check (`revision.ts`), the latest-only request
+  of PAR-15 (`latest-request.ts`) and the `DraftController`, which loads,
+  validates, previews and saves the draft for the service page.
+- `src/forms/`: the item form element, its field specifications, the shared
+  field parsers and controls, and the price-component editor used by the
+  item form and the offer.
+- `src/ui/`: the dialog element and `confirmDialog`, the chart helpers, and
+  the shared style sheets in `ui/styles/`. Colours come only from the
+  theme's CSS variables.
+- `src/features/`: one folder per feature, each with its pure logic, its
+  render functions and its elements. `service/` is the service page with its
+  sections, timeline and save preview; `billing/` the billing section, the
+  bill form, the comparison table and the bill dialogs (CFG-20 to CFG-22);
+  `offer/` the offer comparison with its saving chart (CFG-17 to CFG-19);
+  `costs/` the cost overview with its chart and CSV (CFG-14 to CFG-16);
+  `overview/` the list of services. The charts are inline SVG, without a
+  chart library.
+- `test/` mirrors `src/`; `test/helpers/` holds the DOM set-up (happy-dom)
+  and a fake Home Assistant connection, `test/fixtures/` the synthetic
+  services and cost answers and the backend's real IFC-20 and IFC-25
+  answers.
 - Texts: the category `config_panel` of `../custom_components/household_contracts/translations/`.
 
 The panel talks only to the websocket commands IFC-14 to IFC-20 and IFC-25,
