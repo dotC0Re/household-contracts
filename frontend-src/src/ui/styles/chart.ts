@@ -2,7 +2,7 @@
  * Charts drawn as inline SVG: axes, grid lines, labels and the legend below.
  * The series colours belong to each chart.
  *
- * Spec: F-49, U-12.
+ * Spec: F-49, U-12, CFG-33.
  */
 
 import { css } from "lit";
@@ -17,9 +17,10 @@ export const chartStyles = css`
     height: auto;
     overflow: visible;
   }
+  /* Charts are laid out at their real width, so this is the size shown (CFG-33). */
   .chart text {
     fill: var(--secondary-text-color);
-    font-size: 11px;
+    font-size: 12px;
   }
   .chart .grid {
     stroke: var(--divider-color);

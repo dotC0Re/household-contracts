@@ -10,7 +10,7 @@ import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import type { Translate } from "../../core/i18n.ts";
 import { define } from "../../core/define.ts";
 import { describeError, fetchOverview, type Hass } from "../../core/api.ts";
-import { readBalance } from "../../core/balance.ts";
+import { balanceText, readBalance } from "../../core/balance.ts";
 import { contractLabel, formatDate, formatMoney } from "../../core/format.ts";
 import { CATEGORIES } from "../../core/domain.ts";
 import { baseStyles } from "../../ui/styles/base.ts";
@@ -200,11 +200,11 @@ export class HcOverview extends LitElement {
         ${balance
           ? html`<dt>${t("overview.balance")}</dt>
               <dd>
-                ${formatMoney(balance.balance, currency, loc)}
+                ${balanceText(balance.balance, service.category, t, currency, loc)}
                 ${balance.low !== null && balance.high !== null
                   ? html`<br /><span class="muted">${t("billing.balance.between", {
-                      low: formatMoney(balance.low, currency, loc),
-                      high: formatMoney(balance.high, currency, loc),
+                      low: balanceText(balance.low, service.category, t, currency, loc),
+                      high: balanceText(balance.high, service.category, t, currency, loc),
                     })}</span>`
                   : nothing}
                 ${balance.warning ? html`<br /><span class="badge warning">${t(`billing.warning.${balance.warning}`)}</span>` : nothing}

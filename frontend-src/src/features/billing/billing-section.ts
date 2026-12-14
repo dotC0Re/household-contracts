@@ -10,19 +10,17 @@
 import { html, nothing, type TemplateResult } from "lit";
 
 import {
-  balanceDirection,
   billingRows,
   billCheckEnd,
   contractOfDeadline,
-  directionKey,
   hasBillingData,
   takeAdvance,
 } from "./billing.ts";
-import type { BalanceView } from "../../core/balance.ts";
+import { balanceText, type BalanceView } from "../../core/balance.ts";
 import { BILLING_MONTHS_DEFAULT } from "../../core/domain.ts";
 import { lastDay, contractInForce } from "../../draft/contract-rules.ts";
 import { type ItemRef } from "../../draft/draft.ts";
-import { formatDate, formatDelta, formatMoney, formatPercent } from "../../core/format.ts";
+import { formatDate, formatMoney, formatPercent } from "../../core/format.ts";
 import type { PlacedFindings } from "../../draft/findings.ts";
 import type { Bill, Contract, Deadline,} from "../../core/types.ts";
 import type { MenuItem } from "../../ui/menu.ts";
@@ -57,18 +55,18 @@ export function renderBalance(ctx: SectionContext, view: BalanceView): TemplateR
   const loc = ctx.locale;
   const currency = ctx.currency;
   const category = ctx.draft?.category ?? "other";
-  const direction = directionKey(balanceDirection(view.balance), category);
+  const directed = (value: number | null) => balanceText(value, category, t, currency, loc);
   return html`<div class="subsection" role="group" aria-labelledby="bal-h">
     <div class="section-head">
       <h4 id="bal-h">${t("billing.balance.title")}</h4>
       ${view.warning ? html`<span class="badge warning">${t(`billing.warning.${view.warning}`)}</span>` : nothing}
     </div>
     <dl class="terms">
-      ${termItem(t("billing.balance.expected"), `${formatDelta(view.balance, currency, loc)}${direction ? ` (${t(`billing.direction.${direction}`)})` : ""}`)}
+      ${termItem(t("billing.balance.expected"), directed(view.balance))}
       ${termItem(
         t("billing.balance.range"),
         view.low !== null && view.high !== null
-          ? t("billing.balance.between", { low: formatDelta(view.low, currency, loc), high: formatDelta(view.high, currency, loc) })
+          ? t("billing.balance.between", { low: directed(view.low), high: directed(view.high) })
           : t("billing.balance.no_range"),
       )}
       ${termItem(t("billing.balance.period"), `${formatDate(view.periodStart, loc)} – ${formatDate(view.periodEnd, loc)}`)}
@@ -98,10 +96,9 @@ export function renderBills(ctx: SectionContext, contract: Contract, c: number, 
   const billEntry = (b: number, period: string, check: string, unmatched: boolean): ListEntry => {
     const bill = bills[b];
     const ref: ItemRef = { kind: "bill", contract: c, index: b };
-    const direction = directionKey(balanceDirection(bill.balance), draft.category);
     const hasBalance = !(bill.balance === null || bill.balance === undefined || bill.balance === "");
-    const balance = hasBalance ? formatMoney(String(bill.balance).replace(/^-/, ""), currency, loc, 6) : "–";
-    const directionText = direction ? t(`billing.direction.${direction}`) : "";
+    // One way everywhere: the amount without sign and its direction (CFG-33).
+    const balance = balanceText(bill.balance, draft.category, t, currency, loc, 6);
     const total = formatMoney(bill.total, currency, loc, 6);
     const { items, badge } = billActions(ctx, c, b);
     const unmatchedBadge = unmatched ? html`<span class="badge warning">${t("billing.bills.unmatched")}</span>` : nothing;
@@ -112,10 +109,10 @@ export function renderBills(ctx: SectionContext, contract: Contract, c: number, 
         html`${period} ${unmatchedBadge}`,
         html`${check} ${badge}`,
         total,
-        hasBalance ? html`${balance}${direction ? html`<br /><span class="muted">${directionText}</span>` : nothing}` : "–",
+        balance,
       ],
       primary: `${period} · ${total}`,
-      secondary: html`${check}${hasBalance ? ` · ${t("billing.bills.balance")} ${balance}${directionText ? ` ${directionText}` : ""}` : ""} ${unmatchedBadge} ${badge}`,
+      secondary: html`${check}${hasBalance ? ` · ${t("billing.bills.balance")} ${balance}` : ""} ${unmatchedBadge} ${badge}`,
       open: () => ctx.open(ref),
       actions: items,
       actionsLabel: actionsLabel(ctx, ref),

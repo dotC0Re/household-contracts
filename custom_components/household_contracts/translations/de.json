@@ -1051,7 +1051,10 @@
       "gap": "Lücke vom {first} bis {last}",
       "gap_legend": "Lücke",
       "guarantee_end": "Ende der Preisgarantie",
-      "today": "Heute"
+      "today": "Heute",
+      "today_date": "Heute, {date}",
+      "legend": "Legende",
+      "marks_title": "Termine von {name}"
     },
     "section": {
       "price_periods": "Preiszeiträume",
@@ -1105,7 +1108,8 @@
         "drift": "Verbrauch gegenüber dem Vorjahr",
         "no_drift": "Nicht verfügbar",
         "projection": "Hochrechnung",
-        "note": "Die Spanne ergibt sich aus der Unsicherheit des hochgerechneten Verbrauchs und ist keine Garantie. Eine Warnung geht als Frist „Abschlagsprüfung“ an das Aufgabensystem; die Integration sendet keine Benachrichtigung."
+        "note": "Die Spanne ergibt sich aus der Unsicherheit des hochgerechneten Verbrauchs und ist keine Garantie. Eine Warnung geht als Frist „Abschlagsprüfung“ an das Aufgabensystem; die Integration sendet keine Benachrichtigung.",
+        "directed": "{amount} ({direction})"
       },
       "warning": {
         "shortfall": "Nachzahlung erwartet",

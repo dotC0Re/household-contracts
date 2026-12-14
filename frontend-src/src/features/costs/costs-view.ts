@@ -3,9 +3,10 @@
  * table with subtotals and the household total, the months of a selected
  * service, the monthly chart and the CSV download. Below PAR-27 the table is
  * one card per service and the months a list, with the marks as visible
- * notes. It asks only the costs command and stores nothing.
+ * notes; on the table a mark opens its text by touch or keyboard. It asks
+ * only the costs command and stores nothing.
  *
- * Spec: CFG-14, CFG-15, CFG-30, SEC-09.
+ * Spec: CFG-14, CFG-15, CFG-30, CFG-33, SEC-09.
  */
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
@@ -39,6 +40,7 @@ import { chartStyles } from "../../ui/styles/chart.ts";
 import { layoutStyles } from "../../ui/styles/layout.ts";
 import { tableStyles } from "../../ui/styles/table.ts";
 import { NarrowController } from "../../ui/viewport.ts";
+import { ChartWidthController } from "../../ui/chart-width.ts";
 
 type Column = "fixed" | "consumption_costs" | "bonuses" | "total";
 
@@ -84,6 +86,8 @@ export class HcCosts extends LitElement {
   private request = 0;
   /** Below PAR-27 the table is one card per service and the months a list (CFG-30). */
   private readonly viewport = new NarrowController(this);
+  /** The chart is laid out at its real width (CFG-33). */
+  private readonly chartWidth = new ChartWidthController(this);
 
   constructor() {
     super();
@@ -187,11 +191,36 @@ export class HcCosts extends LitElement {
       .expected {
         font-style: italic;
       }
-      .mark {
+      details.mark {
+        display: inline;
+      }
+      details.mark > summary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 24px;
+        min-height: 24px;
+        vertical-align: middle;
+        list-style: none;
+        cursor: pointer;
         color: var(--warning-color);
         font-weight: 700;
-        margin-inline-start: 2px;
-        cursor: help;
+        border-radius: 4px;
+      }
+      details.mark > summary::-webkit-details-marker {
+        display: none;
+      }
+      details.mark > summary:focus-visible {
+        outline: 2px solid var(--primary-color);
+      }
+      .mark-note {
+        display: block;
+        max-width: 240px;
+        margin-inline-start: auto;
+        white-space: normal;
+        text-align: start;
+        font-size: 12px;
+        color: var(--secondary-text-color);
       }
       .up {
         color: var(--error-color);
@@ -321,9 +350,13 @@ export class HcCosts extends LitElement {
     return formatMoney(value, this.view?.currency ?? this.hass?.config?.currency, this.locale);
   }
 
+  /**
+   * A mark of missing days: a "!" that shows its text when chosen, by touch,
+   * keyboard or screen reader, instead of a tooltip (CFG-33).
+   */
   private mark(text: string): TemplateResult | typeof nothing {
     if (!text) return nothing;
-    return html`<span class="mark" title=${text} aria-label=${text} role="img">!</span>`;
+    return html`<details class="mark"><summary aria-label=${text}>!</summary><span class="mark-note">${text}</span></details>`;
   }
 
   protected override render() {
@@ -392,6 +425,7 @@ export class HcCosts extends LitElement {
           currency: view.currency,
           title: selected?.name ?? t("costs.household"),
           hasIncome: selected ? selected.income : Boolean(view.income),
+          width: this.chartWidth.width,
         })}
       </section>
     `;

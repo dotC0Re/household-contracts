@@ -1,9 +1,9 @@
 /**
  * The monthly bar chart of the cost overview, drawn as inline SVG without a
- * chart library. Colours come from the theme's CSS variables; a hidden table
- * is the text alternative.
+ * chart library at the width it is shown at. Colours come from the theme's
+ * CSS variables; a hidden table is the text alternative.
  *
- * Spec: CFG-15, F-49.
+ * Spec: CFG-15, CFG-33, F-49.
  */
 
 import { css, html, nothing, svg, type TemplateResult } from "lit";
@@ -11,6 +11,7 @@ import { css, html, nothing, svg, type TemplateResult } from "lit";
 import type { Translate } from "../../core/i18n.ts";
 import { type ChartMonth, chartLayout } from "./costs.ts";
 import { linePath } from "../../ui/chart.ts";
+import { monthLabelStep } from "../../ui/chart-width.ts";
 import { formatAxisMoney, formatMoney, monthNames } from "../../core/format.ts";
 
 /** The colours of the cost series; axes, labels and legend are the shared chart styles. */
@@ -72,6 +73,8 @@ export interface ChartOptions {
   /** What the chart shows: the household or a service name. */
   title: string;
   hasIncome: boolean;
+  /** The chart's width in px (CFG-33); the 720-unit frame when not given. */
+  width?: number;
 }
 
 /**
@@ -81,7 +84,7 @@ export interface ChartOptions {
  */
 export function renderChart(options: ChartOptions): TemplateResult {
   const { months, t, locale, currency } = options;
-  const layout = chartLayout(months);
+  const layout = chartLayout(months, options.width);
   const names = monthNames(locale);
   const longNames = monthNames(locale, "long");
   const money = (value: number | null) => formatMoney(value, currency, locale);
@@ -90,6 +93,8 @@ export function renderChart(options: ChartOptions): TemplateResult {
   const hasProjected = months.some((m) => m.kind !== "actual");
   const right = layout.left + layout.plotWidth;
   const slot = layout.plotWidth / 12;
+  // Fewer month labels where they would overlap (CFG-33).
+  const labelStep = monthLabelStep(slot);
   return html`<figure class="chart">
     <figcaption class="visually-hidden">${t("costs.chart.title", { name: options.title })}</figcaption>
     <svg viewBox="0 0 ${layout.width} ${layout.height}" aria-hidden="true" focusable="false">
@@ -106,7 +111,9 @@ export function renderChart(options: ChartOptions): TemplateResult {
           ${months[index].complete
             ? nothing
             : svg`<circle class="incomplete" cx=${bar.x + bar.width / 2} cy=${Math.min(bar.consumption.y, bar.fixed.y, layout.zero) - 6} r="3"></circle>`}
-          <text x=${layout.left + index * slot + slot / 2} y=${layout.height - 6} text-anchor="middle">${names[index]}</text>
+          ${index % labelStep === 0
+            ? svg`<text x=${layout.left + index * slot + slot / 2} y=${layout.height - 6} text-anchor="middle">${names[index]}</text>`
+            : nothing}
         </g>`,
       )}
       ${hasPrevious

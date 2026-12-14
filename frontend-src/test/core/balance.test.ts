@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { readBalance } from "../../src/core/balance.ts";
+import { balanceText, readBalance } from "../../src/core/balance.ts";
 
 test("the balance of IFC-14 with range, threshold, drift and warning", () => {
   const view = readBalance({
@@ -38,4 +38,14 @@ test("the balance of IFC-14 with range, threshold, drift and warning", () => {
   assert.equal(readBalance({ balance: 1, warning: "other" })?.warning, null);
   assert.equal(readBalance(null), null);
   assert.equal(readBalance({ balance: null }), null);
+});
+
+test("a balance is shown one way everywhere: amount without sign and its direction (CFG-33, U-39)", () => {
+  const t = (key: string, values?: Record<string, unknown>) =>
+    key === "billing.balance.directed" ? `${values?.amount} (${values?.direction})` : key;
+  assert.equal(balanceText(-90, "electricity", t, "EUR", "en"), "€90.00 (billing.direction.back_payment)");
+  assert.equal(balanceText("45.5", "gas", t, "EUR", "en"), "€45.50 (billing.direction.refund)");
+  assert.equal(balanceText(30, "electricity_feed_in", t, "EUR", "en"), "€30.00 (billing.direction.further_payment)");
+  assert.equal(balanceText(0, "gas", t, "EUR", "en"), "€0.00", "zero has no direction");
+  assert.equal(balanceText(null, "gas", t, "EUR", "en"), "–");
 });

@@ -8,6 +8,7 @@
  * Spec: CFG-20 to CFG-22, IFC-25, DAT-18.
  */
 
+import type { Direction } from "../../core/balance.ts";
 import { contractInForce } from "../../draft/contract-rules.ts";
 import { isIsoDate } from "../../core/dates.ts";
 import { compareDec, formatDec, parseDec } from "../../core/decimal.ts";
@@ -108,7 +109,7 @@ export function contractOfDeadline(data: ServiceData, deadline: Deadline): numbe
 
 // --- The bill form (CFG-21) --------------------------------------------------------
 
-export type Direction = "" | "refund" | "back_payment";
+export type { Direction };
 
 /** The text values of the bill form. The balance is an amount with a direction. */
 export interface BillForm {
@@ -584,20 +585,8 @@ export function takeAdvance(data: ServiceData, index: number, bill: Bill): TakeA
   return { state: taken ? "taken" : "ready", contract: target, advance };
 }
 
-/** A bill's balance as amount and direction, for the list (F-33). */
-export function balanceDirection(value: string | number | null | undefined): Direction {
-  if (value === null || value === undefined || value === "") return "";
-  const number = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(number)) return "";
-  return number < 0 ? "back_payment" : "refund";
-}
-
-/** The text key of a direction; feed-in has its own words (CFG-21). */
-export function directionKey(direction: Direction, category: string): string | null {
-  if (direction === "") return null;
-  if (category === "electricity_feed_in") return direction === "refund" ? "further_payment" : "repayment";
-  return direction;
-}
+// Moved to core/balance.ts, where the overview card reads them as well (CFG-33).
+export { balanceDirection, directionKey } from "../../core/balance.ts";
 
 /**
  * The comparison as the one line of the bill form (CFG-29): the balance

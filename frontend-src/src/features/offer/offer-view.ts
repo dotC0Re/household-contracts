@@ -21,6 +21,7 @@ import { durationField, type FieldState, fieldGroup, fieldMessages, GroupState, 
 import { durationText } from "../../forms/group-summary.ts";
 import { CHEVRON_ICON, icon } from "../../ui/icons.ts";
 import { renderSavingChart, savingChartStyles } from "./saving-chart.ts";
+import { ChartWidthController } from "../../ui/chart-width.ts";
 import { rateOn } from "../../draft/contract-rules.ts";
 import {
   contractLabel,
@@ -129,6 +130,8 @@ export class HcOffer extends LitElement {
   private inputKey = "";
   private readonly uid = `o${(counter += 1)}`;
   private readonly groups = new GroupState();
+  /** The saving chart is laid out at its real width (CFG-33). */
+  private readonly chartWidth = new ChartWidthController(this);
   private readonly comparer: LatestRequest<Request, unknown>;
   private requested: Request | null = null;
 
@@ -750,7 +753,7 @@ export class HcOffer extends LitElement {
               consumption: formatQuantity(view.basis.consumption, view.unit ?? this.unit, loc),
             })}
           </p>
-          ${this.renderSwitch(view)} ${renderSavingChart(view, { t: this.t, locale: this.locale, currency: view.currency ?? this.currency })}
+          ${this.renderSwitch(view)} ${renderSavingChart(view, { t: this.t, locale: this.locale, currency: view.currency ?? this.currency, width: this.chartWidth.width })}
           <p class="note">${t("offer.note")}</p>
         </div>
       </details>

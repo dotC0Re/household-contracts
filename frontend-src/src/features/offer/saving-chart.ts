@@ -3,7 +3,7 @@
  * month, with the bonuses marked, a legend and a hidden table as the text
  * alternative.
  *
- * Spec: CFG-17, F-49.
+ * Spec: CFG-17, CFG-33, F-49.
  */
 
 import { css, html, nothing, svg, type TemplateResult } from "lit";
@@ -35,12 +35,14 @@ export interface SavingChartOptions {
   t: Translate;
   locale: string;
   currency: string | undefined;
+  /** The chart's width in px (CFG-33); the 720-unit frame when not given. */
+  width?: number;
 }
 
 export function renderSavingChart(view: OfferComparison, options: SavingChartOptions): TemplateResult | typeof nothing {
   if (!view.current || view.months.length === 0) return nothing;
   const { t, locale, currency } = options;
-  const chart = savingChart(view);
+  const chart = savingChart(view, options.width);
   const money = (value: number | null) => formatMoney(value, currency, locale);
   const axisMoney = (value: number) => formatAxisMoney(value, currency, locale);
   const right = chart.left + chart.plotWidth;

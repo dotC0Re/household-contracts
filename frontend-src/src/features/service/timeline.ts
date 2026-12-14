@@ -51,6 +51,8 @@ export interface Timeline {
   marks: TimelineMark[];
   ticks: Tick[];
   today: number | null;
+  /** The day `today` is at, for its mark's text (CFG-33). */
+  todayDate: string;
 }
 
 /** Months an open-ended contract is drawn beyond today (CFG-10). */
@@ -147,6 +149,7 @@ export function buildTimeline(data: ServiceData, deadlines: Deadline[], today: s
     marks,
     ticks,
     today: today >= from && today <= to ? pos(today) : null,
+    todayDate: today,
   };
 }
 

@@ -1051,7 +1051,10 @@
       "gap": "Gap from {first} to {last}",
       "gap_legend": "Gap",
       "guarantee_end": "End of the price guarantee",
-      "today": "Today"
+      "today": "Today",
+      "today_date": "Today, {date}",
+      "legend": "Legend",
+      "marks_title": "Dates of {name}"
     },
     "section": {
       "price_periods": "Price periods",
@@ -1105,7 +1108,8 @@
         "drift": "Consumption against the previous year",
         "no_drift": "Not available",
         "projection": "Projection",
-        "note": "The range comes from the uncertainty of the projected consumption and is not a guarantee. A warning is passed to the task system as an advance check deadline; the integration sends no notification."
+        "note": "The range comes from the uncertainty of the projected consumption and is not a guarantee. A warning is passed to the task system as an advance check deadline; the integration sends no notification.",
+        "directed": "{amount} ({direction})"
       },
       "warning": {
         "shortfall": "Back-payment expected",
