@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Version** | 0.3 (document version) |
+| **Version** | 0.4 (document version) |
 | **Date** | 2026-12-14 |
-| **Status** | Specified; scope set by owner decision F-58 and owner decisions F-59 to F-64 taken on 2026-12-14 (chapter 11), each as recommended. The REF checks of chapter 1 were done on 2026-12-14 (12.1); PAR-24 and PAR-25 are set from them. Binding for building release 0.7.0 once the open points the checks raise (12.1) are decided. It extends `docs/specification.md` version 0.11, whose conventions, identifiers and rules apply unless this document says otherwise. Once release 0.7.0 is built, this document is merged into `docs/specification.md` and removed. |
+| **Status** | Specified; scope set by owner decision F-58 and owner decisions F-59 to F-64 taken on 2026-12-14 (chapter 11), each as recommended. The REF checks of chapter 1 were done on 2026-12-14 (12.1); PAR-24 and PAR-25 are set from them. Binding for building release 0.7.0; the points the checks raised were decided as F-65 to F-67 on 2026-12-14. It extends `docs/specification.md` version 0.11, whose conventions, identifiers and rules apply unless this document says otherwise. Once release 0.7.0 is built, this document is merged into `docs/specification.md` and removed. |
 | **Target platform** | Home Assistant Core 2026.12.x, minimum 2026.12.0; frontend 20261125.5 (unchanged) |
 
 **Contents:** 1 Scope · 2 Data model · 3 Calculation · 4 Deadlines · 5 Interface · 6 Panel and options · 7 Storage · 8 Privacy and security · 9 Parameters · 10 Tests · 11 Decisions · 12 Facts and risks · 13 Change history
@@ -57,9 +57,10 @@ The integration forecasts the balance of every billing period (CAL-12) and remin
 | `period_end` | The last day of the billing period the bill settles; unique per contract (`duplicate_date`); on or after the contract start (`bill_outside_contract`, a field check, D-26); before today (`bill_period_not_closed`) |
 | `billed_from`, `billed_to` | Optional, both or neither (`required`): the period as stated on the bill, when its dates differ from the billing period (for example meter-reading dates); `billed_from` ≤ `billed_to` (`end_before_start`), at most PAR-12 days apart, `billed_to` before today |
 | `issued` | Optional: the date of the bill |
-| `consumption` | Optional, ≥ 0, in the service unit (DAT-13: kWh; m³ for gas in m³ and water); only for categories with unit prices (`invalid_value` otherwise) |
-| `total` | Required, ≥ 0: the billed costs of the period before advances and credits; for feed-in the billed remuneration |
-| `credits` | Optional, ≥ 0: bonuses and other credits set off on the bill |
+| `consumption` | Optional, ≥ 0, in the service unit (DAT-13: kWh; m³ for gas in m³ and water), or in kWh for a gas service in m³ when `consumption_unit` is `kWh` [F-65]; only for categories with unit prices (`invalid_value` otherwise) |
+| `consumption_unit` | Optional, only for a gas service in m³: `m3` (default) or `kWh`, as the bill states it [F-65]. With `kWh`, CAL-25 converts the billed consumption to m³ with the conversion factor of CAL-05 day by day over the billed range (the factor's history applies), and the comparison shows both units; without a factor on a day the scaling is refused (`scale_refused`) |
+| `total` | Required, ≥ 0: the billed costs of the period before advances and credits, as the sum of all cost lines of the bill, including reductions, surcharges and fees that the integration prices as cost components (for example a network-fee reduction or a metering charge) [F-67]; for feed-in the billed remuneration |
+| `credits` | Optional, ≥ 0: bonuses and other credits set off on the bill that are not priced as cost components [F-67] |
 | `advances` | Optional, ≥ 0: the advance payments credited (for feed-in: received) |
 | `balance` | Optional, signed as F-33: positive is money for the household (a refund, or for feed-in a further payment), negative a back-payment |
 | `new_advance`, `new_advance_from` | Optional: the new instalment (> 0) and the due date of its first instalment, after `period_end`; `new_advance_from` requires `new_advance` and the reverse (`required`) |
@@ -179,11 +180,12 @@ The integration forecasts the balance of every billing period (CAL-12) and remin
 - A bill is an item of the draft (CFG-12): nothing is stored until "Save", and the save preview shows the bill and the bill checks removed (DLN-09).
 - While the form is open, a changed bill is sent to IFC-25 at most once per PAR-15, and only when the form has no problems of its own, as for the offer comparison (CFG-17). A stored bill shows its comparison on request ("Compare").
 - The comparison shows a table with the rows consumption, total (and the costs at the billed consumption), credits, advances and balance, and the columns "Bill", "Integration" and "Deviation" (amount and percent); below it the consumption effect and the price effect; marks for an incomplete own figure (days without price or meter data), a derived balance, a refused scaling and an unmatched bill. A deviation is not coloured as good or bad.
+- The form explains `total` and `credits` as in DAT-18: reductions and fees on separate lines belong to `total`, bonuses to `credits` [F-67]; for a gas service in m³ it offers the unit of the billed consumption, m³ or kWh [F-65].
 
 **CFG-22 Take the new advance (0.7.0) [F-64]:**
 
-- With `new_advance` and `new_advance_from` set, "Take new advance" adds an advance payment entry (DAT-15) to the draft for the contract in force on `new_advance_from`: `valid_from` = `new_advance_from`, `amount` = `new_advance`, `interval_months` and `in_arrears` from the entry in force on `period_end`, else 1 and false; it opens in its form.
-- It is disabled when no contract is in force on `new_advance_from`, and marked "taken" when that contract already has an entry with this `valid_from` and amount.
+- With `new_advance` and `new_advance_from` set, "Take new advance" adds an advance payment entry (DAT-15) to the draft for the contract in force on `new_advance_from`: `valid_from` = the day in the month of `new_advance_from` that has the due day of the entry in force on `period_end` (its `valid_from` day of the month, at most the month's last day), else `new_advance_from` [F-66]; `amount` = `new_advance`, `interval_months` and `in_arrears` from the entry in force on `period_end`, else 1 and false; it opens in its form.
+- It is disabled when no contract is in force on `new_advance_from`, and marked "taken" when that contract already has an entry with this amount whose `valid_from` lies in the month of `new_advance_from` [F-66]. A bill's first due date shifted to a working day thus neither moves the schedule day nor hides an entry already entered from it.
 - Nothing changes without it: a saved bill creates no advance entry, and the bill's balance enters no other figure.
 
 **CFG-23 Options (0.7.0) [F-60]:**
@@ -244,7 +246,7 @@ Required for release 0.7.0: all tests above in places P and CI, and all tests of
 
 ### 11.1 Owner decisions
 
-F-58 follows from F-51 (2026-12-14), whose chosen option placed the billing topics in 0.7.0. F-59 to F-64 were decided by the owner on 2026-12-14, each presented on its own with a recommendation, each accepting the recommendation.
+F-58 follows from F-51 (2026-12-14), whose chosen option placed the billing topics in 0.7.0. F-59 to F-64, and F-65 to F-67 after the REF checks, were decided by the owner on 2026-12-14, each presented on its own with a recommendation, each accepting the recommendation.
 
 | ID | Question | Options | Decision | Reason | Consequence |
 |---|---|---|---|---|---|
@@ -255,6 +257,9 @@ F-58 follows from F-51 (2026-12-14), whose chosen option placed the billing topi
 | F-62 | Are recorded bills stored? | (a) Stored per contract as `bills` with the key figures of DAT-18 (store 1.5, export key, limit in PAR-07); (b) not stored: typed in and compared in the panel's memory, as an offer (F-52); (c) stored as figures of the bill check's deadline state | (a) | A bill is a lasting fact of its period, unlike an offer: stored, its comparison can be seen again, it marks the period as settled (D-92), and it moves with export, import and backups like advances and bonuses. (c) ties it to a deadline that may be skipped or absent for imported history. Key figures only, no document (F-04) | DAT-18, STO-08, IFC-06, SEC-11 |
 | F-63 | Where are bills entered? | (a) In the panel only, as an item of the contract's billing section saved through the draft, and through `import_history`; the bill check row links to it; (b) additionally in the reconfigure menu (CFG-03); (c) as optional fields of `complete_deadline` for a `bill_check` | (a) | It reuses the draft and save path, so there is no new write path (ARC-09), and the panel can show the comparison while typing. The reconfigure menus stay unchanged as the fallback (F-41), and a flow cannot show the comparison. `complete_deadline` is open to every user (D-09) and part of interface version 1; amounts would pass through the task system | CFG-21, IFC-15, IFC-25 |
 | F-64 | What does a recorded bill change? | (a) Nothing by itself: "Take new advance" adds a pre-filled advance payment entry to the draft, saved through the normal preview; the bill's balance enters no other figure; (b) saving a bill with a new advance creates the advance payment entry automatically; (c) as (a), and the bill recalibrates the next period: its balance carried into the next expected balance, or the billed consumption scaling the projection | (a) | No silent changes (GRD-05): the new advance may already be entered from the supplier's plan, or the household may agree another one; one click costs little. A carry-over is a payment, which stays with the bank records (F-31), and each period's balance is settled by its own bill. A scaling from billed consumption would change the backtested projection (CAL-13) without a backtest of its own | CFG-22; chapter 1 "Not in release 0.7.0" |
+| F-65 | Gas consumption of a bill in kWh | (a) The bill form accepts kWh or m³ for a gas service in m³ and converts kWh with the conversion factor of CAL-05; (b) m³ only, the household adds up the meter-reading segments | (a) | Raised by the REF check of the owner's bills (12.1): the gas bill states the period's consumption in kWh only; the household types what the bill states | DAT-18 `consumption`, `consumption_unit`; CFG-21; CAL-25 |
+| F-66 | First due date of the new advance shifted to a working day | (a) The taken entry keeps the schedule day of the existing entry and starts in the month of the bill's first due date; "taken" is recognised by amount and month; (b) the entry starts on the date printed on the bill | (a) | Raised by the REF check (12.1): a due date moved from a Sunday would otherwise move every later instalment and hide the entry already entered from the schedule | CFG-22 |
+| F-67 | Reductions and fees on separate bill lines | (a) Part of `total`, the sum of all cost lines; `credits` only for bonuses and credits not priced as cost components; the form says so; (b) entered as credits | (a) | Raised by the REF check (12.1): the integration prices such reductions and fees as cost components, so as credits they would show as a deviation | DAT-18 `total`, `credits`; CFG-21 |
 
 ### 11.2 Developer decisions
 
@@ -305,10 +310,7 @@ F-58 follows from F-51 (2026-12-14), whose chosen option placed the billing topi
   - Dates: the two bills of 2025/26 state exactly the billing period of DAT-16 (the contract year) and credit 12 instalments, including the one due after the period end, as CAL-12 counts them [F-36]; the gas bill splits the period at meter-reading dates and estimates the end reading from a reading taken weeks later. The older annual bill follows the contract year from the contract start, the final bills end on the contract end, and one bill ends within a contract year (D-44).
   - Both bills of 2025/26 set off a bonus as a separate credit line. One older bill names an instant bonus that was paid separately and not set off.
   - The first due date of the new advance on both bills of 2025/26 is the working day after a schedule day that fell on a Sunday; the advances are collected on the 1st of the month.
-- *Open points for the owner raised by these checks (not decided):*
-  1. Gas consumption on a bill in kWh: DAT-18 requires the service unit (m³ for gas in m³), which the bill states only per segment, so the household has to add the segments, or the bill form would have to accept kWh and convert it (with the conversion factor, CAL-05).
-  2. The first due date of the new advance (CFG-22): taken from the bill, it starts an advance payment entry on the shifted working day, so later instalments fall on that day of the month (DAT-15) instead of the schedule day, and the mark "taken" does not see the entry already entered from the schedule day.
-  3. Reductions stated as separate lines (a network-fee reduction, a metering charge): DAT-18 `total` is the billed costs before credits, `credits` are bonuses and other credits; the form has to say whether such a reduction is part of `total` or a credit, because the integration prices it as part of the costs, and entered as a credit it would appear as a deviation.
+- *Points raised by these checks, decided by the owner on 2026-12-14:* the gas consumption of a bill may be entered in kWh and is converted (F-65); "Take new advance" keeps the schedule day of the existing entry (F-66); reductions and fees on separate lines belong to the bill's `total` (F-67).
 
 ### 12.2 Risks
 
@@ -325,3 +327,4 @@ F-58 follows from F-51 (2026-12-14), whose chosen option placed the billing topi
 | 0.1 | 2026-12-14 | Draft after owner decision F-58; owner decisions F-59 to F-64 proposed; not yet checked against REF |
 | 0.2 | 2026-12-14 | Owner decisions F-59 to F-64 taken as recommended |
 | 0.3 | 2026-12-14 | REF checks of chapter 1 done (12.1): warning and range today, T-CAL-21 offline, the owner's bills; PAR-24 raised from 10 % to 20 % and PAR-25 from 40 % to 100 %; the CAL-22 example adjusted; R-21 and R-23 updated; three open points for the owner |
+| 0.4 | 2026-12-14 | Owner decisions F-65 to F-67 on the points raised by the REF checks (gas consumption in kWh, schedule day of a taken advance, reductions in the total), each as recommended |
