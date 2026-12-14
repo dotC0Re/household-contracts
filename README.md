@@ -6,9 +6,9 @@ with a dated price history and fixed costs, and reports the deadlines that
 matter: the end of a price guarantee, the last day to
 cancel and the window for a special cancellation after a price change.
 
-**Status:** in development. The repository setup is done; contracts,
-prices and deadlines (0.1) come next. There is no release yet. Do not
-install anything from this repository.
+**Status:** pilot. Releases up to 0.3.1 are published and run on the
+developer's own installation; 0.4.0 (the Contracts panel) is built and not
+yet released. Not yet recommended for general use.
 
 - Specification: [docs/specification.md](docs/specification.md)
 - Roadmap: [docs/roadmap.md](docs/roadmap.md)
