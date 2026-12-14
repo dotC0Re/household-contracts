@@ -147,6 +147,7 @@ class _Totals:
     """The figures of a range or a contract segment, exact."""
 
     days: int = 0
+    days_without_contract: int = 0
     days_without_price: int = 0
     days_without_meter: int = 0
     consumption: Fraction = Fraction(0)
@@ -170,6 +171,7 @@ class _Totals:
 class _Day:
     """What one day adds; amounts per tax rate as (rate, net, tax)."""
 
+    contracted: bool
     priced: bool
     metered: bool
     consumption: Fraction
@@ -180,6 +182,7 @@ class _Day:
 
     def add_to(self, totals: _Totals) -> None:
         totals.days += 1
+        totals.days_without_contract += not self.contracted
         totals.days_without_price += not self.priced
         totals.days_without_meter += not self.metered
         totals.consumption += self.consumption
@@ -245,6 +248,7 @@ def _day(
             fixed.append((component.kind, net, amount))
             taxes.append((_group(component.taxed, rate), net, amount - net))
     return contract, _Day(
+        contracted=contract is not None,
         priced=priced,
         metered=metered,
         consumption=consumption,
@@ -336,6 +340,75 @@ def _figures(
     return block
 
 
+def _accumulate(
+    service: Service,
+    start: date,
+    end: date,
+    meter_days: Mapping[date, DayConsumption] | None,
+    factor: Fraction,
+) -> tuple[_Totals, dict[str, _Totals]]:
+    """The figures of the range as a whole and per contract segment (CAL-11)."""
+    meter_bound = meter_days is not None
+    whole = _Totals()
+    segments: dict[str, _Totals] = {}
+    day = start
+    while day <= end:
+        meter = None if meter_days is None else meter_days.get(day)
+        contract, figures = _day(
+            service, day, meter, meter is not None or not meter_bound, factor
+        )
+        figures.add_to(whole)
+        if contract is not None:
+            figures.add_to(segments.setdefault(contract.contract_id, _Totals()))
+        day += ONE_DAY
+    return whole, segments
+
+
+@dataclass(frozen=True, slots=True)
+class RangeCosts:
+    """Gross costs and coverage of a date range, exact (CAL-11, CAL-15).
+
+    The figures `compute_costs` reports for the range: `fixed` is the sum of
+    its `fixed_costs`, `consumption_costs` its gross consumption costs (zero
+    without a meter). `days_without_meter` counts only while a meter is bound.
+    """
+
+    days: int
+    days_without_contract: int
+    days_without_price: int
+    days_without_meter: int
+    consumption: Fraction
+    consumption_costs: Fraction
+    fixed: Fraction
+
+    @property
+    def total(self) -> Fraction:
+        """Gross total: fixed plus consumption costs."""
+        return self.fixed + self.consumption_costs
+
+
+def range_costs(
+    service: Service,
+    start: date,
+    end: date,
+    meter_days: Mapping[date, DayConsumption] | None,
+) -> RangeCosts:
+    """The gross costs of `start` through `end`, day by day as `cost_report`.
+
+    Raises `CalculationError` where the data cannot be computed.
+    """
+    totals, _ = _accumulate(service, start, end, meter_days, Fraction(1))
+    return RangeCosts(
+        days=totals.days,
+        days_without_contract=totals.days_without_contract,
+        days_without_price=totals.days_without_price,
+        days_without_meter=totals.days_without_meter,
+        consumption=totals.consumption,
+        consumption_costs=totals.consumption_gross,
+        fixed=sum((v[1] for v in totals.fixed.values()), Fraction(0)),
+    )
+
+
 def cost_report(
     service: Service,
     start: date,
@@ -352,19 +425,7 @@ def cost_report(
     """
     meter_bound = meter_days is not None
     factor = Fraction(1) if scale is None else scale
-    whole = _Totals()
-    segments: dict[str, _Totals] = {}
-    day = start
-    while day <= end:
-        meter = None if meter_days is None else meter_days.get(day)
-        contract, figures = _day(
-            service, day, meter, meter is not None or not meter_bound, factor
-        )
-        figures.add_to(whole)
-        if contract is not None:
-            figures.add_to(segments.setdefault(contract.contract_id, _Totals()))
-        day += ONE_DAY
-
+    whole, segments = _accumulate(service, start, end, meter_days, factor)
     all_bonuses = [b for c in service.contracts for b in c.bonuses]
     report = _figures(whole, all_bonuses, start, end, meter_bound=meter_bound)
     if scale is not None:
