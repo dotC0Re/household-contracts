@@ -32,7 +32,7 @@ from ...core.errors import ERR_METER_NO_SUM, ERR_METER_UNIT_CLASS, ERR_METER_UNK
 from .time import BEFORE_ALL_ROWS, async_wait_for_queue, first_hour_of, local_date
 
 if TYPE_CHECKING:
-    from ...model import Service
+    from ...core.model.entities import Service
 
 # Subentry key of the meter's statistic ID (DAT-13).
 CONF_METER: Final = "meter"

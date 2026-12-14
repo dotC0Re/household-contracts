@@ -18,7 +18,6 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
-from .contract_keys import next_contract_key
 from .core.constants import (
     IMPORT_MAX_ADVANCES,
     IMPORT_MAX_BILLS,
@@ -38,9 +37,14 @@ from .core.errors import (
     ERR_FORMAT_VERSION,
     ERR_IMPORT_LIMIT,
     ERR_INVALID_VALUE,
+    DataError,
+    Problem,
 )
+from .core.model.entities import Service
+from .core.model.gaps import find_gaps
+from .core.model.keys import new_id, next_contract_key
+from .core.model.validation import check_service
 from .deadlines import apply_skips, evaluate_service
-from .model import DataError, Problem, Service, check_service, find_gaps, new_id
 
 FORMAT_VERSION = 1
 FORMAT_KEY = "format_version"

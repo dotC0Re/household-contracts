@@ -17,7 +17,7 @@ from homeassistant.helpers import issue_registry as ir
 from .billing import is_matched
 from .const import DOMAIN, INTERFACE_VERSION, STORAGE_MINOR_VERSION, STORAGE_VERSION
 from .core.constants import STATE_COMPLETED, STATE_OPEN
-from .model import Contract, Service
+from .core.model.entities import Contract, Service
 from .runtime import HouseholdConfigEntry, HouseholdRuntime
 
 

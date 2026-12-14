@@ -36,6 +36,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import CONF_CURRENCY, DOMAIN, KEY_FIXED_COSTS
 from .core.constants import SERVICES
+from .core.model.entities import Service
 from .core.pricing import (
     DailyCost,
     first_contract_start,
@@ -47,7 +48,6 @@ from .infra.recorder.time import (
     async_wait_for_queue,
     first_hour_of,
 )
-from .model import Service
 
 if TYPE_CHECKING:
     from .runtime import HouseholdRuntime, ServiceInfo

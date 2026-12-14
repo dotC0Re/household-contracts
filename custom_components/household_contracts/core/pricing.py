@@ -29,7 +29,7 @@ from .money import taxed
 from .terms import active_period, contract_on, is_period_active, period_spans
 
 if TYPE_CHECKING:
-    from ..model import Component, PricePeriod, Service
+    from .model.entities import Component, PricePeriod, Service
 
 
 class _Dated(Protocol):

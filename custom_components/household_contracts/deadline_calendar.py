@@ -14,8 +14,8 @@ from datetime import date
 from typing import Any, Final
 
 from .core.constants import STATE_COMPLETED, STATE_OPEN
+from .core.model.entities import Service
 from .deadlines import DeadlineError, deadline_record, resolve_deadline
-from .model import Service
 
 # Keys of the texts in the `common` translations (CFG-19).
 LABEL_DONE: Final = "calendar_done"

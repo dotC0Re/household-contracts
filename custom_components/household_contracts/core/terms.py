@@ -30,7 +30,7 @@ from .dates import (
 from .errors import CalculationError
 
 if TYPE_CHECKING:
-    from ..model import Contract, PricePeriod, Service
+    from .model.entities import Contract, PricePeriod, Service
 
 
 # --- Contract terms (CAL-06, DLN-01, IFC-01) ------------------------------------------

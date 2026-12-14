@@ -29,7 +29,7 @@ from .core.terms import active_period, contract_last_day, contract_on, sorted_co
 
 if TYPE_CHECKING:
     from .core.consumption import DayConsumption
-    from .model import Bonus, Contract, PriceNotice, PricePeriod, Service
+    from .core.model.entities import Bonus, Contract, PriceNotice, PricePeriod, Service
 
 # CAL-10: the consumption window and the year of the fixed part, in days.
 YEAR_DAYS: Final = 365

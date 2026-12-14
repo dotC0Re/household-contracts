@@ -30,7 +30,7 @@ from .deadlines import (
 
 if TYPE_CHECKING:
     from .balance import Balance
-    from .model import Contract, DeadlineState, Service
+    from .core.model.entities import Contract, DeadlineState, Service
 
 
 @dataclass(slots=True)

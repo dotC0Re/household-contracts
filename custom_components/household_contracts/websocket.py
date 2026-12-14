@@ -60,8 +60,12 @@ from .core.errors import (
     ERR_UNREADABLE,
     ERR_YEAR_OUT_OF_RANGE,
     CalculationError,
+    DataError,
     EntryError,
+    Problem,
 )
+from .core.model.entities import Bill, Component, Service, TaxPeriod
+from .core.model.validation import check_bill
 from .core.money import entered_decimal, gross_of, gross_to_net, show
 from .core.pricing import rate_on, tax_rate_on
 from .core.terms import active_period, contract_on, next_possible_end
@@ -75,7 +79,6 @@ from .deadlines import (
 )
 from .history import ImportPlan, changes, export_history, gap_findings, size_problem
 from .infra.recorder.meter import async_daily_consumption, service_meter
-from .model import Bill, Component, DataError, Problem, Service, TaxPeriod, check_bill
 from .offer import (
     ScaleError,
     basis_read_window,

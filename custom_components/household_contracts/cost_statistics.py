@@ -48,6 +48,7 @@ from .core.consumption import (
     price_segments,
 )
 from .core.dates import ONE_DAY
+from .core.model.entities import Service
 from .core.pricing import UnitPrice, first_contract_start
 from .infra.recorder.meter import (
     Meter,
@@ -61,7 +62,6 @@ from .infra.recorder.time import (
     first_hour_of,
     local_date,
 )
-from .model import Service
 from .statistics import async_read_stored
 
 if TYPE_CHECKING:

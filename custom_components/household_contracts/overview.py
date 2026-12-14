@@ -43,7 +43,7 @@ from .forecast import (
 
 if TYPE_CHECKING:
     from .core.consumption import DayConsumption
-    from .model import Bonus, Service
+    from .core.model.entities import Bonus, Service
 
 # `kind` of a month (CAL-16).
 KIND_ACTUAL: Final = "actual"

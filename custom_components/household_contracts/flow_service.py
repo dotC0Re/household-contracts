@@ -32,7 +32,6 @@ from . import cost_statistics
 from .api.writes import async_write_service
 from .billing import is_advance_active
 from .const import CONF_SERVICE_ID
-from .contract_keys import next_contract_key
 from .core.categories import UNIT_KWH, meter_unit, policy
 from .core.constants import (
     ADVANCE_INTERVALS,
@@ -59,7 +58,27 @@ from .core.constants import (
     TAX_PREFILL_DE,
     UNIT_MONTHS,
 )
-from .core.errors import ERR_INVALID_VALUE, ERR_NO_TAX_PERIOD, ERR_REQUIRED, EntryError
+from .core.errors import (
+    ERR_INVALID_VALUE,
+    ERR_NO_TAX_PERIOD,
+    ERR_REQUIRED,
+    EntryError,
+    Problem,
+    ValidationError,
+)
+from .core.model.entities import (
+    Advance,
+    Bonus,
+    Component,
+    Contract,
+    ConversionPeriod,
+    PriceNotice,
+    PricePeriod,
+    Service,
+    TaxPeriod,
+)
+from .core.model.keys import new_id, next_contract_key
+from .core.model.validation import check_service
 from .core.money import entered_decimal, gross_of, gross_to_net, show, show_decimal
 from .core.pricing import tax_rate_on
 from .deadlines import evaluate_service
@@ -93,21 +112,6 @@ from .infra.recorder.meter import (
     CONF_METER,
     async_first_meter_day,
     async_meter_problem,
-)
-from .model import (
-    Advance,
-    Bonus,
-    Component,
-    Contract,
-    ConversionPeriod,
-    PriceNotice,
-    PricePeriod,
-    Problem,
-    Service,
-    TaxPeriod,
-    ValidationError,
-    check_service,
-    new_id,
 )
 
 if TYPE_CHECKING:

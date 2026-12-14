@@ -21,7 +21,7 @@ from .pricing import UnitPrice, unit_price_or_none
 from .terms import contract_last_day, period_spans
 
 if TYPE_CHECKING:
-    from ..model import Service
+    from .model.entities import Service
 
 
 @dataclass(frozen=True, slots=True)

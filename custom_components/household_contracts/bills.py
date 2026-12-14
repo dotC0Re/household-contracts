@@ -19,9 +19,9 @@ from .billing import period_instalments as instalments_of
 from .core.constants import BILL_UNIT_KWH
 from .core.consumption import DayConsumption
 from .core.dates import ONE_DAY
+from .core.model.entities import Bill, Contract, Service
 from .core.pricing import conversion_factor_on
 from .costs import range_costs
-from .model import Bill, Contract, Service
 
 # --- Billing periods (IFC-15) ---------------------------------------------------------
 

@@ -34,7 +34,7 @@ from .core.pricing import fixed_cost_on, unit_price_or_none
 from .core.terms import period_spans
 
 if TYPE_CHECKING:
-    from .model import Service
+    from .core.model.entities import Service
 
 # Values of `projection` (CAL-13).
 PROJECTION_PREVIOUS_YEAR: Final = "previous_year"

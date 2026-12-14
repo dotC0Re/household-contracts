@@ -61,7 +61,11 @@ from .core.errors import (
     ERR_UNKNOWN_KEY,
     ERR_UNKNOWN_SERVICE,
     CalculationError,
+    Problem,
+    ValidationError,
 )
+from .core.model.entities import Service
+from .core.money import within_bound
 from .costs import cost_report
 from .deadlines import (
     Completion,
@@ -82,7 +86,6 @@ from .history import (
     preview,
 )
 from .infra.recorder.meter import async_daily_consumption, service_meter
-from .model import Problem, Service, ValidationError, within_bound
 from .runtime import HouseholdConfigEntry, HouseholdRuntime
 from .store import StoreData
 

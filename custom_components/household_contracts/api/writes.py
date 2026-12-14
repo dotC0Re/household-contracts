@@ -18,9 +18,11 @@ from copy import deepcopy
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
-from ..contract_keys import CONTRACT_NUMBERS
+from ..core.errors import DataError
+from ..core.model.entities import Service
+from ..core.model.keys import CONTRACT_NUMBERS
+from ..core.model.validation import validate_service
 from ..history import ImportPlan, apply_import, changes, plan_import
-from ..model import DataError, Service, validate_service
 from ..store import SERVICES, ServiceRecord, StoreData
 
 if TYPE_CHECKING:

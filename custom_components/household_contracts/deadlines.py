@@ -57,8 +57,9 @@ from .core.errors import (
     ERR_UNKNOWN_KEY,
     DeadlineError,
 )
+from .core.model.entities import Bonus, Contract, PriceNotice, Service
+from .core.model.validation import validate_service
 from .core.terms import contract_last_day, has_term, term_end
-from .model import Bonus, Contract, PriceNotice, Service, validate_service
 
 ONE_DAY = timedelta(days=1)
 # Safety bound for the cycles of a `fixed` renewal (100 years of monthly

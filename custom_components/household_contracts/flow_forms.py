@@ -33,10 +33,10 @@ from homeassistant.helpers.translation import async_get_translations
 
 from .const import DOMAIN
 from .core.constants import DURATION_UNITS, LEAD_DAYS_MAX, UNIT_MONTHS
-from .core.errors import ERR_INVALID_VALUE, EntryError
+from .core.errors import ERR_INVALID_VALUE, EntryError, Problem
+from .core.model.entities import Duration
 from .core.money import gross_of, show, show_decimal
 from .deadlines import Deadline
-from .model import Duration, Problem
 
 BASE = "base"
 NONE_TEXT = "–"

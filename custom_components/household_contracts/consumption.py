@@ -15,6 +15,7 @@ from datetime import date
 from .core.consumption import *  # noqa: F403
 from .core.consumption import MeterHour, PricedHour, UnitPrice
 from .core.consumption import price_hours as _price_hours
+from .core.model.entities import Service
 from .infra.recorder.meter import *  # noqa: F403
 from .infra.recorder.time import (  # noqa: F401
     ONE_HOUR,
@@ -23,7 +24,6 @@ from .infra.recorder.time import (  # noqa: F401
     local_date,
     local_midnight,
 )
-from .model import Service
 
 
 def price_hours(

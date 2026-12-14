@@ -41,8 +41,26 @@ from .core.errors import (
     ERR_TERM_REQUIRED,
     CalculationError,
     EntryError,
+    Problem,
     ScaleError,
 )
+from .core.model.entities import (
+    Bonus,
+    Component,
+    Contract,
+    Duration,
+    PricePeriod,
+    Service,
+)
+from .core.model.parsing import (
+    read_bool,
+    read_date,
+    read_int,
+    read_list,
+    read_mapping,
+    read_str,
+)
+from .core.model.validation import check_service
 from .core.money import entered_decimal, gross_of, gross_to_net, show
 from .core.pricing import (
     gas_factor,
@@ -60,22 +78,6 @@ from .forecast import (
     SOURCES,
     average_daily,
     day_consumption,
-)
-from .model import (
-    Bonus,
-    Component,
-    Contract,
-    Duration,
-    PricePeriod,
-    Problem,
-    Service,
-    _bool,
-    _date,
-    _int,
-    _list,
-    _mapping,
-    _str,
-    check_service,
 )
 
 # PAR-17: months over which the cumulative saving is followed, at least T.
@@ -127,24 +129,24 @@ def read_offer(value: Any) -> OfferEntry:
     As in `import_history`, a wrong type or an unparsable date stops reading,
     and only that finding is reported (IFC-16).
     """
-    data = _mapping(value, OFFER)
+    data = read_mapping(value, OFFER)
     return OfferEntry(
-        supplier=_str(data, "supplier", OFFER),
-        tariff=_str(data, "tariff", OFFER),
-        start=_date(data, "start", OFFER),
-        components=_list(data, "components", OFFER),
-        minimum_term=_int(data, "minimum_term", OFFER) or 0,
+        supplier=read_str(data, "supplier", OFFER),
+        tariff=read_str(data, "tariff", OFFER),
+        start=read_date(data, "start", OFFER),
+        components=read_list(data, "components", OFFER),
+        minimum_term=read_int(data, "minimum_term", OFFER) or 0,
         notice_period=Duration.from_value(
             data.get("notice_period"), f"{OFFER}.notice_period"
         ),
-        renewal=_str(data, "renewal", OFFER) or RENEWAL_INDEFINITE,
+        renewal=read_str(data, "renewal", OFFER) or RENEWAL_INDEFINITE,
         renewal_notice=Duration.from_value(
             data.get("renewal_notice"), f"{OFFER}.renewal_notice"
         ),
-        renewal_months=_int(data, "renewal_months", OFFER),
-        guarantee_type=_str(data, "guarantee_type", OFFER),
-        guarantee_months=_int(data, "guarantee_months", OFFER) or 0,
-        bonuses=_list(data, "bonuses", OFFER),
+        renewal_months=read_int(data, "renewal_months", OFFER),
+        guarantee_type=read_str(data, "guarantee_type", OFFER),
+        guarantee_months=read_int(data, "guarantee_months", OFFER) or 0,
+        bonuses=read_list(data, "bonuses", OFFER),
     )
 
 
@@ -198,15 +200,15 @@ def _component(
     otherwise it is `net`. Amounts take at most PAR-10 decimal places.
     """
     path = f"{OFFER}.components[{index}]"
-    data = _mapping(raw, path)
-    taxed = _bool(data, "taxed", path)
-    includes_tax = _bool(data, "includes_tax", path) is True
+    data = read_mapping(raw, path)
+    taxed = read_bool(data, "taxed", path)
+    includes_tax = read_bool(data, "includes_tax", path) is True
     component = Component(
-        kind=_str(data, "kind", path) or "",
+        kind=read_str(data, "kind", path) or "",
         net=Decimal(0),
-        basis=_str(data, "basis", path) or "",
+        basis=read_str(data, "basis", path) or "",
         taxed=True if taxed is None else taxed,
-        label=_str(data, "label", path),
+        label=read_str(data, "label", path),
     )
     name = "gross" if includes_tax else "net"
     problems: list[Problem] = []
@@ -243,8 +245,8 @@ def _component(
 def _bonus(raw: Any, index: int, start: date) -> tuple[Bonus, list[Problem]]:
     """A bonus expected on start + `after_months` months (CAL-06)."""
     path = f"{OFFER}.bonuses[{index}]"
-    data = _mapping(raw, path)
-    after = _int(data, "after_months", path) or 0
+    data = read_mapping(raw, path)
+    after = read_int(data, "after_months", path) or 0
     problems: list[Problem] = []
     _months_in_range(after, f"{path}.after_months", problems)
     amount = Decimal(1)  # a stand-in for a failed amount
@@ -259,7 +261,7 @@ def _bonus(raw: Any, index: int, start: date) -> tuple[Bonus, list[Problem]]:
     months = after if 0 <= after <= OFFER_MONTHS_MAX else 0
     bonus = Bonus(
         bonus_id=f"offer-bonus-{index}",
-        label=_str(data, "label", path) or "",
+        label=read_str(data, "label", path) or "",
         amount=amount,
         expected=add_months(start, months),
     )

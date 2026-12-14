@@ -47,7 +47,7 @@ from .forecast import (
 )
 
 if TYPE_CHECKING:
-    from .model import Service
+    from .core.model.entities import Service
 
 
 class InstalmentLike(Protocol):

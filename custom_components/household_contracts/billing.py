@@ -19,7 +19,7 @@ from .core.dates import add_months, days_in_month, is_month_end
 from .core.terms import contract_last_day
 
 if TYPE_CHECKING:
-    from .model import Advance, Bill, Contract
+    from .core.model.entities import Advance, Bill, Contract
 
 ONE_DAY = timedelta(days=1)
 # Safety bound of the derivations (100 years of monthly entries); dates are

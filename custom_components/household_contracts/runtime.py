@@ -77,6 +77,9 @@ from .core.constants import (
 )
 from .core.consumption import MeterHour, daily_totals, price_hours
 from .core.dates import add_months
+from .core.errors import DataError
+from .core.model.entities import DeadlineState, Service
+from .core.model.gaps import find_gaps
 from .core.pricing import UnitPrice, unit_price_or_none
 from .costs import annual_cost_change, consumption_window
 from .deadline_calendar import LABELS, CalendarTexts, DeadlineEvent, deadline_events
@@ -98,7 +101,6 @@ from .infra.recorder.meter import (
     service_meter,
 )
 from .infra.recorder.time import first_hour_of, local_date
-from .model import DataError, DeadlineState, Service, find_gaps
 from .overview import YearCache
 from .store import (
     SERVICES,
