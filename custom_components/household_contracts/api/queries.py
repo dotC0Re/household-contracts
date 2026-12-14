@@ -68,7 +68,7 @@ from ..overview import (
 from .writes import revision
 
 if TYPE_CHECKING:
-    from ..runtime import HouseholdRuntime
+    from ..infra.runtime.runtime import HouseholdRuntime
 
 _LOGGER = logging.getLogger(__name__)
 

@@ -54,7 +54,7 @@ from .time import (
 )
 
 if TYPE_CHECKING:
-    from ...runtime import HouseholdRuntime
+    from ..runtime.runtime import HouseholdRuntime
 
 _LOGGER = logging.getLogger(__name__)
 

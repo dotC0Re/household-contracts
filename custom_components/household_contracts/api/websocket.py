@@ -62,10 +62,10 @@ from ..core.pricing import tax_rate_on
 from ..core.terms import active_period, contract_on, next_possible_end
 from ..history import ImportPlan, changes, gap_findings, size_problem
 from ..infra.recorder.meter import service_meter
+from ..infra.runtime.runtime import HouseholdConfigEntry, HouseholdRuntime
 from ..overview import (
     first_year,
 )
-from ..runtime import HouseholdConfigEntry, HouseholdRuntime
 from .gross_entry import convert_gross, with_gross
 from .queries import (
     QueryError,

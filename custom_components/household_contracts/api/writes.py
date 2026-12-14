@@ -23,10 +23,10 @@ from ..core.model.entities import Service
 from ..core.model.keys import CONTRACT_NUMBERS
 from ..core.model.validation import validate_service
 from ..history import ImportPlan, apply_import, changes, plan_import
-from ..store import SERVICES, ServiceRecord, StoreData
+from ..infra.store import SERVICES, ServiceRecord, StoreData
 
 if TYPE_CHECKING:
-    from ..runtime import HouseholdRuntime
+    from ..infra.runtime.runtime import HouseholdRuntime
 
 # A change of one service: it receives a fresh model of the current record
 # and a copy of the store content (for the contract key counter), and returns

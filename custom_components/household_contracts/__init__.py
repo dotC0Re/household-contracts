@@ -18,14 +18,14 @@ from homeassistant.helpers.typing import ConfigType
 from .api.services import async_setup_services
 from .api.websocket import async_setup_websocket, async_store_changed
 from .const import DOMAIN
-from .panel import async_register_panel, async_remove_panel
-from .runtime import (
-    DATA_FIRED_RECORDS,
+from .infra.runtime.events import DATA_FIRED_RECORDS
+from .infra.runtime.runtime import (
     HouseholdConfigEntry,
     HouseholdRuntime,
     async_clear_all_statistics,
 )
-from .store import HouseholdStore, empty_data
+from .infra.store import HouseholdStore, empty_data
+from .panel import async_register_panel, async_remove_panel
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 

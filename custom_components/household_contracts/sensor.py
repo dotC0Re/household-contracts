@@ -35,7 +35,7 @@ from .core.categories import consumption_unit, policy
 from .core.constants import GAS_UNIT_KWH
 from .core.model.entities import Duration, Service
 from .core.terms import contract_on, next_possible_end
-from .runtime import HouseholdConfigEntry, HouseholdRuntime, ServiceInfo
+from .infra.runtime.runtime import HouseholdConfigEntry, HouseholdRuntime, ServiceInfo
 
 PARALLEL_UPDATES = 0
 

@@ -16,7 +16,7 @@ from .infra.recorder.fixed_costs import (
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-    from .runtime import HouseholdRuntime
+    from .infra.runtime.runtime import HouseholdRuntime
 
 
 async def async_update_statistics(runtime: HouseholdRuntime) -> None:

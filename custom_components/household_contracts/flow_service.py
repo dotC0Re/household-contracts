@@ -112,10 +112,10 @@ from .infra.recorder.meter import (
     async_first_meter_day,
     async_meter_problem,
 )
-from .runtime import async_meter_changed
+from .infra.runtime.runtime import async_meter_changed
 
 if TYPE_CHECKING:
-    from .runtime import HouseholdRuntime
+    from .infra.runtime.runtime import HouseholdRuntime
 
 # A change applied to a service and the store content (for the contract key);
 # returns the path of the changed item, or None for a deletion.

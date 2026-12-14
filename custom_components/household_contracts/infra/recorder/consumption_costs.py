@@ -69,7 +69,7 @@ from .time import (
 )
 
 if TYPE_CHECKING:
-    from ...runtime import HouseholdRuntime, ServiceInfo
+    from ..runtime.runtime import HouseholdRuntime, ServiceInfo
 
 _LOGGER = logging.getLogger(__name__)
 
