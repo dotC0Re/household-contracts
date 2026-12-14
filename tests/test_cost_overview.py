@@ -19,7 +19,8 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.typing import WebSocketGenerator
 
-from custom_components.household_contracts import websocket
+from custom_components.household_contracts import overview, websocket
+from custom_components.household_contracts.calculator import CalculationError
 from custom_components.household_contracts.const import DOMAIN
 from custom_components.household_contracts.overview import YearBase, YearCache
 
@@ -690,6 +691,74 @@ async def test_cache_drop_by_rewrite_on_new_year(
         await client.result("costs", year=2027)
         # Power, feed-in and water were rewritten from 2027-12-31.
         assert reads.call_count == 6
+
+
+async def test_failed_services_listed_in_errors(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    client: Client,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """An unreadable and a failing service are left out and listed (D-70)."""
+    caplog.set_level(logging.DEBUG, logger=f"custom_components.{DOMAIN}")
+    await add_meters(hass)
+    # The internet record is malformed: its service cannot be read.
+    broken = {"contracts": [{"supplier": "Synthetic supplier", "start": "2025-06-01"}]}
+    await setup_household(
+        hass,
+        hass_storage,
+        (meter_subentry(1), power()),
+        (subentry(2, "Synthetic gas", "gas", "kWh"), gas()),
+        (
+            meter_subentry(
+                3, "Synthetic feed-in", "electricity_feed_in", FEED_IN_METER
+            ),
+            feed_in(),
+        ),
+        (subentry(4, "Synthetic internet", "internet"), broken),
+        (subentry(5, "Synthetic insurance", "insurance"), insurance()),
+    )
+    caplog.clear()
+    year_base = overview.year_base
+
+    def failing_for_gas(service, *args, **kwargs):
+        """The computation of gas fails; the message carries an amount."""
+        if service.service_id == GAS:
+            raise CalculationError("synthetic failure at 12.34")
+        return year_base(service, *args, **kwargs)
+
+    with patch.object(overview, "year_base", failing_for_gas):
+        result = await client.result("costs", year=2026)
+
+    assert result["errors"] == [
+        {"service_id": GAS, "name": "Synthetic gas", "code": "calculation_failed"},
+        {"service_id": INTERNET, "name": "Synthetic internet", "code": "unreadable"},
+    ]
+    # The other services are still computed, the household without the two.
+    services = by_id(result)
+    assert set(services) == {POWER, FEED_IN, INSURANCE}
+    for sid in (POWER, INSURANCE):
+        year = await compute(hass, sid, "2026-01-01", "2026-12-31")
+        assert services[sid]["total"]["total"] == year["total"]["gross"]
+    groups = {g["group"]: g for g in result["groups"]}
+    assert set(groups) == {"energy_water", "insurance"}
+    assert groups["energy_water"]["service_ids"] == [POWER, FEED_IN]
+    assert result["household"]["costs"]["total"]["total"] == pytest.approx(
+        services[POWER]["total"]["total"] + services[INSURANCE]["total"]["total"]
+    )
+
+    # The logs name the failing service and the error class only (SEC-09).
+    messages = [
+        record.getMessage()
+        for record in caplog.records
+        if record.name.startswith(f"custom_components.{DOMAIN}")
+    ]
+    text = "\n".join(messages)
+    assert f"No cost overview for service {GAS}: CalculationError" in text
+    assert "2 errors" in text
+    assert not re.search(r"\d\.\d", text)
+    for value in ("Synthetic", "synthetic failure", "kWh"):
+        assert value not in text
 
 
 def test_year_cache() -> None:
