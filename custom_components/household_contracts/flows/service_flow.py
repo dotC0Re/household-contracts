@@ -414,123 +414,32 @@ class ServiceSubentryFlow(CollectionEditor):
     async def async_step_conversion_periods(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Add, edit or delete a conversion period (gas in m³)."""
-        service = self._current()
-        return self._collection_menu(
-            "conversion_periods", "conversion_period", bool(service.conversion_periods)
-        )
+        """Add, edit or delete a conversion period."""
+        return await self._collection_menu_step(CONVERSION_PERIODS)
 
     async def async_step_conversion_period_add(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """A new conversion period."""
-        self._target = None
-        return await self.async_step_conversion_period()
+        return await self._collection_add_step(CONVERSION_PERIODS)
 
     async def async_step_conversion_period_edit(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Choose the conversion period to edit."""
-        if user_input is not None:
-            self._target = user_input["item"]
-            return await self.async_step_conversion_period()
-        return self._select("conversion_period_edit", self._conversion_options())
+        return await self._collection_edit_step(CONVERSION_PERIODS, user_input)
 
     async def async_step_conversion_period_delete(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Choose the conversion period to delete."""
-        if user_input is not None:
-            target = user_input["item"]
-
-            def apply(service: Service, data: dict[str, Any]) -> str | None:
-                service.conversion_periods = [
-                    p
-                    for p in service.conversion_periods
-                    if p.valid_from.isoformat() != target
-                ]
-                return None
-
-            return await self._propose(Pending(apply))
-        return self._select("conversion_period_delete", self._conversion_options())
-
-    def _conversion_options(self) -> list[tuple[str, str]]:
-        periods = sorted(self._current().conversion_periods, key=lambda p: p.valid_from)
-        return [
-            (
-                p.valid_from.isoformat(),
-                f"{p.valid_from.isoformat()}: "
-                f"{show_decimal(p.calorific_value)} × {show_decimal(p.z_number)}",
-            )
-            for p in periods
-        ]
+        return await self._collection_delete_step(CONVERSION_PERIODS, user_input)
 
     async def async_step_conversion_period(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Valid-from date, calorific value and z-number."""
-        service = self._current()
-        target = self._target
-        fields = ("valid_from", "calorific_value", "z_number", "source_ref")
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            try:
-                values = {
-                    "valid_from": req_date(user_input, "valid_from"),
-                    "calorific_value": entered_decimal(
-                        user_input["calorific_value"], "calorific_value"
-                    ),
-                    "z_number": entered_decimal(user_input["z_number"], "z_number"),
-                    "source_ref": opt_text(user_input, "source_ref"),
-                }
-            except EntryError as err:
-                errors = {err.field: err.code}
-            else:
-
-                def apply(service: Service, data: dict[str, Any]) -> str | None:
-                    period = ConversionPeriod(**values)
-                    for index, old in enumerate(service.conversion_periods):
-                        if old.valid_from.isoformat() == target:
-                            period.extra = old.extra
-                            service.conversion_periods[index] = period
-                            return f"conversion_periods[{index}]"
-                    service.conversion_periods.append(period)
-                    return f"conversion_periods[{len(service.conversion_periods) - 1}]"
-
-                errors = self._check(apply, fields)
-                if not errors:
-                    return await self._propose(Pending(apply))
-        suggested: dict[str, Any] = {}
-        old = next(
-            (
-                p
-                for p in service.conversion_periods
-                if p.valid_from.isoformat() == target
-            ),
-            None,
-        )
-        if old is not None:
-            suggested = {
-                "valid_from": iso(old.valid_from),
-                "calorific_value": float(old.calorific_value),
-                "z_number": float(old.z_number),
-                "source_ref": old.source_ref,
-            }
-        schema = probatio.Schema(
-            {
-                probatio.Required("valid_from"): day(),
-                probatio.Required("calorific_value"): amount(),
-                probatio.Required("z_number"): amount(),
-                probatio.Optional("source_ref"): text(),
-            }
-        )
-        return self.async_show_form(
-            step_id="conversion_period",
-            data_schema=self.add_suggested_values_to_schema(
-                schema, user_input or drop_none(suggested)
-            ),
-            errors=errors,
-        )
+        return await self._collection_item_step(CONVERSION_PERIODS, user_input)
 
     # --- Contracts (DAT-06, DAT-07) ---------------------------------------------------
 
@@ -1898,4 +1807,40 @@ TAX_PERIODS: Collection[TaxPeriod] = Collection(
     ),
     create=lambda _, values: TaxPeriod(**values),
     prefill=_tax_prefill,
+)
+
+
+CONVERSION_PERIODS: Collection[ConversionPeriod] = Collection(
+    step_id="conversion_period",
+    menu_step_id="conversion_periods",
+    attribute="conversion_periods",
+    in_contract=False,
+    fields=("valid_from", "calorific_value", "z_number", "source_ref"),
+    key=lambda p: p.valid_from.isoformat(),
+    order=lambda p: p.valid_from,
+    option=lambda p, _, __: (
+        f"{p.valid_from.isoformat()}: "
+        f"{show_decimal(p.calorific_value)} × {show_decimal(p.z_number)}"
+    ),
+    read=lambda form: {
+        "valid_from": req_date(form, "valid_from"),
+        "calorific_value": entered_decimal(form["calorific_value"], "calorific_value"),
+        "z_number": entered_decimal(form["z_number"], "z_number"),
+        "source_ref": opt_text(form, "source_ref"),
+    },
+    values=lambda p: {
+        "valid_from": iso(p.valid_from),
+        "calorific_value": float(p.calorific_value),
+        "z_number": float(p.z_number),
+        "source_ref": p.source_ref,
+    },
+    schema=lambda: probatio.Schema(
+        {
+            probatio.Required("valid_from"): day(),
+            probatio.Required("calorific_value"): amount(),
+            probatio.Required("z_number"): amount(),
+            probatio.Optional("source_ref"): text(),
+        }
+    ),
+    create=lambda _, values: ConversionPeriod(**values),
 )
