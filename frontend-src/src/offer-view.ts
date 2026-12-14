@@ -100,6 +100,8 @@ export class HcOffer extends LitElement {
   declare pending: boolean;
   declare error: string | null;
   private inputKey = "";
+  /** The input of the last answer, valid or not: the same input is not sent again. */
+  private answeredKey = "";
   private readonly uid = `o${(counter += 1)}`;
   private readonly comparer: DebouncedValidator<Request, unknown>;
   private requested: Request | null = null;
@@ -350,7 +352,7 @@ export class HcOffer extends LitElement {
       this.pending = false;
       return;
     }
-    if (key === this.resultKey) {
+    if (key === this.answeredKey) {
       this.comparer.cancel();
       this.pending = false;
       return;
@@ -364,13 +366,16 @@ export class HcOffer extends LitElement {
     this.pending = false;
     this.error = null;
     const outcome = readComparison(value);
-    this.resultKey = this.requested?.key ?? "";
+    const key = this.requested?.key ?? "";
+    this.answeredKey = key;
     if (!outcome.valid) {
+      // The shown result, if any, stays that of an earlier input (outdated).
       this.findings = offerFindings(outcome.findings);
       return;
     }
     this.findings = new Map();
     this.result = outcome;
+    this.resultKey = key;
   }
 
   private setComponent(index: number, patch: Partial<ComponentEntry>): void {
