@@ -14,7 +14,7 @@ where the project stands and what comes next; it repeats no requirements.
 | Own operation | At least two months, including a month change and a real deadline event (T-QAS-02) | Planned |
 | 0.2 Costs from meters | See below; implementation specification first | Specified on 2026-12-13 (specification 0.4, owner decisions F-26 to F-30); built on 2026-12-13, parallel to own operation; installed on REF on 2026-12-13, meters bound, all REF test parts of 0.2 passed; own operation continues (T-QAS-02) |
 | 0.3 Advance payments and forecast | See below, optional; implementation specification first | Specified on 2026-12-13 (specification 0.5, owner decisions F-31 to F-35); built on 2026-12-13, parallel to own operation (585 tests, CI green); installed on REF on 2026-12-13; 0.3.1 (F-36, advance payments in arrears) installed on 2026-12-14, advance payments of the energy contracts entered, all REF test parts of 0.3 passed; own operation continues (T-QAS-02 **next**); 0.4 management panel next to specify |
-| 0.4 Management panel | A sidebar panel to view and edit services and contracts (overview, contract-chain timeline, forms, deadline preview), using the existing validation; owner's decision on 2026-12-13 after 0.3 | Specification drafted on 2026-12-14 ([`release-0.4-specification.md`](release-0.4-specification.md)); owner decisions F-37 to F-42 open; not built |
+| 0.4 Management panel | A sidebar panel to view and edit services and contracts (overview, contract-chain timeline, forms, deadline preview), using the existing validation; owner's decision on 2026-12-13 after 0.3 | Specified on 2026-12-14 ([`release-0.4-specification.md`](release-0.4-specification.md), owner decisions F-37 to F-42); not built |
 | 1.0 | One year of own operation without manual correction (T-QAS-03) | Later |
 
 ## Phase 0 result (2026-12-13)
@@ -180,7 +180,7 @@ data on REF (aggregated statements only), before it is built.
 
 Owner decisions are recorded with date, reason and consequence in the
 specification, chapter 17.1: F-01 to F-09 (handed over on 2026-12-12),
-F-10 to F-16 (2026-12-12), F-17 to F-22 (2026-12-13, on the review) and F-23 to F-25 (2026-12-13, on the implementation). F-26 to F-30 were decided on 2026-12-13, on release 0.2; F-31 to F-35 on the same day, on release 0.3.
+F-10 to F-16 (2026-12-12), F-17 to F-22 (2026-12-13, on the review) and F-23 to F-25 (2026-12-13, on the implementation). F-26 to F-30 were decided on 2026-12-13, on release 0.2; F-31 to F-35 on the same day, on release 0.3; F-36 on 2026-12-14, on release 0.3.1; F-37 to F-42 on 2026-12-14, on release 0.4 (in its specification, chapter 8, until it is merged).
 The review's findings and their disposition are in
 [`reviews/specification-0.1-review.md`](reviews/specification-0.1-review.md).
 

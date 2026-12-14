@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Version** | 0.1 draft (document version) |
+| **Version** | 0.2 (document version) |
 | **Date** | 2026-12-14 |
-| **Status** | Draft. It extends `docs/specification.md` version 0.6, whose conventions, identifiers and rules apply unless this document says otherwise. Owner decisions F-37 to F-42 are proposed and still open (chapter 8), and nothing of this release is built before they are taken. Once release 0.4 is built, this document is merged into `docs/specification.md` and removed. |
+| **Status** | Specified; owner decisions F-37 to F-42 taken on 2026-12-14 (chapter 8). Binding for building release 0.4. It extends `docs/specification.md` version 0.6, whose conventions, identifiers and rules apply unless this document says otherwise. Once release 0.4 is built, this document is merged into `docs/specification.md` and removed. |
 | **Target platform** | Home Assistant Core 2026.12.x, minimum 2026.12.0 (unchanged); frontend 20261125.5 as pinned by Core 2026.12.2 |
 
 **Contents:** 1 Scope · 2 Architecture · 3 Interface · 4 Panel · 5 Privacy and security · 6 Parameters · 7 Tests · 8 Decisions · 9 Facts and risks · 10 Change history
@@ -176,9 +176,11 @@ Required for release 0.4: all tests above in places P and CI. T-CFG-05 and the R
 
 ## 8 Decisions
 
-### 8.1 Owner decisions (proposed, open)
+### 8.1 Owner decisions
 
-| ID | Question | Recommendation | Reason | Consequence |
+F-37 to F-42 were decided by the owner on 2026-12-14, each presented on its own with a recommendation; every recommendation was accepted.
+
+| ID | Question | Decision | Reason | Consequence |
 |---|---|---|---|---|
 | F-37 | Frontend technology | TypeScript with Lit 3, bundled into one committed file; own elements, no Home Assistant internals | Lit is what Home Assistant's frontend uses, small (about 20 kB), and the build is only needed by the developer; HA's internal elements can only be loaded through private names that already changed in 20261125.5. Plain JavaScript without a build would avoid the toolchain but needs far more hand-written code | ARC-08, Node in CI |
 | F-38 | Who may use the panel | Administrators only | The flows that edit the same data are admin-only; contract data is household-private | ARC-07, IFC-14 to IFC-18 |
@@ -218,3 +220,4 @@ Required for release 0.4: all tests above in places P and CI. T-CFG-05 and the R
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-14 | Draft; Home Assistant facts checked against Core 2026.12.2 and frontend 20261125.5; owner decisions F-37 to F-42 proposed |
+| 0.2 | 2026-12-14 | Owner decisions F-37 to F-42 taken as recommended |
