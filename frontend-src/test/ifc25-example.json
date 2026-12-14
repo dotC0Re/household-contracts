@@ -1,0 +1,192 @@
+{
+  "request": {
+    "type": "household_contracts/compare_bill",
+    "service_id": "00000000-0000-4000-8000-000000000001",
+    "contract_id": "00000001-0000-4000-8000-000000000001",
+    "bill": {
+      "period_end": "2026-12-31",
+      "consumption": 3800,
+      "total": "1300.00",
+      "credits": 50,
+      "advances": 1200,
+      "balance": -50,
+      "new_advance": "110",
+      "new_advance_from": "2027-02-01"
+    }
+  },
+  "valid": {
+    "valid": true,
+    "service_id": "00000000-0000-4000-8000-000000000001",
+    "today": "2027-06-15",
+    "currency": "CHF",
+    "unit": "kWh",
+    "contract_id": "00000001-0000-4000-8000-000000000001",
+    "period": {
+      "start": "2026-01-01",
+      "end": "2026-12-31",
+      "matched": true
+    },
+    "range": {
+      "first": "2026-01-01",
+      "last": "2026-12-31",
+      "billed_dates": false
+    },
+    "own": {
+      "consumption": 3650.0,
+      "consumption_kwh": null,
+      "costs": 1228.675,
+      "costs_at_billed_consumption": 1273.3,
+      "scale": 1.0410958904109588,
+      "scale_refused": false,
+      "advances": 1200.0,
+      "instalments": 12,
+      "credits": 50.0,
+      "balance": 21.325,
+      "balance_at_billed_consumption": -23.3,
+      "days": 365,
+      "days_without_price": 0,
+      "days_without_meter": 0,
+      "complete": true
+    },
+    "bill": {
+      "bill_id": null,
+      "period_end": "2026-12-31",
+      "billed_from": null,
+      "billed_to": null,
+      "issued": null,
+      "consumption": 3800.0,
+      "consumption_unit": null,
+      "consumption_in_unit": 3800.0,
+      "total": 1300.0,
+      "credits": 50.0,
+      "advances": 1200.0,
+      "balance": -50.0,
+      "balance_derived": false,
+      "new_advance": 110.0,
+      "new_advance_from": "2027-02-01"
+    },
+    "deviation": {
+      "consumption": {
+        "amount": 150.0,
+        "percent": 4.109589041095891
+      },
+      "total": {
+        "amount": 71.325,
+        "percent": 5.805033877957963
+      },
+      "advances": {
+        "amount": 0.0,
+        "percent": 0.0
+      },
+      "balance": {
+        "amount": -26.7,
+        "percent": -114.5922746781116
+      },
+      "consumption_effect": 44.625,
+      "price_effect": 26.7
+    }
+  },
+  "unmatched_without_billed_dates": {
+    "valid": true,
+    "service_id": "00000000-0000-4000-8000-000000000001",
+    "today": "2027-06-15",
+    "currency": "CHF",
+    "unit": "kWh",
+    "contract_id": "00000001-0000-4000-8000-000000000001",
+    "period": {
+      "start": null,
+      "end": "2026-11-30",
+      "matched": false
+    },
+    "range": null,
+    "own": null,
+    "bill": {
+      "bill_id": null,
+      "period_end": "2026-11-30",
+      "billed_from": null,
+      "billed_to": null,
+      "issued": null,
+      "consumption": null,
+      "consumption_unit": null,
+      "consumption_in_unit": null,
+      "total": 1300.0,
+      "credits": null,
+      "advances": null,
+      "balance": null,
+      "balance_derived": false,
+      "new_advance": null,
+      "new_advance_from": null
+    },
+    "deviation": {
+      "consumption": null,
+      "total": null,
+      "advances": null,
+      "balance": null,
+      "consumption_effect": null,
+      "price_effect": null
+    }
+  },
+  "invalid_de": {
+    "valid": false,
+    "service_id": "00000000-0000-4000-8000-000000000001",
+    "contract_id": "00000001-0000-4000-8000-000000000001",
+    "findings": [
+      {
+        "path": "bill.period_end",
+        "code": "bill_period_not_closed",
+        "message": "Eine Rechnung kann nur für einen Zeitraum erfasst werden, der vor heute geendet hat: bill.period_end."
+      },
+      {
+        "path": "bill.total",
+        "code": "negative",
+        "message": "Der Betrag darf nicht negativ sein: bill.total."
+      },
+      {
+        "path": "bill.new_advance_from",
+        "code": "end_before_start",
+        "message": "Das Ende liegt vor dem Beginn: bill.new_advance_from."
+      }
+    ]
+  },
+  "error_unknown_contract": {
+    "id": 4,
+    "type": "result",
+    "success": false,
+    "error": {
+      "code": "unknown_contract",
+      "message": "No such contract.",
+      "translation_key": "unknown_contract",
+      "translation_placeholders": {
+        "key": "draft",
+        "field": "draft"
+      },
+      "translation_domain": "household_contracts"
+    }
+  },
+  "service_read_billing_periods": [
+    {
+      "contract_id": "00000001-0000-4000-8000-000000000001",
+      "start": "2026-01-01",
+      "end": "2026-12-31",
+      "bill_id": "00000006-0000-4000-8000-000000000001"
+    }
+  ],
+  "service_read_bills": [
+    {
+      "bill_id": "00000006-0000-4000-8000-000000000001",
+      "period_end": "2026-12-31",
+      "billed_from": null,
+      "billed_to": null,
+      "issued": null,
+      "consumption": null,
+      "consumption_unit": null,
+      "total": "1300.00",
+      "credits": null,
+      "advances": null,
+      "balance": "-50",
+      "new_advance": null,
+      "new_advance_from": null,
+      "source_ref": null
+    }
+  ]
+}

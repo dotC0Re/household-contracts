@@ -6,7 +6,7 @@
  */
 
 import { isIsoDate } from "./dates.ts";
-import { decimalPlaces, DECIMALS_MAX, formatDec, parseAmount, parseDec } from "./decimal.ts";
+import { compareDec, decimalPlaces, DECIMALS_MAX, formatDec, parseAmount, parseDec } from "./decimal.ts";
 import { clone, lastDay } from "./draft.ts";
 import { type LocalProblem, SOURCE_REF_MAX, UNIT_PRICE_CATEGORIES } from "./forms.ts";
 import { parsePath } from "./paths.ts";
@@ -291,7 +291,7 @@ export function billInput(original: Bill, form: BillForm, context: BillContext):
 
   const hasConsumption = billHasConsumption(context.category);
   const consumption = hasConsumption ? amount("consumption", form.consumption, "min0") : null;
-  put(bill, source, "consumption", consumption);
+  put(bill, source, "consumption", kept(source.consumption, consumption));
   if (offersUnitChoice(context) && consumption !== null) {
     put(bill, source, "consumption_unit", form.consumption_unit === "kWh" ? "kWh" : source.consumption_unit ? "m3" : null);
   } else {
@@ -299,22 +299,29 @@ export function billInput(original: Bill, form: BillForm, context: BillContext):
   }
 
   const total = amount("total", form.total, "min0");
-  bill.total = total ?? "";
+  bill.total = kept(source.total, total) ?? "";
   if (form.total.trim() === "") problem("total", "required");
-  put(bill, source, "credits", amount("credits", form.credits, "min0"));
-  put(bill, source, "advances", amount("advances", form.advances, "min0"));
+  put(bill, source, "credits", kept(source.credits, amount("credits", form.credits, "min0")));
+  put(bill, source, "advances", kept(source.advances, amount("advances", form.advances, "min0")));
 
   const balance = amount("balance", form.balance, "min0");
   if (balance !== null && form.direction === "") problem("balance", "direction_required");
   const zero = balance !== null && /^0*(\.0*)?$/.test(balance);
-  put(bill, source, "balance", balance === null ? null : form.direction === "back_payment" && !zero ? `-${balance}` : balance);
+  const signed = balance === null ? null : form.direction === "back_payment" && !zero ? `-${balance}` : balance;
+  put(bill, source, "balance", kept(source.balance, signed));
 
-  put(bill, source, "new_advance", amount("new_advance", form.new_advance, "positive"));
+  put(bill, source, "new_advance", kept(source.new_advance, amount("new_advance", form.new_advance, "positive")));
 
   const ref = form.source_ref.trim();
   if (ref.length > SOURCE_REF_MAX) problem("source_ref", "text_too_long");
   put(bill, source, "source_ref", ref === "" ? null : ref);
   return { bill: bill as Bill, problems };
+}
+
+/** The stored text of an amount when the entry equals it ("1300.00" stays), else the entry. */
+function kept(stored: unknown, entry: string | null): string | null {
+  if (entry === null || (typeof stored !== "string" && typeof stored !== "number")) return entry;
+  return compareDec(String(stored), entry) === 0 ? String(stored) : entry;
 }
 
 /** The form field of a finding's rest path (`total`, `consumption_unit` → `consumption`). */

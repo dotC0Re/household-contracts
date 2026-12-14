@@ -5,7 +5,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { compareBill, type Hass } from "../src/api.ts";
+import { compareBill, errorCode, type Hass } from "../src/api.ts";
+import { BILL_ERRORS } from "../src/bill-view.ts";
 import {
   advanceInForce,
   type BillComparison,
@@ -30,6 +31,7 @@ import {
   scheduleDay,
   takeAdvance,
 } from "../src/bill.ts";
+import { isIsoDate } from "../src/dates.ts";
 import { createDraft, dependents, getItem, isDirty, putItem, removeItem, toPayload } from "../src/draft.ts";
 import { findingsByField, placeFindings } from "../src/paths.ts";
 import type { Bill, BillingPeriod, Deadline, ServiceData } from "../src/types.ts";
@@ -473,5 +475,87 @@ test("SEC-11: the comparison sends only IFC-25 and keeps nothing in the browser"
   for (const file of readdirSync(dir).filter((f) => f.startsWith("bill"))) {
     const source = readFileSync(join(dir, file), "utf8");
     assert.doesNotMatch(source, /localStorage|sessionStorage|indexedDB|document\.cookie|\bcaches\b|console\./, file);
+  }
+});
+
+/**
+ * Contract test against the backend's real IFC-25 answers, dumped from
+ * `tests/test_bills.py` (synthetic household; today 2027-06-15).
+ */
+test("the backend's real IFC-25 answers are read as the panel shows them", () => {
+  const example = JSON.parse(readFileSync(join(import.meta.dirname, "ifc25-example.json"), "utf8"));
+
+  const view = readBillComparison(example.valid) as BillComparison;
+  assert.equal(view.valid, true);
+  assert.equal(view.currency, "CHF");
+  assert.equal(view.unit, "kWh");
+  assert.deepEqual(view.period, { start: "2026-01-01", end: "2026-12-31", matched: true });
+  assert.deepEqual(view.range, { first: "2026-01-01", last: "2026-12-31", billedDates: false });
+  assert.equal(view.own.instalments, 12);
+  const rows = comparisonRows(view, "electricity");
+  assert.deepEqual(
+    rows.map((r) => [r.key, r.bill, r.own, r.deviation?.amount ?? null]),
+    [
+      ["consumption", 3800, 3650, 150],
+      ["total", 1300, 1228.675, 71.325],
+      ["costs_at_billed_consumption", null, 1273.3, null],
+      ["credits", 50, 50, null],
+      ["advances", 1200, 1200, 0],
+      ["balance", -50, -23.3, -26.7],
+    ],
+  );
+  assert.ok(Math.abs((view.deviation.consumptionEffect ?? 0) + (view.deviation.priceEffect ?? 0) - 71.325) < 1e-9);
+  assert.deepEqual(comparisonMarks(view), []);
+
+  const unmatched = readBillComparison(example.unmatched_without_billed_dates) as BillComparison;
+  assert.equal(unmatched.range, null);
+  assert.equal(unmatched.own.costs, null);
+  assert.deepEqual(comparisonMarks(unmatched).map((m) => m.key), ["unmatched", "no_range"]);
+  assert.deepEqual(comparisonRows(unmatched, "electricity").find((r) => r.key === "total"), {
+    key: "total",
+    bill: 1300,
+    own: null,
+    deviation: null,
+    quantity: false,
+  });
+
+  const invalid = readBillComparison(example.invalid_de);
+  assert.equal(invalid.valid, false);
+  const placed = billFindings(invalid.valid ? [] : invalid.findings);
+  assert.match(placed.get("period_end")?.[0].message ?? "", /Rechnung/);
+  for (const [field] of placed) assert.ok(field === null || typeof field === "string");
+
+  assert.ok(BILL_ERRORS.includes(errorCode(example.error_unknown_contract.error)));
+
+  // The service read: the period is matched by the stored bill, no unmatched bill.
+  const data = createDraft(electricity());
+  data.contracts[C2].contract_id = example.service_read_billing_periods[0].contract_id;
+  data.contracts[C2].bills = example.service_read_bills;
+  const list = billingRows(data, C2, example.service_read_billing_periods, []);
+  assert.deepEqual(list, { periods: [{ start: "2026-01-01", end: "2026-12-31", check: null, bill: 0 }], unmatched: [] });
+  const stored = billForm(example.service_read_bills[0]);
+  assert.deepEqual([stored.balance, stored.direction, stored.total], ["50", "back_payment", "1300.00"]);
+  const { bill, problems } = billInput(example.service_read_bills[0], stored, { category: "electricity" });
+  assert.deepEqual(problems, []);
+  assert.deepEqual(bill, example.service_read_bills[0], "an unchanged stored bill is sent back unchanged");
+
+  // The panel's request for the backend's request bill has the same keys, amounts as strings.
+  const typed = billInput({ period_end: "", total: "" }, form({
+    period_end: "2026-12-31",
+    consumption: "3800",
+    total: "1300.00",
+    credits: "50",
+    advances: "1200",
+    balance: "50",
+    direction: "back_payment",
+    new_advance: "110",
+    new_advance_from: "2027-02-01",
+  }), { category: "electricity" });
+  const request = billRequest(typed.bill);
+  assert.deepEqual(Object.keys(request).sort(), Object.keys(example.request.bill).sort());
+  for (const [key, value] of Object.entries(example.request.bill)) {
+    // Dates as they are, amounts by value: the panel sends decimal strings.
+    if (isIsoDate(value)) assert.equal(request[key], value, key);
+    else assert.equal(Number(request[key]), Number(value), key);
   }
 });
