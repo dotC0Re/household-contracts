@@ -7,14 +7,31 @@ import { css, html, LitElement, nothing, type PropertyValues, type TemplateResul
 
 import { define } from "./define.ts";
 import {
+  compareBill,
   errorCode,
   errorMessage,
+  fetchOverview,
   fetchService,
   type Hass,
   saveDraft,
   subscribeChanges,
   validateDraft,
 } from "./api.ts";
+import {
+  type BalanceView,
+  balanceDirection,
+  type BillComparison,
+  billingRows,
+  billRequest,
+  contractInForce,
+  contractOfDeadline,
+  billCheckEnd,
+  directionKey,
+  hasBillingData,
+  readBalance,
+  readBillComparison,
+  takeAdvance,
+} from "./bill.ts";
 import { localToday } from "./dates.ts";
 import { displayDec } from "./decimal.ts";
 import {
@@ -42,7 +59,7 @@ import {
 import { emptyItem } from "./forms.ts";
 import { applyOffer, canCompare, currentIndex, defaultEnd, offerNeedsEnd, serviceUnit } from "./offer.ts";
 import type { OfferTake } from "./offer-view.ts";
-import { formatDate, formatDecimal, formatMoney } from "./format.ts";
+import { formatDate, formatDecimal, formatDelta, formatMoney, formatPercent } from "./format.ts";
 import { RevisionTracker } from "./guard.ts";
 import type { FormContext } from "./item-form.ts";
 import { findingsByField, hasFindings, locate, type PlacedFindings, placeFindings } from "./paths.ts";
@@ -50,6 +67,7 @@ import { baseStyles } from "./styles.ts";
 import { buildTimeline } from "./timeline.ts";
 import type {
   Advance,
+  Bill,
   Bonus,
   Contract,
   ConversionPeriod,
@@ -63,6 +81,7 @@ import type {
   ValidateResult,
 } from "./types.ts";
 import { DebouncedValidator } from "./validator.ts";
+import { BILL_ERRORS } from "./bill-view.ts";
 import "./dialog.ts";
 import "./item-form.ts";
 import "./offer-view.ts";
@@ -76,6 +95,7 @@ type DialogState =
   | { type: "follow_up"; contract: number }
   | { type: "copy_period"; ref: ItemRef }
   | { type: "offer_end"; contract: number; take: OfferTake }
+  | { type: "compare"; contract: number; index: number; result: BillComparison | null; findings?: Finding[]; error?: string }
   | { type: "preview"; result: ValidateResult | null; error?: string }
   | { type: "discard" }
   | { type: "reload" };
@@ -102,6 +122,7 @@ export class HcService extends LitElement {
     loadError: { state: true },
     validateError: { state: true },
     view: { state: true },
+    balance: { state: true },
   };
 
   declare hass: Hass;
@@ -123,6 +144,8 @@ export class HcService extends LitElement {
   declare validateError: string | null;
   /** The sections of the service, or the offer comparison in their place (CFG-17). */
   declare view: "sections" | "offer";
+  /** The expected balance of today with its range and warning (IFC-14, CFG-20). */
+  declare balance: BalanceView | null;
 
   private tracker: RevisionTracker | null = null;
   private unsubscribe: (() => Promise<void> | void) | null = null;
@@ -150,6 +173,7 @@ export class HcService extends LitElement {
     this.loadError = null;
     this.validateError = null;
     this.view = "sections";
+    this.balance = null;
     this.validator = new DebouncedValidator<ServiceData, ValidateResult>({
       validate: (draft) => {
         this.validating = true;
@@ -254,6 +278,17 @@ export class HcService extends LitElement {
         display: grid;
         gap: 16px;
       }
+      .subsection {
+        display: grid;
+        gap: 8px;
+        border-top: 1px solid var(--divider-color);
+        padding-top: 8px;
+      }
+      h4 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 500;
+      }
       .preview ul {
         margin: 4px 0 12px;
         padding-inline-start: 18px;
@@ -343,9 +378,14 @@ export class HcService extends LitElement {
     this.loadError = null;
     this.message = null;
     try {
-      const result = await fetchService(this.hass, serviceId);
+      // The balance of today comes with the overview (IFC-14); without it the section shows none.
+      const [result, overview] = await Promise.all([
+        fetchService(this.hass, serviceId),
+        fetchOverview(this.hass).catch(() => null),
+      ]);
       if (serviceId !== this.serviceId) return;
       this.result = result;
+      this.balance = readBalance(overview?.services?.find((s) => s.service_id === serviceId)?.balance);
       this.original = createDraft(result.data);
       this.draft = this.original;
       this.validation = null;
@@ -696,6 +736,8 @@ export class HcService extends LitElement {
         return `${kind} ${formatDate(item.effective as string, this.locale)}`;
       case "bonus":
         return `${kind} ${item.label as string}`;
+      case "bill":
+        return `${kind} ${formatDate(item.period_end as string, this.locale)}`;
     }
   }
 
@@ -765,7 +807,7 @@ export class HcService extends LitElement {
       </dl>
       ${this.renderPricePeriods(contract, index, placed)} ${this.renderNotices(contract, index, placed)}
       ${this.renderBonuses(contract, index, placed)} ${this.renderAdvances(contract, index, placed)}
-      ${this.renderBilling(contract, index)}
+      ${this.renderBilling(contract, index, placed)}
     </section>`;
   }
 
@@ -892,8 +934,9 @@ export class HcService extends LitElement {
     </div>`;
   }
 
-  private renderBilling(contract: Contract, index: number): TemplateResult {
+  private renderBilling(contract: Contract, index: number, placed: PlacedFindings): TemplateResult {
     const t = this.t;
+    const inForce = this.draft ? contractInForce(this.draft, this.today()) === index : false;
     return html`<div class="section" role="region" aria-labelledby="bi-h">
       ${this.sectionHead("bi-h", t("section.billing"))}
       <dl class="terms">
@@ -902,7 +945,165 @@ export class HcService extends LitElement {
         ${term_(t("billing.last_day"), lastDay(contract) ? formatDate(lastDay(contract), this.locale) : t("contract.open_ended"))}
       </dl>
       <div><button class="small" @click=${() => this.openItem({ kind: "contract", index })}>${t("action.edit_billing")}</button></div>
+      ${inForce && this.balance ? this.renderBalance(this.balance) : nothing}
+      ${this.renderBills(contract, index, placed)}
     </div>`;
+  }
+
+  /** The expected balance of the contract in force today, its range, drift and warning (CFG-20). */
+  private renderBalance(view: BalanceView): TemplateResult {
+    const t = this.t;
+    const loc = this.locale;
+    const currency = this.currency();
+    const category = this.draft?.category ?? "other";
+    const direction = directionKey(balanceDirection(view.balance), category);
+    return html`<div class="subsection" role="group" aria-labelledby="bal-h">
+      <div class="section-head">
+        <h4 id="bal-h">${t("billing.balance.title")}</h4>
+        ${view.warning ? html`<span class="badge warning">${t(`billing.warning.${view.warning}`)}</span>` : nothing}
+      </div>
+      <dl class="terms">
+        ${term_(t("billing.balance.expected"), `${formatDelta(view.balance, currency, loc)}${direction ? ` (${t(`billing.direction.${direction}`)})` : ""}`)}
+        ${term_(
+          t("billing.balance.range"),
+          view.low !== null && view.high !== null
+            ? t("billing.balance.between", { low: formatDelta(view.low, currency, loc), high: formatDelta(view.high, currency, loc) })
+            : t("billing.balance.no_range"),
+        )}
+        ${term_(t("billing.balance.period"), `${formatDate(view.periodStart, loc)} – ${formatDate(view.periodEnd, loc)}`)}
+        ${term_(t("billing.balance.advances"), formatMoney(view.advances, currency, loc))}
+        ${term_(t("billing.balance.threshold"), view.threshold === null ? t("billing.balance.warning_off") : formatMoney(view.threshold, currency, loc))}
+        ${term_(t("billing.balance.drift"), view.drift === null ? t("billing.balance.no_drift") : formatPercent(view.drift, loc) || "0 %")}
+        ${term_(
+          t("billing.balance.projection"),
+          `${t(`billing.projection.${view.projection ?? "unavailable"}`)}${view.assumedPrices ? `, ${t("billing.projection.assumed_prices")}` : ""}`,
+        )}
+      </dl>
+      <p class="muted" style="margin:0;font-size:13px">${t("billing.balance.note")}</p>
+    </div>`;
+  }
+
+  /** The closed billing periods with their bill check and bill, and the unmatched bills (CFG-21). */
+  private renderBills(contract: Contract, c: number, placed: PlacedFindings): TemplateResult | typeof nothing {
+    const t = this.t;
+    const draft = this.draft as ServiceData;
+    const bills = contract.bills ?? [];
+    if (!hasBillingData(contract) && bills.length === 0) return nothing;
+    const rows = billingRows(draft, c, this.result?.billing_periods ?? [], this.result?.deadlines ?? []);
+    const loc = this.locale;
+    const currency = this.currency();
+    const record = (end = "") =>
+      this.openItem({ kind: "bill", contract: c, index: -1 }, true, { period_end: end, total: "" } as Bill);
+    const billCells = (b: number): TemplateResult => {
+      const bill = bills[b];
+      const direction = directionKey(balanceDirection(bill.balance), draft.category);
+      return html`<td class="num">${formatMoney(bill.total, currency, loc, 6)}</td>
+        <td class="num">${bill.balance === null || bill.balance === undefined || bill.balance === ""
+          ? "–"
+          : html`${formatMoney(String(bill.balance).replace(/^-/, ""), currency, loc, 6)}${direction ? html`<br /><span class="muted">${t(`billing.direction.${direction}`)}</span>` : nothing}`}</td>
+        ${this.billActions(c, b)}`;
+    };
+    return html`<div class="subsection" role="group" aria-labelledby="bills-h">
+      <div class="section-head">
+        <h4 id="bills-h">${t("billing.bills.title")}</h4>
+        <button class="small" @click=${() => record()}>${t("billing.action.record")}</button>
+      </div>
+      ${rows.periods.length === 0 && rows.unmatched.length === 0
+        ? html`<p class="muted" style="margin:0">${t("billing.bills.none")}</p>`
+        : html`<div class="table-wrap"><table>
+            <thead><tr>
+              <th>${t("billing.bills.period")}</th><th>${t("billing.bills.check")}</th>
+              <th class="num">${t("billing.bills.total")}</th><th class="num">${t("billing.bills.balance")}</th>
+              <th><span class="visually-hidden">${t("common.actions")}</span></th>
+            </tr></thead>
+            <tbody>
+              ${rows.periods.map((row) => {
+                const ref: ItemRef | null = row.bill === null ? null : { kind: "bill", contract: c, index: row.bill };
+                return html`<tr class=${ref ? this.rowClass(ref, placed) : ""}>
+                  <td>${formatDate(row.start, loc)} – ${formatDate(row.end, loc)}</td>
+                  <td>${row.check ? t(`deadline_state.${row.check}`) : "–"}</td>
+                  ${row.bill === null
+                    ? html`<td colspan="2" class="muted">${t("billing.bills.no_bill")}</td>
+                        <td class="actions-cell"><div class="actions">
+                          <button class="small" aria-label="${t("billing.action.record")}: ${formatDate(row.end, loc)}" @click=${() => record(row.end)}>${t("billing.action.record")}</button>
+                        </div></td>`
+                    : billCells(row.bill)}
+                </tr>`;
+              })}
+              ${rows.unmatched.map((b) => html`<tr class=${this.rowClass({ kind: "bill", contract: c, index: b }, placed)}>
+                <td>${t("billing.bills.ending", { date: formatDate(bills[b].period_end, loc) })} <span class="badge warning">${t("billing.bills.unmatched")}</span></td>
+                <td>–</td>
+                ${billCells(b)}
+              </tr>`)}
+            </tbody></table></div>`}
+      ${rows.unmatched.length ? html`<p class="muted" style="margin:0;font-size:13px">${t("billing.bills.unmatched_hint")}</p>` : nothing}
+    </div>`;
+  }
+
+  /** Edit, compare, take the new advance (CFG-22) and delete a bill. */
+  private billActions(c: number, b: number): TemplateResult {
+    const t = this.t;
+    const draft = this.draft as ServiceData;
+    const contract = draft.contracts[c];
+    const bill = (contract.bills ?? [])[b];
+    const ref: ItemRef = { kind: "bill", contract: c, index: b };
+    const label = this.describeRef(ref);
+    const take = takeAdvance(draft, c, bill);
+    const compare = html`<button
+      class="small"
+      ?disabled=${!contract.contract_id}
+      title=${contract.contract_id ? nothing : t("billing.status.contract_unsaved")}
+      aria-label="${t("billing.action.compare")}: ${label}"
+      @click=${() => this.compare(c, b)}
+    >${t("billing.action.compare")}</button>`;
+    const takeButton =
+      take.state === "none"
+        ? nothing
+        : html`<button
+              class="small"
+              ?disabled=${take.state !== "ready"}
+              title=${take.state === "no_contract" ? t("billing.take.no_contract") : nothing}
+              aria-label="${t("billing.action.take")}: ${label}"
+              @click=${() => this.takeNewAdvance(c, b)}
+            >${t("billing.action.take")}</button>
+            ${take.state === "taken" ? html`<span class="badge success">${t("billing.take.taken")}</span>` : nothing}
+            ${take.state === "no_contract" ? html`<span class="badge">${t("billing.take.no_contract_short")}</span>` : nothing}`;
+    return this.rowActions(ref, html`${compare}${takeButton}`);
+  }
+
+  /** "Take new advance" (CFG-22): the entry goes into the draft and opens in its form. */
+  private takeNewAdvance(c: number, b: number): void {
+    if (!this.draft) return;
+    const bill = (this.draft.contracts[c].bills ?? [])[b];
+    if (!bill) return;
+    const take = takeAdvance(this.draft, c, bill);
+    if (take.state !== "ready" || take.contract === null || !take.advance) return;
+    const { data, ref } = putItem(this.draft, { kind: "advance", contract: take.contract, index: -1 }, take.advance);
+    this.selected = take.contract;
+    this.setDraft(data);
+    this.openItem(ref);
+  }
+
+  /** The comparison of a bill on request (CFG-21), as it is in the draft. */
+  private async compare(c: number, b: number): Promise<void> {
+    if (!this.draft) return;
+    const contract = this.draft.contracts[c];
+    const bill = (contract.bills ?? [])[b];
+    if (!contract.contract_id || !bill) return;
+    this.dialog = { type: "compare", contract: c, index: b, result: null };
+    const same = () => this.dialog?.type === "compare" && this.dialog.contract === c && this.dialog.index === b;
+    try {
+      const outcome = readBillComparison(await compareBill(this.hass, this.serviceId, contract.contract_id, billRequest(bill)));
+      if (!same()) return;
+      this.dialog = outcome.valid
+        ? { type: "compare", contract: c, index: b, result: outcome }
+        : { type: "compare", contract: c, index: b, result: null, findings: outcome.findings };
+    } catch (error) {
+      if (!same()) return;
+      const code = errorCode(error);
+      const text = BILL_ERRORS.includes(code) ? this.t(`billing.error.${code}`) : this.t("billing.error.other", { message: errorMessage(error) });
+      this.dialog = { type: "compare", contract: c, index: b, result: null, error: text };
+    }
   }
 
   private renderTaxPeriods(placed: PlacedFindings): TemplateResult {
@@ -966,7 +1167,7 @@ export class HcService extends LitElement {
       ${deadlines.length === 0
         ? html`<p class="muted">${t("common.none")}</p>`
         : html`<div class="table-wrap"><table>
-            <thead><tr><th>${t("deadline.date")}</th><th>${t("deadline.kind")}</th><th>${t("deadline.contract")}</th><th>${t("deadline.remind_on")}</th><th>${t("deadline.state")}</th></tr></thead>
+            <thead><tr><th>${t("deadline.date")}</th><th>${t("deadline.kind")}</th><th>${t("deadline.contract")}</th><th>${t("deadline.remind_on")}</th><th>${t("deadline.state")}</th><th><span class="visually-hidden">${t("common.actions")}</span></th></tr></thead>
             <tbody>
               ${deadlines.map((deadline) => html`<tr class=${deadline.state && deadline.state !== "open" ? "inactive" : ""}>
                 <td>${formatDate(deadline.date, this.locale)} ${deadline.overdue && deadlineState(deadline) === "open" ? html`<span class="badge error">${t("deadline.overdue")}</span>` : nothing}</td>
@@ -974,9 +1175,27 @@ export class HcService extends LitElement {
                 <td>${deadline.contract_key ?? "–"}</td>
                 <td>${deadline.remind_on ? formatDate(deadline.remind_on, this.locale) : "–"}</td>
                 <td>${t(`deadline_state.${deadlineState(deadline)}`)}${deadline.decision ? html`, ${t(`outcome.${deadline.decision}`)}` : nothing}</td>
+                <td class="actions-cell">${this.recordFromCheck(deadline)}</td>
               </tr>`)}
             </tbody></table></div>`}
     </section>`;
+  }
+
+  /** "Record bill" on an open `bill_check` row whose period has no bill in the draft (CFG-21). */
+  private recordFromCheck(deadline: Deadline): TemplateResult | typeof nothing {
+    if (deadline.kind !== "bill_check" || deadlineState(deadline) !== "open" || !this.draft) return nothing;
+    const c = contractOfDeadline(this.draft, deadline);
+    const end = billCheckEnd(deadline);
+    if (c === null || !end || (this.draft.contracts[c].bills ?? []).some((b) => b.period_end === end)) return nothing;
+    const t = this.t;
+    return html`<button
+      class="small"
+      aria-label="${t("billing.action.record")}: ${formatDate(end, this.locale)}"
+      @click=${() => {
+        this.selected = c;
+        this.openItem({ kind: "bill", contract: c, index: -1 }, true, { period_end: end, total: "" } as Bill);
+      }}
+    >${t("billing.action.record")}</button>`;
   }
 
   private currency(): string | undefined {
@@ -1004,6 +1223,7 @@ export class HcService extends LitElement {
       case "item": {
         const findings = findingsByField(placed.byItem.get(refKey(dialog.ref)) ?? []);
         const heading = t(dialog.isNew ? `dialog.add.${dialog.ref.kind}` : `dialog.edit.${dialog.ref.kind}`);
+        if (dialog.ref.kind === "bill") return this.renderBillForm(dialog.ref, dialog.item as Bill, heading, findings);
         return html`<household-contracts-dialog
           open
           .heading=${heading}
@@ -1075,6 +1295,8 @@ export class HcService extends LitElement {
           },
           defaultEnd(dialog.take.start),
         );
+      case "compare":
+        return this.renderCompare(dialog);
       case "preview":
         return this.renderPreview(dialog.result, dialog.error);
       case "discard":
@@ -1094,6 +1316,61 @@ export class HcService extends LitElement {
           </div>
         </household-contracts-dialog>`;
     }
+  }
+
+  private renderBillForm(ref: ItemRef, item: Bill, heading: string, findings: Map<string | null, Finding[]>): TemplateResult {
+    const t = this.t;
+    const draft = this.draft as ServiceData;
+    const result = this.result as ServiceResult;
+    const contract = draft.contracts[ref.contract ?? -1];
+    return html`<household-contracts-dialog open wide .heading=${heading} @hc-dialog-cancel=${this.closeDialog}>
+      <household-contracts-bill-form
+        .hass=${this.hass}
+        .serviceId=${this.serviceId}
+        .contractId=${contract?.contract_id ?? null}
+        .item=${item}
+        .context=${{ category: draft.category, gasUnit: result.gas_unit ?? null }}
+        .findings=${findings}
+        .t=${t}
+        .locale=${this.locale}
+        .decimalSign=${this.formContext(ref).decimalSign}
+        .currency=${this.currency()}
+        .unit=${serviceUnit(draft.category, result.gas_unit)}
+        .today=${this.today()}
+        .submitLabel=${t("action.apply")}
+        @hc-form-input=${this.onFormInput}
+        @hc-form-submit=${this.onFormSubmit}
+        @hc-form-cancel=${this.closeDialog}
+      ></household-contracts-bill-form>
+      <p class="muted" style="margin:8px 0 0;font-size:12px">${t("dialog.draft_hint")}</p>
+    </household-contracts-dialog>`;
+  }
+
+  private renderCompare(dialog: Extract<DialogState, { type: "compare" }>): TemplateResult {
+    const t = this.t;
+    const draft = this.draft as ServiceData;
+    const ref: ItemRef = { kind: "bill", contract: dialog.contract, index: dialog.index };
+    const body = (): TemplateResult => {
+      if (dialog.error) return html`<p class="error-text" role="alert">${dialog.error}</p>`;
+      if (dialog.findings) {
+        return html`<p class="error-text" role="alert">${t("billing.compare.invalid")}</p>
+          <ul>${dialog.findings.map((f) => html`<li>${f.message || f.code}</li>`)}</ul>`;
+      }
+      if (!dialog.result) return html`<p class="muted" role="status">${t("billing.status.comparing")}</p>`;
+      return html`<household-contracts-bill-comparison
+        .view=${dialog.result}
+        .category=${draft.category}
+        .t=${t}
+        .locale=${this.locale}
+        .currency=${this.currency()}
+      ></household-contracts-bill-comparison>`;
+    };
+    return html`<household-contracts-dialog open wide .heading=${t("billing.compare.heading", { bill: this.describeRef(ref) })} @hc-dialog-cancel=${this.closeDialog}>
+      ${body()}
+      <div class="buttons">
+        <button class="primary" @click=${this.closeDialog}>${t("billing.action.close")}</button>
+      </div>
+    </household-contracts-dialog>`;
   }
 
   private renderDateDialog(

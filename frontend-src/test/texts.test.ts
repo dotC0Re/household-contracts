@@ -17,6 +17,7 @@ import {
   PRESETS,
   RENEWALS,
 } from "../src/forms.ts";
+import { BILL_ERRORS } from "../src/bill-view.ts";
 import { GROUPS } from "../src/costs.ts";
 import { BASIS_SOURCES } from "../src/offer.ts";
 import { TABS } from "../src/panel.ts";
@@ -90,7 +91,7 @@ test("texts of the generated keys exist", () => {
   family("problem", ["required", "invalid_value", "too_many_decimals", "text_too_long"]);
   family("change", ["added", "changed", "removed"]);
   family("gap", ["period_gap", "contract_gap"]);
-  family("delete.with", ["price_periods", "notices", "bonuses", "advances", "components", "linked_notices"]);
+  family("delete.with", ["price_periods", "notices", "bonuses", "advances", "bills", "components", "linked_notices"]);
   // Cost overview (CFG-14 to CFG-16).
   family("tab", TABS);
   family("costs.group", GROUPS);
@@ -131,6 +132,40 @@ test("texts of the generated keys exist", () => {
     "offer_first_end",
     "offer_no_term",
   ]);
+  // Billing (CFG-20 to CFG-22, CFG-24).
+  family("billing.warning", ["shortfall", "surplus"]);
+  family("billing.projection", ["previous_year", "average", "fixed_only", "unavailable"]);
+  family("billing.direction", ["refund", "back_payment", "further_payment", "repayment"]);
+  family("billing.row", ["consumption", "total", "costs_at_billed_consumption", "credits", "advances", "balance"]);
+  family("billing.mark", ["unmatched", "no_range", "no_price", "no_price_one", "no_meter", "no_meter_one", "incomplete", "balance_derived", "scale_refused"]);
+  family("billing.error", [...BILL_ERRORS, "other"]);
+  family("billing.field", [
+    "period_end",
+    "billed_from",
+    "billed_to",
+    "issued",
+    "consumption",
+    "total",
+    "total_feed_in",
+    "credits",
+    "advances",
+    "advances_feed_in",
+    "new_advance",
+    "new_advance_from",
+  ]);
+  family("billing.help", [
+    "period_end",
+    "billed_to",
+    "consumption",
+    "total",
+    "credits",
+    "advances",
+    "balance",
+    "balance_feed_in",
+    "new_advance_from",
+  ]);
+  family("billing.compare", ["range_billed", "range_period"]);
+  family("billing.problem", ["direction_required"]);
   const kinds = Object.keys(FORMS);
   family("kind", [...kinds, "service"]);
   family("dialog.add", kinds);

@@ -6,6 +6,7 @@ import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 
 import { define } from "./define.ts";
 import { errorMessage, fetchOverview, type Hass } from "./api.ts";
+import { readBalance } from "./bill.ts";
 import { formatDate, formatMoney } from "./format.ts";
 import { CATEGORIES } from "./forms.ts";
 import { baseStyles } from "./styles.ts";
@@ -159,7 +160,7 @@ export class HcOverview extends LitElement {
     const issues = (service.issues ?? []).filter((key) => key !== "period_gap" && key !== "contract_gap").length;
     const price = service.price;
     const unit = price?.unit ?? null;
-    const balance = service.balance?.balance;
+    const balance = readBalance(service.balance);
     return html`<a class="card" href="${this.basePath}/${encodeURIComponent(service.service_id)}" @click=${(e: MouseEvent) => this.open(e, service)}>
       <div class="name">
         <h3>${service.name}</h3>
@@ -199,8 +200,18 @@ export class HcOverview extends LitElement {
         ${typeof price?.fixed_per_year === "number"
           ? html`<dt>${t("overview.price_year")}</dt><dd>${formatMoney(price.fixed_per_year, currency, loc)}</dd>`
           : nothing}
-        ${typeof balance === "number"
-          ? html`<dt>${t("overview.balance")}</dt><dd>${formatMoney(balance, currency, loc)}</dd>`
+        ${balance
+          ? html`<dt>${t("overview.balance")}</dt>
+              <dd>
+                ${formatMoney(balance.balance, currency, loc)}
+                ${balance.low !== null && balance.high !== null
+                  ? html`<br /><span class="muted">${t("billing.balance.between", {
+                      low: formatMoney(balance.low, currency, loc),
+                      high: formatMoney(balance.high, currency, loc),
+                    })}</span>`
+                  : nothing}
+                ${balance.warning ? html`<br /><span class="badge warning">${t(`billing.warning.${balance.warning}`)}</span>` : nothing}
+              </dd>`
           : nothing}
       </dl>
     </a>`;
