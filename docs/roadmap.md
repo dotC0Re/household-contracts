@@ -1,6 +1,6 @@
 # Roadmap
 
-`docs/specification.md` (version 0.9) is authoritative. This file only tracks
+`docs/specification.md` (version 0.10) is authoritative. This file only tracks
 where the project stands and what comes next; it repeats no requirements.
 
 ## Phases
@@ -9,7 +9,7 @@ Releases are named with three parts, equal to version and tag (0.4.0; owner's de
 
 | Phase | Scope | Status |
 |---|---|---|
-| Specification | Version 0.1 (2026-12-12), independent review, version 0.2 (2026-12-13), version 0.3 with the implementation decisions of 0.1 (2026-12-13), version 0.4 with release 0.2 merged in (2026-12-13), version 0.5 with release 0.3 merged in (2026-12-13) | Done |
+| Specification | Version 0.1 (2026-12-12), independent review, version 0.2 (2026-12-13), version 0.3 with the implementation decisions of 0.1 (2026-12-13), version 0.4 with release 0.2 merged in (2026-12-13), version 0.5 with release 0.3 merged in (2026-12-13), version 0.6 with F-36 (2026-12-14), 0.7 with three-part release names (F-43), 0.8 with release 0.4.0 merged in, 0.9 with the feature candidates (F-50), 0.10 with release 0.5.0 merged in (all 2026-12-14) | Done |
 | 0 Repository setup | Tooling, CI, private-data checks, integration skeleton with the hub flow and an empty store | Done on 2026-12-13 |
 | 0.1 Contracts, prices and deadlines | Specification Part A; all tests of chapter 16.1 in places P and CI | Built on 2026-12-13 |
 | First installation on REF | Only with the owner's approval (QAS-05); the owner enters or imports the real data | Installed and real data imported on 2026-12-13; all REF test parts passed; T-QAS-02 in own operation **next** |
@@ -17,7 +17,7 @@ Releases are named with three parts, equal to version and tag (0.4.0; owner's de
 | 0.2 Costs from meters | See below; implementation specification first | Specified on 2026-12-13 (specification 0.4, owner decisions F-26 to F-30); built on 2026-12-13, parallel to own operation; installed on REF on 2026-12-13, meters bound, all REF test parts of 0.2 passed; own operation continues (T-QAS-02) |
 | 0.3 Advance payments and forecast | See below, optional; implementation specification first | Specified on 2026-12-13 (specification 0.5, owner decisions F-31 to F-35); built on 2026-12-13, parallel to own operation (585 tests, CI green); installed on REF on 2026-12-13; 0.3.1 (F-36, advance payments in arrears) installed on 2026-12-14, advance payments of the energy contracts entered, all REF test parts of 0.3 passed; own operation continues (T-QAS-02 **next**); 0.4 management panel next to specify |
 | 0.4.0 Management panel | A sidebar panel to view and edit services and contracts (overview, contract-chain timeline, forms, deadline preview), using the existing validation; owner's decision on 2026-12-13 after 0.3 | Specified on 2026-12-14 (specification 0.8, owner decisions F-37 to F-42); built on 2026-12-14, parallel to own operation (620 pytest and 56 frontend tests, CI green); installed on REF on 2026-12-14; panel checked on REF except the leave guard through the sidebar and the network log (T-CFG-05 part, T-SEC-06 REF part), postponed until the owner is at the computer |
-| 0.5.0 Household cost overview | Costs of all contracts per calendar year in the panel, previous-year comparison, current-year projection (owner's decision F-44 on 2026-12-14) | Specified on 2026-12-14 ([`release-0.5.0-specification.md`](release-0.5.0-specification.md), owner decisions F-44 to F-49); build started on 2026-12-14, parallel to own operation |
+| 0.5.0 Household cost overview | Costs of all contracts per calendar year in the panel, previous-year comparison, current-year projection (owner's decision F-44 on 2026-12-14) | Specified on 2026-12-14 (specification 0.10, owner decisions F-44 to F-49); built on 2026-12-14, parallel to own operation (CI green); installation on REF only with the owner's approval |
 | Candidates after 0.5.0 | Offer comparison, advance-payment warning, recording the bill, deadlines calendar (F-50, [`comparison.md`](comparison.md)); grouping into releases open | Later |
 | 1.0.0 | One year of own operation without manual correction (T-QAS-03) | Later |
 
@@ -192,7 +192,7 @@ data on REF (aggregated statements only), before it is built.
 
 Owner decisions are recorded with date, reason and consequence in the
 specification, chapter 17.1: F-01 to F-09 (handed over on 2026-12-12),
-F-10 to F-16 (2026-12-12), F-17 to F-22 (2026-12-13, on the review) and F-23 to F-25 (2026-12-13, on the implementation). F-26 to F-30 were decided on 2026-12-13, on release 0.2; F-31 to F-35 on the same day, on release 0.3; F-36 on 2026-12-14, on release 0.3.1; F-37 to F-42 on 2026-12-14, on release 0.4.0; F-43 (release names) on 2026-12-14; F-44 to F-49 on 2026-12-14, on release 0.5.0 (in its specification, chapter 8, until it is merged); F-50 (candidates from the project comparison) on 2026-12-14.
+F-10 to F-16 (2026-12-12), F-17 to F-22 (2026-12-13, on the review) and F-23 to F-25 (2026-12-13, on the implementation). F-26 to F-30 were decided on 2026-12-13, on release 0.2; F-31 to F-35 on the same day, on release 0.3; F-36 on 2026-12-14, on release 0.3.1; F-37 to F-42 on 2026-12-14, on release 0.4.0; F-43 (release names) on 2026-12-14; F-44 to F-49 on 2026-12-14, on release 0.5.0; F-50 (candidates from the project comparison) on 2026-12-14.
 The review's findings and their disposition are in
 [`reviews/specification-0.1-review.md`](reviews/specification-0.1-review.md).
 
