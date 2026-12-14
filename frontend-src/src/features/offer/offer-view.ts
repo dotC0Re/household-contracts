@@ -1,10 +1,12 @@
 /**
  * `household-contracts-offer`, the offer comparison of one service. The form
  * and the result live in this element only: leaving the view drops them and
- * nothing is stored. "Take as follow-up contract" hands the offer's contract
- * to the service page.
+ * nothing is stored. Prices come first, with compact component rows; the
+ * terms and the bonuses sit in groups with a summary; the result is one line
+ * that expands to its table, switch dates and chart. "Take as follow-up
+ * contract" hands the offer's contract to the service page.
  *
- * Spec: CFG-17, CFG-18, F-52, SEC-08, SEC-10.
+ * Spec: CFG-17, CFG-18, CFG-27, CFG-29, F-52, SEC-08, SEC-10.
  */
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
@@ -15,7 +17,9 @@ import { addDays, localToday } from "../../core/dates.ts";
 import { define } from "../../core/define.ts";
 import { switchMode } from "../../forms/component-entry.ts";
 import { componentRows, type RowMessages } from "../../forms/components-editor.ts";
-import { durationField, type FieldState, fieldMessages, inputField } from "../../forms/controls.ts";
+import { durationField, type FieldState, fieldGroup, fieldMessages, GroupState, inputField } from "../../forms/controls.ts";
+import { durationText } from "../../forms/group-summary.ts";
+import { CHEVRON_ICON, icon } from "../../ui/icons.ts";
 import { renderSavingChart, savingChartStyles } from "./saving-chart.ts";
 import { rateOn } from "../../draft/contract-rules.ts";
 import {
@@ -72,7 +76,9 @@ interface Request {
   consumption: number | null;
 }
 
-/** Known error codes of IFC-20 with a text of their own. */
+/** The fields of the group "Terms" (CFG-29). */
+const TERM_FIELDS = ["minimum_term", "renewal", "notice_period", "renewal_notice", "renewal_months", "guarantee_type", "guarantee_months"] as const;
+
 /** The detail of `hc-offer-take`. */
 export interface OfferTake {
   contract: Contract;
@@ -122,6 +128,7 @@ export class HcOffer extends LitElement {
   declare error: string | null;
   private inputKey = "";
   private readonly uid = `o${(counter += 1)}`;
+  private readonly groups = new GroupState();
   private readonly comparer: LatestRequest<Request, unknown>;
   private requested: Request | null = null;
 
@@ -233,6 +240,31 @@ export class HcOffer extends LitElement {
       .marks li {
         border-inline-start: 3px solid var(--info-color, var(--primary-color));
         padding: 2px 8px;
+      }
+      .bonuses {
+        display: grid;
+        gap: 10px;
+      }
+      .result-line {
+        border: 1px solid var(--divider-color);
+        border-radius: var(--hc-field-radius, 4px);
+      }
+      .result-line > summary {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: var(--hc-touch-min, 40px);
+        padding: 8px 12px;
+        font-weight: 500;
+      }
+      .result-line > summary > span {
+        flex: 1;
+        min-width: 0;
+      }
+      .result-body {
+        display: grid;
+        gap: 12px;
+        padding: 0 12px 12px;
       }
       .marks li.warning {
         border-inline-start-color: var(--warning-color);
@@ -352,6 +384,7 @@ export class HcOffer extends LitElement {
       label,
       own: local.filter((p) => p.field === field).map((p) => this.t(`problem.${p.code}`)),
       found: this.findings.get(field) ?? [],
+      helpLabel: this.t("action.help"),
     };
   }
 
@@ -433,7 +466,7 @@ export class HcOffer extends LitElement {
           : nothing}
       </div>
       ${this.renderComponents(local)}
-      <div class="grid">
+      ${this.group("terms", t("offer.group.terms"), this.termsSummary(), TERM_FIELDS, local, html`<div class="grid">
         ${this.input("minimum_term", t("offer.field.minimum_term"), form.minimum_term, (v) => this.change({ minimum_term: v }, "minimum_term"), local, {
           type: "number",
           min: "0",
@@ -471,8 +504,8 @@ export class HcOffer extends LitElement {
           max: String(OFFER_MONTHS_MAX),
           numeric: true,
         })}
-      </div>
-      ${this.renderBonuses(local)}
+      </div>`)}
+      ${this.group("bonuses", t("section.bonuses"), this.bonusesSummary(), ["bonuses"], local, this.renderBonuses(local))}
     </form>`;
   }
 
@@ -524,8 +557,7 @@ export class HcOffer extends LitElement {
   private renderBonuses(local: LocalProblem[]): TemplateResult {
     const t = this.t;
     const bonuses = this.form.bonuses;
-    return html`<fieldset>
-      <legend>${t("section.bonuses")}</legend>
+    return html`<div class="bonuses">
       <span class="hint">${t("offer.help.bonuses")}</span>
       ${bonuses.map((bonus, index) => {
         const prefix = `bonuses[${index}]`;
@@ -561,7 +593,50 @@ export class HcOffer extends LitElement {
         </button>
       </div>
       ${this.messages("bonuses", local)}
-    </fieldset>`;
+    </div>`;
+  }
+
+  /**
+   * A collapsible group of the offer form (CFG-27, CFG-29); it opens by itself
+   * when one of its fields (or a part, such as `bonuses[0].amount`) has a problem.
+   */
+  private group(id: string, title: string, summary: string, fields: readonly string[], local: LocalProblem[], content: unknown): TemplateResult {
+    const owns = (field: string | null) => field !== null && fields.some((name) => field === name || field.startsWith(`${name}[`) || field.startsWith(`${name}.`));
+    const problem = local.some((p) => owns(p.field)) || [...this.findings].some(([field, list]) => list.length > 0 && owns(field));
+    return fieldGroup({
+      id,
+      title,
+      summary,
+      open: this.groups.isOpen(id, problem),
+      problem,
+      onToggle: (open) => {
+        this.groups.set(id, open);
+        this.requestUpdate();
+      },
+      content,
+    });
+  }
+
+  /** The terms in one line; an untouched form shows the defaults of DAT-17. */
+  private termsSummary(): string {
+    const t = this.t;
+    const form = this.form;
+    const parts = [t(`option.renewal.${form.renewal}`)];
+    const term = form.minimum_term.trim();
+    parts.push(term === "" || /^0+$/.test(term) ? t("offer.summary.no_minimum_term") : term === "1" ? t("contract.month_one") : t("contract.months", { count: term }));
+    const notice = durationText(t, form.notice_period as unknown as { [key: string]: string });
+    if (notice) parts.push(t("summary.notice", { period: notice }));
+    const guarantee = form.guarantee_months.trim();
+    if (guarantee && !/^0+$/.test(guarantee)) {
+      parts.push(t("offer.summary.guarantee", { period: guarantee === "1" ? t("contract.month_one") : t("contract.months", { count: guarantee }) }));
+    }
+    return parts.join(" · ");
+  }
+
+  private bonusesSummary(): string {
+    const labels = this.form.bonuses.map((bonus) => bonus.label.trim()).filter(Boolean);
+    if (this.form.bonuses.length === 0) return this.t("summary.none");
+    return labels.length ? labels.join(" · ") : this.t("offer.summary.bonuses", { count: this.form.bonuses.length });
   }
 
   // --- Result ----------------------------------------------------------------------
@@ -608,7 +683,8 @@ export class HcOffer extends LitElement {
       ["offer.result.saving_over_term", view.savingOverTerm, { count: view.termMonths }],
     ] as const;
     const currency = view.currency ?? this.currency;
-    return html`<div class="section ${this.resultKey !== this.inputKey ? "outdated" : ""}">
+    const outdated = this.resultKey !== this.inputKey;
+    return html`<div class="section ${outdated ? "outdated" : ""}">
       ${marks.length
         ? html`<ul class="marks">
             ${marks.map(
@@ -616,68 +692,87 @@ export class HcOffer extends LitElement {
             )}
           </ul>`
         : nothing}
-      ${current
-        ? html`<dl class="terms">
-            ${savings.map(([key, value, values]) => {
-              const kind = tone(value);
-              return html`<div>
-                <dt>${t(key, values)}</dt>
-                <dd class="saving ${kind}">${formatDelta(value, currency, loc)}</dd>
-                <dd class="hint">${kind === "none" ? "–" : t(`offer.result.${kind}`)}</dd>
-              </div>`;
+      <details class="result-line">
+        <summary><span>${this.resultLine(view)}</span>${icon(CHEVRON_ICON)}</summary>
+        <div class="result-body">
+          ${current
+            ? html`<dl class="terms">
+                ${savings.map(([key, value, values]) => {
+                  const kind = tone(value);
+                  return html`<div>
+                    <dt>${t(key, values)}</dt>
+                    <dd class="saving ${kind}">${formatDelta(value, currency, loc)}</dd>
+                    <dd class="hint">${kind === "none" ? "–" : t(`offer.result.${kind}`)}</dd>
+                  </div>`;
+                })}
+                <div>
+                  <dt>${t("offer.result.break_even")}</dt>
+                  <dd>${this.monthRef(view.breakEven, view.horizonMonths)}</dd>
+                </div>
+                <div>
+                  <dt>${t("offer.result.advantage_ends")}</dt>
+                  <dd>${this.monthRef(view.advantageEnds, view.horizonMonths)}</dd>
+                </div>
+              </dl>`
+            : nothing}
+          <div class="table-wrap">
+            <table>
+              <caption class="hint">
+                ${t("offer.result.first_year", { first: formatDate(view.firstYear.first, loc), last: formatDate(view.firstYear.last, loc) })}
+                · ${t("offer.result.term", { count: view.termMonths })}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col"><span class="visually-hidden">${t("offer.column.item")}</span></th>
+                  <th scope="col" class="num">
+                    ${t("offer.column.current")}${current ? html`<br /><span class="hint">${contractLabel(current.supplier, current.tariff)}</span>` : nothing}
+                  </th>
+                  <th scope="col" class="num">${t("offer.column.offer")}<br /><span class="hint">${contractLabel(this.form.supplier.trim(), this.form.tariff.trim())}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                ${row("offer.row.fixed", current?.fixed ?? null, view.offer.fixed)}
+                ${row("offer.row.consumption_costs", current?.consumptionCosts ?? null, view.offer.consumptionCosts)}
+                ${row("offer.row.total", current?.total ?? null, view.offer.total, true)}
+                <tr>
+                  <th scope="row">${t("offer.row.bonuses")}</th>
+                  <td class="num">–</td>
+                  <td class="num">${this.money(view.bonusesInTerm)}</td>
+                </tr>
+                ${row("offer.row.term_costs", term.current, term.offer, true)}
+              </tbody>
+            </table>
+          </div>
+          <p class="flush">
+            <strong>${t("offer.basis.label")}:</strong>
+            ${t(basisKey(view, this.category), {
+              count: view.basis.basisDays ?? 0,
+              consumption: formatQuantity(view.basis.consumption, view.unit ?? this.unit, loc),
             })}
-            <div>
-              <dt>${t("offer.result.break_even")}</dt>
-              <dd>${this.monthRef(view.breakEven, view.horizonMonths)}</dd>
-            </div>
-            <div>
-              <dt>${t("offer.result.advantage_ends")}</dt>
-              <dd>${this.monthRef(view.advantageEnds, view.horizonMonths)}</dd>
-            </div>
-          </dl>`
-        : nothing}
-      <div class="table-wrap">
-        <table>
-          <caption class="hint">
-            ${t("offer.result.first_year", { first: formatDate(view.firstYear.first, loc), last: formatDate(view.firstYear.last, loc) })}
-            · ${t("offer.result.term", { count: view.termMonths })}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col"><span class="visually-hidden">${t("offer.column.item")}</span></th>
-              <th scope="col" class="num">
-                ${t("offer.column.current")}${current ? html`<br /><span class="hint">${contractLabel(current.supplier, current.tariff)}</span>` : nothing}
-              </th>
-              <th scope="col" class="num">${t("offer.column.offer")}<br /><span class="hint">${contractLabel(this.form.supplier.trim(), this.form.tariff.trim())}</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            ${row("offer.row.fixed", current?.fixed ?? null, view.offer.fixed)}
-            ${row("offer.row.consumption_costs", current?.consumptionCosts ?? null, view.offer.consumptionCosts)}
-            ${row("offer.row.total", current?.total ?? null, view.offer.total, true)}
-            <tr>
-              <th scope="row">${t("offer.row.bonuses")}</th>
-              <td class="num">–</td>
-              <td class="num">${this.money(view.bonusesInTerm)}</td>
-            </tr>
-            ${row("offer.row.term_costs", term.current, term.offer, true)}
-          </tbody>
-        </table>
-      </div>
-      <p>
-        <strong>${t("offer.basis.label")}:</strong>
-        ${t(basisKey(view, this.category), {
-          count: view.basis.basisDays ?? 0,
-          consumption: formatQuantity(view.basis.consumption, view.unit ?? this.unit, loc),
-        })}
-      </p>
-      ${this.renderSwitch(view)} ${renderSavingChart(view, { t: this.t, locale: this.locale, currency: view.currency ?? this.currency })}
-      <p class="note">${t("offer.note")}</p>
+          </p>
+          ${this.renderSwitch(view)} ${renderSavingChart(view, { t: this.t, locale: this.locale, currency: view.currency ?? this.currency })}
+          <p class="note">${t("offer.note")}</p>
+        </div>
+      </details>
       <div class="actions">
-        <button class="primary" ?disabled=${!view.contract || this.resultKey !== this.inputKey} @click=${this.take}>${t("offer.action.take")}</button>
+        <button class="primary" ?disabled=${!view.contract || outdated} @click=${this.take}>${t("offer.action.take")}</button>
         <span class="hint">${t("offer.help.take")}</span>
       </div>
     </div>`;
+  }
+
+  /**
+   * The result in one line (CFG-29): the saving per year and the break-even
+   * month; without a current contract, the offer's costs of the first year.
+   */
+  private resultLine(view: OfferComparison): string {
+    const t = this.t;
+    const currency = view.currency ?? this.currency;
+    if (!view.current) return `${t("offer.row.total")}: ${this.money(view.offer.total)}`;
+    return [
+      `${t("offer.result.saving_per_year")}: ${formatDelta(view.savingPerYear, currency, this.locale)}`,
+      `${t("offer.result.break_even")}: ${this.monthRef(view.breakEven, view.horizonMonths)}`,
+    ].join(" · ");
   }
 
   private renderSwitch(view: OfferComparison): TemplateResult {

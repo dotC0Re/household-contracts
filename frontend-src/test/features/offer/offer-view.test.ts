@@ -7,8 +7,12 @@ import { mock, test } from "node:test";
 
 import "../../../src/features/offer/offer-view.ts";
 import { VALIDATE_DELAY_MS } from "../../../src/draft/latest-request.ts";
-import { enter, mount, settle, shadow, text } from "../../helpers/dom.ts";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { button, enter, mount, settle, shadow, text } from "../../helpers/dom.ts";
 import { FakeHass } from "../../helpers/fake-hass.ts";
+import { translator } from "../../helpers/texts.ts";
 
 type Offer = HTMLElement & { updateComplete: Promise<unknown> };
 
@@ -60,6 +64,46 @@ test("a complete offer is sent once after PAR-15, and the same input not again (
     mock.timers.tick(VALIDATE_DELAY_MS);
     await settle(element);
     assert.equal(hass.calls("compare_offer").length, 1, "the trimmed input is unchanged");
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("the offer shows prices first, terms and bonuses in groups, and its result as one line (T-CFG-15, CFG-29)", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const example = JSON.parse(readFileSync(join(import.meta.dirname, "../../fixtures/ifc20-example.json"), "utf8"));
+    const hass = new FakeHass().answer("compare_offer", example.result);
+    const element = await mount<Offer>("household-contracts-offer", {
+      hass,
+      serviceId: "s1",
+      category: "internet",
+      t: translator("en"),
+      locale: "en",
+      today: "2027-06-15",
+    });
+    const root = shadow(element);
+    const groups = [...root.querySelectorAll<HTMLDetailsElement>("details.group")].map((d) => [d.dataset.group, d.open, text(d.querySelector(".group-summary"))]);
+    assert.deepEqual(groups, [
+      ["terms", false, "Continues open-ended · No minimum term · 1 month notice"],
+      ["bonuses", false, "None"],
+    ]);
+    enter(input(element, "-supplier"), "Sample Net");
+    enter(input(element, "-amount"), "29.99");
+    await settle(element);
+    mock.timers.tick(VALIDATE_DELAY_MS);
+    await settle(element);
+    const result = root.querySelector("details.result-line") as HTMLDetailsElement;
+    assert.equal(result.open, false);
+    assert.match(text(result.querySelector("summary")), /^Saving per year, without bonuses: .+ · Break-even: .+$/);
+    assert.equal(result.querySelector("table") !== null, true, "the table is behind the line");
+    assert.equal(result.querySelector("figure.chart") !== null, true, "and the chart");
+    assert.equal(root.querySelector(".section.outdated"), null);
+    enter(input(element, "-supplier"), "Sample Net 2");
+    await settle(element);
+    assert.notEqual(root.querySelector(".section.outdated"), null, "an answer of the previous input is dimmed");
+    assert.equal(button(root, "Take as follow-up contract").disabled, true);
+    element.remove();
   } finally {
     mock.timers.reset();
   }

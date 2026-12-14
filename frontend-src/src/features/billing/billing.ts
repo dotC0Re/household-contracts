@@ -13,7 +13,9 @@ import { isIsoDate } from "../../core/dates.ts";
 import { compareDec, formatDec, parseDec } from "../../core/decimal.ts";
 import { clone } from "../../draft/draft.ts";
 import { errorTexts } from "../../core/api.ts";
-import { CUBIC_METRE, hasUnitPrices, SOURCE_REF_MAX } from "../../core/domain.ts";
+import { CUBIC_METRE, hasUnitPrices, QUANTITY_TOLERANCE, SOURCE_REF_MAX } from "../../core/domain.ts";
+import { formatDelta, formatPercent, formatQuantity } from "../../core/format.ts";
+import type { Translate } from "../../core/i18n.ts";
 import type { LocalProblem } from "../../forms/field-specs.ts";
 import {
   type AmountRule,
@@ -595,6 +597,31 @@ export function directionKey(direction: Direction, category: string): string | n
   if (direction === "") return null;
   if (category === "electricity_feed_in") return direction === "refund" ? "further_payment" : "repayment";
   return direction;
+}
+
+/**
+ * The comparison as the one line of the bill form (CFG-29): the balance
+ * deviation and the consumption deviation where there is one; "no own
+ * figures" without a compared range. Null without a result.
+ */
+export function billCompareLine(view: BillComparison | null, t: Translate, locale: string, currency?: string): string | null {
+  if (!view) return null;
+  if (!view.range) return t("billing.compare.no_own");
+  const percent = (deviation: Deviation, text: string) =>
+    deviation.percent === null ? text : `${text} (${formatPercent(deviation.percent, locale)})`;
+  const parts: string[] = [];
+  const balance = view.deviation.balance;
+  if (balance && balance.amount !== null) {
+    parts.push(t("billing.compare.line_balance", { amount: percent(balance, formatDelta(balance.amount, view.currency ?? currency, locale)) }));
+  }
+  const consumption = view.deviation.consumption;
+  if (consumption && consumption.amount !== null) {
+    const amount = consumption.amount;
+    const text = formatQuantity(Math.abs(amount), view.unit, locale);
+    const signed = Math.abs(amount) < QUANTITY_TOLERANCE ? text : `${amount > 0 ? "+" : "−"}${text}`;
+    parts.push(t("billing.compare.line_consumption", { amount: percent(consumption, signed) }));
+  }
+  return parts.length ? parts.join(" · ") : t("billing.compare.line_none");
 }
 
 /** The states of the bill form's live comparison with a status line, `billing.status.<state>`. */

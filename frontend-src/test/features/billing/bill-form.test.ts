@@ -59,7 +59,9 @@ test("a bill typed with a decimal comma is handed over with canonical amounts (C
   await settle(element);
   assert.equal(handed.length, 0, "a balance needs its direction");
   assert.equal(text(shadow(element).getElementById(`${field(element, "balance").id}-msg`)), "billing.problem.direction_required");
-  enter(shadow(element).querySelector(`select[id$="-direction"]`), "back_payment", "change");
+  const backPayment = shadow(element).querySelector<HTMLInputElement>('input[name$="-direction"][value="back_payment"]') as HTMLInputElement;
+  backPayment.checked = true;
+  backPayment.dispatchEvent(new Event("change", { bubbles: true }));
   await settle(element);
   submit(shadow(element).querySelector("form"));
   await settle(element);

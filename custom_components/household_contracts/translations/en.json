@@ -1202,7 +1202,12 @@
         "instalments": "Instalments counted: {count}",
         "consumption_effect": "Consumption effect",
         "price_effect": "Price effect",
-        "note": "Deviation = bill − integration. The consumption effect is the cost of the difference between billed and metered consumption; the price effect is what remains: prices, rounding and cost lines not entered. A balance above zero is money for the household."
+        "note": "Deviation = bill − integration. The consumption effect is the cost of the difference between billed and metered consumption; the price effect is what remains: prices, rounding and cost lines not entered. A balance above zero is money for the household.",
+        "short": "Comparison",
+        "no_own": "No own figures for this period",
+        "line_balance": "Balance deviation {amount}",
+        "line_consumption": "consumption {amount}",
+        "line_none": "No deviation to show"
       },
       "row": {
         "consumption": "Consumption",
@@ -1231,6 +1236,9 @@
         "unknown_service": "The service no longer exists.",
         "not_loaded": "Household Contracts is not loaded.",
         "other": "The comparison failed: {message}"
+      },
+      "group": {
+        "details": "More details"
       }
     },
     "notice": {
@@ -1735,6 +1743,14 @@
       "end": {
         "title": "End of the current contract",
         "question": "The offer follows {contract}, which has no end yet. Enter its last day; only the end is set in the draft."
+      },
+      "group": {
+        "terms": "Terms"
+      },
+      "summary": {
+        "no_minimum_term": "No minimum term",
+        "guarantee": "price guarantee {period}",
+        "bonuses": "Bonuses: {count}"
       }
     },
     "error": {

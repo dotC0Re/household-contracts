@@ -1202,7 +1202,12 @@
         "instalments": "Gezählte Abschläge: {count}",
         "consumption_effect": "Verbrauchseffekt",
         "price_effect": "Preiseffekt",
-        "note": "Abweichung = Rechnung − Integration. Der Verbrauchseffekt sind die Kosten des Unterschieds zwischen abgerechnetem und gemessenem Verbrauch; der Preiseffekt ist der Rest: Preise, Rundung und nicht erfasste Kostenzeilen. Ein Saldo über null ist Geld für den Haushalt."
+        "note": "Abweichung = Rechnung − Integration. Der Verbrauchseffekt sind die Kosten des Unterschieds zwischen abgerechnetem und gemessenem Verbrauch; der Preiseffekt ist der Rest: Preise, Rundung und nicht erfasste Kostenzeilen. Ein Saldo über null ist Geld für den Haushalt.",
+        "short": "Vergleich",
+        "no_own": "Keine eigenen Werte für diesen Zeitraum",
+        "line_balance": "Abweichung Saldo {amount}",
+        "line_consumption": "Verbrauch {amount}",
+        "line_none": "Keine Abweichung anzuzeigen"
       },
       "row": {
         "consumption": "Verbrauch",
@@ -1231,6 +1236,9 @@
         "unknown_service": "Die Leistung existiert nicht mehr.",
         "not_loaded": "Household Contracts ist nicht geladen.",
         "other": "Der Vergleich ist fehlgeschlagen: {message}"
+      },
+      "group": {
+        "details": "Weitere Angaben"
       }
     },
     "notice": {
@@ -1735,6 +1743,14 @@
       "end": {
         "title": "Ende des laufenden Vertrags",
         "question": "Das Angebot folgt auf {contract}, der noch kein Ende hat. Geben Sie seinen letzten Tag ein; im Entwurf wird nur das Ende gesetzt."
+      },
+      "group": {
+        "terms": "Vertragsbedingungen"
+      },
+      "summary": {
+        "no_minimum_term": "Keine Mindestlaufzeit",
+        "guarantee": "Preisgarantie {period}",
+        "bonuses": "Boni: {count}"
       }
     },
     "error": {

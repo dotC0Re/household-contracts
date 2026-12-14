@@ -23,9 +23,11 @@ import {
   directionKey,
   offersUnitChoice,
   readBillComparison,
+  billCompareLine,
   billCompareStatus,
 } from "./billing.ts";
-import { type FieldState, fieldMessages, inputField } from "../../forms/controls.ts";
+import { type FieldState, fieldGroup, fieldMessages, GroupState, infoButton, inputField, segmentedField } from "../../forms/controls.ts";
+import { CHEVRON_ICON, icon } from "../../ui/icons.ts";
 import { DATE_MAX, DATE_MIN, hasUnitPrices, SOURCE_REF_MAX } from "../../core/domain.ts";
 import { addDays, localToday } from "../../core/dates.ts";
 import { define } from "../../core/define.ts";
@@ -39,8 +41,10 @@ import "./bill-comparison.ts";
 
 /** Error codes of IFC-25 with their own text. */
 
-/** Fields with a help text `billing.help.<name>`. */
+/** Fields with a help text `billing.help.<name>`, behind an info button (CFG-28). */
 const HELP = new Set(["period_end", "billed_to", "consumption", "total", "credits", "advances", "balance", "new_advance_from"]);
+/** Notes that stay visible: the household must see them to enter correctly (F-67, CFG-05, CFG-28). */
+const VISIBLE_HELP = new Set(["total", "credits", "source_ref"]);
 
 interface Request {
   key: string;
@@ -58,19 +62,36 @@ const billFormStyles = css`
     display: grid;
     gap: 8px;
   }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 12px;
+  /* The comparison's one line at the end of the form (CFG-29). */
+  .compare-line {
+    border: 1px solid var(--divider-color);
+    border-radius: var(--hc-field-radius, 4px);
+    padding: 8px 12px;
   }
-  .row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+  .compare-line > summary {
+    display: flex;
+    align-items: center;
     gap: 8px;
+    min-height: var(--hc-touch-min, 40px);
   }
-  /* The source reference's hint sits closer to its field than the form's gap. */
-  .source-hint {
-    margin-top: -10px;
+  div.compare-line,
+  .compare-line > summary {
+    flex-wrap: wrap;
+  }
+  div.compare-line {
+    display: flex;
+    gap: 4px 8px;
+    align-items: baseline;
+  }
+  .compare-title {
+    font-weight: 500;
+  }
+  .compare-text {
+    flex: 1;
+    min-width: 0;
+  }
+  details.compare-line[open] > household-contracts-bill-comparison {
+    margin-top: 8px;
   }
 `;
 
@@ -140,6 +161,7 @@ export class HcBillForm extends LitElement {
   /** The input as opened, to tell a changed form (CFG-32). */
   private opened = "";
   private reportedDirty = false;
+  private readonly groups = new GroupState();
   private readonly uid = `b${(counter += 1)}`;
   private readonly comparer: LatestRequest<Request, unknown>;
 
@@ -182,14 +204,6 @@ export class HcBillForm extends LitElement {
     baseStyles,
     formStyles,
     billFormStyles,
-    css`
-      section {
-        display: grid;
-        gap: 8px;
-        border-top: 1px solid var(--divider-color);
-        padding-top: 12px;
-      }
-    `,
   ];
 
   /**
@@ -307,7 +321,9 @@ export class HcBillForm extends LitElement {
         .filter((p) => p.field === field)
         .map((p) => this.t(p.code === "direction_required" ? "billing.problem.direction_required" : `problem.${p.code}`)),
       found: dedupe(server.get(field) ?? []),
-      help: HELP.has(field) ? this.t(`billing.help.${field}`) : undefined,
+      help: field === "source_ref" ? this.t("help.source_ref") : HELP.has(field) ? this.t(`billing.help.${field}`) : undefined,
+      helpVisible: VISIBLE_HELP.has(field),
+      helpLabel: this.t("action.help"),
     };
   }
 
@@ -351,84 +367,62 @@ export class HcBillForm extends LitElement {
     const general = dedupe(server.get(null) ?? []);
     const unitChoice = offersUnitChoice(this.context);
     const consumptionUnit = unitChoice && this.form.consumption_unit === "kWh" ? "kWh" : this.unit;
-    const balanceId = `${this.uid}-balance`;
-    const directionId = `${this.uid}-direction`;
-    const balanceInvalid = this.invalid("balance", local, server);
     const formId = `${this.uid}-form`;
+    const detailsProblem = DETAIL_FIELDS.some((field) => this.invalid(field, local, server));
     return html`<household-contracts-dialog open wide .heading=${this.heading} .t=${t} @hc-dialog-cancel=${this.requestCancel}>
       <form id=${formId} @submit=${this.submit} novalidate>
-      ${general.length ? html`<ul class="messages" role="alert">${general.map((f) => html`<li>${f.message || f.code}</li>`)}</ul>` : nothing}
-      <p class="hint flush">${t("billing.form.intro")}</p>
-      <div class="grid">
-        ${this.input("period_end", "date", local, server, { required: true, max: yesterday })}
-        ${this.input("issued", "date", local, server)}
-        ${this.input("billed_from", "date", local, server, { max: yesterday })}
-        ${this.input("billed_to", "date", local, server, { max: yesterday })}
-      </div>
-      ${hasUnitPrices(category)
-        ? html`<div class="grid">
-            ${this.input("consumption", "decimal", local, server, {
-              label: consumptionUnit ? t("billing.field.consumption_in", { unit: consumptionUnit }) : t("billing.field.consumption"),
-            })}
-            ${unitChoice
-              ? html`<div class="field">
-                  <label for="${this.uid}-unit">${t("billing.field.consumption_unit")}</label>
-                  <select
-                    id="${this.uid}-unit"
-                    aria-describedby="${this.uid}-unit-help"
-                    @change=${(e: Event) => this.change({ consumption_unit: (e.target as HTMLSelectElement).value === "kWh" ? "kWh" : "m3" }, "consumption")}
-                  >
-                    <option value="m3" ?selected=${this.form.consumption_unit !== "kWh"}>m³</option>
-                    <option value="kWh" ?selected=${this.form.consumption_unit === "kWh"}>kWh</option>
-                  </select>
-                  <span class="hint" id="${this.uid}-unit-help">${t("billing.help.consumption_unit")}</span>
-                </div>`
-              : nothing}
-          </div>`
-        : nothing}
-      <div class="grid">
-        ${this.input("total", "decimal", local, server, { required: true, label: t(feedIn ? "billing.field.total_feed_in" : "billing.field.total") })}
-        ${this.input("credits", "decimal", local, server)}
-        ${this.input("advances", "decimal", local, server, { label: t(feedIn ? "billing.field.advances_feed_in" : "billing.field.advances") })}
-      </div>
-      <fieldset aria-describedby="${this.uid}-balance-help${balanceInvalid ? ` ${this.uid}-balance-msg` : ""}">
-        <legend>${t("billing.field.balance")}</legend>
-        <div class="row">
-          <div class="field">
-            <label for=${balanceId}>${t("billing.field.balance_amount")}</label>
-            <input
-              id=${balanceId}
-              inputmode="decimal"
-              aria-invalid=${balanceInvalid ? "true" : "false"}
-              .value=${this.form.balance}
-              @input=${(e: Event) => this.change({ balance: (e.target as HTMLInputElement).value }, "balance")}
-            />
-          </div>
-          <div class="field">
-            <label for=${directionId}>${t("billing.field.direction")}</label>
-            <select
-              id=${directionId}
-              aria-invalid=${local.some((p) => p.code === "direction_required") ? "true" : "false"}
-              @change=${(e: Event) => this.change({ direction: (e.target as HTMLSelectElement).value as BillForm["direction"] }, "balance")}
-            >
-              <option value="" ?selected=${this.form.direction === ""}>${t("option.not_set")}</option>
-              <option value="refund" ?selected=${this.form.direction === "refund"}>${t(`billing.direction.${directionKey("refund", category)}`)}</option>
-              <option value="back_payment" ?selected=${this.form.direction === "back_payment"}>
-                ${t(`billing.direction.${directionKey("back_payment", category)}`)}
-              </option>
-            </select>
-          </div>
+        ${general.length ? html`<ul class="messages" role="alert">${general.map((f) => html`<li>${f.message || f.code}</li>`)}</ul>` : nothing}
+        <p class="hint flush">${t("billing.form.intro")}</p>
+        <div class="grid">
+          ${this.input("period_end", "date", local, server, { required: true, max: yesterday })}
+          ${this.input("total", "decimal", local, server, { required: true, label: t(feedIn ? "billing.field.total_feed_in" : "billing.field.total") })}
         </div>
-        <span class="hint" id="${this.uid}-balance-help">${t(feedIn ? "billing.help.balance_feed_in" : "billing.help.balance")}</span>
-        ${this.messages("balance", local, server)}
-      </fieldset>
-      <div class="grid">
-        ${this.input("new_advance", "decimal", local, server)}
-        ${this.input("new_advance_from", "date", local, server)}
-      </div>
-      ${this.input("source_ref", "text", local, server, { label: t("field.source_ref") })}
-      <span class="hint source-hint">${t("help.source_ref")}</span>
-      ${this.renderComparison()}
+        ${this.renderBalance(local, server, feedIn)}
+        ${hasUnitPrices(category)
+          ? html`<div class="grid">
+              ${this.input("consumption", "decimal", local, server, {
+                label: consumptionUnit ? t("billing.field.consumption_in", { unit: consumptionUnit }) : t("billing.field.consumption"),
+              })}
+              ${unitChoice
+                ? segmentedField({
+                    id: `${this.uid}-unit`,
+                    label: t("billing.field.consumption_unit"),
+                    own: [],
+                    found: [],
+                    help: t("billing.help.consumption_unit"),
+                    helpVisible: true,
+                    value: this.form.consumption_unit === "kWh" ? "kWh" : "m3",
+                    options: [
+                      ["m3", "m³"],
+                      ["kWh", "kWh"],
+                    ],
+                    onChange: (value) => this.change({ consumption_unit: value === "kWh" ? "kWh" : "m3" }, "consumption"),
+                  })
+                : nothing}
+            </div>`
+          : nothing}
+        ${fieldGroup({
+          id: "details",
+          title: t("billing.group.details"),
+          summary: this.detailsSummary(feedIn),
+          open: this.groups.isOpen("details", detailsProblem),
+          problem: detailsProblem,
+          onToggle: (open) => {
+            this.groups.set("details", open);
+            this.requestUpdate();
+          },
+          content: html`<div class="grid">
+              ${this.input("billed_from", "date", local, server, { max: yesterday })}
+              ${this.input("billed_to", "date", local, server, { max: yesterday })}
+              ${this.input("issued", "date", local, server)}
+              ${this.input("credits", "decimal", local, server)}
+              ${this.input("advances", "decimal", local, server, { label: t(feedIn ? "billing.field.advances_feed_in" : "billing.field.advances") })}
+              ${this.input("new_advance", "decimal", local, server)}
+              ${this.input("new_advance_from", "date", local, server)}
+            </div>
+            ${this.input("source_ref", "text", local, server, { label: t("field.source_ref") })}`,
+        })}
+        ${this.renderComparison()}
       </form>
       <p class="muted dialog-hint">${t("dialog.draft_hint")}</p>
       <button slot="footer" type="button" @click=${this.requestCancel}>${t("action.cancel")}</button>
@@ -437,6 +431,61 @@ export class HcBillForm extends LitElement {
     ${this.asking ? discardFormDialog(t, () => (this.asking = false), () => this.cancel()) : nothing}`;
   }
 
+  /** The balance: its amount and a segmented toggle of its direction (CFG-26, CFG-29). */
+  private renderBalance(local: LocalProblem[], server: Map<string | null, Finding[]>, feedIn: boolean): TemplateResult {
+    const t = this.t;
+    const category = this.context.category;
+    const state = this.state("balance", local, server);
+    const balanceId = `${this.uid}-balance`;
+    const balanceInvalid = this.invalid("balance", local, server);
+    const fieldset = { ...state, help: t(feedIn ? "billing.help.balance_feed_in" : "billing.help.balance") };
+    return html`<fieldset aria-describedby="${this.uid}-balance-help${balanceInvalid ? ` ${this.uid}-balance-msg` : ""}">
+      <legend><span class="label-row">${t("billing.field.balance")}${infoButton(fieldset)}</span></legend>
+      <div class="amount-row">
+        <div class="field">
+          <label for=${balanceId}>${t("billing.field.balance_amount")}</label>
+          <input
+            id=${balanceId}
+            inputmode="decimal"
+            aria-invalid=${balanceInvalid ? "true" : "false"}
+            .value=${this.form.balance}
+            @input=${(e: Event) => this.change({ balance: (e.target as HTMLInputElement).value }, "balance")}
+          />
+        </div>
+        ${segmentedField({
+          id: `${this.uid}-direction`,
+          label: t("billing.field.direction"),
+          own: [],
+          found: [],
+          invalid: local.some((p) => p.code === "direction_required"),
+          value: this.form.direction,
+          options: [
+            ["refund", t(`billing.direction.${directionKey("refund", category)}`)],
+            ["back_payment", t(`billing.direction.${directionKey("back_payment", category)}`)],
+          ],
+          onChange: (value) => this.change({ direction: value as BillForm["direction"] }, "balance"),
+        })}
+      </div>
+      <span class="hint" id="${this.uid}-balance-help" hidden>${fieldset.help}</span>
+      ${this.messages("balance", local, server)}
+    </fieldset>`;
+  }
+
+  /** The summary of "More details": the fields that hold a value, or "None" (CFG-27). */
+  private detailsSummary(feedIn: boolean): string {
+    const t = this.t;
+    const label = (field: string) =>
+      field === "advances" && feedIn ? t("billing.field.advances_feed_in") : field === "source_ref" ? t("field.source_ref") : t(`billing.field.${field}`);
+    const filled = DETAIL_FIELDS.filter((field) => String(this.form[field] ?? "").trim() !== "").map(label);
+    return filled.length ? filled.join(" · ") : t("summary.none");
+  }
+
+  /**
+   * The comparison as one line at the end of the form (CFG-29): the balance
+   * deviation, or the state, with the consumption deviation where there is
+   * one. With a result it expands to the full table; a result of an earlier
+   * input is dimmed.
+   */
   private renderComparison(): TemplateResult {
     const t = this.t;
     const state = billCompareStatus({
@@ -446,24 +495,34 @@ export class HcBillForm extends LitElement {
       current: this.resultKey === this.inputKey,
       failed: Boolean(this.error),
     });
+    const outdated = Boolean(this.result) && this.resultKey !== this.inputKey;
+    const line = billCompareLine(this.result, t, this.locale, this.currency);
     const status = state ? t(`billing.status.${state}`) : "";
-    return html`<section aria-labelledby="${this.uid}-cmp">
-      <h3 id="${this.uid}-cmp">${t("billing.compare.title")}</h3>
-      <p class="hint flush" role="status" aria-live="polite">${status}</p>
+    const label = html`<span class="compare-title">${t("billing.compare.short")}</span>
+      <span class="compare-text">${line ?? status}</span>
+      ${line && status ? html`<span class="hint">${status}</span>` : nothing}`;
+    if (!this.result) {
+      return html`<div class="compare-line" role="status" aria-live="polite">
+        ${label} ${this.error ? html`<span class="error-text" role="alert">${this.error}</span>` : nothing}
+      </div>`;
+    }
+    return html`<details class="compare-line ${outdated ? "outdated" : ""}">
+      <summary role="status" aria-live="polite">${label}${icon(CHEVRON_ICON)}</summary>
       ${this.error ? html`<p class="error-text flush" role="alert">${this.error}</p>` : nothing}
-      ${this.result
-        ? html`<household-contracts-bill-comparison
-            class=${this.resultKey !== this.inputKey ? "outdated" : ""}
-            .view=${this.result}
-            .category=${this.context.category}
-            .t=${t}
-            .locale=${this.locale}
-            .currency=${this.currency}
-          ></household-contracts-bill-comparison>`
-        : nothing}
-    </section>`;
+      <household-contracts-bill-comparison
+        class=${outdated ? "outdated" : ""}
+        .view=${this.result}
+        .category=${this.context.category}
+        .t=${t}
+        .locale=${this.locale}
+        .currency=${this.currency}
+      ></household-contracts-bill-comparison>
+    </details>`;
   }
 }
+
+/** The fields of "More details" (CFG-29). */
+const DETAIL_FIELDS = ["billed_from", "billed_to", "issued", "credits", "advances", "new_advance", "new_advance_from", "source_ref"] as const;
 
 /** One finding per code and message: the draft and IFC-25 may report the same. */
 function dedupe(findings: Finding[]): Finding[] {

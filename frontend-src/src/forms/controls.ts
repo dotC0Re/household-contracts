@@ -235,11 +235,13 @@ export interface SegmentedField extends FieldState {
   disabled?: boolean;
   /** Show the legend; a toggle next to an amount may leave it to the row. */
   hideLegend?: boolean;
+  /** Marked invalid by a problem shown elsewhere, such as the balance's missing direction. */
+  invalid?: boolean;
   onChange: (value: string) => void;
 }
 
 export function segmentedField(field: SegmentedField): TemplateResult {
-  const invalid = isInvalid(field);
+  const invalid = field.invalid ?? isInvalid(field);
   return html`<fieldset class="segmented-field" aria-describedby=${describedBy(field)}>
     <legend class=${field.hideLegend ? "visually-hidden" : ""}>
       <span class="label-row">${field.label}${field.required ? " *" : ""}${field.hideLegend ? nothing : infoButton(field)}</span>
