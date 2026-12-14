@@ -21,7 +21,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from fractions import Fraction
@@ -39,7 +39,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
-from .calculator import ONE_DAY, CalculationError, UnitPrice, first_contract_start
+from .calculator import ONE_DAY, UnitPrice, first_contract_start
 from .const import CONF_CURRENCY, DOMAIN, ISSUE_METER_MISSING
 from .consumption import (
     METER_CATEGORIES,
@@ -55,7 +55,7 @@ from .consumption import (
     service_meter,
 )
 from .domain_const import CATEGORY_ELECTRICITY_FEED_IN
-from .model import DataError, Service
+from .model import Service
 from .statistics import async_read_stored
 
 if TYPE_CHECKING:
@@ -243,40 +243,51 @@ class ConsumptionCosts:
         for service_id, info in list(self._runtime.services.items()):
             if not self._active:
                 return
-            category = info.data.get("category")
-            if category not in METER_CATEGORIES:
-                continue
-            stat_id = statistic_id(service_id, category)
-            meter = service_meter(info.data)
-            if meter is None:
-                # No meter, or it was cleared (ENE-10).
-                self.problems.pop(service_id, None)
-                self._clear(service_id, stat_id)
-                continue
-            problem = await async_meter_problem(
-                hass, meter.statistic_id, meter.unit_class
-            )
-            if problem is not None:
-                # The statistic stays as it is (IFC-11).
-                self.problems[service_id] = problem
-                continue
-            self.problems.pop(service_id, None)
-            kind = _kind(category)
-            label = translations.get(
-                f"component.{DOMAIN}.{LABEL_CATEGORY}.sensor.{kind}.name",
-                LABEL_FALLBACK[kind],
-            )
             try:
-                await self._async_update_service(
-                    info, meter, stat_id, f"{info.name} {label}", hourly=hourly
-                )
-            except (CalculationError, DataError) as err:
-                # The other services are still updated. IDs and classes only.
+                await self._async_run_service(service_id, info, translations, hourly)
+            except Exception as err:
+                # A recorder or computation error of one service must not stop
+                # the others (ARC-02, B-06). IDs and classes only (SEC-06).
                 _LOGGER.warning(
                     "No consumption cost statistic for service %s: %s",
                     service_id,
                     type(err).__name__,
                 )
+
+    async def _async_run_service(
+        self,
+        service_id: str,
+        info: ServiceInfo,
+        translations: Mapping[str, str],
+        hourly: bool,
+    ) -> None:
+        """Clear, keep or update the statistic of one service."""
+        category = info.data.get("category")
+        if category not in METER_CATEGORIES:
+            return
+        stat_id = statistic_id(service_id, category)
+        meter = service_meter(info.data)
+        if meter is None:
+            # No meter, or it was cleared (ENE-10).
+            self.problems.pop(service_id, None)
+            self._clear(service_id, stat_id)
+            return
+        problem = await async_meter_problem(
+            self.hass, meter.statistic_id, meter.unit_class
+        )
+        if problem is not None:
+            # The statistic stays as it is (IFC-11).
+            self.problems[service_id] = problem
+            return
+        self.problems.pop(service_id, None)
+        kind = _kind(category)
+        label = translations.get(
+            f"component.{DOMAIN}.{LABEL_CATEGORY}.sensor.{kind}.name",
+            LABEL_FALLBACK[kind],
+        )
+        await self._async_update_service(
+            info, meter, stat_id, f"{info.name} {label}", hourly=hourly
+        )
 
     def _service(self, service_id: str) -> Service | None:
         """The service model of the last recomputation, if it could be read."""

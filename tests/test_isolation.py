@@ -131,7 +131,6 @@ async def test_service_that_cannot_be_evaluated_is_skipped(
     )
 
 
-@pytest.mark.xfail(strict=True, reason="B-06")
 async def test_recorder_error_of_one_service_writes_the_others(
     hass: HomeAssistant,
     hass_storage: dict[str, Any],
@@ -170,7 +169,6 @@ async def test_recorder_error_of_one_service_writes_the_others(
     )
 
 
-@pytest.mark.xfail(strict=True, reason="B-06")
 async def test_meter_error_of_one_service_writes_the_others(
     hass: HomeAssistant,
     hass_storage: dict[str, Any],

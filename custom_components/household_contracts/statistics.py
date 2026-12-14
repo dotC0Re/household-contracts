@@ -36,14 +36,13 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
 from .calculator import (
-    CalculationError,
     DailyCost,
     first_contract_start,
     fixed_cost_series,
     has_fixed_components,
 )
 from .const import CONF_CURRENCY, DOMAIN
-from .model import DataError, Service
+from .model import Service
 
 if TYPE_CHECKING:
     from .runtime import HouseholdRuntime, ServiceInfo
@@ -94,17 +93,19 @@ async def async_update_statistics(runtime: HouseholdRuntime) -> None:
     )
     label = translations.get(LABEL_KEY, LABEL_FALLBACK)
     written = _WRITTEN.setdefault(runtime, {})
-    for service_id, info in runtime.services.items():
-        stored = None
-        if service_id not in written:
-            stored = await async_read_stored(hass, statistic_id(service_id))
-        # No await from here to the queued writes: a removal in between would
-        # otherwise be followed by rows of the removed service.
-        name = f"{info.name} {label}"
+    for service_id, info in list(runtime.services.items()):
         try:
-            _async_update_service(runtime, info, name, written, stored)
-        except (CalculationError, DataError) as err:
-            # The other services are still updated. IDs and classes only (SEC-03).
+            stored = None
+            if service_id not in written:
+                stored = await async_read_stored(hass, statistic_id(service_id))
+            # No await from here to the queued writes: a removal in between
+            # would otherwise be followed by rows of the removed service.
+            _async_update_service(
+                runtime, info, f"{info.name} {label}", written, stored
+            )
+        except Exception as err:
+            # A recorder or computation error of one service must not stop the
+            # others (ARC-02, B-06). IDs and classes only (SEC-03).
             _LOGGER.warning(
                 "No statistic for service %s: %s", service_id, type(err).__name__
             )
