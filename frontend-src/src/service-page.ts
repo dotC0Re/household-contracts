@@ -7,87 +7,51 @@ import { css, html, LitElement, nothing, type PropertyValues, type TemplateResul
 
 import type { Translate } from "./core/i18n.ts";
 import { define } from "./define.ts";
-import {
-  compareBill,
-  describeError,
-  type Hass,
-} from "./api.ts";
-import {
-  balanceDirection,
-  type BillComparison,
-  billingRows,
-  billRequest,
-  contractInForce,
-  contractOfDeadline,
-  BILL_ERROR_TEXTS,
-  billCheckEnd,
-  directionKey,
-  hasBillingData,
-  readBillComparison,
-  takeAdvance,
-} from "./bill.ts";
+import { compareBill, describeError, type Hass } from "./api.ts";
+import { billRequest, BILL_ERROR_TEXTS, readBillComparison, takeAdvance } from "./bill.ts";
 import type { BalanceView } from "./core/balance.ts";
-import { BILLING_MONTHS_DEFAULT, CUBIC_METRE, DATE_MAX, DATE_MIN } from "./core/domain.ts";
-import { displayDec } from "./decimal.ts";
+import { DATE_MAX, DATE_MIN } from "./core/domain.ts";
 import {
   applyCopyPeriod,
   applyFollowUp,
   COLLECTION,
-  componentAmounts,
   defaultContract,
   dependents,
   followUpNeedsEnd,
   getItem,
-  isAdvanceInactive,
-  isAfterEnd,
   type Item,
   type ItemRef,
-  lastDay,
   putItem,
-  rateOn,
   refKey,
   removeItem,
 } from "./draft.ts";
 import { emptyItem } from "./forms.ts";
 import { applyOffer, canCompare, currentIndex, defaultEnd, offerNeedsEnd, serviceUnit } from "./offer.ts";
 import type { OfferTake } from "./offer-view.ts";
-import { contractLabel, decimalSign, formatDate, formatDecimal, formatDelta, formatMoney, formatPercent } from "./format.ts";
+import { decimalSign, formatDate } from "./format.ts";
 import type { FormContext } from "./item-form.ts";
-import { findingsByField, hasFindings, locate, type PlacedFindings, placeFindings } from "./paths.ts";
+import { findingsByField, locate, type PlacedFindings, placeFindings } from "./paths.ts";
 import { baseStyles } from "./styles.ts";
 import { buildTimeline } from "./timeline.ts";
 import type {
-  Advance,
   Bill,
-  Bonus,
   Contract,
-  ConversionPeriod,
   Deadline,
   Finding,
-  Notice,
   PricePeriod,
   ServiceData,
   ServiceResult,
-  TaxPeriod,
   ValidateResult,
 } from "./types.ts";
 import "./bill-view.ts";
 import { DraftController } from "./draft/draft-controller.ts";
 import { confirmDialog } from "./ui/dialog.ts";
+import { renderContract } from "./features/service/contract-section.ts";
+import { contractName, type DialogState, type SectionContext } from "./features/service/section-context.ts";
+import { renderConversionPeriods, renderDeadlines, renderTaxPeriods } from "./features/service/service-sections.ts";
 import "./item-form.ts";
 import "./offer-view.ts";
 import "./timeline-view.ts";
-
-type DialogState =
-  | { type: "item"; ref: ItemRef; item: Item; isNew: boolean }
-  | { type: "delete"; ref: ItemRef }
-  | { type: "follow_up"; contract: number }
-  | { type: "copy_period"; ref: ItemRef }
-  | { type: "offer_end"; contract: number; take: OfferTake }
-  | { type: "compare"; contract: number; index: number; result: BillComparison | null; findings?: Finding[]; error?: unknown }
-  | { type: "preview"; result: ValidateResult | null; error?: unknown }
-  | { type: "discard" }
-  | { type: "reload" };
 
 const EMPTY_PLACED: PlacedFindings = { byItem: new Map(), general: [] };
 
@@ -474,6 +438,7 @@ export class HcService extends LitElement {
     const placed = this.placed();
     const draft = this.draft;
     const contract = this.selected !== null ? draft.contracts[this.selected] : undefined;
+    const ctx = this.sectionContext(draft);
     if (this.view === "offer") {
       const result = this.result;
       return html`<div class="page">
@@ -510,8 +475,8 @@ export class HcService extends LitElement {
           @hc-select=${(e: CustomEvent<{ index: number }>) => (this.selected = e.detail.index)}
         ></household-contracts-timeline>
       </section>
-      ${contract && this.selected !== null ? this.renderContract(contract, this.selected, placed) : nothing}
-      ${this.renderTaxPeriods(placed)} ${this.renderConversionPeriods(placed)} ${this.renderDeadlines()}
+      ${contract && this.selected !== null ? renderContract(ctx, contract, this.selected, placed) : nothing}
+      ${renderTaxPeriods(ctx, placed)} ${renderConversionPeriods(ctx, placed)} ${renderDeadlines(ctx)}
       ${this.renderDialog(placed)}
     </div>`;
   }
@@ -612,334 +577,25 @@ export class HcService extends LitElement {
     }
   }
 
-  private rowClass(ref: ItemRef, placed: PlacedFindings, inactive = false): string {
-    return [hasFindings(placed, ref) ? "has-findings" : "", inactive ? "inactive" : ""].join(" ").trim();
-  }
-
-  private rowActions(ref: ItemRef, extra: TemplateResult | typeof nothing = nothing): TemplateResult {
-    const t = this.t;
-    const label = this.describeRef(ref);
-    return html`<td class="actions-cell">
-      <div class="actions">
-        <button class="small" aria-label="${t("action.edit")}: ${label}" @click=${() => this.openItem(ref)}>${t("action.edit")}</button>
-        ${extra}
-        <button class="small danger" aria-label="${t("action.delete")}: ${label}" @click=${() => (this.dialog = { type: "delete", ref })}>
-          ${t("action.delete")}
-        </button>
-      </div>
-    </td>`;
-  }
-
-  private renderContract(contract: Contract, index: number, placed: PlacedFindings): TemplateResult {
-    const t = this.t;
-    const ref: ItemRef = { kind: "contract", index };
-    const loc = this.locale;
-    const duration = (value: Contract["notice_period"]) =>
-      value ? `${value.number} ${t(value.number === 1 ? `unit_one.${value.unit}` : `unit.${value.unit}`)}` : "–";
-    const term = contract.first_term_end
-      ? formatDate(contract.first_term_end, loc)
-      : contract.minimum_term
-        ? contract.minimum_term === 1
-          ? t("contract.month_one")
-          : t("contract.months", { count: contract.minimum_term })
-        : "–";
-    return html`<section class="card section contract-grid" aria-labelledby="contract-h">
-      <div class="section-head">
-        <div>
-          <h2 id="contract-h">${contractName(contract)}</h2>
-          <span class="muted">${contract.contract_key ?? t("contract.new_key")}</span>
-          ${hasFindings(placed, ref) ? html` <span class="badge error">${t("findings.badge")}</span>` : nothing}
-          ${contract.outcome ? html` <span class="badge">${t(`outcome.${contract.outcome}`)}</span>` : nothing}
-        </div>
-        <div class="actions">
-          <button @click=${() => this.openItem(ref)}>${t("action.edit_contract")}</button>
-          <button @click=${() => this.startFollowUp(index)}>${t("action.follow_up")}</button>
-          <button class="danger" @click=${() => (this.dialog = { type: "delete", ref })}>${t("action.delete_contract")}</button>
-        </div>
-      </div>
-      <dl class="terms">
-        ${termItem(t("field.start"), formatDate(contract.start, loc))}
-        ${termItem(t("field.end"), contract.end ? formatDate(contract.end, loc) : t("contract.open_ended"))}
-        ${termItem(t("field.renewal"), t(`option.renewal.${contract.renewal}`))}
-        ${termItem(t("contract.term"), term)}
-        ${termItem(t("field.notice_period"), duration(contract.notice_period))}
-        ${contract.renewal === "indefinite" ? termItem(t("field.renewal_notice"), duration(contract.renewal_notice)) : nothing}
-        ${contract.renewal === "fixed" ? termItem(t("field.renewal_months"), String(contract.renewal_months ?? "–")) : nothing}
-        ${termItem(
-          t("contract.guarantee"),
-          contract.guarantee_until
-            ? `${contract.guarantee_type ? t(`option.guarantee_type.${contract.guarantee_type}`) + ", " : ""}${t("common.until_date", {
-                date: formatDate(contract.guarantee_until, loc),
-              })}`
-            : "–",
-        )}
-        ${termItem(t("field.special_preset"), contract.special_preset ? t(`option.special_preset.${contract.special_preset}`) : t("option.category_default"))}
-        ${contract.source_ref ? termItem(t("field.source_ref"), contract.source_ref) : nothing}
-      </dl>
-      ${this.renderPricePeriods(contract, index, placed)} ${this.renderNotices(contract, index, placed)}
-      ${this.renderBonuses(contract, index, placed)} ${this.renderAdvances(contract, index, placed)}
-      ${this.renderBilling(contract, index, placed)}
-    </section>`;
-  }
-
-  private sectionHead(id: string, title: string, add?: () => void, addLabel?: string): TemplateResult {
-    return html`<div class="section-head">
-      <h3 id=${id}>${title}</h3>
-      ${add ? html`<button class="small" @click=${add}>${addLabel ?? this.t("action.add")}</button>` : nothing}
-    </div>`;
-  }
-
-  private renderPricePeriods(contract: Contract, c: number, placed: PlacedFindings): TemplateResult {
-    const t = this.t;
-    const taxPeriods = this.draft?.tax_periods ?? [];
-    return html`<div class="section" role="region" aria-labelledby="pp-h">
-      ${this.sectionHead("pp-h", t("section.price_periods"), () => this.openItem({ kind: "price_period", contract: c, index: -1 }, true), t("action.add_price_period"))}
-      ${contract.price_periods.length === 0
-        ? html`<p class="muted">${t("common.none")}</p>`
-        : html`<div class="table-wrap"><table>
-            <thead><tr>
-              <th>${t("field.valid_from")}</th><th>${t("field.valid_to")}</th><th>${t("field.components")}</th><th><span class="visually-hidden">${t("common.actions")}</span></th>
-            </tr></thead>
-            <tbody>
-              ${sortedIndexes(contract.price_periods, (p) => p.valid_from).map((i) => {
-                const period = contract.price_periods[i];
-                const ref: ItemRef = { kind: "price_period", contract: c, index: i };
-                const inactive = isAfterEnd(contract, period.valid_from);
-                const rate = rateOn(taxPeriods, period.valid_from);
-                return html`<tr class=${this.rowClass(ref, placed, inactive)}>
-                  <td>${formatDate(period.valid_from, this.locale)} ${inactive ? html`<span class="badge">${t("common.inactive")}</span>` : nothing}</td>
-                  <td>${period.valid_to ? formatDate(period.valid_to, this.locale) : "–"}</td>
-                  <td><ul class="components">
-                    ${period.components.map((component) => {
-                      const amounts = componentAmounts(component, rate);
-                      const label = component.kind === "other_fixed" && component.label ? component.label : t(`option.component_kind.${component.kind}`);
-                      return html`<li>${label}, ${t(`option.basis.${component.basis}`)}:
-                        ${t("price.gross")} ${amounts.gross === null ? "–" : formatDecimal(amounts.gross, this.locale)} /
-                        ${t("price.net")} ${amounts.net === null ? "–" : formatDecimal(displayDec(amounts.net), this.locale)}
-                        ${component.taxed === false ? html`<span class="badge">${t("price.untaxed")}</span>` : nothing}</li>`;
-                    })}
-                  </ul></td>
-                  ${this.rowActions(ref, html`<button class="small" aria-label="${t("action.copy")}: ${this.describeRef(ref)}" @click=${() => (this.dialog = { type: "copy_period", ref })}>${t("action.copy")}</button>`)}
-                </tr>`;
-              })}
-            </tbody></table></div>`}
-    </div>`;
-  }
-
-  private renderNotices(contract: Contract, c: number, placed: PlacedFindings): TemplateResult {
-    const t = this.t;
-    return html`<div class="section" role="region" aria-labelledby="no-h">
-      ${this.sectionHead("no-h", t("section.notices"), () => this.openItem({ kind: "notice", contract: c, index: -1 }, true), t("action.add_notice"))}
-      ${contract.notices.length === 0
-        ? html`<p class="muted">${t("common.none")}</p>`
-        : html`<div class="table-wrap"><table>
-            <thead><tr><th>${t("field.received")}</th><th>${t("field.effective")}</th><th>${t("field.kind")}</th><th>${t("field.special_cancellation")}</th><th><span class="visually-hidden">${t("common.actions")}</span></th></tr></thead>
-            <tbody>
-              ${sortedIndexes(contract.notices, (n) => n.effective).map((i) => {
-                const notice: Notice = contract.notices[i];
-                const ref: ItemRef = { kind: "notice", contract: c, index: i };
-                const special = notice.special_cancellation === true ? t("option.yes") : notice.special_cancellation === false ? t("option.no") : t("option.default");
-                return html`<tr class=${this.rowClass(ref, placed)}>
-                  <td>${formatDate(notice.received, this.locale)}</td>
-                  <td>${formatDate(notice.effective, this.locale)}</td>
-                  <td>${t(`option.kind.${notice.kind}`)}</td>
-                  <td>${special}</td>
-                  ${this.rowActions(ref)}
-                </tr>`;
-              })}
-            </tbody></table></div>`}
-    </div>`;
-  }
-
-  private renderBonuses(contract: Contract, c: number, placed: PlacedFindings): TemplateResult {
-    const t = this.t;
-    const currency = this.currency();
-    return html`<div class="section" role="region" aria-labelledby="bo-h">
-      ${this.sectionHead("bo-h", t("section.bonuses"), () => this.openItem({ kind: "bonus", contract: c, index: -1 }, true), t("action.add_bonus"))}
-      ${contract.bonuses.length === 0
-        ? html`<p class="muted">${t("common.none")}</p>`
-        : html`<div class="table-wrap"><table>
-            <thead><tr><th>${t("field.label")}</th><th class="num">${t("field.amount")}</th><th>${t("field.expected")}</th><th>${t("field.received")}</th><th><span class="visually-hidden">${t("common.actions")}</span></th></tr></thead>
-            <tbody>
-              ${sortedIndexes(contract.bonuses, (b) => b.expected).map((i) => {
-                const bonus: Bonus = contract.bonuses[i];
-                const ref: ItemRef = { kind: "bonus", contract: c, index: i };
-                return html`<tr class=${this.rowClass(ref, placed)}>
-                  <td>${bonus.label}</td>
-                  <td class="num">${formatMoney(bonus.amount, currency, this.locale, 6)}</td>
-                  <td>${formatDate(bonus.expected, this.locale)}</td>
-                  <td>${bonus.received ? formatDate(bonus.received, this.locale) : html`<span class="badge warning">${t("bonus.pending")}</span>`}</td>
-                  ${this.rowActions(ref)}
-                </tr>`;
-              })}
-            </tbody></table></div>`}
-    </div>`;
-  }
-
-  private renderAdvances(contract: Contract, c: number, placed: PlacedFindings): TemplateResult {
-    const t = this.t;
-    const currency = this.currency();
-    return html`<div class="section" role="region" aria-labelledby="ad-h">
-      ${this.sectionHead("ad-h", t("section.advances"), () => this.openItem({ kind: "advance", contract: c, index: -1 }, true), t("action.add_advance"))}
-      ${contract.advances.length === 0
-        ? html`<p class="muted">${t("common.none")}</p>`
-        : html`<div class="table-wrap"><table>
-            <thead><tr><th>${t("field.first_instalment")}</th><th class="num">${t("field.amount")}</th><th>${t("field.interval_months")}</th><th><span class="visually-hidden">${t("common.state")}</span></th><th><span class="visually-hidden">${t("common.actions")}</span></th></tr></thead>
-            <tbody>
-              ${sortedIndexes(contract.advances, (a) => a.valid_from).map((i) => {
-                const advance: Advance = contract.advances[i];
-                const ref: ItemRef = { kind: "advance", contract: c, index: i };
-                const inactive = isAdvanceInactive(contract, advance);
-                return html`<tr class=${this.rowClass(ref, placed, inactive)}>
-                  <td>${formatDate(advance.valid_from, this.locale)}</td>
-                  <td class="num">${formatMoney(advance.amount, currency, this.locale, 6)}</td>
-                  <td>${t(`option.interval_months.${advance.interval_months ?? 1}`)}</td>
-                  <td>
-                    ${advance.in_arrears ? html`<span class="badge">${t("advance.in_arrears")}</span>` : nothing}
-                    ${inactive ? html`<span class="badge">${t("common.inactive")}</span>` : nothing}
-                  </td>
-                  ${this.rowActions(ref)}
-                </tr>`;
-              })}
-            </tbody></table></div>`}
-    </div>`;
-  }
-
-  private renderBilling(contract: Contract, index: number, placed: PlacedFindings): TemplateResult {
-    const t = this.t;
-    const inForce = this.draft ? contractInForce(this.draft, this.today()) === index : false;
-    return html`<div class="section" role="region" aria-labelledby="bi-h">
-      ${this.sectionHead("bi-h", t("section.billing"))}
-      <dl class="terms">
-        ${termItem(t("field.billing_first_end"), contract.billing_first_end ? formatDate(contract.billing_first_end, this.locale) : t("billing.from_start"))}
-        ${termItem(t("field.billing_months"), String(contract.billing_months ?? BILLING_MONTHS_DEFAULT))}
-        ${termItem(t("billing.last_day"), lastDay(contract) ? formatDate(lastDay(contract), this.locale) : t("contract.open_ended"))}
-      </dl>
-      <div><button class="small" @click=${() => this.openItem({ kind: "contract", index })}>${t("action.edit_billing")}</button></div>
-      ${inForce && this.balance ? this.renderBalance(this.balance) : nothing}
-      ${this.renderBills(contract, index, placed)}
-    </div>`;
-  }
-
-  /** The expected balance of the contract in force today, its range, drift and warning (CFG-20). */
-  private renderBalance(view: BalanceView): TemplateResult {
-    const t = this.t;
-    const loc = this.locale;
-    const currency = this.currency();
-    const category = this.draft?.category ?? "other";
-    const direction = directionKey(balanceDirection(view.balance), category);
-    return html`<div class="subsection" role="group" aria-labelledby="bal-h">
-      <div class="section-head">
-        <h4 id="bal-h">${t("billing.balance.title")}</h4>
-        ${view.warning ? html`<span class="badge warning">${t(`billing.warning.${view.warning}`)}</span>` : nothing}
-      </div>
-      <dl class="terms">
-        ${termItem(t("billing.balance.expected"), `${formatDelta(view.balance, currency, loc)}${direction ? ` (${t(`billing.direction.${direction}`)})` : ""}`)}
-        ${termItem(
-          t("billing.balance.range"),
-          view.low !== null && view.high !== null
-            ? t("billing.balance.between", { low: formatDelta(view.low, currency, loc), high: formatDelta(view.high, currency, loc) })
-            : t("billing.balance.no_range"),
-        )}
-        ${termItem(t("billing.balance.period"), `${formatDate(view.periodStart, loc)} – ${formatDate(view.periodEnd, loc)}`)}
-        ${termItem(t("billing.balance.advances"), formatMoney(view.advances, currency, loc))}
-        ${termItem(t("billing.balance.threshold"), view.threshold === null ? t("billing.balance.warning_off") : formatMoney(view.threshold, currency, loc))}
-        ${termItem(t("billing.balance.drift"), view.drift === null ? t("billing.balance.no_drift") : formatPercent(view.drift, loc) || "0 %")}
-        ${termItem(
-          t("billing.balance.projection"),
-          `${t(`billing.projection.${view.projection ?? "unavailable"}`)}${view.assumedPrices ? `, ${t("billing.projection.assumed_prices")}` : ""}`,
-        )}
-      </dl>
-      <p class="muted" style="margin:0;font-size:13px">${t("billing.balance.note")}</p>
-    </div>`;
-  }
-
-  /** The closed billing periods with their bill check and bill, and the unmatched bills (CFG-21). */
-  private renderBills(contract: Contract, c: number, placed: PlacedFindings): TemplateResult | typeof nothing {
-    const t = this.t;
-    const draft = this.draft as ServiceData;
-    const bills = contract.bills ?? [];
-    if (!hasBillingData(contract) && bills.length === 0) return nothing;
-    const rows = billingRows(draft, c, this.result?.billing_periods ?? [], this.result?.deadlines ?? []);
-    const loc = this.locale;
-    const currency = this.currency();
-    const record = (end = "") =>
-      this.openItem({ kind: "bill", contract: c, index: -1 }, true, { period_end: end, total: "" } as Bill);
-    const billCells = (b: number): TemplateResult => {
-      const bill = bills[b];
-      const direction = directionKey(balanceDirection(bill.balance), draft.category);
-      return html`<td class="num">${formatMoney(bill.total, currency, loc, 6)}</td>
-        <td class="num">${bill.balance === null || bill.balance === undefined || bill.balance === ""
-          ? "–"
-          : html`${formatMoney(String(bill.balance).replace(/^-/, ""), currency, loc, 6)}${direction ? html`<br /><span class="muted">${t(`billing.direction.${direction}`)}</span>` : nothing}`}</td>
-        ${this.billActions(c, b)}`;
+  /** The sections' view of the page, built once per render. */
+  private sectionContext(draft: ServiceData): SectionContext {
+    return {
+      t: this.t,
+      locale: this.locale,
+      today: this.today(),
+      currency: this.currency(),
+      draft,
+      result: this.result,
+      balance: this.balance,
+      dirty: this.dirty,
+      open: (ref, isNew, item) => this.openItem(ref, isNew, item),
+      ask: (dialog) => (this.dialog = dialog),
+      select: (contract) => (this.selected = contract),
+      describe: (ref) => this.describeRef(ref),
+      followUp: (contract) => this.startFollowUp(contract),
+      compare: (contract, bill) => void this.compare(contract, bill),
+      takeAdvance: (contract, bill) => this.takeNewAdvance(contract, bill),
     };
-    return html`<div class="subsection" role="group" aria-labelledby="bills-h">
-      <div class="section-head">
-        <h4 id="bills-h">${t("billing.bills.title")}</h4>
-        <button class="small" @click=${() => record()}>${t("billing.action.record")}</button>
-      </div>
-      ${rows.periods.length === 0 && rows.unmatched.length === 0
-        ? html`<p class="muted" style="margin:0">${t("billing.bills.none")}</p>`
-        : html`<div class="table-wrap"><table>
-            <thead><tr>
-              <th>${t("billing.bills.period")}</th><th>${t("billing.bills.check")}</th>
-              <th class="num">${t("billing.bills.total")}</th><th class="num">${t("billing.bills.balance")}</th>
-              <th><span class="visually-hidden">${t("common.actions")}</span></th>
-            </tr></thead>
-            <tbody>
-              ${rows.periods.map((row) => {
-                const ref: ItemRef | null = row.bill === null ? null : { kind: "bill", contract: c, index: row.bill };
-                return html`<tr class=${ref ? this.rowClass(ref, placed) : ""}>
-                  <td>${formatDate(row.start, loc)} – ${formatDate(row.end, loc)}</td>
-                  <td>${row.check ? t(`deadline_state.${row.check}`) : "–"}</td>
-                  ${row.bill === null
-                    ? html`<td colspan="2" class="muted">${t("billing.bills.no_bill")}</td>
-                        <td class="actions-cell"><div class="actions">
-                          <button class="small" aria-label="${t("billing.action.record")}: ${formatDate(row.end, loc)}" @click=${() => record(row.end)}>${t("billing.action.record")}</button>
-                        </div></td>`
-                    : billCells(row.bill)}
-                </tr>`;
-              })}
-              ${rows.unmatched.map((b) => html`<tr class=${this.rowClass({ kind: "bill", contract: c, index: b }, placed)}>
-                <td>${t("billing.bills.ending", { date: formatDate(bills[b].period_end, loc) })} <span class="badge warning">${t("billing.bills.unmatched")}</span></td>
-                <td>–</td>
-                ${billCells(b)}
-              </tr>`)}
-            </tbody></table></div>`}
-      ${rows.unmatched.length ? html`<p class="muted" style="margin:0;font-size:13px">${t("billing.bills.unmatched_hint")}</p>` : nothing}
-    </div>`;
-  }
-
-  /** Edit, compare, take the new advance (CFG-22) and delete a bill. */
-  private billActions(c: number, b: number): TemplateResult {
-    const t = this.t;
-    const draft = this.draft as ServiceData;
-    const contract = draft.contracts[c];
-    const bill = (contract.bills ?? [])[b];
-    const ref: ItemRef = { kind: "bill", contract: c, index: b };
-    const label = this.describeRef(ref);
-    const take = takeAdvance(draft, c, bill);
-    const compare = html`<button
-      class="small"
-      ?disabled=${!contract.contract_id}
-      title=${contract.contract_id ? nothing : t("billing.status.contract_unsaved")}
-      aria-label="${t("billing.action.compare")}: ${label}"
-      @click=${() => this.compare(c, b)}
-    >${t("billing.action.compare")}</button>`;
-    const takeButton =
-      take.state === "none"
-        ? nothing
-        : html`<button
-              class="small"
-              ?disabled=${take.state !== "ready"}
-              title=${take.state === "no_contract" ? t("billing.take.no_contract") : nothing}
-              aria-label="${t("billing.action.take")}: ${label}"
-              @click=${() => this.takeNewAdvance(c, b)}
-            >${t("billing.action.take")}</button>
-            ${take.state === "taken" ? html`<span class="badge success">${t("billing.take.taken")}</span>` : nothing}
-            ${take.state === "no_contract" ? html`<span class="badge">${t("billing.take.no_contract_short")}</span>` : nothing}`;
-    return this.rowActions(ref, html`${compare}${takeButton}`);
   }
 
   /** "Take new advance" (CFG-22): the entry goes into the draft and opens in its form. */
@@ -973,100 +629,6 @@ export class HcService extends LitElement {
       if (!same()) return;
       this.dialog = { type: "compare", contract: c, index: b, result: null, error: error ?? new Error("unknown") };
     }
-  }
-
-  private renderTaxPeriods(placed: PlacedFindings): TemplateResult {
-    const t = this.t;
-    const periods = this.draft?.tax_periods ?? [];
-    return html`<section class="card section" aria-labelledby="tax-h">
-      ${this.sectionHead("tax-h", t("section.tax_periods"), () => this.openItem({ kind: "tax_period", index: -1 }, true), t("action.add_tax_period"))}
-      ${periods.length === 0
-        ? html`<p class="muted">${t("common.none")}</p>`
-        : html`<div class="table-wrap"><table>
-            <thead><tr><th>${t("field.valid_from")}</th><th class="num">${t("field.rate")}</th><th><span class="visually-hidden">${t("common.actions")}</span></th></tr></thead>
-            <tbody>
-              ${sortedIndexes(periods, (p) => p.valid_from).map((i) => {
-                const period: TaxPeriod = periods[i];
-                const ref: ItemRef = { kind: "tax_period", index: i };
-                return html`<tr class=${this.rowClass(ref, placed)}>
-                  <td>${formatDate(period.valid_from, this.locale)}</td>
-                  <td class="num">${formatDecimal(period.rate, this.locale)} %</td>
-                  ${this.rowActions(ref)}
-                </tr>`;
-              })}
-            </tbody></table></div>`}
-    </section>`;
-  }
-
-  private renderConversionPeriods(placed: PlacedFindings): TemplateResult | typeof nothing {
-    const t = this.t;
-    const draft = this.draft as ServiceData;
-    const periods = draft.conversion_periods ?? [];
-    const gasUnit = this.result?.gas_unit ?? (draft.gas_unit as string | undefined);
-    if (draft.category !== "gas" || (gasUnit !== CUBIC_METRE && periods.length === 0)) return nothing;
-    return html`<section class="card section" aria-labelledby="conv-h">
-      ${this.sectionHead("conv-h", t("section.conversion_periods"), () => this.openItem({ kind: "conversion_period", index: -1 }, true), t("action.add_conversion_period"))}
-      ${periods.length === 0
-        ? html`<p class="muted">${t("common.none")}</p>`
-        : html`<div class="table-wrap"><table>
-            <thead><tr><th>${t("field.valid_from")}</th><th class="num">${t("field.calorific_value")}</th><th class="num">${t("field.z_number")}</th><th><span class="visually-hidden">${t("common.actions")}</span></th></tr></thead>
-            <tbody>
-              ${sortedIndexes(periods, (p) => p.valid_from).map((i) => {
-                const period: ConversionPeriod = periods[i];
-                const ref: ItemRef = { kind: "conversion_period", index: i };
-                return html`<tr class=${this.rowClass(ref, placed)}>
-                  <td>${formatDate(period.valid_from, this.locale)}</td>
-                  <td class="num">${formatDecimal(period.calorific_value, this.locale)}</td>
-                  <td class="num">${formatDecimal(period.z_number, this.locale)}</td>
-                  ${this.rowActions(ref)}
-                </tr>`;
-              })}
-            </tbody></table></div>`}
-    </section>`;
-  }
-
-  private renderDeadlines(): TemplateResult {
-    const t = this.t;
-    // The server sorts by date (null last), then key.
-    const deadlines = this.result?.deadlines ?? [];
-    return html`<section class="card section" aria-labelledby="dl-h">
-      ${this.sectionHead("dl-h", t("section.deadlines"))}
-      <p class="muted">${t("deadlines.read_only")}</p>
-      ${this.dirty ? html`<p class="muted">${t("deadlines.saved_state")}</p>` : nothing}
-      ${deadlines.length === 0
-        ? html`<p class="muted">${t("common.none")}</p>`
-        : html`<div class="table-wrap"><table>
-            <thead><tr><th>${t("deadline.date")}</th><th>${t("deadline.kind")}</th><th>${t("deadline.contract")}</th><th>${t("deadline.remind_on")}</th><th>${t("deadline.state")}</th><th><span class="visually-hidden">${t("common.actions")}</span></th></tr></thead>
-            <tbody>
-              ${deadlines.map((deadline) => html`<tr class=${deadline.state && deadline.state !== "open" ? "inactive" : ""}>
-                <td>${formatDate(deadline.date, this.locale)} ${deadline.overdue && deadlineState(deadline) === "open" ? html`<span class="badge error">${t("deadline.overdue")}</span>` : nothing}</td>
-                <td>${t(`deadline_kind.${deadline.kind}`)}${advanceDirection(deadline)
-                  ? html` <span class="badge warning">${t(`billing.warning.${advanceDirection(deadline)}`)}</span>`
-                  : nothing}</td>
-                <td>${deadline.contract_key ?? "–"}</td>
-                <td>${deadline.remind_on ? formatDate(deadline.remind_on, this.locale) : "–"}</td>
-                <td>${t(`deadline_state.${deadlineState(deadline)}`)}${deadline.decision ? html`, ${t(`outcome.${deadline.decision}`)}` : nothing}</td>
-                <td class="actions-cell">${this.recordFromCheck(deadline)}</td>
-              </tr>`)}
-            </tbody></table></div>`}
-    </section>`;
-  }
-
-  /** "Record bill" on an open `bill_check` row whose period has no bill in the draft (CFG-21). */
-  private recordFromCheck(deadline: Deadline): TemplateResult | typeof nothing {
-    if (deadline.kind !== "bill_check" || deadlineState(deadline) !== "open" || !this.draft) return nothing;
-    const c = contractOfDeadline(this.draft, deadline);
-    const end = billCheckEnd(deadline);
-    if (c === null || !end || (this.draft.contracts[c].bills ?? []).some((b) => b.period_end === end)) return nothing;
-    const t = this.t;
-    return html`<button
-      class="small"
-      aria-label="${t("billing.action.record")}: ${formatDate(end, this.locale)}"
-      @click=${() => {
-        this.selected = c;
-        this.openItem({ kind: "bill", contract: c, index: -1 }, true, { period_end: end, total: "" } as Bill);
-      }}
-    >${t("billing.action.record")}</button>`;
   }
 
   private currency(): string | undefined {
@@ -1329,35 +891,8 @@ export class HcService extends LitElement {
   }
 }
 
-function contractName(contract: Contract): string {
-  return contractLabel(contract.supplier, contract.tariff);
-}
-
 function draftCategory(draft: ServiceData | null): string {
   return draft?.category ?? "other";
-}
-
-/** The direction of an `advance_check` (DLN-11): `shortfall` or `surplus`, else null. */
-function advanceDirection(deadline: Deadline): string | null {
-  const direction = deadline.balance_direction;
-  return deadline.kind === "advance_check" && (direction === "shortfall" || direction === "surplus") ? direction : null;
-}
-
-function deadlineState(deadline: Deadline): string {
-  if (deadline.state) return deadline.state;
-  if (deadline.completed) return "completed";
-  return "open";
-}
-
-function termItem(label: string, value: string): TemplateResult {
-  return html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
-}
-
-function sortedIndexes<T>(items: T[], key: (item: T) => string | null | undefined): number[] {
-  return items
-    .map((item, index) => ({ key: key(item) ?? "", index }))
-    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.index - b.index))
-    .map((entry) => entry.index);
 }
 
 define("household-contracts-service", HcService);
