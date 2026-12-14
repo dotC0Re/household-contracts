@@ -99,7 +99,15 @@ export class FakeHass implements Hass {
     }
   }
 
+  private readonly readyListeners = new Set<() => void>();
+
   connection = {
+    addEventListener: (type: string, listener: () => void) => {
+      if (type === "ready") this.readyListeners.add(listener);
+    },
+    removeEventListener: (type: string, listener: () => void) => {
+      if (type === "ready") this.readyListeners.delete(listener);
+    },
     subscribeMessage: async <T>(callback: (message: T) => void, message: Message) => {
       this.sent.push(message);
       this.subscribeCalls += 1;
@@ -111,6 +119,11 @@ export class FakeHass implements Hass {
       };
     },
   };
+
+  /** The websocket connected again, as Home Assistant's connection reports it ("ready"). */
+  reconnect(): void {
+    for (const listener of this.readyListeners) listener();
+  }
 
   /** Deliver a change message of IFC-18 to every subscription. */
   emit(serviceId: string, revision: string | null): void {

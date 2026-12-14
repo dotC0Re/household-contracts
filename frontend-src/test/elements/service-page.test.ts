@@ -3,10 +3,10 @@ import "../helpers/dom.ts";
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 
-import "../../src/service-page.ts";
+import { SUBSCRIBE_RETRY_MS } from "../../src/service-page.ts";
 import { electricity, serviceAnswer } from "../fixtures.ts";
 import { button, mount, settle, shadow, text } from "../helpers/dom.ts";
-import { FakeHass } from "../helpers/fake-hass.ts";
+import { commandError, FakeHass } from "../helpers/fake-hass.ts";
 import type { ServiceData } from "../../src/types.ts";
 
 type Page = HTMLElement & { serviceId: string; hass: FakeHass; load(): Promise<void> };
@@ -123,4 +123,38 @@ test("a slower, older load of the service never replaces a newer one (U-26)", as
   await first;
   await settle(element as never);
   assert.equal(shownContract(element), "Newer Green");
+});
+
+test("a failed change subscription is retried after a delay and after a reconnect, not on every state change (U-25)", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const hass = hassFor(service("s1"));
+    hass.subscribeErrors.push(commandError("not_loaded"), commandError("not_loaded"));
+    const element = await page(hass);
+    assert.equal(hass.subscribeCalls, 1);
+    for (let i = 0; i < 3; i += 1) {
+      element.hass = hass.next();
+      await settle(element as never);
+    }
+    assert.equal(hass.subscribeCalls, 1, "no retry on a state change");
+    mock.timers.tick(SUBSCRIBE_RETRY_MS);
+    await settle(element as never);
+    assert.equal(hass.subscribeCalls, 2, "retried after the delay");
+    // The second failure waits twice as long.
+    mock.timers.tick(SUBSCRIBE_RETRY_MS);
+    await settle(element as never);
+    assert.equal(hass.subscribeCalls, 2);
+    hass.reconnect();
+    await settle(element as never);
+    assert.equal(hass.subscribeCalls, 3, "retried at once after a reconnect");
+    assert.equal(hass.subscribers.size, 1);
+    mock.timers.tick(10 * SUBSCRIBE_RETRY_MS);
+    hass.reconnect();
+    await settle(element as never);
+    assert.equal(hass.subscribeCalls, 3, "a working subscription is not repeated");
+    element.remove();
+    assert.equal(hass.subscribers.size, 0);
+  } finally {
+    mock.timers.reset();
+  }
 });

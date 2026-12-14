@@ -22,6 +22,9 @@ export interface Hass {
   callWS<T>(message: Record<string, unknown>): Promise<T>;
   connection: {
     subscribeMessage<T>(callback: (message: T) => void, message: Record<string, unknown>): Promise<() => Promise<void> | void>;
+    /** Home Assistant's connection fires "ready" when it has connected again. */
+    addEventListener?(type: "ready", listener: () => void): void;
+    removeEventListener?(type: "ready", listener: () => void): void;
   };
   loadBackendTranslation?(
     category: string,

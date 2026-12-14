@@ -103,6 +103,10 @@ type DialogState =
 
 const EMPTY_PLACED: PlacedFindings = { byItem: new Map(), general: [] };
 
+/** First and longest wait before a failed change subscription is retried (U-25). */
+export const SUBSCRIBE_RETRY_MS = 30_000;
+const SUBSCRIBE_RETRY_MAX_MS = 300_000;
+
 /** A service that does not exist has the page's own text. */
 const LOAD_ERRORS = { codes: { not_found: "service.not_found", unknown_service: "service.not_found" } };
 
@@ -155,6 +159,18 @@ export class HcService extends LitElement {
   private tracker: RevisionTracker | null = null;
   private unsubscribe: (() => Promise<void> | void) | null = null;
   private subscribing = false;
+  /**
+   * A failed subscription waits for a timer or a reconnect (U-25) instead of
+   * being repeated on every state change of Home Assistant.
+   */
+  private subscribeFailures = 0;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private readyConnection: Hass["connection"] | null = null;
+  private readonly onReady = (): void => {
+    if (this.unsubscribe || this.subscribing) return;
+    this.clearRetry();
+    void this.subscribe();
+  };
   private loadedId: string | null = null;
   /**
    * Sequence numbers of the latest load and save preview (U-22, U-26): a
@@ -343,6 +359,10 @@ export class HcService extends LitElement {
     const unsubscribe = this.unsubscribe;
     this.unsubscribe = null;
     this.subscribing = false;
+    this.subscribeFailures = 0;
+    this.clearRetry();
+    this.readyConnection?.removeEventListener?.("ready", this.onReady);
+    this.readyConnection = null;
     if (unsubscribe) void Promise.resolve(unsubscribe()).catch(() => undefined);
   }
 
@@ -351,7 +371,7 @@ export class HcService extends LitElement {
       this.reset();
       void this.load();
     }
-    if (changed.has("hass") && this.hass && this.isConnected) void this.subscribe();
+    if (changed.has("hass") && this.hass && this.isConnected && this.retryTimer === null) void this.subscribe();
     if (changed.has("narrow")) this.toggleAttribute("narrow", this.narrow);
   }
 
@@ -366,19 +386,48 @@ export class HcService extends LitElement {
   /** Subscribe once per connection to the changes of IFC-18. */
   private async subscribe(): Promise<void> {
     if (this.subscribing || this.unsubscribe) return;
+    this.listenForReconnect();
     this.subscribing = true;
     try {
       const unsubscribe = await subscribeChanges(this.hass, (message) => {
         if (message.service_id !== this.serviceId || !this.tracker) return;
         if (this.tracker.onMessage(message.revision)) this.stale = true;
       });
-      if (this.isConnected && this.subscribing) this.unsubscribe = unsubscribe;
-      else void Promise.resolve(unsubscribe()).catch(() => undefined);
+      if (this.isConnected && this.subscribing) {
+        this.unsubscribe = unsubscribe;
+        this.subscribeFailures = 0;
+      } else void Promise.resolve(unsubscribe()).catch(() => undefined);
     } catch {
-      // Without the subscription a change from elsewhere shows at save (stale).
+      // Until a retry works, a change from elsewhere shows at save (stale).
+      if (this.isConnected && this.subscribing) this.scheduleRetry();
     } finally {
       this.subscribing = false;
     }
+  }
+
+  /** Retry a failed subscription after a delay that doubles up to a limit (U-25). */
+  private scheduleRetry(): void {
+    this.clearRetry();
+    const delay = Math.min(SUBSCRIBE_RETRY_MS * 2 ** this.subscribeFailures, SUBSCRIBE_RETRY_MAX_MS);
+    this.subscribeFailures += 1;
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      if (this.isConnected && this.hass) void this.subscribe();
+    }, delay);
+  }
+
+  private clearRetry(): void {
+    if (this.retryTimer !== null) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+  }
+
+  /** A reconnect retries at once; Home Assistant renews working subscriptions itself. */
+  private listenForReconnect(): void {
+    const connection = this.hass?.connection;
+    if (!connection || connection === this.readyConnection) return;
+    this.readyConnection?.removeEventListener?.("ready", this.onReady);
+    connection.addEventListener?.("ready", this.onReady);
+    this.readyConnection = connection;
   }
 
   /**
