@@ -25,6 +25,7 @@ import {
   offersUnitChoice,
   readBillComparison,
 } from "./bill.ts";
+import { type FieldState, fieldMessages, inputField } from "./forms/controls.ts";
 import { DATE_MAX, DATE_MIN, hasUnitPrices, QUANTITY_TOLERANCE, SOURCE_REF_MAX } from "./core/domain.ts";
 import { addDays, localToday } from "./dates.ts";
 import { define } from "./define.ts";
@@ -452,14 +453,22 @@ export class HcBillForm extends LitElement {
     return draft;
   }
 
+  /** The label, help and messages of a field; the bill's own problem texts first. */
+  private state(field: string, local: LocalProblem[], server: Map<string | null, Finding[]>): FieldState {
+    return {
+      id: `${this.uid}-${field}`,
+      label: this.t(`billing.field.${field}`),
+      own: local
+        .filter((p) => p.field === field)
+        .map((p) => this.t(p.code === "direction_required" ? "billing.problem.direction_required" : `problem.${p.code}`)),
+      found: dedupe(server.get(field) ?? []),
+      help: HELP.has(field) ? this.t(`billing.help.${field}`) : undefined,
+    };
+  }
+
   private messages(field: string, local: LocalProblem[], server: Map<string | null, Finding[]>): TemplateResult | typeof nothing {
-    const own = local.filter((p) => p.field === field);
-    const found = dedupe(server.get(field) ?? []);
-    if (!own.length && !found.length) return nothing;
-    return html`<ul class="messages" id="${this.uid}-${field}-msg" role="alert">
-      ${own.map((p) => html`<li>${this.t(p.code === "direction_required" ? "billing.problem.direction_required" : `problem.${p.code}`)}</li>`)}
-      ${found.map((f) => html`<li>${f.message || f.code}</li>`)}
-    </ul>`;
+    const state = this.state(field, local, server);
+    return fieldMessages(`${state.id}-msg`, state.own, state.found);
   }
 
   private invalid(field: string, local: LocalProblem[], server: Map<string | null, Finding[]>): boolean {
@@ -473,29 +482,18 @@ export class HcBillForm extends LitElement {
     server: Map<string | null, Finding[]>,
     options: { label?: string; required?: boolean; min?: string; max?: string } = {},
   ): TemplateResult {
-    const t = this.t;
-    const id = `${this.uid}-${field}`;
-    const invalid = this.invalid(field, local, server);
-    const help = HELP.has(field) ? html`<span class="hint" id="${id}-help">${t(`billing.help.${field}`)}</span>` : nothing;
-    const described = [invalid ? `${id}-msg` : "", HELP.has(field) ? `${id}-help` : ""].filter(Boolean).join(" ");
-    return html`<div class="field">
-      <label for=${id}>${options.label ?? t(`billing.field.${field}`)}${options.required ? " *" : ""}</label>
-      <input
-        id=${id}
-        type=${type === "date" ? "date" : "text"}
-        inputmode=${type === "decimal" ? "decimal" : nothing}
-        min=${type === "date" ? options.min ?? DATE_MIN : nothing}
-        max=${type === "date" ? options.max ?? DATE_MAX : nothing}
-        maxlength=${field === "source_ref" ? SOURCE_REF_MAX : nothing}
-        ?required=${options.required}
-        aria-required=${options.required ? "true" : "false"}
-        aria-invalid=${invalid ? "true" : "false"}
-        aria-describedby=${described || nothing}
-        .value=${String(this.form[field] ?? "")}
-        @input=${(e: Event) => this.change({ [field]: (e.target as HTMLInputElement).value } as Partial<BillForm>, field)}
-      />
-      ${help} ${this.messages(field, local, server)}
-    </div>`;
+    const state = this.state(field, local, server);
+    return inputField({
+      ...state,
+      label: options.label ?? state.label,
+      required: options.required,
+      type,
+      value: String(this.form[field] ?? ""),
+      min: type === "date" ? options.min ?? DATE_MIN : undefined,
+      max: type === "date" ? options.max ?? DATE_MAX : undefined,
+      maxlength: field === "source_ref" ? SOURCE_REF_MAX : undefined,
+      onInput: (value) => this.change({ [field]: value } as Partial<BillForm>, field),
+    });
   }
 
   protected override render() {
