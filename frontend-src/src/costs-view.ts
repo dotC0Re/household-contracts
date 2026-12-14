@@ -244,9 +244,12 @@ export class HcCosts extends LitElement {
     this.selected = this.selected === service.id ? null : service.id;
   }
 
-  /** Save the year's table as a CSV file made in the browser (CFG-15). */
+  /**
+   * Save the year's table as a CSV file made in the browser (CFG-15). Not
+   * while an error is shown: the result is then still the previous year's.
+   */
   private download(): void {
-    if (!this.result) return;
+    if (!this.result || this.error) return;
     const blob = new Blob([costsCsv(this.result, this.locale)], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -288,7 +291,7 @@ export class HcCosts extends LitElement {
           </select>
         </label>
         <span class="spacer"></span>
-        <button @click=${this.download} ?disabled=${!this.result || this.loading}>${t("costs.download")}</button>
+        <button @click=${this.download} ?disabled=${!this.result || this.loading || Boolean(this.error)}>${t("costs.download")}</button>
       </div>
       ${this.loading ? html`<p class="muted" role="status" style="margin:0">${t("common.loading")}</p>` : nothing}
       ${this.error ? html`<div class="card error-text" role="alert">${describeError(this.error, t)}</div>` : nothing}

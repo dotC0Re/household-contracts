@@ -400,7 +400,7 @@ var rt=globalThis,st=rt.ShadowRoot&&(rt.ShadyCSS===void 0||rt.ShadyCSS.nativeSha
         align-items: baseline;
         justify-content: space-between;
       }
-    `]}willUpdate(){this.hass&&!this.result&&!this.loading&&!this.error&&this.load(this.year)}async load(e){let t=++this.request;this.loading=!0;try{let r=await ri(this.hass,e);if(t!==this.request)return;this.result=r,this.view=yi(r),this.view.current&&(this.currentYear=this.view.year),this.selected&&!this.view.services.some(s=>s.id===this.selected)&&(this.selected=null),this.error=null}catch(r){if(t!==this.request)return;this.error=r??new Error("unknown")}finally{t===this.request&&(this.loading=!1)}}selectYear(e){this.year=Number(e.target.value),this.load(this.year)}toggle(e){this.selected=this.selected===e.id?null:e.id}download(){if(!this.result)return;let e=new Blob([Ei(this.result,this.locale)],{type:"text/csv;charset=utf-8"}),t=URL.createObjectURL(e),r=document.createElement("a");r.href=t,r.download=ki(this.result.year),r.style.display="none",this.renderRoot.appendChild(r),r.click(),r.remove(),setTimeout(()=>URL.revokeObjectURL(t),0)}money(e){return T(e,this.view?.currency??this.hass?.config?.currency,this.locale)}mark(e){return e?l`<span class="mark" title=${e} aria-label=${e} role="img">!</span>`:p}render(){let e=this.t,t=this.view,r=_i(t?.firstYear??this.year,Math.max(this.currentYear,this.year));return l`<div class="page">
+    `]}willUpdate(){this.hass&&!this.result&&!this.loading&&!this.error&&this.load(this.year)}async load(e){let t=++this.request;this.loading=!0;try{let r=await ri(this.hass,e);if(t!==this.request)return;this.result=r,this.view=yi(r),this.view.current&&(this.currentYear=this.view.year),this.selected&&!this.view.services.some(s=>s.id===this.selected)&&(this.selected=null),this.error=null}catch(r){if(t!==this.request)return;this.error=r??new Error("unknown")}finally{t===this.request&&(this.loading=!1)}}selectYear(e){this.year=Number(e.target.value),this.load(this.year)}toggle(e){this.selected=this.selected===e.id?null:e.id}download(){if(!this.result||this.error)return;let e=new Blob([Ei(this.result,this.locale)],{type:"text/csv;charset=utf-8"}),t=URL.createObjectURL(e),r=document.createElement("a");r.href=t,r.download=ki(this.result.year),r.style.display="none",this.renderRoot.appendChild(r),r.click(),r.remove(),setTimeout(()=>URL.revokeObjectURL(t),0)}money(e){return T(e,this.view?.currency??this.hass?.config?.currency,this.locale)}mark(e){return e?l`<span class="mark" title=${e} aria-label=${e} role="img">!</span>`:p}render(){let e=this.t,t=this.view,r=_i(t?.firstYear??this.year,Math.max(this.currentYear,this.year));return l`<div class="page">
       <div class="toolbar">
         <label>
           ${e("costs.year")}
@@ -416,7 +416,7 @@ var rt=globalThis,st=rt.ShadowRoot&&(rt.ShadyCSS===void 0||rt.ShadyCSS.nativeSha
           </select>
         </label>
         <span class="spacer"></span>
-        <button @click=${this.download} ?disabled=${!this.result||this.loading}>${e("costs.download")}</button>
+        <button @click=${this.download} ?disabled=${!this.result||this.loading||!!this.error}>${e("costs.download")}</button>
       </div>
       ${this.loading?l`<p class="muted" role="status" style="margin:0">${e("common.loading")}</p>`:p}
       ${this.error?l`<div class="card error-text" role="alert">${H(this.error,e)}</div>`:p}
