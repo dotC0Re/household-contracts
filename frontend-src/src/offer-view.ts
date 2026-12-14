@@ -12,6 +12,7 @@ import { compareOffer, describeError, type Hass } from "./api.ts";
 import { addDays, localToday } from "./dates.ts";
 import { displayDec, parseAmount } from "./decimal.ts";
 import { define } from "./define.ts";
+import { durationField, type FieldState, fieldMessages, inputField } from "./forms/controls.ts";
 import { linePath } from "./ui/chart.ts";
 import { componentAmounts, rateOn } from "./draft.ts";
 import {
@@ -418,14 +419,19 @@ export class HcOffer extends LitElement {
     return offerInput(this.form, this.category).problems.filter((p) => this.touched.has(p.field) || p.code !== "required");
   }
 
+  /** The ID and messages of a field (CFG-17: findings at their fields as in CFG-12). */
+  private state(field: string, label: string, local: LocalProblem[]): FieldState {
+    return {
+      id: `${this.uid}-${field}`,
+      label,
+      own: local.filter((p) => p.field === field).map((p) => this.t(`problem.${p.code}`)),
+      found: this.findings.get(field) ?? [],
+    };
+  }
+
   private messages(field: string, local: LocalProblem[]): TemplateResult | typeof nothing {
-    const own = local.filter((p) => p.field === field);
-    const server = this.findings.get(field) ?? [];
-    if (!own.length && !server.length) return nothing;
-    return html`<ul class="messages" id="${this.uid}-${field}-msg" role="alert">
-      ${own.map((p) => html`<li>${this.t(`problem.${p.code}`)}</li>`)}
-      ${server.map((f) => html`<li>${f.message || f.code}</li>`)}
-    </ul>`;
+    const state = this.state(field, "", local);
+    return fieldMessages(`${state.id}-msg`, state.own, state.found);
   }
 
   private invalid(field: string, local: LocalProblem[]): boolean {
@@ -440,54 +446,33 @@ export class HcOffer extends LitElement {
     local: LocalProblem[],
     options: { type?: string; min?: string; max?: string; required?: boolean; help?: string | TemplateResult; numeric?: boolean; decimal?: boolean } = {},
   ): TemplateResult {
-    const id = `${this.uid}-${field}`;
-    const invalid = this.invalid(field, local);
-    return html`<div class="field">
-      <label for=${id}>${label}${options.required ? " *" : ""}</label>
-      <input
-        id=${id}
-        type=${options.type ?? "text"}
-        min=${options.min ?? nothing}
-        max=${options.max ?? nothing}
-        step=${options.numeric ? "1" : nothing}
-        maxlength=${options.type === undefined && !options.decimal && !options.numeric ? LABEL_MAX : nothing}
-        inputmode=${options.decimal ? "decimal" : options.numeric ? "numeric" : nothing}
-        aria-required=${options.required ? "true" : "false"}
-        aria-invalid=${invalid ? "true" : "false"}
-        aria-describedby=${invalid ? `${id}-msg` : nothing}
-        .value=${value}
-        @input=${(e: Event) => set((e.target as HTMLInputElement).value)}
-      />
-      ${options.help ? html`<span class="hint">${options.help}</span>` : nothing} ${this.messages(field, local)}
-    </div>`;
+    const type = options.type === "date" ? "date" : options.decimal ? "decimal" : options.numeric ? "integer" : "text";
+    return inputField({
+      ...this.state(field, label, local),
+      required: options.required,
+      help: options.help,
+      type,
+      numberInput: options.type === "number",
+      value,
+      min: options.min,
+      max: options.max,
+      maxlength: type === "text" ? LABEL_MAX : undefined,
+      onInput: set,
+    });
   }
 
   private durationField(field: "notice_period" | "renewal_notice", local: LocalProblem[]): TemplateResult {
     const t = this.t;
     const value: DurationEntry = this.form[field];
-    const invalid = this.invalid(field, local);
-    return html`<fieldset>
-      <legend>${t(`field.${field}`)}</legend>
-      <div class="pair">
-        <input
-          type="number"
-          min="0"
-          step="1"
-          inputmode="numeric"
-          aria-label=${t("field.duration_number")}
-          aria-invalid=${invalid ? "true" : "false"}
-          .value=${value.number}
-          @input=${(e: Event) => this.change({ [field]: { ...value, number: (e.target as HTMLInputElement).value } }, field)}
-        />
-        <select
-          aria-label=${t("field.duration_unit")}
-          @change=${(e: Event) => this.change({ [field]: { ...value, unit: (e.target as HTMLSelectElement).value } }, field)}
-        >
-          ${DURATION_UNITS.map((u) => html`<option value=${u} ?selected=${value.unit === u}>${t(`unit.${u}`)}</option>`)}
-        </select>
-      </div>
-      ${this.messages(field, local)}
-    </fieldset>`;
+    return durationField({
+      ...this.state(field, t(`field.${field}`), local),
+      number: value.number,
+      unit: value.unit,
+      units: DURATION_UNITS.map((u) => [u, t(`unit.${u}`)]),
+      numberLabel: t("field.duration_number"),
+      unitLabel: t("field.duration_unit"),
+      onChange: (next) => this.change({ [field]: next }, field),
+    });
   }
 
   private renderForm(local: LocalProblem[]): TemplateResult {
