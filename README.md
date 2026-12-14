@@ -100,6 +100,19 @@ offers to reload instead of saving over it; leaving with unsaved changes
 asks first. Deadlines are listed read-only: completing them stays with the
 task list and `complete_deadline`.
 
+From release 0.5.0 the panel's start page has a second tab, "Costs": what
+the household spends on its contracts in a calendar year. A table lists
+every service with fixed costs, consumption costs, bonuses, the total, the
+previous year and the difference, grouped with subtotals and a household
+total net of feed-in income; a switch shows the totals before or after
+bonuses. Services with a meter also show their consumption and the average
+price per unit. For the current year the panel shows the costs so far and,
+in italics, the expected costs by 31 December, projected as for the expected
+balance. Figures with days lacking a price, a meter reading or a contract
+are marked as incomplete. Selecting a service shows its twelve months; a
+monthly bar chart and "Download CSV" (made in the browser, nothing is sent
+or stored) complete the tab.
+
 Creating, renaming and deleting services, the meter and the hub options stay
 on the integration page, which the panel links to, and the menus of a
 service's settings ("Reconfigure") remain and edit the same data. The
