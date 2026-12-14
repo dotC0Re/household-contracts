@@ -37,6 +37,9 @@
     "unknown_service": {
       "message": "Kein Dienst von Household Contracts passt zu „{key}“."
     },
+    "stale": {
+      "message": "Der Dienst wurde inzwischen anderswo geändert. Lade ihn neu; nichts wurde gespeichert."
+    },
     "unknown_key": {
       "message": "Es gibt keine Frist mit dem Schlüssel „{key}“."
     },

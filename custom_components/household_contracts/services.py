@@ -7,6 +7,7 @@ user for the admin-only actions with `Unauthorized`.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from copy import deepcopy
 from decimal import Decimal
 from fractions import Fraction
@@ -56,6 +57,7 @@ from .deadlines import (
 )
 from .domain_const import DECISIONS, ERR_END_BEFORE_START, ERR_UNKNOWN_KEY, LABEL_MAX
 from .history import (
+    ImportPlan,
     apply_import,
     changes,
     export_history,
@@ -309,36 +311,29 @@ async def _async_export_history(call: ServiceCall) -> ServiceResponse:
     return export_history(_service(runtime, call.data[ATTR_SERVICE]))
 
 
-async def _async_import_history(call: ServiceCall) -> ServiceResponse:
-    """Replace the history of a service as a whole, or check it (`dry_run`)."""
-    runtime = _runtime(call.hass)
-    current = _service(runtime, call.data[ATTR_SERVICE])
-    dry_run: bool = call.data[ATTR_DRY_RUN]
+def import_plan(
+    runtime: HouseholdRuntime, current: Service, data: Mapping[str, Any]
+) -> ImportPlan:
+    """Check an import of `data` into `current` (IFC-06, DAT-12)."""
     others = [s for s in runtime.models.values() if s is not current]
-    plan = plan_import(current, call.data[ATTR_DATA], others)
-    findings = [{"code": p.code, "path": p.path} for p in plan.findings]
-    if not plan.valid:
-        if dry_run:
-            return _response(
-                call, {"dry_run": True, "valid": False, "findings": findings}
-            )
-        if plan.findings:
-            raise _problem_error(plan.findings[0])
-        raise _error(ERR_UNKNOWN_SERVICE, current.service_id)
-    if dry_run:
-        # Keys a real import would hand out, without touching the store.
-        new = apply_import(plan, deepcopy(runtime.data))
-        return _response(
-            call,
-            {
-                "dry_run": True,
-                "valid": True,
-                "findings": [],
-                "gaps": gap_findings(new),
-                "changes": changes(current, new),
-                "deadlines": preview(new, runtime.today(), runtime.deadline_defaults),
-            },
-        )
+    return plan_import(current, data, others)
+
+
+def planned_service(runtime: HouseholdRuntime, plan: ImportPlan) -> Service:
+    """The service a valid import would store, with the keys it would hand
+    out, without touching the store."""
+    return apply_import(plan, deepcopy(runtime.data))
+
+
+async def async_apply_import(
+    runtime: HouseholdRuntime, current: Service, plan: ImportPlan
+) -> list[dict[str, Any]]:
+    """Apply a valid import: one store write, recomputation and events.
+
+    The one write path of `import_history` and of the panel's save (IFC-06,
+    IFC-17, ARC-09). Nothing is awaited before the store content changes,
+    so a caller's checks made right before still hold. Returns the changes.
+    """
     # An unchanged import changes nothing, not even the key counter.
     unchanged = plan.service is not None and (
         plan.service.record_dict() == current.record_dict()
@@ -350,6 +345,38 @@ async def _async_import_history(call: ServiceCall) -> ServiceResponse:
         )
         record.update(plan.service.record_dict())
         await runtime.async_save_and_recompute()
+    return found
+
+
+async def _async_import_history(call: ServiceCall) -> ServiceResponse:
+    """Replace the history of a service as a whole, or check it (`dry_run`)."""
+    runtime = _runtime(call.hass)
+    current = _service(runtime, call.data[ATTR_SERVICE])
+    dry_run: bool = call.data[ATTR_DRY_RUN]
+    plan = import_plan(runtime, current, call.data[ATTR_DATA])
+    findings = [{"code": p.code, "path": p.path} for p in plan.findings]
+    if not plan.valid:
+        if dry_run:
+            return _response(
+                call, {"dry_run": True, "valid": False, "findings": findings}
+            )
+        if plan.findings:
+            raise _problem_error(plan.findings[0])
+        raise _error(ERR_UNKNOWN_SERVICE, current.service_id)
+    if dry_run:
+        new = planned_service(runtime, plan)
+        return _response(
+            call,
+            {
+                "dry_run": True,
+                "valid": True,
+                "findings": [],
+                "gaps": gap_findings(new),
+                "changes": changes(current, new),
+                "deadlines": preview(new, runtime.today(), runtime.deadline_defaults),
+            },
+        )
+    found = await async_apply_import(runtime, current, plan)
     return _response(call, {"dry_run": False, "changes": found})
 
 

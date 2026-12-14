@@ -1,8 +1,8 @@
 """Household Contracts: supply and service contracts with prices and deadlines.
 
 The hub entry (ARC-01) owns the store (STO-01) and a runtime object (ARC-02)
-with the sensor platform (IFC-01); the actions (IFC-03) are registered once in
-`async_setup`.
+with the sensor platform (IFC-01); the actions (IFC-03) and the panel's
+websocket commands (IFC-14 to IFC-18) are registered once in `async_setup`.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from .runtime import (
 )
 from .services import async_setup_services
 from .store import HouseholdStore, empty_data
+from .websocket import async_setup_websocket, async_store_changed
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -29,8 +30,10 @@ PLATFORMS: list[Platform] = [Platform.SENSOR]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the actions, also while the hub is not loaded (IFC-03)."""
+    """Register the actions and the panel's commands, also while the hub is
+    not loaded (IFC-03, IFC-14 to IFC-18)."""
     async_setup_services(hass)
+    async_setup_websocket(hass)
     return True
 
 
@@ -55,6 +58,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: HouseholdConfigEntry) ->
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     runtime.async_start()
     entry.async_on_unload(runtime.async_stop)
+    # The panel's subscriptions compare revisions after every recomputation.
+    entry.async_on_unload(runtime.async_add_listener(lambda: async_store_changed(hass)))
     entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
     return True
 

@@ -37,6 +37,9 @@
     "unknown_service": {
       "message": "No service of Household Contracts matches \"{key}\"."
     },
+    "stale": {
+      "message": "The service was changed elsewhere meanwhile. Reload it; nothing was saved."
+    },
     "unknown_key": {
       "message": "There is no deadline with the key \"{key}\"."
     },
