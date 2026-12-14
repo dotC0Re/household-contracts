@@ -849,7 +849,9 @@ async def test_advances_and_billing_fields(hass: HomeAssistant) -> None:
     )
     await flow.send(values | {"billing_months": 1})
     assert flow.step == "contract_more", flow.errors
-    result = await flow.send({"lead_bill_check": 7})
+    # T-CFG-11: the advance check's lead days can be overridden here too.
+    assert "lead_advance_check" in form_fields(flow.result)
+    result = await flow.send({"lead_bill_check": 7, "lead_advance_check": 10})
     assert result["step_id"] == "confirm"
     # Monthly billing: the bill is due 3 weeks after the period end.
     added = result["description_placeholders"]["added"]
@@ -860,7 +862,7 @@ async def test_advances_and_billing_fields(hass: HomeAssistant) -> None:
         "2027-01-31",
         1,
     )
-    assert stored["lead_days"] == {"bill_check": 7}
+    assert stored["lead_days"] == {"bill_check": 7, "advance_check": 10}
 
     await flow.menu("advances")
     # The only contract is chosen automatically.
