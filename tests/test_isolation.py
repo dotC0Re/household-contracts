@@ -17,9 +17,11 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
-from custom_components.household_contracts import cost_statistics
 from custom_components.household_contracts.const import DOMAIN
-from custom_components.household_contracts.infra.recorder import fixed_costs
+from custom_components.household_contracts.infra.recorder import (
+    consumption_costs,
+    fixed_costs,
+)
 
 from .household import (
     NOON,
@@ -181,7 +183,7 @@ async def test_meter_error_of_one_service_writes_the_others(
     await hass.config.async_set_time_zone("UTC")
     freezer.move_to("2027-01-03T12:30:00+00:00")
     await add_meter(hass, POWER_METER, hourly(utc("2027-01-02T00:00"), [1.0] * 24))
-    original = cost_statistics.async_meter_problem
+    original = consumption_costs.async_meter_problem
 
     async def failing(hass: HomeAssistant, stat_id: str, *args: Any) -> Any:
         if stat_id == BROKEN_METER:
@@ -199,11 +201,11 @@ async def test_meter_error_of_one_service_writes_the_others(
         )
 
     with (
-        patch.object(cost_statistics, "async_meter_problem", failing),
+        patch.object(consumption_costs, "async_meter_problem", failing),
         patch.object(
-            cost_statistics,
+            consumption_costs,
             "async_add_external_statistics",
-            wraps=cost_statistics.async_add_external_statistics,
+            wraps=consumption_costs.async_add_external_statistics,
         ) as written,
     ):
         await setup_household(
@@ -214,7 +216,7 @@ async def test_meter_error_of_one_service_writes_the_others(
         )
 
     ids = {call.args[1]["statistic_id"] for call in written.call_args_list}
-    assert ids == {cost_statistics.statistic_id(service_id(2), "electricity")}
+    assert ids == {consumption_costs.statistic_id(service_id(2), "electricity")}
     messages = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
     assert any(
         service_id(1) in message and "OSError" in message for message in messages

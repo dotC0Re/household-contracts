@@ -35,7 +35,6 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
-from . import cost_statistics
 from .balance import (
     Balance,
     BillingInputs,
@@ -101,7 +100,7 @@ from .core.model.gaps import find_gaps
 from .core.pricing import UnitPrice, unit_price_or_none
 from .costs import annual_cost_change, consumption_window
 from .forecast import basis_window
-from .infra.recorder import fixed_costs
+from .infra.recorder import consumption_costs, fixed_costs
 from .infra.recorder.meter import (
     async_daily_consumption,
     async_first_meter_day,
@@ -111,7 +110,7 @@ from .infra.recorder.meter import (
     service_meter,
 )
 from .infra.recorder.time import first_hour_of, local_date
-from .overview import YearCache
+from .infra.runtime.cache import DayCache, YearCache
 from .store import (
     SERVICES,
     HouseholdStore,
@@ -223,13 +222,18 @@ class HouseholdRuntime:
         # `removed` events of deleted services waiting for the start.
         self._pending_events: list[dict[str, Any]] = []
         # Consumption cost statistics (ENE-07, ENE-08).
-        self.consumption_costs = cost_statistics.ConsumptionCosts(self)
+        self.consumption_costs = consumption_costs.ConsumptionCosts(self)
         # Fixed-cost statistics (ENE-02, ENE-04).
         self.fixed_costs = fixed_costs.FixedCosts(self)
         # Consumption of the CAL-10 window per service, by (meter, today).
-        self._annual_consumption: dict[
-            str, tuple[tuple[str, date], Fraction | None]
-        ] = {}
+        self._annual_consumption: DayCache[tuple[str, date], Fraction | None] = (
+            DayCache()
+        )
+        # Meter hours of the balance per service, by (meter, unit, first
+        # day, today): read once a day (ARC-03 amended, B-05).
+        self._balance_hours: DayCache[tuple[str, str, date, date], list[MeterHour]] = (
+            DayCache()
+        )
         self._unsub_hourly: CALLBACK_TYPE | None = None
         # Expected balance per service of the last recomputation (IFC-12),
         # and the services whose balance could not be computed.
@@ -481,9 +485,9 @@ class HouseholdRuntime:
             return None
         today = self.today()
         key = (meter.statistic_id, today)
-        cached = self._annual_consumption.get(service.service_id)
-        if cached is not None and cached[0] == key:
-            return cached[1]
+        held, cached = self._annual_consumption.get(service.service_id, key)
+        if held:
+            return cached
         first, last = consumption_window(today)
         value = None
         problem = await async_meter_problem(
@@ -497,7 +501,7 @@ class HouseholdRuntime:
         if start is not None and start <= first:
             days = await async_daily_consumption(self.hass, service, meter, first, last)
             value = sum((day.consumption for day in days.values()), Fraction(0))
-        self._annual_consumption[service.service_id] = (key, value)
+        self._annual_consumption.put(service.service_id, key, value)
         return value
 
     # --- Expected balance (CAL-12 to CAL-14, IFC-12, IFC-13) -------------------------
@@ -506,7 +510,7 @@ class HouseholdRuntime:
         """The expected balance of the billing period containing `day`.
 
         None without a contract with billing data on `day`. The meter is read
-        once, from one year before the period start for the drift (D-88),
+        once a day (B-05), from one year before the period start for the drift (D-88),
         the computation runs in the executor (D-45); only meter data from
         before `day` is used. Carries the hub's warning settings (CAL-24).
         Raises `CalculationError`.
@@ -519,9 +523,13 @@ class HouseholdRuntime:
         hours = None
         if meter is not None:
             first = min(add_months(inputs.start, -12), basis_window(day)[0])
-            hours = await async_read_hours(
-                self.hass, meter, first_hour_of(first), first_hour_of(day)
-            )
+            key = (meter.statistic_id, meter.unit, first, day)
+            held, hours = self._balance_hours.get(service.service_id, key)
+            if not held:
+                hours = await async_read_hours(
+                    self.hass, meter, first_hour_of(first), first_hour_of(day)
+                )
+                self._balance_hours.put(service.service_id, key, hours)
         # A copy: the loop changes deadline states meanwhile (B-22).
         return await self.hass.async_add_executor_job(
             _balance_job, deepcopy(service), inputs, hours, day, self.warning_settings
@@ -881,7 +889,13 @@ class HouseholdRuntime:
         self.fixed_costs.forget(service_id)
         await fixed_costs.async_clear_statistic(self.hass, service_id)
         self.consumption_costs.forget(service_id)
-        await cost_statistics.async_clear_statistic(self.hass, service_id)
+        await consumption_costs.async_clear_statistic(self.hass, service_id)
+
+    @callback
+    def costs_invalidated(self, service_id: str, since: date | None = None) -> None:
+        """The meter days of a service from `since` on (all without) were
+        read again: the cost overview computes those years anew (IFC-19)."""
+        self.costs_cache.drop(service_id, since)
 
     async def _async_update_consumption_costs(self) -> None:
         """Write or rewrite the consumption cost statistics (ENE-08)."""
@@ -973,7 +987,6 @@ class HouseholdRuntime:
             # Rows start at local midnight: rewrite them all (ENE-05). Hours
             # are priced by their local date: rewrite them all too (ENE-08).
             await async_clear_all_statistics(self.hass)
-            self.consumption_costs.forget()
             # Days are local dates: the cost overview's years change too.
             self.costs_cache.drop()
         await self.async_recompute()
@@ -1082,3 +1095,17 @@ async def async_clear_all_statistics(hass: HomeAssistant) -> None:
     Runs after the unload when the hub is removed, so it needs no runtime.
     """
     await fixed_costs.async_clear_all_statistics(hass)
+
+
+async def async_meter_changed(
+    hass: HomeAssistant, runtime: HouseholdRuntime | None, service_id: str
+) -> None:
+    """The meter binding of a service changes (B-21).
+
+    Its consumption cost statistic is cleared, so that it is written in full
+    from the new meter (ENE-08) or stays cleared (ENE-10). `runtime` is None
+    while the hub is not loaded.
+    """
+    if runtime is not None:
+        runtime.consumption_costs.forget(service_id)
+    await consumption_costs.async_clear_statistic(hass, service_id)

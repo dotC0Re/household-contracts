@@ -28,7 +28,6 @@ from homeassistant.config_entries import (
 )
 from homeassistant.helpers.selector import StatisticSelector
 
-from . import cost_statistics
 from .api.writes import async_write_service
 from .const import CONF_SERVICE_ID
 from .core.billing import is_advance_active
@@ -113,6 +112,7 @@ from .infra.recorder.meter import (
     async_first_meter_day,
     async_meter_problem,
 )
+from .runtime import async_meter_changed
 
 if TYPE_CHECKING:
     from .runtime import HouseholdRuntime
@@ -376,8 +376,8 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
             data[CONF_METER] = statistic_id
         if data == dict(subentry.data):
             return self.async_abort(reason="finished")
-        await cost_statistics.async_clear_statistic(
-            self.hass, subentry.data[CONF_SERVICE_ID]
+        await async_meter_changed(
+            self.hass, self._runtime(), subentry.data[CONF_SERVICE_ID]
         )
         return self.async_update_and_abort(self._get_entry(), subentry, data=data)
 

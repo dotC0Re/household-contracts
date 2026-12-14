@@ -934,9 +934,6 @@ def overview_record(
 
 # --- Computation and cache (IFC-19) ---------------------------------------------------
 
-# PAR-16: the years whose bases the cache holds.
-COSTS_CACHE_YEARS: Final = 10
-
 
 @dataclass(frozen=True, slots=True)
 class ServiceInput:
@@ -998,52 +995,3 @@ def compute_overview(
 ) -> list[ServiceOutput]:
     """The overview of every service; runs in the executor (ARC-03)."""
     return [compute_service(entry, year, today) for entry in entries]
-
-
-class YearCache:
-    """Bases of past years per service and store revision (IFC-19, D-65).
-
-    Holds at most `years` years; the least recently used year goes first.
-    `generation` changes with every drop, so a computation that overlapped a
-    drop does not store what it read before it.
-    """
-
-    def __init__(self, years: int = COSTS_CACHE_YEARS) -> None:
-        """Start empty."""
-        self._years = years
-        self._entries: dict[int, dict[str, tuple[str, YearBase]]] = {}
-        self.generation = 0
-
-    def __len__(self) -> int:
-        """The number of years held."""
-        return len(self._entries)
-
-    def get(self, year: int, service_id: str, revision: str) -> YearBase | None:
-        """The base of a service's year at this revision, or None."""
-        entries = self._entries.get(year)
-        found = None if entries is None else entries.get(service_id)
-        if found is None or found[0] != revision:
-            return None
-        self._entries[year] = self._entries.pop(year)
-        return found[1]
-
-    def put(self, year: int, service_id: str, revision: str, base: YearBase) -> None:
-        """Store a base; drop the least recently used years beyond the limit."""
-        entries = self._entries.pop(year, {})
-        entries[service_id] = (revision, base)
-        self._entries[year] = entries
-        while len(self._entries) > self._years:
-            del self._entries[next(iter(self._entries))]
-
-    def drop(self, service_id: str | None = None, since: date | None = None) -> None:
-        """Forget the years from `since` on (all without), of one or all services."""
-        self.generation += 1
-        for year in list(self._entries):
-            if since is not None and year < since.year:
-                continue
-            if service_id is None:
-                del self._entries[year]
-            else:
-                self._entries[year].pop(service_id, None)
-                if not self._entries[year]:
-                    del self._entries[year]

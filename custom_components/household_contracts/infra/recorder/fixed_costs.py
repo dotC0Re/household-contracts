@@ -161,7 +161,7 @@ class FixedCosts:
         """Start with nothing written."""
         self._runtime = runtime
         self._written: dict[str, _Written] = {}
-        self._cleared = cleared_count(runtime.hass)
+        self._clear_count = cleared_count(runtime.hass)
 
     def forget(self, service_id: str | None = None) -> None:
         """Forget what was written for a service, or for all."""
@@ -175,9 +175,9 @@ class FixedCosts:
         ENE-05); an error of one service does not stop the others (ARC-02)."""
         runtime = self._runtime
         hass = runtime.hass
-        if (cleared := cleared_count(hass)) != self._cleared:
+        if (cleared := cleared_count(hass)) != self._clear_count:
             self.forget()
-            self._cleared = cleared
+            self._clear_count = cleared
         translations = await async_get_translations(
             hass, hass.config.language, LABEL_CATEGORY, {DOMAIN}
         )

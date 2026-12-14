@@ -59,7 +59,7 @@ pytestmark = pytest.mark.usefixtures("recorder_mock")
 COSTS = f"{DOMAIN}:consumption_costs_00000000000040008000000000000001"
 REVENUE = f"{DOMAIN}:feed_in_revenue_00000000000040008000000000000002"
 IMPORT = (
-    "custom_components.household_contracts.cost_statistics."
+    "custom_components.household_contracts.infra.recorder.consumption_costs."
     "async_add_external_statistics"
 )
 NOW = "2027-01-03T12:30:00+00:00"
