@@ -37,6 +37,7 @@ import { findingsByField, locate, type PlacedFindings, placeFindings } from "../
 import { baseStyles } from "../../ui/styles/base.ts";
 import { layoutStyles } from "../../ui/styles/layout.ts";
 import { tableStyles } from "../../ui/styles/table.ts";
+import { NarrowController } from "../../ui/viewport.ts";
 import { buildTimeline } from "./timeline.ts";
 import type {
   Advance,
@@ -105,6 +106,8 @@ export class HcService extends LitElement {
 
   /** The loaded service, its draft, validation and saving (U-01). */
   private readonly data = new DraftController(this);
+  /** The viewport is narrower than PAR-27: lists are cards (CFG-30). */
+  private readonly viewport = new NarrowController(this);
   /** The unsaved state of the last `hc-dirty` event. */
   private reported: boolean | null = null;
 
@@ -577,6 +580,7 @@ export class HcService extends LitElement {
       result: this.result,
       balance: this.balance,
       dirty: this.dirty,
+      narrow: this.viewport.narrow,
       open: (ref, isNew, item, groups) => this.openItem(ref, isNew, item, groups),
       ask: (dialog) => (this.dialog = dialog),
       select: (contract) => (this.selected = contract),

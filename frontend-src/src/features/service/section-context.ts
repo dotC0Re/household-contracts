@@ -41,6 +41,8 @@ export interface SectionContext {
   result: ServiceResult | null;
   balance: BalanceView | null;
   dirty: boolean;
+  /** The viewport is narrower than PAR-27: lists are cards (CFG-30). */
+  narrow: boolean;
   /** Open an entry in its form; `isNew` adds it at the end of its list; `groups` open with it (CFG-27). */
   open: (ref: ItemRef, isNew?: boolean, item?: Item, groups?: GroupId[]) => void;
   /** Open one of the page's dialogs. */
@@ -81,21 +83,6 @@ export function sortedIndexes<T>(items: T[], key: (item: T) => string | null | u
 /** A table row's class: marked when the server found something in it, dimmed when inactive. */
 export function rowClass(ref: ItemRef, placed: PlacedFindings, inactive = false): string {
   return [hasFindings(placed, ref) ? "has-findings" : "", inactive ? "inactive" : ""].join(" ").trim();
-}
-
-/** Edit and delete, with room for more actions between them. */
-export function rowActions(ctx: SectionContext, ref: ItemRef, extra: TemplateResult | typeof nothing = nothing): TemplateResult {
-  const t = ctx.t;
-  const label = ctx.describe(ref);
-  return html`<td class="actions-cell">
-    <div class="actions">
-      <button class="small" aria-label="${t("action.edit")}: ${label}" @click=${() => ctx.open(ref)}>${t("action.edit")}</button>
-      ${extra}
-      <button class="small danger" aria-label="${t("action.delete")}: ${label}" @click=${() => ctx.ask({ type: "delete", ref })}>
-        ${t("action.delete")}
-      </button>
-    </div>
-  </td>`;
 }
 
 export function sectionHead(ctx: SectionContext, id: string, title: string, add?: () => void, addLabel?: string): TemplateResult {

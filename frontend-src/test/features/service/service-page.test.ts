@@ -6,7 +6,7 @@ import { mock, test } from "node:test";
 import "../../../src/features/service/service-page.ts";
 import { SUBSCRIBE_RETRY_MS } from "../../../src/draft/draft-controller.ts";
 import { electricity, serviceAnswer } from "../../fixtures/service.ts";
-import { button, mount, settle, shadow, text } from "../../helpers/dom.ts";
+import { button, menuItem, mount, settle, shadow, text } from "../../helpers/dom.ts";
 import { commandError, FakeHass } from "../../helpers/fake-hass.ts";
 import type { ServiceData } from "../../../src/core/types.ts";
 
@@ -40,7 +40,7 @@ test("another service opens on its contract in force today, not on the index sel
   );
   await settle(element as never);
   assert.equal(shownContract(element), "Example Energy Basic");
-  button(root, "action.delete_contract").click();
+  menuItem(root, "action.delete_contract").click();
   await settle(element as never);
   assert.equal(root.querySelector("household-contracts-dialog") !== null, true, "a dialog");
 
@@ -67,7 +67,7 @@ test("another service opens on its contract in force today, not on the index sel
 /** Delete the shown contract through its dialog, which makes the draft dirty. */
 async function deleteShownContract(element: Page): Promise<void> {
   const root = shadow(element);
-  button(root, "action.delete_contract").click();
+  menuItem(root, "action.delete_contract").click();
   await settle(element as never);
   button(root.querySelector("household-contracts-dialog") as Element, "action.delete").click();
   await settle(element as never);

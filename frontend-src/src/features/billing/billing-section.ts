@@ -25,9 +25,10 @@ import { type ItemRef } from "../../draft/draft.ts";
 import { formatDate, formatDelta, formatMoney, formatPercent } from "../../core/format.ts";
 import type { PlacedFindings } from "../../draft/findings.ts";
 import type { Bill, Contract, Deadline,} from "../../core/types.ts";
+import type { MenuItem } from "../../ui/menu.ts";
+import { actionsLabel, entryActions, listView, type ListEntry } from "../service/list-view.ts";
 import {
   deadlineState,
-  rowActions,
   rowClass,
   sectionHead,
   type SectionContext,
@@ -94,96 +95,122 @@ export function renderBills(ctx: SectionContext, contract: Contract, c: number, 
   const currency = ctx.currency;
   const record = (end = "") =>
     ctx.open({ kind: "bill", contract: c, index: -1 }, true, { period_end: end, total: "" } as Bill);
-  const billCells = (b: number): TemplateResult => {
+  const billEntry = (b: number, period: string, check: string, unmatched: boolean): ListEntry => {
     const bill = bills[b];
+    const ref: ItemRef = { kind: "bill", contract: c, index: b };
     const direction = directionKey(balanceDirection(bill.balance), draft.category);
-    return html`<td class="num">${formatMoney(bill.total, currency, loc, 6)}</td>
-      <td class="num">${bill.balance === null || bill.balance === undefined || bill.balance === ""
-        ? "–"
-        : html`${formatMoney(String(bill.balance).replace(/^-/, ""), currency, loc, 6)}${direction ? html`<br /><span class="muted">${t(`billing.direction.${direction}`)}</span>` : nothing}`}</td>
-      ${billActions(ctx, c, b)}`;
+    const hasBalance = !(bill.balance === null || bill.balance === undefined || bill.balance === "");
+    const balance = hasBalance ? formatMoney(String(bill.balance).replace(/^-/, ""), currency, loc, 6) : "–";
+    const directionText = direction ? t(`billing.direction.${direction}`) : "";
+    const total = formatMoney(bill.total, currency, loc, 6);
+    const { items, badge } = billActions(ctx, c, b);
+    const unmatchedBadge = unmatched ? html`<span class="badge warning">${t("billing.bills.unmatched")}</span>` : nothing;
+    return {
+      key: `b${b}`,
+      cls: rowClass(ref, placed),
+      cells: [
+        html`${period} ${unmatchedBadge}`,
+        html`${check} ${badge}`,
+        total,
+        hasBalance ? html`${balance}${direction ? html`<br /><span class="muted">${directionText}</span>` : nothing}` : "–",
+      ],
+      primary: `${period} · ${total}`,
+      secondary: html`${check}${hasBalance ? ` · ${t("billing.bills.balance")} ${balance}${directionText ? ` ${directionText}` : ""}` : ""} ${unmatchedBadge} ${badge}`,
+      open: () => ctx.open(ref),
+      actions: items,
+      actionsLabel: actionsLabel(ctx, ref),
+    };
   };
+  const entries: ListEntry[] = [
+    ...rows.periods.map((row): ListEntry => {
+      const period = `${formatDate(row.start, loc)} – ${formatDate(row.end, loc)}`;
+      const check = row.check ? t(`deadline_state.${row.check}`) : "–";
+      if (row.bill !== null) return billEntry(row.bill, period, check, false);
+      const noBill = html`<span class="muted">${t("billing.bills.no_bill")}</span>`;
+      return {
+        key: `p${row.end}`,
+        cls: "",
+        cells: [period, check, noBill],
+        span: 2,
+        primary: period,
+        secondary: html`${check} · ${noBill}`,
+        actions: [{ label: t("billing.action.record"), run: () => record(row.end) }],
+        actionsLabel: `${t("common.actions")}: ${period}`,
+      };
+    }),
+    ...rows.unmatched.map((b) => billEntry(b, t("billing.bills.ending", { date: formatDate(bills[b].period_end, loc) }), "–", true)),
+  ];
   return html`<div class="subsection" role="group" aria-labelledby="bills-h">
     <div class="section-head">
       <h4 id="bills-h">${t("billing.bills.title")}</h4>
       <button class="small" @click=${() => record()}>${t("billing.action.record")}</button>
     </div>
-    ${rows.periods.length === 0 && rows.unmatched.length === 0
+    ${entries.length === 0
       ? html`<p class="muted flush">${t("billing.bills.none")}</p>`
-      : html`<div class="table-wrap"><table>
-          <thead><tr>
-            <th>${t("billing.bills.period")}</th><th>${t("billing.bills.check")}</th>
-            <th class="num">${t("billing.bills.total")}</th><th class="num">${t("billing.bills.balance")}</th>
-            <th><span class="visually-hidden">${t("common.actions")}</span></th>
-          </tr></thead>
-          <tbody>
-            ${rows.periods.map((row) => {
-              const ref: ItemRef | null = row.bill === null ? null : { kind: "bill", contract: c, index: row.bill };
-              return html`<tr class=${ref ? rowClass(ref, placed) : ""}>
-                <td>${formatDate(row.start, loc)} – ${formatDate(row.end, loc)}</td>
-                <td>${row.check ? t(`deadline_state.${row.check}`) : "–"}</td>
-                ${row.bill === null
-                  ? html`<td colspan="2" class="muted">${t("billing.bills.no_bill")}</td>
-                      <td class="actions-cell"><div class="actions">
-                        <button class="small" aria-label="${t("billing.action.record")}: ${formatDate(row.end, loc)}" @click=${() => record(row.end)}>${t("billing.action.record")}</button>
-                      </div></td>`
-                  : billCells(row.bill)}
-              </tr>`;
-            })}
-            ${rows.unmatched.map((b) => html`<tr class=${rowClass({ kind: "bill", contract: c, index: b }, placed)}>
-              <td>${t("billing.bills.ending", { date: formatDate(bills[b].period_end, loc) })} <span class="badge warning">${t("billing.bills.unmatched")}</span></td>
-              <td>–</td>
-              ${billCells(b)}
-            </tr>`)}
-          </tbody></table></div>`}
+      : listView(
+          ctx,
+          [
+            { label: t("billing.bills.period") },
+            { label: t("billing.bills.check") },
+            { label: t("billing.bills.total"), num: true },
+            { label: t("billing.bills.balance"), num: true },
+          ],
+          entries,
+        )}
     ${rows.unmatched.length ? html`<p class="muted fine-print">${t("billing.bills.unmatched_hint")}</p>` : nothing}
   </div>`;
 }
 
-/** Edit, compare, take the new advance (CFG-22) and delete a bill. */
-export function billActions(ctx: SectionContext, c: number, b: number): TemplateResult {
+/**
+ * Edit, compare, take the new advance (CFG-22) and delete a bill; an action
+ * that is not possible stays in the menu with its reason (CFG-30). The badge
+ * says what became of the new advance.
+ */
+export function billActions(ctx: SectionContext, c: number, b: number): { items: MenuItem[]; badge: TemplateResult | typeof nothing } {
   const t = ctx.t;
   const draft = ctx.draft;
   const contract = draft.contracts[c];
   const bill = (contract.bills ?? [])[b];
   const ref: ItemRef = { kind: "bill", contract: c, index: b };
-  const label = ctx.describe(ref);
   const take = takeAdvance(draft, c, bill);
-  const compare = html`<button
-    class="small"
-    ?disabled=${!contract.contract_id}
-    title=${contract.contract_id ? nothing : t("billing.status.contract_unsaved")}
-    aria-label="${t("billing.action.compare")}: ${label}"
-    @click=${() => ctx.compare(c, b)}
-  >${t("billing.action.compare")}</button>`;
-  const takeButton =
-    take.state === "none"
-      ? nothing
-      : html`<button
-            class="small"
-            ?disabled=${take.state !== "ready"}
-            title=${take.state === "no_contract" ? t("billing.take.no_contract") : nothing}
-            aria-label="${t("billing.action.take")}: ${label}"
-            @click=${() => ctx.takeAdvance(c, b)}
-          >${t("billing.action.take")}</button>
-          ${take.state === "taken" ? html`<span class="badge success">${t("billing.take.taken")}</span>` : nothing}
-          ${take.state === "no_contract" ? html`<span class="badge">${t("billing.take.no_contract_short")}</span>` : nothing}`;
-  return rowActions(ctx, ref, html`${compare}${takeButton}`);
+  const extra: MenuItem[] = [
+    {
+      label: t("billing.action.compare"),
+      run: () => ctx.compare(c, b),
+      disabled: !contract.contract_id,
+      reason: contract.contract_id ? undefined : t("billing.status.contract_unsaved"),
+    },
+  ];
+  if (take.state !== "none") {
+    extra.push({
+      label: t("billing.action.take"),
+      run: () => ctx.takeAdvance(c, b),
+      disabled: take.state !== "ready",
+      reason: take.state === "no_contract" ? t("billing.take.no_contract") : take.state === "taken" ? t("billing.take.taken") : undefined,
+    });
+  }
+  const badge =
+    take.state === "taken"
+      ? html`<span class="badge success">${t("billing.take.taken")}</span>`
+      : take.state === "no_contract"
+        ? html`<span class="badge">${t("billing.take.no_contract_short")}</span>`
+        : nothing;
+  return { items: entryActions(ctx, ref, extra), badge };
 }
 
 /** "Record bill" on an open `bill_check` row whose period has no bill in the draft (CFG-21). */
-export function recordFromCheck(ctx: SectionContext, deadline: Deadline): TemplateResult | typeof nothing {
-  if (deadline.kind !== "bill_check" || deadlineState(deadline) !== "open" || !ctx.draft) return nothing;
+export function recordFromCheck(ctx: SectionContext, deadline: Deadline): MenuItem[] {
+  if (deadline.kind !== "bill_check" || deadlineState(deadline) !== "open" || !ctx.draft) return [];
   const c = contractOfDeadline(ctx.draft, deadline);
   const end = billCheckEnd(deadline);
-  if (c === null || !end || (ctx.draft.contracts[c].bills ?? []).some((b) => b.period_end === end)) return nothing;
-  const t = ctx.t;
-  return html`<button
-    class="small"
-    aria-label="${t("billing.action.record")}: ${formatDate(end, ctx.locale)}"
-    @click=${() => {
-      ctx.select(c);
-      ctx.open({ kind: "bill", contract: c, index: -1 }, true, { period_end: end, total: "" } as Bill);
-    }}
-  >${t("billing.action.record")}</button>`;
+  if (c === null || !end || (ctx.draft.contracts[c].bills ?? []).some((b) => b.period_end === end)) return [];
+  return [
+    {
+      label: ctx.t("billing.action.record"),
+      run: () => {
+        ctx.select(c);
+        ctx.open({ kind: "bill", contract: c, index: -1 }, true, { period_end: end, total: "" } as Bill);
+      },
+    },
+  ];
 }

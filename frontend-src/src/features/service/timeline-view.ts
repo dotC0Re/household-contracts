@@ -1,8 +1,10 @@
 /**
  * `household-contracts-timeline`: the contract chain of a service. Each bar
- * is a button; selecting it selects the contract.
+ * is a button; selecting it selects the contract. Below PAR-27 the track
+ * fits its width instead of scrolling, the bars are labelled with the
+ * supplier only and the year ticks are thinned out.
  *
- * Spec: CFG-10.
+ * Spec: CFG-10, CFG-30.
  */
 
 import { css, html, LitElement, nothing } from "lit";
@@ -12,7 +14,11 @@ import { define } from "../../core/define.ts";
 import { contractLabel, formatDate } from "../../core/format.ts";
 import { baseStyles } from "../../ui/styles/base.ts";
 import { layoutStyles } from "../../ui/styles/layout.ts";
+import { NarrowController } from "../../ui/viewport.ts";
 import type { Timeline } from "./timeline.ts";
+
+/** Year ticks on a narrow track at most; more are thinned to every n-th year. */
+const NARROW_TICKS = 5;
 
 export class HcTimeline extends LitElement {
   static override properties = {
@@ -26,6 +32,7 @@ export class HcTimeline extends LitElement {
   declare selected: number | null;
   declare t: Translate;
   declare locale: string;
+  private readonly viewport = new NarrowController(this);
 
   constructor() {
     super();
@@ -44,6 +51,9 @@ export class HcTimeline extends LitElement {
         min-width: 560px;
         height: 96px;
         margin: 4px 0;
+      }
+      .track.fit {
+        min-width: 0;
       }
       .axis {
         position: absolute;
@@ -161,9 +171,12 @@ export class HcTimeline extends LitElement {
       return html`<p class="muted">${this.t("service.no_contracts")}</p>`;
     }
     const t = this.t;
+    const narrow = this.viewport.narrow;
+    const step = narrow ? Math.ceil(timeline.ticks.length / NARROW_TICKS) : 1;
+    const ticks = timeline.ticks.filter((_, index) => index % step === 0);
     return html`<div class="scroll" role="group" aria-label=${t("timeline.title")}>
-        <div class="track">
-          ${timeline.ticks.map((tick) => html`<div class="tick" style="left:${tick.left}%">${tick.label}</div>`)}
+        <div class="track ${narrow ? "fit" : ""}">
+          ${ticks.map((tick) => html`<div class="tick" style="left:${tick.left}%">${tick.label}</div>`)}
           <div class="axis"></div>
           ${timeline.gaps.map(
             (gap) => html`<div
@@ -174,6 +187,8 @@ export class HcTimeline extends LitElement {
           )}
           ${timeline.bars.map((bar) => {
             const label = contractLabel(bar.supplier, bar.tariff);
+            // The supplier alone where the tariff would not fit (CFG-30).
+            const shown = narrow ? bar.supplier || label : label;
             const range = `${formatDate(bar.start, this.locale)} – ${
               bar.openEnded ? t("timeline.open_ended") : formatDate(bar.end, this.locale)
             }`;
@@ -185,7 +200,7 @@ export class HcTimeline extends LitElement {
               aria-label="${label}, ${range}"
               @click=${() => this.select(bar.index)}
             >
-              ${label}
+              ${shown}
             </button>`;
           })}
           ${timeline.marks.map(

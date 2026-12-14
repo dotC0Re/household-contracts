@@ -15,9 +15,9 @@ import { formatDate, formatDecimal, formatMoney } from "../../core/format.ts";
 import { hasFindings, type PlacedFindings } from "../../draft/findings.ts";
 import type { Advance, Bonus, Contract, Notice } from "../../core/types.ts";
 import { renderBilling } from "../billing/billing-section.ts";
+import { actionsLabel, entryActions, listView, menu, type ListEntry } from "./list-view.ts";
 import {
   contractName,
-  rowActions,
   rowClass,
   sectionHead,
   type SectionContext,
@@ -48,8 +48,13 @@ export function renderContract(ctx: SectionContext, contract: Contract, index: n
       </div>
       <div class="actions">
         <button @click=${() => ctx.open(ref)}>${t("action.edit_contract")}</button>
-        <button @click=${() => ctx.followUp(index)}>${t("action.follow_up")}</button>
-        <button class="danger" @click=${() => ctx.ask({ type: "delete", ref })}>${t("action.delete_contract")}</button>
+        ${menu(
+          [
+            { label: t("action.follow_up"), run: () => ctx.followUp(index) },
+            { label: t("action.delete_contract"), run: () => ctx.ask({ type: "delete", ref }), danger: true },
+          ],
+          actionsLabel(ctx, ref),
+        )}
       </div>
     </div>
     <dl class="terms">
@@ -80,115 +85,151 @@ export function renderContract(ctx: SectionContext, contract: Contract, index: n
 export function renderPricePeriods(ctx: SectionContext, contract: Contract, c: number, placed: PlacedFindings): TemplateResult {
   const t = ctx.t;
   const taxPeriods = ctx.draft?.tax_periods ?? [];
+  const loc = ctx.locale;
+  const entries = sortedIndexes(contract.price_periods, (p) => p.valid_from).map((i): ListEntry => {
+    const period = contract.price_periods[i];
+    const ref: ItemRef = { kind: "price_period", contract: c, index: i };
+    const inactive = isAfterEnd(contract, period.valid_from);
+    const rate = rateOn(taxPeriods, period.valid_from);
+    const inactiveBadge = inactive ? html`<span class="badge">${t("common.inactive")}</span>` : nothing;
+    const lines = period.components.map((component) => {
+      const amounts = componentAmounts(component, rate);
+      const label = component.kind === "other_fixed" && component.label ? component.label : t(`option.component_kind.${component.kind}`);
+      return {
+        label: `${label}, ${t(`option.basis.${component.basis}`)}`,
+        gross: amounts.gross === null ? "–" : formatDecimal(amounts.gross, loc),
+        net: amounts.net === null ? "–" : formatDecimal(displayDec(amounts.net), loc),
+        untaxed: component.taxed === false,
+      };
+    });
+    const range = `${formatDate(period.valid_from, loc)} – ${period.valid_to ? formatDate(period.valid_to, loc) : "…"}`;
+    return {
+      key: String(i),
+      cls: rowClass(ref, placed, inactive),
+      cells: [
+        html`${formatDate(period.valid_from, loc)} ${inactiveBadge}`,
+        period.valid_to ? formatDate(period.valid_to, loc) : "–",
+        html`<ul class="components">
+          ${lines.map((line) => html`<li>${line.label}: ${t("price.gross")} ${line.gross} / ${t("price.net")} ${line.net}
+            ${line.untaxed ? html`<span class="badge">${t("price.untaxed")}</span>` : nothing}</li>`)}
+        </ul>`,
+      ],
+      primary: range,
+      secondary: html`${lines.map((line, n) => html`${n ? html`<br />` : nothing}${line.label}: ${line.gross} ${t("price.gross_short")}${line.untaxed ? ` (${t("price.untaxed")})` : ""}`)}
+        ${inactive ? html`<br />${inactiveBadge}` : nothing}`,
+      open: () => ctx.open(ref),
+      actions: entryActions(ctx, ref, [{ label: t("action.copy"), run: () => ctx.ask({ type: "copy_period", ref }) }]),
+      actionsLabel: actionsLabel(ctx, ref),
+    };
+  });
   return html`<div class="section" role="region" aria-labelledby="pp-h">
     ${sectionHead(ctx, "pp-h", t("section.price_periods"), () => ctx.open({ kind: "price_period", contract: c, index: -1 }, true), t("action.add_price_period"))}
-    ${contract.price_periods.length === 0
+    ${entries.length === 0
       ? html`<p class="muted">${t("common.none")}</p>`
-      : html`<div class="table-wrap"><table>
-          <thead><tr>
-            <th>${t("field.valid_from")}</th><th>${t("field.valid_to")}</th><th>${t("field.components")}</th><th><span class="visually-hidden">${t("common.actions")}</span></th>
-          </tr></thead>
-          <tbody>
-            ${sortedIndexes(contract.price_periods, (p) => p.valid_from).map((i) => {
-              const period = contract.price_periods[i];
-              const ref: ItemRef = { kind: "price_period", contract: c, index: i };
-              const inactive = isAfterEnd(contract, period.valid_from);
-              const rate = rateOn(taxPeriods, period.valid_from);
-              return html`<tr class=${rowClass(ref, placed, inactive)}>
-                <td>${formatDate(period.valid_from, ctx.locale)} ${inactive ? html`<span class="badge">${t("common.inactive")}</span>` : nothing}</td>
-                <td>${period.valid_to ? formatDate(period.valid_to, ctx.locale) : "–"}</td>
-                <td><ul class="components">
-                  ${period.components.map((component) => {
-                    const amounts = componentAmounts(component, rate);
-                    const label = component.kind === "other_fixed" && component.label ? component.label : t(`option.component_kind.${component.kind}`);
-                    return html`<li>${label}, ${t(`option.basis.${component.basis}`)}:
-                      ${t("price.gross")} ${amounts.gross === null ? "–" : formatDecimal(amounts.gross, ctx.locale)} /
-                      ${t("price.net")} ${amounts.net === null ? "–" : formatDecimal(displayDec(amounts.net), ctx.locale)}
-                      ${component.taxed === false ? html`<span class="badge">${t("price.untaxed")}</span>` : nothing}</li>`;
-                  })}
-                </ul></td>
-                ${rowActions(ctx, ref, html`<button class="small" aria-label="${t("action.copy")}: ${ctx.describe(ref)}" @click=${() => ctx.ask({ type: "copy_period", ref })}>${t("action.copy")}</button>`)}
-              </tr>`;
-            })}
-          </tbody></table></div>`}
+      : listView(ctx, [{ label: t("field.valid_from") }, { label: t("field.valid_to") }, { label: t("field.components") }], entries)}
   </div>`;
 }
 
 export function renderNotices(ctx: SectionContext, contract: Contract, c: number, placed: PlacedFindings): TemplateResult {
   const t = ctx.t;
+  const loc = ctx.locale;
+  const entries = sortedIndexes(contract.notices, (n) => n.effective).map((i): ListEntry => {
+    const notice: Notice = contract.notices[i];
+    const ref: ItemRef = { kind: "notice", contract: c, index: i };
+    const special = notice.special_cancellation === true ? t("option.yes") : notice.special_cancellation === false ? t("option.no") : t("option.default");
+    return {
+      key: String(i),
+      cls: rowClass(ref, placed),
+      cells: [formatDate(notice.received, loc), formatDate(notice.effective, loc), t(`option.kind.${notice.kind}`), special],
+      primary: `${t("field.effective")} ${formatDate(notice.effective, loc)}`,
+      secondary: `${t("field.received")} ${formatDate(notice.received, loc)} · ${t(`option.kind.${notice.kind}`)} · ${t("field.special_cancellation")}: ${special}`,
+      open: () => ctx.open(ref),
+      actions: entryActions(ctx, ref),
+      actionsLabel: actionsLabel(ctx, ref),
+    };
+  });
   return html`<div class="section" role="region" aria-labelledby="no-h">
     ${sectionHead(ctx, "no-h", t("section.notices"), () => ctx.open({ kind: "notice", contract: c, index: -1 }, true), t("action.add_notice"))}
-    ${contract.notices.length === 0
+    ${entries.length === 0
       ? html`<p class="muted">${t("common.none")}</p>`
-      : html`<div class="table-wrap"><table>
-          <thead><tr><th>${t("field.received")}</th><th>${t("field.effective")}</th><th>${t("field.kind")}</th><th>${t("field.special_cancellation")}</th><th><span class="visually-hidden">${t("common.actions")}</span></th></tr></thead>
-          <tbody>
-            ${sortedIndexes(contract.notices, (n) => n.effective).map((i) => {
-              const notice: Notice = contract.notices[i];
-              const ref: ItemRef = { kind: "notice", contract: c, index: i };
-              const special = notice.special_cancellation === true ? t("option.yes") : notice.special_cancellation === false ? t("option.no") : t("option.default");
-              return html`<tr class=${rowClass(ref, placed)}>
-                <td>${formatDate(notice.received, ctx.locale)}</td>
-                <td>${formatDate(notice.effective, ctx.locale)}</td>
-                <td>${t(`option.kind.${notice.kind}`)}</td>
-                <td>${special}</td>
-                ${rowActions(ctx, ref)}
-              </tr>`;
-            })}
-          </tbody></table></div>`}
+      : listView(
+          ctx,
+          [{ label: t("field.received") }, { label: t("field.effective") }, { label: t("field.kind") }, { label: t("field.special_cancellation") }],
+          entries,
+        )}
   </div>`;
 }
 
 export function renderBonuses(ctx: SectionContext, contract: Contract, c: number, placed: PlacedFindings): TemplateResult {
   const t = ctx.t;
   const currency = ctx.currency;
+  const loc = ctx.locale;
+  const entries = sortedIndexes(contract.bonuses, (b) => b.expected).map((i): ListEntry => {
+    const bonus: Bonus = contract.bonuses[i];
+    const ref: ItemRef = { kind: "bonus", contract: c, index: i };
+    const amount = formatMoney(bonus.amount, currency, loc, 6);
+    const received = bonus.received ? formatDate(bonus.received, loc) : html`<span class="badge warning">${t("bonus.pending")}</span>`;
+    return {
+      key: String(i),
+      cls: rowClass(ref, placed),
+      cells: [bonus.label, amount, formatDate(bonus.expected, loc), received],
+      primary: `${bonus.label} · ${amount}`,
+      secondary: bonus.received
+        ? `${t("field.expected")} ${formatDate(bonus.expected, loc)} · ${t("field.received")} ${formatDate(bonus.received, loc)}`
+        : html`${t("field.expected")} ${formatDate(bonus.expected, loc)} ${received}`,
+      open: () => ctx.open(ref),
+      actions: entryActions(ctx, ref),
+      actionsLabel: actionsLabel(ctx, ref),
+    };
+  });
   return html`<div class="section" role="region" aria-labelledby="bo-h">
     ${sectionHead(ctx, "bo-h", t("section.bonuses"), () => ctx.open({ kind: "bonus", contract: c, index: -1 }, true), t("action.add_bonus"))}
-    ${contract.bonuses.length === 0
+    ${entries.length === 0
       ? html`<p class="muted">${t("common.none")}</p>`
-      : html`<div class="table-wrap"><table>
-          <thead><tr><th>${t("field.label")}</th><th class="num">${t("field.amount")}</th><th>${t("field.expected")}</th><th>${t("field.received")}</th><th><span class="visually-hidden">${t("common.actions")}</span></th></tr></thead>
-          <tbody>
-            ${sortedIndexes(contract.bonuses, (b) => b.expected).map((i) => {
-              const bonus: Bonus = contract.bonuses[i];
-              const ref: ItemRef = { kind: "bonus", contract: c, index: i };
-              return html`<tr class=${rowClass(ref, placed)}>
-                <td>${bonus.label}</td>
-                <td class="num">${formatMoney(bonus.amount, currency, ctx.locale, 6)}</td>
-                <td>${formatDate(bonus.expected, ctx.locale)}</td>
-                <td>${bonus.received ? formatDate(bonus.received, ctx.locale) : html`<span class="badge warning">${t("bonus.pending")}</span>`}</td>
-                ${rowActions(ctx, ref)}
-              </tr>`;
-            })}
-          </tbody></table></div>`}
+      : listView(
+          ctx,
+          [{ label: t("field.label") }, { label: t("field.amount"), num: true }, { label: t("field.expected") }, { label: t("field.received") }],
+          entries,
+        )}
   </div>`;
 }
 
 export function renderAdvances(ctx: SectionContext, contract: Contract, c: number, placed: PlacedFindings): TemplateResult {
   const t = ctx.t;
   const currency = ctx.currency;
+  const loc = ctx.locale;
+  const entries = sortedIndexes(contract.advances, (a) => a.valid_from).map((i): ListEntry => {
+    const advance: Advance = contract.advances[i];
+    const ref: ItemRef = { kind: "advance", contract: c, index: i };
+    const inactive = isAdvanceInactive(contract, advance);
+    const amount = formatMoney(advance.amount, currency, loc, 6);
+    const interval = t(`option.interval_months.${advance.interval_months ?? 1}`);
+    const badges = html`${advance.in_arrears ? html`<span class="badge">${t("advance.in_arrears")}</span>` : nothing}
+      ${inactive ? html`<span class="badge">${t("common.inactive")}</span>` : nothing}`;
+    return {
+      key: String(i),
+      cls: rowClass(ref, placed, inactive),
+      cells: [formatDate(advance.valid_from, loc), amount, interval, badges],
+      primary: `${t("common.from_date", { date: formatDate(advance.valid_from, loc) })} · ${amount}`,
+      secondary: html`${interval} ${badges}`,
+      open: () => ctx.open(ref),
+      actions: entryActions(ctx, ref),
+      actionsLabel: actionsLabel(ctx, ref),
+    };
+  });
   return html`<div class="section" role="region" aria-labelledby="ad-h">
     ${sectionHead(ctx, "ad-h", t("section.advances"), () => ctx.open({ kind: "advance", contract: c, index: -1 }, true), t("action.add_advance"))}
-    ${contract.advances.length === 0
+    ${entries.length === 0
       ? html`<p class="muted">${t("common.none")}</p>`
-      : html`<div class="table-wrap"><table>
-          <thead><tr><th>${t("field.first_instalment")}</th><th class="num">${t("field.amount")}</th><th>${t("field.interval_months")}</th><th><span class="visually-hidden">${t("common.state")}</span></th><th><span class="visually-hidden">${t("common.actions")}</span></th></tr></thead>
-          <tbody>
-            ${sortedIndexes(contract.advances, (a) => a.valid_from).map((i) => {
-              const advance: Advance = contract.advances[i];
-              const ref: ItemRef = { kind: "advance", contract: c, index: i };
-              const inactive = isAdvanceInactive(contract, advance);
-              return html`<tr class=${rowClass(ref, placed, inactive)}>
-                <td>${formatDate(advance.valid_from, ctx.locale)}</td>
-                <td class="num">${formatMoney(advance.amount, currency, ctx.locale, 6)}</td>
-                <td>${t(`option.interval_months.${advance.interval_months ?? 1}`)}</td>
-                <td>
-                  ${advance.in_arrears ? html`<span class="badge">${t("advance.in_arrears")}</span>` : nothing}
-                  ${inactive ? html`<span class="badge">${t("common.inactive")}</span>` : nothing}
-                </td>
-                ${rowActions(ctx, ref)}
-              </tr>`;
-            })}
-          </tbody></table></div>`}
+      : listView(
+          ctx,
+          [
+            { label: t("field.first_instalment") },
+            { label: t("field.amount"), num: true },
+            { label: t("field.interval_months") },
+            { label: t("common.state"), hidden: true },
+          ],
+          entries,
+        )}
   </div>`;
 }

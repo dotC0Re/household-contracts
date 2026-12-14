@@ -97,6 +97,22 @@ export function button(root: Element | ShadowRoot, label: string): HTMLButtonEle
   return found as HTMLButtonElement;
 }
 
+/**
+ * The action `label` of an overflow menu in `root` (CFG-30); with `menu`, of
+ * the menu whose button name starts with it. Clicking it runs the action as
+ * choosing it in the opened menu does.
+ */
+export function menuItem(root: Element | ShadowRoot, label: string, menu = ""): HTMLButtonElement {
+  const menus = [...root.querySelectorAll("household-contracts-menu")].filter((m) =>
+    (m.shadowRoot?.querySelector(".trigger")?.getAttribute("aria-label") ?? "").startsWith(menu),
+  );
+  for (const element of menus) {
+    const found = [...(element.shadowRoot?.querySelectorAll('[role="menuitem"]') ?? [])].find((i) => text(i.querySelector(".item-label")) === label);
+    if (found) return found as HTMLButtonElement;
+  }
+  throw new Error(`no menu action "${label}" in ${menus.length} menus`);
+}
+
 /** Submit a form as the browser does on Enter or a submit button. */
 export function submit(form: Element | null): void {
   if (!form) throw new Error("no form");
