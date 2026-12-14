@@ -1382,6 +1382,12 @@
         "title": "Monatliche Kosten: {name}",
         "values": "Monatswerte: {name}",
         "projected": "Erwartet (hochgerechnet)"
+      },
+      "error": {
+        "heading": "Nicht in der Übersicht enthalten:",
+        "unreadable": "{name}: gespeicherte Daten nicht lesbar",
+        "calculation_failed": "{name}: Kosten konnten nicht berechnet werden",
+        "other": "{name}: nicht verfügbar"
       }
     }
   }

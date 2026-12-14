@@ -99,6 +99,7 @@ test("texts of the generated keys exist", () => {
   family("costs.missing_one", ["contract", "price", "meter", "months"]);
   family("costs.months", ["incomplete"]);
   family("costs.months_one", ["incomplete"]);
+  family("costs.error", ["heading", "unreadable", "calculation_failed", "other"]);
   const kinds = Object.keys(FORMS);
   family("kind", [...kinds, "service"]);
   family("dialog.add", kinds);

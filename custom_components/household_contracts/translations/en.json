@@ -1382,6 +1382,12 @@
         "title": "Monthly costs: {name}",
         "values": "Monthly values: {name}",
         "projected": "Expected (projected)"
+      },
+      "error": {
+        "heading": "Not included in the overview:",
+        "unreadable": "{name}: stored data unreadable",
+        "calculation_failed": "{name}: costs could not be computed",
+        "other": "{name}: not available"
       }
     }
   }

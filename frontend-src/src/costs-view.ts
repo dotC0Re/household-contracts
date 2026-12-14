@@ -37,6 +37,8 @@ type Translate = (key: string, values?: Record<string, string | number>) => stri
 type Column = "fixed" | "consumption_costs" | "bonuses" | "total";
 
 const COLUMNS: Column[] = ["fixed", "consumption_costs", "bonuses", "total"];
+/** Codes of services left out of the overview (IFC-19 `errors`). */
+export const ERROR_CODES = new Set(["unreadable", "calculation_failed"]);
 
 function columnValue(value: Figures | null, column: Column, basis: Basis): number | null {
   if (!value) return null;
@@ -295,9 +297,20 @@ export class HcCosts extends LitElement {
 
   private renderYear(view: CostsView): TemplateResult {
     const t = this.t;
-    if (!view.services.length) return html`<p>${t("costs.no_services")}</p>`;
+    if (!view.services.length && !view.errors.length) return html`<p>${t("costs.no_services")}</p>`;
     const selected = view.services.find((s) => s.id === this.selected) ?? null;
     return html`
+      ${view.errors.length
+        ? html`<div class="card" role="alert">
+            <p style="margin:0 0 4px">${t("costs.error.heading")}</p>
+            <ul style="margin:0">
+              ${view.errors.map((error) => {
+                const key = ERROR_CODES.has(error.code) ? error.code : "other";
+                return html`<li>${t(`costs.error.${key}`, { name: error.name })}</li>`;
+              })}
+            </ul>
+          </div>`
+        : nothing}
       ${view.current
         ? html`<p class="muted" style="margin:0">
             ${t("costs.current_note", { date: formatDate(view.today, this.locale) })}
