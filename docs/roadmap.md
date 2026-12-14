@@ -1,6 +1,6 @@
 # Roadmap
 
-`docs/specification.md` (version 0.6) is authoritative. This file only tracks
+`docs/specification.md` (version 0.7) is authoritative. This file only tracks
 where the project stands and what comes next; it repeats no requirements.
 
 ## Phases
