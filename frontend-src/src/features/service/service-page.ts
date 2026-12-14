@@ -193,6 +193,27 @@ export class HcService extends LitElement {
         margin: 4px 0 12px;
         padding-inline-start: 18px;
       }
+      .draft-bar {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        align-items: center;
+        justify-content: space-between;
+        margin: 0 -16px -16px;
+        padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid var(--divider-color);
+        background: var(--card-background-color);
+      }
+      :host([narrow]) .draft-bar {
+        margin: 0 -8px -8px;
+        padding-inline: 8px;
+      }
+      .draft-bar .actions {
+        margin-inline-start: auto;
+      }
     `,
   ];
 
@@ -449,7 +470,7 @@ export class HcService extends LitElement {
           @hc-offer-back=${() => (this.view = "sections")}
           @hc-offer-take=${this.onOfferTake}
         ></household-contracts-offer>
-        ${this.renderDialog(placed, ctx)}
+        ${this.renderDialog(placed, ctx)} ${this.renderDraftBar()}
       </div>`;
     }
     return html`<div class="page" @hc-form-dirty=${this.onFormDirty}>
@@ -469,21 +490,14 @@ export class HcService extends LitElement {
       </section>
       ${contract && this.selected !== null ? renderContract(ctx, contract, this.selected, placed) : nothing}
       ${renderTaxPeriods(ctx, placed)} ${renderConversionPeriods(ctx, placed)} ${renderDeadlines(ctx)}
-      ${this.renderDialog(placed, ctx)}
+      ${this.renderDialog(placed, ctx)} ${this.renderDraftBar()}
     </div>`;
   }
 
+  /** Name, category, the link to the integration page and the offer comparison (CFG-31). */
   private renderHead(result: ServiceResult): TemplateResult {
     const t = this.t;
     const link = localPath(result.link?.url);
-    const dirty = this.dirty;
-    const findings = this.validation?.findings?.length ?? 0;
-    let status: TemplateResult | string = "";
-    if (this.data.saving) status = t("status.saving");
-    else if (dirty && this.data.validating) status = t("status.checking");
-    else if (dirty && findings > 0) status = html`<span class="error-text">${t("status.findings", { count: findings })}</span>`;
-    else if (dirty) status = t("status.unsaved");
-    else if (this.message) status = this.message;
     const name = result.name ?? this.serviceId;
     return html`<div class="head">
       <div class="title">
@@ -494,12 +508,39 @@ export class HcService extends LitElement {
         </div>
       </div>
       <div class="actions">
-        <span class="status muted" role="status" aria-live="polite">${status}</span>
+        <span class="status muted" role="status" aria-live="polite">${this.dirty || this.data.saving ? "" : (this.message ?? "")}</span>
         ${this.view === "sections" && canCompare(result.category ?? this.draft?.category)
           ? html`<button @click=${() => (this.view = "offer")}>${t("offer.action.open")}</button>`
           : nothing}
-        <button ?disabled=${!dirty || this.data.saving} @click=${() => (this.dialog = { type: "discard" })}>${t("action.discard")}</button>
-        <button class="primary" ?disabled=${!dirty || this.data.saving || this.data.stale} @click=${this.preview}>${t("action.save")}</button>
+      </div>
+    </div>`;
+  }
+
+  /** The draft's state as the bar shows it: unsaved, checking, n findings or ready (CFG-31). */
+  private draftState(): TemplateResult | string {
+    const t = this.t;
+    const findings = this.validation?.findings?.length ?? 0;
+    if (this.data.saving) return t("status.saving");
+    if (this.data.validating) return t("status.checking");
+    if (findings > 0) return html`<span class="error-text">${t("status.findings", { count: findings })}</span>`;
+    if (this.validation && !this.data.validateError) return t("status.ready");
+    return t("status.unsaved");
+  }
+
+  /**
+   * The bar at the bottom of the page while the draft differs from the stored
+   * service: its state, Discard and Save. It is the page's last child and
+   * sticks to the bottom of the view, so at the end of the page it sits below
+   * the last section instead of covering it (CFG-31, F-83).
+   */
+  private renderDraftBar(): TemplateResult | typeof nothing {
+    if (!this.dirty && !this.data.saving) return nothing;
+    const t = this.t;
+    return html`<div class="draft-bar" role="region" aria-label=${t("draft_bar.label")}>
+      <span class="draft-state" role="status" aria-live="polite">${this.draftState()}</span>
+      <div class="actions">
+        <button ?disabled=${this.data.saving} @click=${() => (this.dialog = { type: "discard" })}>${t("action.discard")}</button>
+        <button class="primary" ?disabled=${this.data.saving || this.data.stale} @click=${this.preview}>${t("action.save")}</button>
       </div>
     </div>`;
   }

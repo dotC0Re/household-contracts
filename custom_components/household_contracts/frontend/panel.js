@@ -2386,6 +2386,27 @@ var Lt=globalThis,Ot=Lt.ShadowRoot&&(Lt.ShadyCSS===void 0||Lt.ShadyCSS.nativeSha
         margin: 4px 0 12px;
         padding-inline-start: 18px;
       }
+      .draft-bar {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        align-items: center;
+        justify-content: space-between;
+        margin: 0 -16px -16px;
+        padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid var(--divider-color);
+        background: var(--card-background-color);
+      }
+      :host([narrow]) .draft-bar {
+        margin: 0 -8px -8px;
+        padding-inline: 8px;
+      }
+      .draft-bar .actions {
+        margin-inline-start: auto;
+      }
     `]}get result(){return this.data.result}get draft(){return this.data.draft}get validation(){return this.data.validation}get balance(){return this.data.balance}today(){return this.data.today()}get dirty(){return this.data.dirty}get unsaved(){return this.data.dirty||this.formDirty}willUpdate(e){e.has("serviceId")&&this.serviceId&&this.serviceId!==this.data.loadedId&&(this.reset(),this.load()),e.has("narrow")&&this.toggleAttribute("narrow",this.narrow)}updated(){let e=this.unsaved;e!==this.reported&&(this.reported=e,this.dispatchEvent(new CustomEvent("hc-dirty",{detail:{dirty:e},bubbles:!0,composed:!0})))}reset(){this.data.reset(),this.view="sections",this.selected=null,this.dialog=null,this.formDirty=!1,this.message=null}async load(){this.message=null,!(!await this.data.load()||!this.draft)&&(this.dialog=null,(this.selected===null||!this.draft.contracts[this.selected])&&(this.selected=ir(this.draft,this.today())))}setDraft(e){this.message=null,this.data.setDraft(e)}placed(){return this.validation?Eo(this.validation.findings??[]):ja}openItem(e,n=!1,i,o=[]){if(!this.draft)return;let s=this.today(),a=i??Ve(this.draft,e),c=e;if(n){let d=e.contract!==void 0?this.draft.contracts[e.contract]:void 0;a=i??ro(e.kind,{day:e.kind==="contract"?s:d?.start??s});let u=e.contract!==void 0?this.draft.contracts[e.contract][nt[e.kind]]:this.draft[nt[e.kind]];c={...e,index:u.length}}a&&(this.dialog={type:"item",ref:c,item:a,isNew:n,groups:o})}onFormInput(e){let n=this.dialog;!this.draft||n?.type!=="item"||e.detail.problems.length>0||this.data.check(be(this.draft,n.ref,e.detail.item).data)}onFormSubmit(e){let n=this.dialog;if(!this.draft||n?.type!=="item")return;let{data:i,ref:o}=be(this.draft,n.ref,e.detail.item);this.dialog=null,this.formDirty=!1,o.kind==="contract"&&(this.selected=o.index),this.setDraft(i)}onFormDirty(e){this.formDirty=e.detail.dirty}closeDialog(){this.dialog=null,this.formDirty=!1,this.data.dropCandidate()}confirmDelete(e){if(!this.draft)return;let n=Zi(this.draft,e);this.dialog=null,e.kind==="contract"&&(this.selected=n.contracts.length?ir(n,this.today()):null),this.setDraft(n)}followUp(e,n){if(!this.draft)return;let{data:i,ref:o}=eo(this.draft,e,n);this.selected=o.index,this.setDraft(i),this.openItem(o)}startFollowUp(e){this.draft&&(Qi(this.draft.contracts[e])?this.dialog={type:"follow_up",contract:e}:this.followUp(e))}copyPeriod(e,n){if(!this.draft||e.contract===void 0)return;let{data:i,ref:o}=to(this.draft,e.contract,e.index,n);this.setDraft(i),this.openItem(o)}onOfferTake(e){if(!this.draft)return;let n=e.detail,i=Ct(this.draft,n.contractKey);i!==null&&xo(this.draft,n.contractKey)?this.dialog={type:"offer_end",contract:i,take:n}:this.takeOffer(n)}takeOffer(e,n){if(!this.draft)return;let{data:i,ref:o}=wo(this.draft,e.contract,e.contractKey,n);this.view="sections",this.selected=o.index,this.setDraft(i),this.openItem(o)}async preview(){if(!this.draft)return;this.dialog={type:"preview",result:null};let e=await this.data.preview();e&&this.dialog?.type==="preview"&&(this.dialog={type:"preview",...e})}async save(){let e=await this.data.save();switch(e.kind){case"invalid":this.dialog={type:"preview",result:e.result};return;case"saved":this.dialog=null,await this.load(),e.stale&&this.data.markStale(),this.message=this.t("service.saved");return;case"stale":this.dialog=null;return;case"failed":this.dialog={type:"preview",result:null,error:e.error};return}}discard(){this.dialog=null,this.data.discard()}render(){let e=this.t;if(this.data.loadError)return l`<div class="page"><div class="banner error" role="alert">${B(this.data.loadError,e,Ga)}</div></div>`;if(!this.result||!this.draft)return l`<div class="page"><p class="muted" role="status">${e("common.loading")}</p></div>`;let n=this.placed(),i=this.draft,o=this.result,s=this.selected!==null?i.contracts[this.selected]:void 0,a=this.sectionContext(i);return this.view==="offer"?l`<div class="page" @hc-form-dirty=${this.onFormDirty}>
         ${this.renderHead(o)} ${this.renderBanners()}
         <household-contracts-offer
@@ -2402,7 +2423,7 @@ var Lt=globalThis,Ot=Lt.ShadowRoot&&(Lt.ShadyCSS===void 0||Lt.ShadyCSS.nativeSha
           @hc-offer-back=${()=>this.view="sections"}
           @hc-offer-take=${this.onOfferTake}
         ></household-contracts-offer>
-        ${this.renderDialog(n,a)}
+        ${this.renderDialog(n,a)} ${this.renderDraftBar()}
       </div>`:l`<div class="page" @hc-form-dirty=${this.onFormDirty}>
       ${this.renderHead(o)} ${this.renderBanners()} ${this.renderFindings()}
       <section class="card section" aria-labelledby="timeline-h">
@@ -2420,20 +2441,24 @@ var Lt=globalThis,Ot=Lt.ShadowRoot&&(Lt.ShadyCSS===void 0||Lt.ShadyCSS.nativeSha
       </section>
       ${s&&this.selected!==null?rs(a,s,this.selected,n):m}
       ${os(a,n)} ${ss(a,n)} ${as(a)}
-      ${this.renderDialog(n,a)}
-    </div>`}renderHead(e){let n=this.t,i=bi(e.link?.url),o=this.dirty,s=this.validation?.findings?.length??0,a="";this.data.saving?a=n("status.saving"):o&&this.data.validating?a=n("status.checking"):o&&s>0?a=l`<span class="error-text">${n("status.findings",{count:s})}</span>`:o?a=n("status.unsaved"):this.message&&(a=this.message);let c=e.name??this.serviceId;return l`<div class="head">
+      ${this.renderDialog(n,a)} ${this.renderDraftBar()}
+    </div>`}renderHead(e){let n=this.t,i=bi(e.link?.url),o=e.name??this.serviceId;return l`<div class="head">
       <div class="title">
-        <h1>${c}</h1>
+        <h1>${o}</h1>
         <div class="actions">
           <span class="badge">${n(`category.${e.category??Ya(this.draft)}`)}</span>
           ${i?l`<a href=${i}>${n("service.manage_link")}</a>`:m}
         </div>
       </div>
       <div class="actions">
-        <span class="status muted" role="status" aria-live="polite">${a}</span>
+        <span class="status muted" role="status" aria-live="polite">${this.dirty||this.data.saving?"":this.message??""}</span>
         ${this.view==="sections"&&po(e.category??this.draft?.category)?l`<button @click=${()=>this.view="offer"}>${n("offer.action.open")}</button>`:m}
-        <button ?disabled=${!o||this.data.saving} @click=${()=>this.dialog={type:"discard"}}>${n("action.discard")}</button>
-        <button class="primary" ?disabled=${!o||this.data.saving||this.data.stale} @click=${this.preview}>${n("action.save")}</button>
+      </div>
+    </div>`}draftState(){let e=this.t,n=this.validation?.findings?.length??0;return this.data.saving?e("status.saving"):this.data.validating?e("status.checking"):n>0?l`<span class="error-text">${e("status.findings",{count:n})}</span>`:this.validation&&!this.data.validateError?e("status.ready"):e("status.unsaved")}renderDraftBar(){if(!this.dirty&&!this.data.saving)return m;let e=this.t;return l`<div class="draft-bar" role="region" aria-label=${e("draft_bar.label")}>
+      <span class="draft-state" role="status" aria-live="polite">${this.draftState()}</span>
+      <div class="actions">
+        <button ?disabled=${this.data.saving} @click=${()=>this.dialog={type:"discard"}}>${e("action.discard")}</button>
+        <button class="primary" ?disabled=${this.data.saving||this.data.stale} @click=${this.preview}>${e("action.save")}</button>
       </div>
     </div>`}renderBanners(){let e=this.t,n=[];return this.data.stale&&n.push(l`<div class="banner" role="alert">
         <span>${this.dirty?e("stale.with_draft"):e("stale.without_draft")}</span>

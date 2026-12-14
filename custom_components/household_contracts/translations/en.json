@@ -1033,7 +1033,8 @@
       "checking": "Checking…",
       "findings": "Problems found: {count}",
       "saving": "Saving…",
-      "validate_failed": "The draft could not be checked"
+      "validate_failed": "The draft could not be checked",
+      "ready": "Ready to save"
     },
     "stale": {
       "with_draft": "This service was changed elsewhere. Reload to see the change; your unsaved changes are then dropped.",
@@ -1789,6 +1790,9 @@
       "default": "Default",
       "lead_days": "Own lead days: {count}",
       "none": "None"
+    },
+    "draft_bar": {
+      "label": "Unsaved draft"
     }
   }
 }

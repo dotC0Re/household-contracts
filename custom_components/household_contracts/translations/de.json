@@ -1033,7 +1033,8 @@
       "checking": "Wird geprüft …",
       "findings": "Gefundene Probleme: {count}",
       "saving": "Wird gespeichert …",
-      "validate_failed": "Der Entwurf konnte nicht geprüft werden"
+      "validate_failed": "Der Entwurf konnte nicht geprüft werden",
+      "ready": "Bereit zum Speichern"
     },
     "stale": {
       "with_draft": "Diese Leistung wurde an anderer Stelle geändert. Neu laden zeigt die Änderung; ungespeicherte Änderungen gehen dabei verloren.",
@@ -1789,6 +1790,9 @@
       "default": "Standard",
       "lead_days": "Eigene Vorlaufzeiten: {count}",
       "none": "Keine"
+    },
+    "draft_bar": {
+      "label": "Ungespeicherter Entwurf"
     }
   }
 }

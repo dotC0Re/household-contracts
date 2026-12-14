@@ -5,6 +5,7 @@ import { mock, test } from "node:test";
 
 import "../../../src/features/service/service-page.ts";
 import { SUBSCRIBE_RETRY_MS } from "../../../src/draft/draft-controller.ts";
+import { VALIDATE_DELAY_MS } from "../../../src/draft/latest-request.ts";
 import { electricity, serviceAnswer } from "../../fixtures/service.ts";
 import { button, menuItem, mount, settle, shadow, text } from "../../helpers/dom.ts";
 import { commandError, FakeHass } from "../../helpers/fake-hass.ts";
@@ -155,6 +156,54 @@ test("a failed change subscription is retried after a delay and after a reconnec
     assert.equal(hass.subscribeCalls, 3, "a working subscription is not repeated");
     element.remove();
     assert.equal(hass.subscribers.size, 0);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("the draft bar shows while the draft is dirty, with its state, and goes with discard (T-CFG-16, CFG-31)", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const hass = hassFor(service("s1"));
+    const element = await page(hass);
+    const root = shadow(element);
+    const bar = () => root.querySelector(".draft-bar");
+    const state = () => text(root.querySelector(".draft-bar .draft-state"));
+    assert.equal(bar() === null, true, "no bar on the stored service");
+    assert.equal([...root.querySelectorAll(".head button")].some((b) => text(b) === "action.save"), false, "Save is not in the head");
+    const held = hass.hold("validate");
+    await deleteShownContract(element);
+    assert.equal(bar() !== null, true, "a bar on a changed draft");
+    assert.equal(bar()?.getAttribute("role"), "region");
+    assert.equal(state(), "status.unsaved");
+    assert.equal(root.querySelector(".page")?.lastElementChild?.classList.contains("draft-bar"), true, "the bar ends the page");
+    mock.timers.tick(VALIDATE_DELAY_MS);
+    await settle(element as never);
+    assert.equal(state(), "status.checking");
+    held[0].resolve({ valid: false, findings: [{ code: "x", message: "m", path: "" }] });
+    await settle(element as never);
+    assert.equal(state(), "status.findings");
+    mock.timers.tick(VALIDATE_DELAY_MS);
+    hass.release("validate");
+    button(root.querySelector(".draft-bar") as Element, "action.discard").click();
+    await settle(element as never);
+    button(root.querySelector("household-contracts-dialog") as Element, "action.discard").click();
+    await settle(element as never);
+    assert.equal(bar() === null, true, "no bar once discarded");
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("a checked draft without findings is ready to save (CFG-31)", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const hass = hassFor(service("s1")).answer("validate", { valid: true, findings: [] });
+    const element = await page(hass);
+    await deleteShownContract(element);
+    mock.timers.tick(VALIDATE_DELAY_MS);
+    await settle(element as never);
+    assert.equal(text(shadow(element).querySelector(".draft-bar .draft-state")), "status.ready");
   } finally {
     mock.timers.reset();
   }
