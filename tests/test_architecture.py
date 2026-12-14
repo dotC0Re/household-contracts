@@ -104,7 +104,7 @@ def test_core_imports_no_home_assistant() -> None:
 def test_scan_finds_violations() -> None:
     """The scan itself follows the package's imports to Home Assistant."""
     assert _reaches("infra.runtime.runtime") >= {"homeassistant"}
-    assert _reaches("flow_forms") >= {"homeassistant", "probatio"}
+    assert _reaches("flows.forms") >= {"homeassistant", "probatio"}
     assert not _reaches("core.model.entities")
 
 

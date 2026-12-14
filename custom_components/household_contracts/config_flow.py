@@ -46,7 +46,7 @@ from .const import (
     SUBENTRY_TYPE_SERVICE,
     TITLE,
 )
-from .flow_service import ServiceSubentryFlow
+from .flows.service_flow import ServiceSubentryFlow
 
 _LEAD_DAYS = probatio.All(
     NumberSelector(

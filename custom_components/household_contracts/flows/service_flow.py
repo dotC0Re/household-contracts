@@ -16,23 +16,21 @@ from __future__ import annotations
 
 import copy
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 import probatio
 from homeassistant.config_entries import (
     ConfigEntryState,
-    ConfigSubentryFlow,
     SubentryFlowResult,
 )
 from homeassistant.helpers.selector import StatisticSelector
 
-from .api.writes import async_write_service
-from .const import CONF_SERVICE_ID
-from .core.billing import is_advance_active
-from .core.categories import UNIT_KWH, meter_unit, policy
-from .core.constants import (
+from ..api.writes import async_write_service
+from ..const import CONF_SERVICE_ID
+from ..core.billing import is_advance_active
+from ..core.categories import UNIT_KWH, meter_unit, policy
+from ..core.constants import (
     ADVANCE_INTERVALS,
     BASIS_PER_MONTH,
     BASIS_PER_UNIT,
@@ -57,8 +55,8 @@ from .core.constants import (
     TAX_PREFILL_DE,
     UNIT_MONTHS,
 )
-from .core.deadlines.evaluation import evaluate_service
-from .core.errors import (
+from ..core.deadlines.evaluation import evaluate_service
+from ..core.errors import (
     ERR_INVALID_VALUE,
     ERR_NO_TAX_PERIOD,
     ERR_REQUIRED,
@@ -66,7 +64,7 @@ from .core.errors import (
     Problem,
     ValidationError,
 )
-from .core.model.entities import (
+from ..core.model.entities import (
     Advance,
     Bonus,
     Component,
@@ -77,11 +75,25 @@ from .core.model.entities import (
     Service,
     TaxPeriod,
 )
-from .core.model.keys import new_id, next_contract_key
-from .core.model.validation import check_service
-from .core.money import entered_decimal, gross_of, gross_to_net, show, show_decimal
-from .core.pricing import tax_rate_on
-from .flow_forms import (
+from ..core.model.keys import new_id, next_contract_key
+from ..core.model.validation import check_service
+from ..core.money import entered_decimal, gross_of, gross_to_net, show, show_decimal
+from ..core.pricing import tax_rate_on
+from ..infra.recorder.meter import (
+    CONF_METER,
+    async_first_meter_day,
+    async_meter_problem,
+)
+from ..infra.runtime.runtime import async_meter_changed
+from .collections import (
+    Apply,
+    Collection,
+    CollectionEditor,
+    Gone,
+    Pending,
+    contract_label,
+)
+from .forms import (
     BASE,
     NONE_TEXT,
     Labels,
@@ -107,19 +119,11 @@ from .flow_forms import (
     unit_choice,
     whole,
 )
-from .infra.recorder.meter import (
-    CONF_METER,
-    async_first_meter_day,
-    async_meter_problem,
-)
-from .infra.runtime.runtime import async_meter_changed
 
 if TYPE_CHECKING:
-    from .infra.runtime.runtime import HouseholdRuntime
+    from homeassistant.core import HomeAssistant
 
-# A change applied to a service and the store content (for the contract key);
-# returns the path of the changed item, or None for a deletion.
-type Apply = Callable[[Service, dict[str, Any]], str | None]
+    from ..infra.runtime.runtime import HouseholdRuntime
 
 CONTRACT_FIELDS = (
     "supplier",
@@ -163,15 +167,7 @@ SPECIAL_YES = "yes"
 SPECIAL_NO = "no"
 
 
-@dataclass(slots=True)
-class Pending:
-    """A change waiting for confirmation."""
-
-    apply: Apply
-    details: list[str] = field(default_factory=list)
-
-
-class ServiceSubentryFlow(ConfigSubentryFlow):
+class ServiceSubentryFlow(CollectionEditor):
     """Create and reconfigure a service (a subentry of type `service`)."""
 
     def __init__(self) -> None:
@@ -387,111 +383,31 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Add, edit or delete a tax period."""
-        service = self._current()
-        return self._collection_menu(
-            "tax_periods", "tax_period", bool(service.tax_periods)
-        )
+        return await self._collection_menu_step(TAX_PERIODS)
 
     async def async_step_tax_period_add(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """A new tax period; the first one is pre-filled (DAT-03)."""
-        self._target = None
-        return await self.async_step_tax_period()
+        return await self._collection_add_step(TAX_PERIODS)
 
     async def async_step_tax_period_edit(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Choose the tax period to edit."""
-        if user_input is not None:
-            self._target = user_input["item"]
-            return await self.async_step_tax_period()
-        return self._select("tax_period_edit", self._tax_options())
+        return await self._collection_edit_step(TAX_PERIODS, user_input)
 
     async def async_step_tax_period_delete(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Choose the tax period to delete."""
-        if user_input is not None:
-            target = user_input["item"]
-
-            def apply(service: Service, data: dict[str, Any]) -> str | None:
-                service.tax_periods = [
-                    p for p in service.tax_periods if p.valid_from.isoformat() != target
-                ]
-                return None
-
-            return await self._propose(Pending(apply))
-        return self._select("tax_period_delete", self._tax_options())
-
-    def _tax_options(self) -> list[tuple[str, str]]:
-        periods = sorted(self._current().tax_periods, key=lambda p: p.valid_from)
-        return [
-            (
-                p.valid_from.isoformat(),
-                f"{p.valid_from.isoformat()}: {show_decimal(p.rate)} %",
-            )
-            for p in periods
-        ]
+        return await self._collection_delete_step(TAX_PERIODS, user_input)
 
     async def async_step_tax_period(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Valid-from date and rate of a tax period."""
-        service = self._current()
-        target = self._target
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            try:
-                values = {
-                    "valid_from": req_date(user_input, "valid_from"),
-                    "rate": entered_decimal(user_input["rate"], "rate"),
-                    "source_ref": opt_text(user_input, "source_ref"),
-                }
-            except EntryError as err:
-                errors = {err.field: err.code}
-            else:
-
-                def apply(service: Service, data: dict[str, Any]) -> str | None:
-                    period = TaxPeriod(**values)
-                    for index, old in enumerate(service.tax_periods):
-                        if old.valid_from.isoformat() == target:
-                            period.extra = old.extra
-                            service.tax_periods[index] = period
-                            return f"tax_periods[{index}]"
-                    service.tax_periods.append(period)
-                    return f"tax_periods[{len(service.tax_periods) - 1}]"
-
-                errors = self._check(apply, ("valid_from", "rate", "source_ref"))
-                if not errors:
-                    return await self._propose(Pending(apply))
-        suggested: dict[str, Any] = {}
-        old = next(
-            (p for p in service.tax_periods if p.valid_from.isoformat() == target),
-            None,
-        )
-        if old is not None:
-            suggested = {
-                "valid_from": iso(old.valid_from),
-                "rate": float(old.rate),
-                "source_ref": old.source_ref,
-            }
-        elif not service.tax_periods and self.hass.config.country == "DE":
-            suggested = {"rate": float(TAX_PREFILL_DE[service.category])}
-        schema = probatio.Schema(
-            {
-                probatio.Required("valid_from"): day(),
-                probatio.Required("rate"): amount(),
-                probatio.Optional("source_ref"): text(),
-            }
-        )
-        return self.async_show_form(
-            step_id="tax_period",
-            data_schema=self.add_suggested_values_to_schema(
-                schema, user_input or drop_none(suggested)
-            ),
-            errors=errors,
-        )
+        return await self._collection_item_step(TAX_PERIODS, user_input)
 
     # --- Conversion periods (DAT-05) --------------------------------------------------
 
@@ -833,7 +749,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
 
     async def _contract_options(self) -> list[tuple[str, str]]:
         return [
-            (contract.contract_id, _contract_label(contract))
+            (contract.contract_id, contract_label(contract))
             for contract in self._current().sorted_contracts()
         ]
 
@@ -904,7 +820,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
             "price_period_menu",
             "price_period",
             bool(contract.price_periods),
-            {"contract": _contract_label(contract)},
+            {"contract": contract_label(contract)},
         )
 
     async def async_step_price_period_add(
@@ -1027,7 +943,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         def apply(service: Service, data: dict[str, Any]) -> str | None:
             contract = service.contract(contract_id or "")
             if contract is None:
-                raise _Gone
+                raise Gone
             ci = service.contracts.index(contract)
             item = copy.deepcopy(work)
             for index, old in enumerate(contract.price_periods):
@@ -1185,7 +1101,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
             "notice_menu",
             "notice",
             bool(contract.notices),
-            {"contract": _contract_label(contract)},
+            {"contract": contract_label(contract)},
         )
 
     async def async_step_notice_add(
@@ -1316,7 +1232,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         def apply(service: Service, data: dict[str, Any]) -> str | None:
             contract = service.contract(contract_id or "")
             if contract is None:
-                raise _Gone
+                raise Gone
             ci = service.contracts.index(contract)
             for index, notice in enumerate(contract.notices):
                 if notice.notice_id == target:
@@ -1341,7 +1257,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
             "bonus_menu",
             "bonus",
             bool(contract.bonuses),
-            {"contract": _contract_label(contract)},
+            {"contract": contract_label(contract)},
         )
 
     async def async_step_bonus_add(
@@ -1451,7 +1367,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
                 schema, user_input or suggested
             ),
             errors=errors,
-            description_placeholders={"contract": _contract_label(contract)},
+            description_placeholders={"contract": contract_label(contract)},
         )
 
     def _bonus_apply(self, values: Mapping[str, Any]) -> Apply:
@@ -1462,7 +1378,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         def apply(service: Service, data: dict[str, Any]) -> str | None:
             contract = service.contract(contract_id or "")
             if contract is None:
-                raise _Gone
+                raise Gone
             ci = service.contracts.index(contract)
             for index, bonus in enumerate(contract.bonuses):
                 if bonus.bonus_id == target:
@@ -1470,7 +1386,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
                         setattr(bonus, name, value)
                     return f"contracts[{ci}].bonuses[{index}]"
             if target is not None:
-                raise _Gone
+                raise Gone
             contract.bonuses.append(Bonus(bonus_id=bonus_id, **values))
             return f"contracts[{ci}].bonuses[{len(contract.bonuses) - 1}]"
 
@@ -1489,7 +1405,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
             "advance_menu",
             "advance",
             bool(contract.advances),
-            {"contract": _contract_label(contract)},
+            {"contract": contract_label(contract)},
         )
 
     async def async_step_advance_add(
@@ -1605,7 +1521,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
                 schema, user_input or suggested
             ),
             errors=errors,
-            description_placeholders={"contract": _contract_label(contract)},
+            description_placeholders={"contract": contract_label(contract)},
         )
 
     def _advance_apply(self, values: Mapping[str, Any]) -> Apply:
@@ -1616,7 +1532,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         def apply(service: Service, data: dict[str, Any]) -> str | None:
             contract = service.contract(contract_id or "")
             if contract is None:
-                raise _Gone
+                raise Gone
             ci = service.contracts.index(contract)
             for index, advance in enumerate(contract.advances):
                 if advance.advance_id == target:
@@ -1624,7 +1540,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
                         setattr(advance, name, value)
                     return f"contracts[{ci}].advances[{index}]"
             if target is not None:
-                raise _Gone
+                raise Gone
             contract.advances.append(Advance(advance_id=advance_id, **values))
             return f"contracts[{ci}].advances[{len(contract.advances) - 1}]"
 
@@ -1650,7 +1566,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         try:
             before = self._current()
             after, problems, _ = self._attempt(pending.apply)
-        except _Gone:
+        except Gone:
             return self.async_abort(reason="item_gone")
         errors: dict[str, str] = {}
         if problems:
@@ -1658,7 +1574,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         elif user_input is not None:
             try:
                 await self._write(pending.apply)
-            except _Gone:
+            except Gone:
                 return self.async_abort(reason="item_gone")
             except ValidationError as err:
                 # Changed elsewhere since the check above.
@@ -1689,7 +1605,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         """Apply the change through the write path (ARC-12, STO-01).
 
         The change is applied again to the record as it is under the write
-        lock, so the contract key is allocated only now. Raises `_Gone` and
+        lock, so the contract key is allocated only now. Raises `Gone` and
         `ValidationError`; nothing is stored then.
         """
         runtime = self._runtime()
@@ -1737,7 +1653,7 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         """Form errors of a change; empty if the service stays valid."""
         try:
             _, problems, path = self._attempt(apply)
-        except _Gone:
+        except Gone:
             return {BASE: "item_gone"}
         return form_errors(problems, path, fields, only_fields=only_fields)
 
@@ -1774,10 +1690,6 @@ class ServiceSubentryFlow(ConfigSubentryFlow):
         return self.async_show_form(step_id=step_id, data_schema=schema)
 
 
-class _Gone(Exception):
-    """The edited item no longer exists in the store."""
-
-
 # --- Module helpers -------------------------------------------------------------------
 
 
@@ -1796,13 +1708,6 @@ def _item(service: Service, path: str) -> Any:
         if index:
             current = current[int(index.rstrip("]"))]
     return current
-
-
-def _contract_label(contract: Contract) -> str:
-    """ "<key>: <supplier tariff>, <start> – <last day>" (CFG-03)."""
-    last = contract.last_day
-    span = f"{contract.start.isoformat()} – {last.isoformat() if last else '…'}"
-    return f"{contract.contract_key}: {contract.label}, {span}"
 
 
 def _advance_label(advance: Advance, labels: Labels) -> str:
@@ -1953,3 +1858,44 @@ def _component_from(
     if old is not None:
         component.extra = old.extra
     return component
+
+
+# --- Collections (CFG-03) -------------------------------------------------------------
+
+
+def _tax_prefill(hass: HomeAssistant, service: Service) -> dict[str, Any]:
+    """The rate of the first tax period in Germany (DAT-03)."""
+    if service.tax_periods or hass.config.country != "DE":
+        return {}
+    return {"rate": float(TAX_PREFILL_DE[service.category])}
+
+
+TAX_PERIODS: Collection[TaxPeriod] = Collection(
+    step_id="tax_period",
+    menu_step_id="tax_periods",
+    attribute="tax_periods",
+    in_contract=False,
+    fields=("valid_from", "rate", "source_ref"),
+    key=lambda p: p.valid_from.isoformat(),
+    order=lambda p: p.valid_from,
+    option=lambda p, _, __: f"{p.valid_from.isoformat()}: {show_decimal(p.rate)} %",
+    read=lambda form: {
+        "valid_from": req_date(form, "valid_from"),
+        "rate": entered_decimal(form["rate"], "rate"),
+        "source_ref": opt_text(form, "source_ref"),
+    },
+    values=lambda p: {
+        "valid_from": iso(p.valid_from),
+        "rate": float(p.rate),
+        "source_ref": p.source_ref,
+    },
+    schema=lambda: probatio.Schema(
+        {
+            probatio.Required("valid_from"): day(),
+            probatio.Required("rate"): amount(),
+            probatio.Optional("source_ref"): text(),
+        }
+    ),
+    create=lambda _, values: TaxPeriod(**values),
+    prefill=_tax_prefill,
+)

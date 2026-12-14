@@ -15,13 +15,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.household_contracts import flow_service
 from custom_components.household_contracts.const import (
     CONF_SERVICE_ID,
     DOMAIN,
     SUBENTRY_TYPE_SERVICE,
 )
 from custom_components.household_contracts.core import errors as ec
+from custom_components.household_contracts.flows import service_flow as flow_service
 
 from .builders.flow import Flow, add_tax, create_service, form_fields, select_options
 from .builders.store import setup_hub
@@ -914,7 +914,7 @@ async def test_store_change_does_not_reload(hass: HomeAssistant) -> None:
 
 def test_every_step_error_and_menu_option_has_texts() -> None:
     """Each shown step, menu option and validation code has an English text."""
-    package = Path(flow_service.__file__).parent
+    package = Path(flow_service.__file__).parents[1]
     strings = json.loads((package / "translations/en.json").read_text("utf-8"))
     service = strings["config_subentries"]["service"]
     source = Path(flow_service.__file__).read_text("utf-8")
