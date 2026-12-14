@@ -40,10 +40,14 @@ export interface CommandError {
   translation_key?: string;
 }
 
-/** The error code of a failed command. */
+/**
+ * The error code of a failed command: its `code`, the stable part of the
+ * interface. The translation key may differ from it (`not_loaded` has the key
+ * `hub_not_loaded`), so it is never used to tell errors apart.
+ */
 export function errorCode(error: unknown): string {
-  const value = error as CommandError | null;
-  return value?.translation_key ?? value?.code ?? "unknown_error";
+  const code = (error as CommandError | null)?.code;
+  return typeof code === "string" && code !== "" ? code : "unknown_error";
 }
 
 /** The message of a failed command. */
