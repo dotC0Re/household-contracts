@@ -910,5 +910,397 @@
       "title": "{service}: Zähler nicht verfügbar",
       "description": "Die Zählerstatistik von {service} existiert nicht mehr, oder ihre Einheit passt nicht mehr zur Versorgung. Die Statistik der Verbrauchskosten wird solange nicht aktualisiert. Den Zähler wiederherstellen oder in den Einstellungen der Versorgung einen anderen oder keinen Zähler wählen."
     }
+  },
+  "config_panel": {
+    "panel": {
+      "title": "Verträge",
+      "menu": "Seitenleiste öffnen",
+      "back": "Zurück zur Übersicht"
+    },
+    "common": {
+      "loading": "Wird geladen …",
+      "none": "Noch keine.",
+      "inactive": "inaktiv",
+      "actions": "Aktionen",
+      "state": "Status",
+      "from_date": "ab {date}",
+      "until_date": "bis {date}"
+    },
+    "overview": {
+      "intro": "Alle Leistungen des Haushalts mit ihrem aktuellen Vertrag und der nächsten Frist. Öffne eine Leistung, um ihre Verträge zu bearbeiten.",
+      "add_service": "Leistung hinzufügen",
+      "no_services": "Noch keine Leistungen. Lege eine auf der Integrationsseite an.",
+      "no_contract": "Kein Vertrag",
+      "unreadable": "Gespeicherte Daten unlesbar",
+      "gaps": "Lücken: {count}",
+      "issues": "Reparaturhinweise: {count}",
+      "open_deadlines": "Offene Fristen: {count}",
+      "meter": "Zähler",
+      "contract": "Vertrag",
+      "runs": "Laufzeit",
+      "next_possible_end": "Frühestes Ende",
+      "next_deadline": "Nächste Frist",
+      "price_unit": "Preis je Einheit",
+      "price_year": "Fester Preis pro Jahr",
+      "balance": "Erwarteter Saldo"
+    },
+    "service": {
+      "not_found": "Diese Leistung gibt es nicht (mehr).",
+      "manage_link": "Umbenennen, Zähler und Löschen auf der Integrationsseite",
+      "no_contracts": "Noch keine Verträge.",
+      "saved": "Gespeichert."
+    },
+    "status": {
+      "unsaved": "Ungespeicherte Änderungen",
+      "checking": "Wird geprüft …",
+      "findings": "Gefundene Probleme: {count}",
+      "saving": "Wird gespeichert …",
+      "validate_failed": "Der Entwurf konnte nicht geprüft werden"
+    },
+    "stale": {
+      "with_draft": "Diese Leistung wurde an anderer Stelle geändert. Neu laden zeigt die Änderung; ungespeicherte Änderungen gehen dabei verloren.",
+      "without_draft": "Diese Leistung wurde an anderer Stelle geändert. Neu laden zeigt die Änderung."
+    },
+    "findings": {
+      "title": "Vor dem Speichern zu beheben: {count}",
+      "service": "Leistung",
+      "badge": "Probleme"
+    },
+    "timeline": {
+      "title": "Verträge",
+      "open_ended": "unbefristet",
+      "gap": "Lücke vom {first} bis {last}",
+      "gap_legend": "Lücke",
+      "guarantee_end": "Ende der Preisgarantie",
+      "today": "Heute"
+    },
+    "section": {
+      "price_periods": "Preiszeiträume",
+      "notices": "Preismitteilungen",
+      "bonuses": "Boni",
+      "advances": "Abschläge",
+      "billing": "Abrechnung",
+      "tax_periods": "Steuerzeiträume",
+      "conversion_periods": "Umrechnungswerte (Gas in m³)",
+      "deadlines": "Fristen"
+    },
+    "contract": {
+      "new_key": "neuer Vertrag, Schlüssel beim Speichern",
+      "open_ended": "unbefristet",
+      "term": "Laufzeit",
+      "months": "{count} Monate",
+      "month_one": "1 Monat",
+      "guarantee": "Preisgarantie"
+    },
+    "price": {
+      "gross": "brutto",
+      "net": "netto",
+      "untaxed": "nicht steuerpflichtig",
+      "includes_tax": "Betrag enthält Steuer",
+      "excludes_tax": "Betrag ohne Steuer",
+      "tax_rate": "Steuersatz am ersten Tag: {rate} %",
+      "no_tax_rate": "Kein Steuerzeitraum deckt den ersten Tag ab: Gib steuerpflichtige Beträge ohne Steuer ein oder lege einen Steuerzeitraum an.",
+      "component_n": "Bestandteil {n}"
+    },
+    "advance": {
+      "in_arrears": "nachträglich"
+    },
+    "bonus": {
+      "pending": "ausstehend"
+    },
+    "billing": {
+      "from_start": "Ab Vertragsbeginn",
+      "last_day": "Bekannter letzter Tag"
+    },
+    "notice": {
+      "period_option": "Preiszeitraum ab {from}"
+    },
+    "deadlines": {
+      "read_only": "Fristen werden im Aufgabensystem oder mit den Aktionen erledigt; hier werden sie nur angezeigt.",
+      "saved_state": "Die Liste zeigt den gespeicherten Stand; die Vorschau beim Speichern zeigt, wie sich die Änderungen auswirken."
+    },
+    "deadline": {
+      "date": "Datum",
+      "kind": "Frist",
+      "contract": "Vertrag",
+      "remind_on": "Erinnerung",
+      "state": "Status",
+      "overdue": "überfällig"
+    },
+    "deadline_state": {
+      "open": "Offen",
+      "completed": "Erledigt",
+      "skipped": "Übersprungen"
+    },
+    "deadline_kind": {
+      "cancel_by": "Letzter Tag zur Kündigung",
+      "special_cancel_by": "Letzter Tag zur Sonderkündigung",
+      "price_guarantee_end": "Ende der Preisgarantie",
+      "term_end": "Vertragsende",
+      "bonus_check": "Prüfen, ob ein Bonus eingegangen ist",
+      "bill_check": "Rechnung prüfen"
+    },
+    "outcome": {
+      "none": "Laufend oder nicht entschieden",
+      "keep": "Behalten",
+      "switched": "Gewechselt",
+      "cancelled": "Gekündigt"
+    },
+    "category": {
+      "electricity": "Strom",
+      "electricity_feed_in": "Stromeinspeisung",
+      "gas": "Gas",
+      "heat": "Fernwärme",
+      "water": "Wasser",
+      "internet": "Internet",
+      "mobile": "Mobilfunk",
+      "insurance": "Versicherung",
+      "other": "Sonstiges"
+    },
+    "kind": {
+      "contract": "Vertrag",
+      "price_period": "Preiszeitraum",
+      "notice": "Preismitteilung",
+      "bonus": "Bonus",
+      "advance": "Abschlag",
+      "tax_period": "Steuerzeitraum",
+      "conversion_period": "Umrechnungswerte",
+      "service": "Leistung"
+    },
+    "field": {
+      "supplier": "Anbieter",
+      "tariff": "Tarif",
+      "start": "Beginn",
+      "end": "Ende",
+      "renewal": "Verlängerung",
+      "minimum_term": "Mindestlaufzeit in Monaten",
+      "first_term_end": "Erstes Laufzeitende",
+      "notice_period": "Kündigungsfrist",
+      "renewal_notice": "Kündigungsfrist nach der Laufzeit",
+      "renewal_months": "Verlängerung um Monate",
+      "guarantee_type": "Preisgarantie",
+      "guarantee_until": "Preisgarantie bis",
+      "special_preset": "Sonderkündigung",
+      "special_window": "Frist für eine Sonderkündigung",
+      "billing_first_end": "Ende des ersten Abrechnungszeitraums",
+      "billing_months": "Abrechnungszeitraum in Monaten",
+      "outcome": "Ergebnis",
+      "lead_days": "Vorlaufzeit in Tagen",
+      "source_ref": "Quellenverweis",
+      "valid_from": "Gültig ab",
+      "valid_to": "Gültig bis",
+      "components": "Preisbestandteile",
+      "kind": "Art",
+      "basis": "Je",
+      "taxed": "Steuerpflichtig",
+      "component_label": "Bezeichnung",
+      "entry_mode": "Eingabe",
+      "amount": "Betrag",
+      "received": "Zugegangen am",
+      "effective": "Wirksam ab",
+      "special_cancellation": "Sonderkündigung",
+      "period_id": "Neuer Preiszeitraum",
+      "label": "Bezeichnung",
+      "expected": "Erwartet am",
+      "first_instalment": "Erste Rate",
+      "interval_months": "Rhythmus",
+      "in_arrears": "Nachträglich abgebucht",
+      "rate": "Satz in Prozent",
+      "calorific_value": "Brennwert (kWh/m³)",
+      "z_number": "Zustandszahl",
+      "duration_number": "Anzahl",
+      "duration_unit": "Einheit"
+    },
+    "help": {
+      "start": "Erster Tag der Lieferung oder Leistung.",
+      "end": "Letzter Tag, falls bekannt: festes Ende, Kündigung oder Wechsel. Spätere Preiszeiträume werden inaktiv.",
+      "minimum_term": "Erstlaufzeit in Monaten.",
+      "first_term_end": "Statt der Mindestlaufzeit: das Datum des ersten Laufzeitendes.",
+      "notice_period": "Zeit vor einem Laufzeitende, bis zu der eine Kündigung zugehen muss.",
+      "renewal_notice": "Bei unbefristeter Fortsetzung; leer bedeutet 1 Monat.",
+      "renewal_months": "Monate je Verlängerung.",
+      "billing_first_end": "Letzter Tag des ersten Abrechnungszeitraums, etwa der 31. Dezember bei Abrechnung nach Kalenderjahr. Leer: Zeiträume der angegebenen Länge ab Vertragsbeginn.",
+      "billing_months": "Länge eines Abrechnungszeitraums in Monaten, 12 bei jährlicher Abrechnung.",
+      "outcome": "Wird meist beim Erledigen einer Frist gesetzt.",
+      "special_cancellation": "Standard: Eine Erhöhung oder Bedingungsänderung eröffnet eine Sonderkündigung, eine Senkung nicht.",
+      "source_ref": "Optionaler Verweis auf die Quelle in den eigenen Unterlagen, etwa ein Ordner- oder Dateiname. Keine Kunden-, Vertrags- oder Zählernummer.",
+      "in_arrears": "Ein, wenn jede Rate den Zeitraum vor ihrer Fälligkeit bezahlt. Aus, wenn sie den Zeitraum ab ihrer Fälligkeit bezahlt.",
+      "lead_days": "Tage vor einer Frist, ab denen sie fällig wird. Leer: der Standard des Haushalts."
+    },
+    "option": {
+      "yes": "Ja",
+      "no": "Nein",
+      "default": "Standard für die Art",
+      "none": "Keiner",
+      "not_set": "Nicht gesetzt",
+      "category_default": "Standard der Kategorie",
+      "renewal": {
+        "indefinite": "Läuft unbefristet weiter",
+        "fixed": "Verlängert sich um feste Zeiträume",
+        "none": "Endet zum Laufzeitende"
+      },
+      "guarantee_type": {
+        "full": "Vollständig (alles außer Umsatzsteuer)",
+        "restricted": "Eingeschränkt (Steuern, Abgaben und Umlagen können sich ändern)",
+        "energy_only": "Nur Energiepreis",
+        "fixed_price": "Gesetzlicher Festpreisvertrag"
+      },
+      "special_preset": {
+        "energy_de": "Energie (Deutschland): bis zum Tag vor der Änderung",
+        "telecom_de": "Telekommunikation (Deutschland): 3 Monate ab Zugang",
+        "window": "Frist ab Zugang",
+        "none": "Keine Sonderkündigung"
+      },
+      "outcome": {
+        "keep": "Behalten",
+        "switched": "Gewechselt",
+        "cancelled": "Gekündigt"
+      },
+      "kind": {
+        "increase": "Preiserhöhung",
+        "decrease": "Preissenkung",
+        "terms": "Bedingungsänderung"
+      },
+      "interval_months": {
+        "1": "Monatlich",
+        "2": "Alle 2 Monate",
+        "3": "Vierteljährlich",
+        "6": "Halbjährlich",
+        "12": "Jährlich"
+      },
+      "component_kind": {
+        "unit_price": "Arbeitspreis",
+        "base_fee": "Grundpreis",
+        "metering": "Messstellenentgelt",
+        "grid_reduction": "Netzentgeltreduzierung",
+        "other_fixed": "Sonstiges festes Entgelt"
+      },
+      "basis": {
+        "per_unit": "je Einheit",
+        "per_day": "pro Tag",
+        "per_month": "pro Monat",
+        "per_year": "pro Jahr"
+      }
+    },
+    "unit": {
+      "days": "Tage",
+      "weeks": "Wochen",
+      "months": "Monate"
+    },
+    "unit_one": {
+      "days": "Tag",
+      "weeks": "Woche",
+      "months": "Monat"
+    },
+    "problem": {
+      "required": "Ein Wert ist erforderlich.",
+      "invalid_value": "Der Wert ist ungültig.",
+      "too_many_decimals": "Höchstens 6 Nachkommastellen.",
+      "text_too_long": "Der Text ist zu lang."
+    },
+    "action": {
+      "add": "Hinzufügen",
+      "add_contract": "Vertrag hinzufügen",
+      "add_price_period": "Preiszeitraum hinzufügen",
+      "add_notice": "Preismitteilung hinzufügen",
+      "add_bonus": "Bonus hinzufügen",
+      "add_advance": "Abschlag hinzufügen",
+      "add_tax_period": "Steuerzeitraum hinzufügen",
+      "add_conversion_period": "Umrechnungswerte hinzufügen",
+      "add_component": "Bestandteil hinzufügen",
+      "remove_component": "Bestandteil entfernen",
+      "edit": "Bearbeiten",
+      "edit_contract": "Vertrag bearbeiten",
+      "edit_billing": "Abrechnung bearbeiten",
+      "delete": "Löschen",
+      "delete_contract": "Vertrag löschen",
+      "copy": "Kopieren",
+      "follow_up": "Folgevertrag",
+      "apply": "In den Entwurf übernehmen",
+      "cancel": "Abbrechen",
+      "continue": "Weiter",
+      "save": "Speichern",
+      "confirm_save": "Bestätigen und speichern",
+      "discard": "Änderungen verwerfen",
+      "keep_editing": "Weiter bearbeiten",
+      "leave": "Ohne Speichern verlassen",
+      "reload": "Neu laden",
+      "back": "Zurück",
+      "show": "Anzeigen"
+    },
+    "dialog": {
+      "draft_hint": "Änderungen gehen in den Entwurf. Gespeichert wird erst mit „Speichern“.",
+      "add": {
+        "contract": "Vertrag hinzufügen",
+        "price_period": "Preiszeitraum hinzufügen",
+        "notice": "Preismitteilung hinzufügen",
+        "bonus": "Bonus hinzufügen",
+        "advance": "Abschlag hinzufügen",
+        "tax_period": "Steuerzeitraum hinzufügen",
+        "conversion_period": "Umrechnungswerte hinzufügen"
+      },
+      "edit": {
+        "contract": "Vertrag bearbeiten",
+        "price_period": "Preiszeitraum bearbeiten",
+        "notice": "Preismitteilung bearbeiten",
+        "bonus": "Bonus bearbeiten",
+        "advance": "Abschlag bearbeiten",
+        "tax_period": "Steuerzeitraum bearbeiten",
+        "conversion_period": "Umrechnungswerte bearbeiten"
+      }
+    },
+    "delete": {
+      "title": "Löschen?",
+      "question": "{item} aus dem Entwurf löschen?",
+      "with_it": "Damit wird gelöscht:",
+      "with": {
+        "price_periods": "Preiszeiträume: {count}",
+        "notices": "Preismitteilungen: {count}",
+        "bonuses": "Boni: {count}",
+        "advances": "Abschläge: {count}",
+        "components": "Preisbestandteile: {count}",
+        "linked_notices": "Die Verknüpfung von Preismitteilungen mit diesem Zeitraum: {count}"
+      }
+    },
+    "follow_up": {
+      "title": "Folgevertrag",
+      "question": "{contract} hat noch kein Ende. Gib seinen letzten Tag ein; der Folgevertrag beginnt am Tag danach.",
+      "end": "Letzter Tag des bisherigen Vertrags"
+    },
+    "copy": {
+      "title": "Preiszeitraum kopieren",
+      "question": "Der neue Preiszeitraum erhält die Bestandteile des Zeitraums ab {date}. Ab wann gilt er?"
+    },
+    "preview": {
+      "title": "Änderungen speichern",
+      "changes": "Änderungen",
+      "no_changes": "Keine Änderungen.",
+      "deadlines_added": "Neue Fristen",
+      "deadlines_changed": "Geänderte Fristen",
+      "deadlines_removed": "Entfallende Fristen",
+      "gaps": "Lücken (gespeichert mit Reparaturhinweis)",
+      "invalid": "Der Entwurf kann nicht gespeichert werden. Probleme: {count}"
+    },
+    "change": {
+      "added": "Hinzugefügt",
+      "changed": "Geändert",
+      "removed": "Entfernt"
+    },
+    "gap": {
+      "period_gap": "Tage ohne Preiszeitraum",
+      "contract_gap": "Tage ohne Vertrag"
+    },
+    "discard": {
+      "title": "Änderungen verwerfen?",
+      "question": "Alle ungespeicherten Änderungen dieser Leistung gehen verloren."
+    },
+    "reload": {
+      "title": "Neu laden?",
+      "question": "Neu laden zeigt die gespeicherten Daten und verwirft ungespeicherte Änderungen."
+    },
+    "leave": {
+      "title": "Ohne Speichern verlassen?",
+      "question": "Diese Leistung hat ungespeicherte Änderungen. Sie gehen beim Verlassen verloren."
+    }
   }
 }

@@ -910,5 +910,397 @@
       "title": "{service}: meter not available",
       "description": "The meter statistic of {service} no longer exists or its unit no longer fits the service. The consumption cost statistic is not updated meanwhile. Restore the meter, or choose another meter or no meter in the service's settings."
     }
+  },
+  "config_panel": {
+    "panel": {
+      "title": "Contracts",
+      "menu": "Open the sidebar",
+      "back": "Back to the overview"
+    },
+    "common": {
+      "loading": "Loading…",
+      "none": "None yet.",
+      "inactive": "inactive",
+      "actions": "Actions",
+      "state": "State",
+      "from_date": "from {date}",
+      "until_date": "until {date}"
+    },
+    "overview": {
+      "intro": "All services of the household with their current contract and next deadline. Open a service to edit its contracts.",
+      "add_service": "Add a service",
+      "no_services": "No services yet. Add one on the integration page.",
+      "no_contract": "No contract",
+      "unreadable": "Stored data unreadable",
+      "gaps": "Gaps: {count}",
+      "issues": "Repair issues: {count}",
+      "open_deadlines": "Open deadlines: {count}",
+      "meter": "Meter",
+      "contract": "Contract",
+      "runs": "Runs",
+      "next_possible_end": "Earliest end",
+      "next_deadline": "Next deadline",
+      "price_unit": "Price per unit",
+      "price_year": "Fixed price per year",
+      "balance": "Expected balance"
+    },
+    "service": {
+      "not_found": "This service does not exist (any more).",
+      "manage_link": "Rename, meter and delete on the integration page",
+      "no_contracts": "No contracts yet.",
+      "saved": "Saved."
+    },
+    "status": {
+      "unsaved": "Unsaved changes",
+      "checking": "Checking…",
+      "findings": "Problems found: {count}",
+      "saving": "Saving…",
+      "validate_failed": "The draft could not be checked"
+    },
+    "stale": {
+      "with_draft": "This service was changed elsewhere. Reload to see the change; your unsaved changes are then dropped.",
+      "without_draft": "This service was changed elsewhere. Reload to see the change."
+    },
+    "findings": {
+      "title": "Problems to fix before saving: {count}",
+      "service": "Service",
+      "badge": "Problems"
+    },
+    "timeline": {
+      "title": "Contracts",
+      "open_ended": "open-ended",
+      "gap": "Gap from {first} to {last}",
+      "gap_legend": "Gap",
+      "guarantee_end": "End of the price guarantee",
+      "today": "Today"
+    },
+    "section": {
+      "price_periods": "Price periods",
+      "notices": "Price notices",
+      "bonuses": "Bonuses",
+      "advances": "Advance payments",
+      "billing": "Billing",
+      "tax_periods": "Tax periods",
+      "conversion_periods": "Conversion values (gas in m³)",
+      "deadlines": "Deadlines"
+    },
+    "contract": {
+      "new_key": "new contract, key on saving",
+      "open_ended": "open-ended",
+      "term": "Term",
+      "months": "{count} months",
+      "month_one": "1 month",
+      "guarantee": "Price guarantee"
+    },
+    "price": {
+      "gross": "gross",
+      "net": "net",
+      "untaxed": "not taxed",
+      "includes_tax": "Amount includes tax",
+      "excludes_tax": "Amount without tax",
+      "tax_rate": "Tax rate on the first day: {rate} %",
+      "no_tax_rate": "No tax period covers the first day: enter taxed amounts without tax, or add a tax period.",
+      "component_n": "Component {n}"
+    },
+    "advance": {
+      "in_arrears": "in arrears"
+    },
+    "bonus": {
+      "pending": "pending"
+    },
+    "billing": {
+      "from_start": "From the contract start",
+      "last_day": "Known last day"
+    },
+    "notice": {
+      "period_option": "Price period from {from}"
+    },
+    "deadlines": {
+      "read_only": "Deadlines are completed in the task system or with the actions; here they are shown only.",
+      "saved_state": "The list shows the saved state; the save preview shows how your changes affect it."
+    },
+    "deadline": {
+      "date": "Date",
+      "kind": "Deadline",
+      "contract": "Contract",
+      "remind_on": "Reminder",
+      "state": "State",
+      "overdue": "overdue"
+    },
+    "deadline_state": {
+      "open": "Open",
+      "completed": "Completed",
+      "skipped": "Skipped"
+    },
+    "deadline_kind": {
+      "cancel_by": "Last day to cancel",
+      "special_cancel_by": "Last day for a special cancellation",
+      "price_guarantee_end": "End of the price guarantee",
+      "term_end": "End of the contract",
+      "bonus_check": "Check that a bonus was received",
+      "bill_check": "Check the bill"
+    },
+    "outcome": {
+      "none": "Running or not decided",
+      "keep": "Kept",
+      "switched": "Switched",
+      "cancelled": "Cancelled"
+    },
+    "category": {
+      "electricity": "Electricity",
+      "electricity_feed_in": "Electricity feed-in",
+      "gas": "Gas",
+      "heat": "District heating",
+      "water": "Water",
+      "internet": "Internet",
+      "mobile": "Mobile",
+      "insurance": "Insurance",
+      "other": "Other"
+    },
+    "kind": {
+      "contract": "Contract",
+      "price_period": "Price period",
+      "notice": "Price notice",
+      "bonus": "Bonus",
+      "advance": "Advance payment",
+      "tax_period": "Tax period",
+      "conversion_period": "Conversion values",
+      "service": "Service"
+    },
+    "field": {
+      "supplier": "Supplier",
+      "tariff": "Tariff",
+      "start": "Start",
+      "end": "End",
+      "renewal": "Renewal",
+      "minimum_term": "Minimum term in months",
+      "first_term_end": "First term end",
+      "notice_period": "Notice period",
+      "renewal_notice": "Notice period after the term",
+      "renewal_months": "Extension in months",
+      "guarantee_type": "Price guarantee",
+      "guarantee_until": "Price guarantee until",
+      "special_preset": "Special cancellation",
+      "special_window": "Window for a special cancellation",
+      "billing_first_end": "End of the first billing period",
+      "billing_months": "Billing period in months",
+      "outcome": "Outcome",
+      "lead_days": "Lead days",
+      "source_ref": "Source reference",
+      "valid_from": "Valid from",
+      "valid_to": "Valid until",
+      "components": "Price components",
+      "kind": "Kind",
+      "basis": "Per",
+      "taxed": "Subject to tax",
+      "component_label": "Label",
+      "entry_mode": "Entry",
+      "amount": "Amount",
+      "received": "Received",
+      "effective": "Takes effect",
+      "special_cancellation": "Special cancellation",
+      "period_id": "New price period",
+      "label": "Label",
+      "expected": "Expected on",
+      "first_instalment": "First instalment",
+      "interval_months": "Interval",
+      "in_arrears": "Paid in arrears",
+      "rate": "Rate in percent",
+      "calorific_value": "Calorific value (kWh/m³)",
+      "z_number": "Z-number",
+      "duration_number": "Number",
+      "duration_unit": "Unit"
+    },
+    "help": {
+      "start": "First day of supply or service.",
+      "end": "Last day, if known: fixed end, cancellation or switch. Later price periods become inactive.",
+      "minimum_term": "Initial term in months.",
+      "first_term_end": "Instead of the minimum term: the date of the first term end.",
+      "notice_period": "Time before a term end by which a cancellation must arrive.",
+      "renewal_notice": "For open-ended contracts; 1 month if empty.",
+      "renewal_months": "Months per extension.",
+      "billing_first_end": "Last day of the first billing period, such as 31 December for calendar-year billing. Empty: periods of the given length from the contract start.",
+      "billing_months": "Length of a billing period in months, 12 for annual billing.",
+      "outcome": "Usually set by completing a deadline.",
+      "special_cancellation": "Default: an increase or a change of terms opens a special cancellation, a decrease does not.",
+      "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number.",
+      "in_arrears": "On if each instalment pays for the interval before its due date. Off if it pays for the interval starting on its due date.",
+      "lead_days": "Days before a deadline when it becomes due. Empty: the household default."
+    },
+    "option": {
+      "yes": "Yes",
+      "no": "No",
+      "default": "Default for the kind",
+      "none": "None",
+      "not_set": "Not set",
+      "category_default": "Default of the category",
+      "renewal": {
+        "indefinite": "Continues open-ended",
+        "fixed": "Extended by fixed periods",
+        "none": "Ends at the term end"
+      },
+      "guarantee_type": {
+        "full": "Full (everything except value-added tax)",
+        "restricted": "Restricted (taxes, levies and surcharges may change)",
+        "energy_only": "Energy price only",
+        "fixed_price": "Statutory fixed-price contract"
+      },
+      "special_preset": {
+        "energy_de": "Energy (Germany): until the day before the change",
+        "telecom_de": "Telecommunications (Germany): 3 months after receipt",
+        "window": "Window after receipt",
+        "none": "No special cancellation"
+      },
+      "outcome": {
+        "keep": "Kept",
+        "switched": "Switched",
+        "cancelled": "Cancelled"
+      },
+      "kind": {
+        "increase": "Price increase",
+        "decrease": "Price decrease",
+        "terms": "Change of terms"
+      },
+      "interval_months": {
+        "1": "Monthly",
+        "2": "Every 2 months",
+        "3": "Quarterly",
+        "6": "Half-yearly",
+        "12": "Yearly"
+      },
+      "component_kind": {
+        "unit_price": "Unit price",
+        "base_fee": "Base fee",
+        "metering": "Metering charge",
+        "grid_reduction": "Grid-fee reduction",
+        "other_fixed": "Other fixed charge"
+      },
+      "basis": {
+        "per_unit": "per unit",
+        "per_day": "per day",
+        "per_month": "per month",
+        "per_year": "per year"
+      }
+    },
+    "unit": {
+      "days": "days",
+      "weeks": "weeks",
+      "months": "months"
+    },
+    "unit_one": {
+      "days": "day",
+      "weeks": "week",
+      "months": "month"
+    },
+    "problem": {
+      "required": "A value is required.",
+      "invalid_value": "The value is not valid.",
+      "too_many_decimals": "At most 6 decimal places.",
+      "text_too_long": "The text is too long."
+    },
+    "action": {
+      "add": "Add",
+      "add_contract": "Add a contract",
+      "add_price_period": "Add a price period",
+      "add_notice": "Add a price notice",
+      "add_bonus": "Add a bonus",
+      "add_advance": "Add an advance payment",
+      "add_tax_period": "Add a tax period",
+      "add_conversion_period": "Add conversion values",
+      "add_component": "Add a component",
+      "remove_component": "Remove component",
+      "edit": "Edit",
+      "edit_contract": "Edit contract",
+      "edit_billing": "Edit billing",
+      "delete": "Delete",
+      "delete_contract": "Delete contract",
+      "copy": "Copy",
+      "follow_up": "Follow-up contract",
+      "apply": "Apply to draft",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "save": "Save",
+      "confirm_save": "Confirm and save",
+      "discard": "Discard changes",
+      "keep_editing": "Keep editing",
+      "leave": "Leave without saving",
+      "reload": "Reload",
+      "back": "Back",
+      "show": "Show"
+    },
+    "dialog": {
+      "draft_hint": "Changes go to the draft. Nothing is stored until you save.",
+      "add": {
+        "contract": "Add a contract",
+        "price_period": "Add a price period",
+        "notice": "Add a price notice",
+        "bonus": "Add a bonus",
+        "advance": "Add an advance payment",
+        "tax_period": "Add a tax period",
+        "conversion_period": "Add conversion values"
+      },
+      "edit": {
+        "contract": "Edit contract",
+        "price_period": "Edit price period",
+        "notice": "Edit price notice",
+        "bonus": "Edit bonus",
+        "advance": "Edit advance payment",
+        "tax_period": "Edit tax period",
+        "conversion_period": "Edit conversion values"
+      }
+    },
+    "delete": {
+      "title": "Delete?",
+      "question": "Delete {item} from the draft?",
+      "with_it": "Deleted with it:",
+      "with": {
+        "price_periods": "Price periods: {count}",
+        "notices": "Price notices: {count}",
+        "bonuses": "Bonuses: {count}",
+        "advances": "Advance payments: {count}",
+        "components": "Price components: {count}",
+        "linked_notices": "The link of price notices to this period: {count}"
+      }
+    },
+    "follow_up": {
+      "title": "Follow-up contract",
+      "question": "{contract} has no end yet. Enter its last day; the follow-up contract starts the day after.",
+      "end": "Last day of the current contract"
+    },
+    "copy": {
+      "title": "Copy price period",
+      "question": "The new price period gets the components of the period from {date}. From when is it valid?"
+    },
+    "preview": {
+      "title": "Save changes",
+      "changes": "Changes",
+      "no_changes": "No changes.",
+      "deadlines_added": "New deadlines",
+      "deadlines_changed": "Changed deadlines",
+      "deadlines_removed": "Removed deadlines",
+      "gaps": "Gaps (saved with a repair issue)",
+      "invalid": "The draft cannot be saved. Problems: {count}"
+    },
+    "change": {
+      "added": "Added",
+      "changed": "Changed",
+      "removed": "Removed"
+    },
+    "gap": {
+      "period_gap": "Days without a price period",
+      "contract_gap": "Days without a contract"
+    },
+    "discard": {
+      "title": "Discard changes?",
+      "question": "All unsaved changes of this service are dropped."
+    },
+    "reload": {
+      "title": "Reload?",
+      "question": "Reloading shows the saved data and drops your unsaved changes."
+    },
+    "leave": {
+      "title": "Leave without saving?",
+      "question": "This service has unsaved changes. They are lost when you leave."
+    }
   }
 }
