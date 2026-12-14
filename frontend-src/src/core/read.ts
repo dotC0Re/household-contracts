@@ -4,7 +4,7 @@
  * response (billing, offer, costs, balance) use these, so all read one number
  * rule.
  *
- * Spec: U-10, U-32, D-120.
+ * Spec: U-10, U-32, D-124.
  */
 
 /** A response object as read before its keys are checked. */
@@ -18,7 +18,7 @@ export function obj(value: unknown): Raw | null {
 /**
  * A finite number, or null. A numeric string counts as a number: some
  * answers send decimals as text to keep their precision; the costs command
- * sends plain numbers, for which the rule changes nothing (D-120).
+ * sends plain numbers, for which the rule changes nothing (D-124).
  */
 export function num(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) return value;

@@ -4,7 +4,7 @@
  * one problem; whether an empty field is a problem ("required") is the
  * caller's rule, since the forms differ in it.
  *
- * Spec: PAR-10, U-09, D-121.
+ * Spec: PAR-10, U-09, D-125.
  */
 
 import { isIsoDate } from "../core/dates.ts";
@@ -43,7 +43,7 @@ export function parseDateField(text: string): Parsed<string> {
 
 /**
  * A whole number of digits only, so "1e2", "12.0" or "0x10" are not read as
- * numbers (D-121). Out of `[min, max]` the number is kept with
+ * numbers (D-125). Out of `[min, max]` the number is kept with
  * `invalid_value`, so the form still shows what was typed.
  */
 export function parseIntegerField(text: string, min = 0, max = Number.MAX_SAFE_INTEGER): Parsed<number> {

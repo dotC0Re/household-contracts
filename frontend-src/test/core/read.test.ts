@@ -1,4 +1,4 @@
-// The shared response readers (U-10, D-120).
+// The shared response readers (U-10, D-124).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { count, localPath, num, obj, str } from "../../src/core/read.ts";

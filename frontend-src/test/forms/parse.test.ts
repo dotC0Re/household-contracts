@@ -15,7 +15,7 @@ test("date fields take ISO dates only (U-09)", () => {
   assert.deepEqual(parseDateField("2026-02-30"), { value: "2026-02-30", problem: "invalid_value" });
 });
 
-test("integers are digits only, out of range keeps the number (U-09, D-121)", () => {
+test("integers are digits only, out of range keeps the number (U-09, D-125)", () => {
   assert.deepEqual(parseIntegerField(" 12 "), { value: 12, problem: null });
   assert.deepEqual(parseIntegerField(""), { value: null, problem: null });
   for (const text of ["1e2", "12.0", "0x10", "-3", "1 2"]) {

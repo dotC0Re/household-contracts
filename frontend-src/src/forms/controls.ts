@@ -4,7 +4,7 @@
  * and `aria-describedby` the same way everywhere. The elements keep their own
  * state and ID scheme; these only render.
  *
- * Spec: U-07, D-122.
+ * Spec: U-07, D-126.
  */
 
 import { html, nothing, type TemplateResult } from "lit";
