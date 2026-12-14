@@ -7,6 +7,7 @@ amount is synthetic; expected amounts are computed by hand or by
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from datetime import UTC, date, datetime, timedelta
@@ -17,6 +18,7 @@ from unittest.mock import patch
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.household_contracts import overview, websocket
@@ -759,6 +761,82 @@ async def test_failed_services_listed_in_errors(
     assert not re.search(r"\d\.\d", text)
     for value in ("Synthetic", "synthetic failure", "kWh"):
         assert value not in text
+
+
+@pytest.mark.parametrize("error", [HomeAssistantError, RuntimeError])
+async def test_unreadable_meter_listed_in_errors(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    client: Client,
+    caplog: pytest.LogCaptureFixture,
+    error: type[Exception],
+) -> None:
+    """A meter read that raises leaves out only its service (D-70)."""
+    caplog.set_level(logging.DEBUG, logger=f"custom_components.{DOMAIN}")
+    await setup(hass, hass_storage)
+    caplog.clear()
+    read = websocket.async_daily_consumption
+
+    async def failing_for_feed_in(hass, service, *args, **kwargs):
+        """The feed-in meter cannot be read; the message carries a value."""
+        if service.service_id == FEED_IN:
+            raise error("synthetic read failure at 12.34 kWh")
+        return await read(hass, service, *args, **kwargs)
+
+    with patch.object(websocket, "async_daily_consumption", failing_for_feed_in):
+        failed = await client.result("costs", year=2026)
+    messages = [
+        record.getMessage()
+        for record in caplog.records
+        if record.name.startswith(f"custom_components.{DOMAIN}")
+    ]
+    # Read again without the fault: nothing of the failure was cached.
+    normal = await client.result("costs", year=2026)
+
+    assert failed["errors"] == [
+        {"service_id": FEED_IN, "name": "Synthetic feed-in", "code": "meter_unreadable"}
+    ]
+    assert normal["errors"] == []
+    # The other services, metered or not, are returned unchanged.
+    services = by_id(failed)
+    assert FEED_IN not in services
+    assert services == {
+        sid: item for sid, item in by_id(normal).items() if sid != FEED_IN
+    }
+    groups = {g["group"]: g["service_ids"] for g in failed["groups"]}
+    assert groups == {
+        g["group"]: [sid for sid in g["service_ids"] if sid != FEED_IN]
+        for g in normal["groups"]
+    }
+    # Feed-in is income: the household's costs stay the same.
+    assert failed["household"]["costs"] == normal["household"]["costs"]
+
+    # The logs name the service and the error class only (SEC-09).
+    text = "\n".join(messages)
+    assert (
+        f"No meter read for the cost overview of service {FEED_IN}: {error.__name__}"
+        in text
+    )
+    assert "1 errors" in text
+    assert not re.search(r"\d\.\d", text)
+    for value in ("Synthetic", "synthetic read failure", "kWh"):
+        assert value not in text
+
+
+async def test_meter_read_cancellation_propagates(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """A cancelled meter read is not turned into an error entry."""
+    entry = await setup(hass, hass_storage)
+
+    async def cancelled(*args, **kwargs):
+        raise asyncio.CancelledError
+
+    with (
+        patch.object(websocket, "async_daily_consumption", cancelled),
+        pytest.raises(asyncio.CancelledError),
+    ):
+        await websocket.async_cost_overview(hass, entry.runtime_data, 2026)
 
 
 def test_year_cache() -> None:
