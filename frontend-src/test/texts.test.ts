@@ -17,6 +17,7 @@ import {
   PRESETS,
   RENEWALS,
 } from "../src/forms.ts";
+import { COMMAND_ERRORS } from "../src/api.ts";
 import { BILL_ERRORS } from "../src/bill-view.ts";
 import { GROUPS } from "../src/costs.ts";
 import { BASIS_SOURCES } from "../src/offer.ts";
@@ -91,6 +92,8 @@ test("texts of the generated keys exist", () => {
   family("change", ["added", "changed", "removed"]);
   family("gap", ["period_gap", "contract_gap"]);
   family("delete.with", ["price_periods", "notices", "bonuses", "advances", "bills", "components", "linked_notices"]);
+  // Command errors in the user's language (U-28).
+  family("error", [...COMMAND_ERRORS, "other"]);
   // Cost overview (CFG-14 to CFG-16).
   family("tab", TABS);
   family("costs.group", GROUPS);

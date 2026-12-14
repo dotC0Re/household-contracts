@@ -1728,6 +1728,20 @@
         "title": "End of the current contract",
         "question": "The offer follows {contract}, which has no end yet. Enter its last day; only the end is set in the draft."
       }
+    },
+    "error": {
+      "not_loaded": "Household Contracts is not loaded.",
+      "stale": "The service was changed elsewhere meanwhile. Reload it; nothing was saved.",
+      "unknown_service": "This service no longer exists.",
+      "unknown_contract": "The contract is not saved yet.",
+      "year_out_of_range": "There is no cost overview for this year.",
+      "offer_not_possible": "Offers cannot be compared for this kind of service.",
+      "meter_unreadable": "The meter could not be read.",
+      "scale_not_possible": "The consumption cannot be distributed: the meter shows no positive consumption in this range.",
+      "calculation_failed": "The figures could not be computed from the stored data. Check the tax rates and gas conversion values of the service.",
+      "import_limit": "The draft is too large.",
+      "unauthorized": "Only an administrator can do this.",
+      "other": "The request failed: {message}"
     }
   }
 }

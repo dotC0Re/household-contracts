@@ -6,7 +6,7 @@
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 
-import { compareBill, errorCode, errorMessage, type Hass } from "./api.ts";
+import { compareBill, describeError, errorTexts, type Hass } from "./api.ts";
 import {
   type BillComparison,
   type BillContext,
@@ -337,10 +337,7 @@ export class HcBillForm extends LitElement {
       onError: (error) => {
         this.pending = false;
         this.answeredKey = this.requested?.key ?? "";
-        const code = errorCode(error);
-        this.error = BILL_ERRORS.includes(code)
-          ? this.t(`billing.error.${code}`)
-          : this.t("billing.error.other", { message: errorMessage(error) });
+        this.error = describeError(error, this.t, errorTexts("billing.error", BILL_ERRORS));
       },
     });
   }

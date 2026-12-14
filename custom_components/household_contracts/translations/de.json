@@ -1728,6 +1728,20 @@
         "title": "Ende des laufenden Vertrags",
         "question": "Das Angebot folgt auf {contract}, der noch kein Ende hat. Geben Sie seinen letzten Tag ein; im Entwurf wird nur das Ende gesetzt."
       }
+    },
+    "error": {
+      "not_loaded": "Household Contracts ist nicht geladen.",
+      "stale": "Die Leistung wurde inzwischen anderswo geändert. Laden Sie sie neu; nichts wurde gespeichert.",
+      "unknown_service": "Diese Leistung gibt es nicht mehr.",
+      "unknown_contract": "Der Vertrag ist noch nicht gespeichert.",
+      "year_out_of_range": "Für dieses Jahr gibt es keine Kostenübersicht.",
+      "offer_not_possible": "Für diese Art von Leistung können keine Angebote verglichen werden.",
+      "meter_unreadable": "Der Zähler konnte nicht gelesen werden.",
+      "scale_not_possible": "Der Verbrauch kann nicht verteilt werden: Der Zähler zeigt in diesem Zeitraum keinen positiven Verbrauch.",
+      "calculation_failed": "Die Werte konnten aus den gespeicherten Daten nicht berechnet werden. Prüfen Sie die Steuersätze und Gas-Umrechnungswerte der Leistung.",
+      "import_limit": "Der Entwurf ist zu groß.",
+      "unauthorized": "Das darf nur ein Administrator.",
+      "other": "Die Anfrage ist fehlgeschlagen: {message}"
     }
   }
 }

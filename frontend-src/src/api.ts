@@ -50,6 +50,54 @@ export function errorCode(error: unknown): string {
   return typeof code === "string" && code !== "" ? code : "unknown_error";
 }
 
+/**
+ * Error codes of the commands with a text of their own, `error.<code>`:
+ * those of the integration (IFC-14 to IFC-20, IFC-25, PAR-07) and Home
+ * Assistant's `unauthorized`.
+ */
+export const COMMAND_ERRORS = [
+  "not_loaded",
+  "stale",
+  "unknown_service",
+  "unknown_contract",
+  "year_out_of_range",
+  "offer_not_possible",
+  "meter_unreadable",
+  "scale_not_possible",
+  "calculation_failed",
+  "import_limit",
+  "unauthorized",
+] as const;
+
+/** Texts of a view that replace the general ones: text keys by code, and one for other codes. */
+export interface ErrorTexts {
+  codes?: Record<string, string>;
+  other?: string;
+}
+
+/** The text keys `<prefix>.<code>` of `codes` and `<prefix>.other`, as a view's own error texts. */
+export function errorTexts(prefix: string, codes: readonly string[]): ErrorTexts {
+  return { codes: Object.fromEntries(codes.map((code) => [code, `${prefix}.${code}`])), other: `${prefix}.other` };
+}
+
+/**
+ * The text of a failed command in the user's language (U-28): the view's own
+ * text for its code, else the panel's `error.<code>`, else the "other" text
+ * with the message. Only that last case shows the message, which is English,
+ * because no text of the panel knows the code.
+ */
+export function describeError(
+  error: unknown,
+  t: (key: string, values?: Record<string, string | number>) => string,
+  own: ErrorTexts = {},
+): string {
+  const code = errorCode(error);
+  const key = own.codes?.[code];
+  if (key) return t(key);
+  if ((COMMAND_ERRORS as readonly string[]).includes(code)) return t(`error.${code}`);
+  return t(own.other ?? "error.other", { message: errorMessage(error) });
+}
+
 /** The message of a failed command. */
 export function errorMessage(error: unknown): string {
   const value = error as CommandError | null;

@@ -7,7 +7,7 @@
 
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 
-import { errorMessage, fetchCosts, type Hass } from "./api.ts";
+import { describeError, fetchCosts, type Hass } from "./api.ts";
 import { chartStyles, renderChart } from "./costs-chart.ts";
 import {
   type Basis,
@@ -70,7 +70,8 @@ export class HcCosts extends LitElement {
   declare year: number;
   declare result: CostsResult | null;
   declare view: CostsView | null;
-  declare error: string | null;
+  /** The failed command's error, described at render in the current language. */
+  declare error: unknown;
   declare loading: boolean;
   declare selected: string | null;
   declare basis: Basis;
@@ -228,7 +229,7 @@ export class HcCosts extends LitElement {
       this.error = null;
     } catch (error) {
       if (request !== this.request) return;
-      this.error = errorMessage(error);
+      this.error = error ?? new Error("unknown");
     } finally {
       if (request === this.request) this.loading = false;
     }
@@ -290,7 +291,7 @@ export class HcCosts extends LitElement {
         <button @click=${this.download} ?disabled=${!this.result || this.loading}>${t("costs.download")}</button>
       </div>
       ${this.loading ? html`<p class="muted" role="status" style="margin:0">${t("common.loading")}</p>` : nothing}
-      ${this.error ? html`<div class="card error-text" role="alert">${this.error}</div>` : nothing}
+      ${this.error ? html`<div class="card error-text" role="alert">${describeError(this.error, t)}</div>` : nothing}
       ${view && !this.error ? this.renderYear(view) : nothing}
     </div>`;
   }

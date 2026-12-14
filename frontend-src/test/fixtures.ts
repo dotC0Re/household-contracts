@@ -1,6 +1,6 @@
 /** Synthetic service data for the unit tests (SEC-05: invented values). */
 
-import type { ServiceData } from "../src/types.ts";
+import type { ServiceData, ServiceResult } from "../src/types.ts";
 
 export function electricity(): ServiceData {
   return {
@@ -115,5 +115,24 @@ export function electricity(): ServiceData {
         deadline_states: {},
       },
     ],
+  };
+}
+
+/** The answer of IFC-15 for `data`, as the backend gives it (synthetic). */
+export function serviceAnswer(data: ServiceData = electricity(), revision = "r1"): ServiceResult {
+  return {
+    service_id: data.service_id,
+    name: "Power",
+    category: data.category,
+    gas_unit: null,
+    meter: false,
+    currency: "EUR",
+    today: "2026-12-14",
+    data,
+    revision,
+    deadlines: [],
+    tax_rates: data.tax_periods,
+    billing_periods: [],
+    link: { url: "/config/integrations/integration/household_contracts" },
   };
 }

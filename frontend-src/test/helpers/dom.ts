@@ -80,3 +80,16 @@ export function enter(control: Element | null, value: string, type: "input" | "c
 export function text(element: Element | ShadowRoot | null | undefined): string {
   return (element?.textContent ?? "").replace(/\s+/g, " ").trim();
 }
+
+/** The button of `root` whose text is `label` (texts are keys with the default translator). */
+export function button(root: Element | ShadowRoot, label: string): HTMLButtonElement {
+  const found = [...root.querySelectorAll("button")].find((b) => text(b) === label);
+  if (!found) throw new Error(`no button "${label}" in ${[...root.querySelectorAll("button")].map((b) => text(b)).join(" | ")}`);
+  return found as HTMLButtonElement;
+}
+
+/** Submit a form as the browser does on Enter or a submit button. */
+export function submit(form: Element | null): void {
+  if (!form) throw new Error("no form");
+  form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+}

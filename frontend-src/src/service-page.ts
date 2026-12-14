@@ -8,8 +8,9 @@ import { css, html, LitElement, nothing, type PropertyValues, type TemplateResul
 import { define } from "./define.ts";
 import {
   compareBill,
+  describeError,
   errorCode,
-  errorMessage,
+  errorTexts,
   fetchOverview,
   fetchService,
   type Hass,
@@ -95,12 +96,15 @@ type DialogState =
   | { type: "follow_up"; contract: number }
   | { type: "copy_period"; ref: ItemRef }
   | { type: "offer_end"; contract: number; take: OfferTake }
-  | { type: "compare"; contract: number; index: number; result: BillComparison | null; findings?: Finding[]; error?: string }
-  | { type: "preview"; result: ValidateResult | null; error?: string }
+  | { type: "compare"; contract: number; index: number; result: BillComparison | null; findings?: Finding[]; error?: unknown }
+  | { type: "preview"; result: ValidateResult | null; error?: unknown }
   | { type: "discard" }
   | { type: "reload" };
 
 const EMPTY_PLACED: PlacedFindings = { byItem: new Map(), general: [] };
+
+/** A service that does not exist has the page's own text. */
+const LOAD_ERRORS = { codes: { not_found: "service.not_found", unknown_service: "service.not_found" } };
 
 export class HcService extends LitElement {
   static override properties = {
@@ -140,8 +144,9 @@ export class HcService extends LitElement {
   declare stale: boolean;
   declare saving: boolean;
   declare message: string | null;
-  declare loadError: string | null;
-  declare validateError: string | null;
+  /** Errors of the commands, described at render in the current language (U-28). */
+  declare loadError: unknown;
+  declare validateError: unknown;
   /** The sections of the service, or the offer comparison in their place (CFG-17). */
   declare view: "sections" | "offer";
   /** The expected balance of today with its range and warning (IFC-14, CFG-20). */
@@ -186,7 +191,7 @@ export class HcService extends LitElement {
       },
       onError: (error) => {
         this.validating = false;
-        this.validateError = errorMessage(error);
+        this.validateError = error ?? new Error("unknown");
       },
     });
   }
@@ -399,9 +404,7 @@ export class HcService extends LitElement {
         this.selected = defaultContract(this.draft, today);
       }
     } catch (error) {
-      this.loadError = errorCode(error) === "not_found" || errorCode(error) === "unknown_service"
-        ? this.t("service.not_found")
-        : errorMessage(error);
+      this.loadError = error ?? new Error("unknown");
     }
   }
 
@@ -543,7 +546,7 @@ export class HcService extends LitElement {
       if (this.dialog?.type === "preview") this.dialog = { type: "preview", result };
     } catch (error) {
       this.validating = false;
-      if (this.dialog?.type === "preview") this.dialog = { type: "preview", result: null, error: errorMessage(error) };
+      if (this.dialog?.type === "preview") this.dialog = { type: "preview", result: null, error: error ?? new Error("unknown") };
     }
   }
 
@@ -574,7 +577,7 @@ export class HcService extends LitElement {
         this.dialog = null;
       } else {
         if (this.tracker.failed()) this.stale = true;
-        this.dialog = { type: "preview", result: null, error: errorMessage(error) };
+        this.dialog = { type: "preview", result: null, error: error ?? new Error("unknown") };
         if (this.draft) this.validator.schedule(this.draft);
       }
     } finally {
@@ -595,7 +598,7 @@ export class HcService extends LitElement {
   protected override render() {
     const t = this.t;
     if (this.loadError) {
-      return html`<div class="page"><div class="banner error" role="alert">${this.loadError}</div></div>`;
+      return html`<div class="page"><div class="banner error" role="alert">${describeError(this.loadError, t, LOAD_ERRORS)}</div></div>`;
     }
     if (!this.result || !this.draft) {
       return html`<div class="page"><p class="muted" role="status">${t("common.loading")}</p></div>`;
@@ -686,7 +689,7 @@ export class HcService extends LitElement {
       </div>`);
     }
     if (this.validateError) {
-      parts.push(html`<div class="banner error" role="alert">${t("status.validate_failed")}: ${this.validateError}</div>`);
+      parts.push(html`<div class="banner error" role="alert">${t("status.validate_failed")}: ${describeError(this.validateError, t)}</div>`);
     }
     return parts.length ? html`${parts}` : nothing;
   }
@@ -1100,9 +1103,7 @@ export class HcService extends LitElement {
         : { type: "compare", contract: c, index: b, result: null, findings: outcome.findings };
     } catch (error) {
       if (!same()) return;
-      const code = errorCode(error);
-      const text = BILL_ERRORS.includes(code) ? this.t(`billing.error.${code}`) : this.t("billing.error.other", { message: errorMessage(error) });
-      this.dialog = { type: "compare", contract: c, index: b, result: null, error: text };
+      this.dialog = { type: "compare", contract: c, index: b, result: null, error: error ?? new Error("unknown") };
     }
   }
 
@@ -1353,7 +1354,7 @@ export class HcService extends LitElement {
     const draft = this.draft as ServiceData;
     const ref: ItemRef = { kind: "bill", contract: dialog.contract, index: dialog.index };
     const body = (): TemplateResult => {
-      if (dialog.error) return html`<p class="error-text" role="alert">${dialog.error}</p>`;
+      if (dialog.error) return html`<p class="error-text" role="alert">${describeError(dialog.error, t, errorTexts("billing.error", BILL_ERRORS))}</p>`;
       if (dialog.findings) {
         return html`<p class="error-text" role="alert">${t("billing.compare.invalid")}</p>
           <ul>${dialog.findings.map((f) => html`<li>${f.message || f.code}</li>`)}</ul>`;
@@ -1409,11 +1410,11 @@ export class HcService extends LitElement {
     </household-contracts-dialog>`;
   }
 
-  private renderPreview(result: ValidateResult | null, error?: string): TemplateResult {
+  private renderPreview(result: ValidateResult | null, error?: unknown): TemplateResult {
     const t = this.t;
     const loc = this.locale;
     const body = (): TemplateResult => {
-      if (error) return html`<p class="error-text" role="alert">${error}</p>`;
+      if (error) return html`<p class="error-text" role="alert">${describeError(error, t)}</p>`;
       if (!result) return html`<p class="muted" role="status">${t("status.checking")}</p>`;
       const findings: Finding[] = result.findings ?? [];
       const changes = result.changes ?? [];

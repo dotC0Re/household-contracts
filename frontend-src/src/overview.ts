@@ -5,7 +5,7 @@
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 
 import { define } from "./define.ts";
-import { errorMessage, fetchOverview, type Hass } from "./api.ts";
+import { describeError, fetchOverview, type Hass } from "./api.ts";
 import { readBalance } from "./bill.ts";
 import { formatDate, formatMoney } from "./format.ts";
 import { CATEGORIES } from "./forms.ts";
@@ -32,7 +32,8 @@ export class HcOverview extends LitElement {
   declare locale: string;
   declare basePath: string;
   declare result: OverviewResult | null;
-  declare error: string | null;
+  /** The failed command's error, described at render in the current language. */
+  declare error: unknown;
   private loading = false;
 
   constructor() {
@@ -120,7 +121,7 @@ export class HcOverview extends LitElement {
       this.result = await fetchOverview(this.hass);
       this.error = null;
     } catch (error) {
-      this.error = errorMessage(error);
+      this.error = error ?? new Error("unknown");
     } finally {
       this.loading = false;
     }
@@ -129,7 +130,7 @@ export class HcOverview extends LitElement {
   protected override render() {
     const t = this.t;
     if (this.error) {
-      return html`<div class="page"><div class="card error-text" role="alert">${this.error}</div></div>`;
+      return html`<div class="page"><div class="card error-text" role="alert">${describeError(this.error, t)}</div></div>`;
     }
     if (!this.result) return html`<div class="page"><p class="muted" role="status">${t("common.loading")}</p></div>`;
     const services = this.result.services ?? [];

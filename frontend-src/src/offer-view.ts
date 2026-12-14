@@ -7,7 +7,7 @@
 
 import { css, html, LitElement, nothing, svg, type TemplateResult } from "lit";
 
-import { compareOffer, errorCode, errorMessage, type Hass } from "./api.ts";
+import { compareOffer, describeError, errorTexts, type Hass } from "./api.ts";
 import { linePath } from "./costs.ts";
 import { addDays, localToday } from "./dates.ts";
 import { displayDec, parseAmount } from "./decimal.ts";
@@ -130,8 +130,7 @@ export class HcOffer extends LitElement {
       onResult: (value) => this.onResult(value),
       onError: (error) => {
         this.pending = false;
-        const code = errorCode(error);
-        this.error = ERRORS.includes(code) ? this.t(`offer.error.${code}`) : this.t("offer.error.other", { message: errorMessage(error) });
+        this.error = describeError(error, this.t, errorTexts("offer.error", ERRORS));
       },
     });
   }
