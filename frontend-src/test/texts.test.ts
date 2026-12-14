@@ -17,6 +17,8 @@ import {
   PRESETS,
   RENEWALS,
 } from "../src/forms.ts";
+import { GROUPS } from "../src/costs.ts";
+import { TABS } from "../src/panel.ts";
 
 const root = join(import.meta.dirname, "..");
 const translations = join(root, "../custom_components/household_contracts/translations");
@@ -88,6 +90,15 @@ test("texts of the generated keys exist", () => {
   family("change", ["added", "changed", "removed"]);
   family("gap", ["period_gap", "contract_gap"]);
   family("delete.with", ["price_periods", "notices", "bonuses", "advances", "components", "linked_notices"]);
+  // Cost overview (CFG-14 to CFG-16).
+  family("tab", TABS);
+  family("costs.group", GROUPS);
+  family("costs.kind", ["actual", "mixed", "projected"]);
+  family("costs.column", ["fixed", "consumption_costs", "bonuses", "total"]);
+  family("costs.missing", ["contract", "price", "meter", "months", "projection", "other"]);
+  family("costs.missing_one", ["contract", "price", "meter", "months"]);
+  family("costs.months", ["incomplete"]);
+  family("costs.months_one", ["incomplete"]);
   const kinds = Object.keys(FORMS);
   family("kind", [...kinds, "service"]);
   family("dialog.add", kinds);

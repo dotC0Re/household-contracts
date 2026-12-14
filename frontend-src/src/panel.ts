@@ -13,9 +13,14 @@ import { define } from "./define.ts";
 import { localeOf, type LocalizeFunc, makeTranslator, needsTranslations } from "./format.ts";
 import { guardsLink, guardsRoute } from "./guard.ts";
 import { baseStyles } from "./styles.ts";
+import "./costs-view.ts";
 import "./dialog.ts";
 import "./overview.ts";
 import "./service-page.ts";
+
+/** The tabs of the panel's start page (CFG-14). */
+export const TABS = ["contracts", "costs"] as const;
+export type Tab = (typeof TABS)[number];
 
 interface Route {
   prefix: string;
@@ -43,6 +48,7 @@ export class HouseholdContractsPanel extends LitElement {
     serviceId: { state: true },
     dirty: { state: true },
     pendingPath: { state: true },
+    tab: { state: true },
   };
 
   declare hass: Hass;
@@ -53,6 +59,8 @@ export class HouseholdContractsPanel extends LitElement {
   declare serviceId: string | null;
   declare dirty: boolean;
   declare pendingPath: string | null;
+  /** Kept while the panel is open only, nothing is stored (SEC-09). */
+  declare tab: Tab;
   private loadedLanguage: string | null = null;
   private routeReady = false;
 
@@ -63,6 +71,7 @@ export class HouseholdContractsPanel extends LitElement {
     this.serviceId = null;
     this.dirty = false;
     this.pendingPath = null;
+    this.tab = "contracts";
     this.onLinkClick = this.onLinkClick.bind(this);
     this.onBeforeUnload = this.onBeforeUnload.bind(this);
   }
@@ -112,6 +121,27 @@ export class HouseholdContractsPanel extends LitElement {
       }
       .icon:focus-visible {
         outline-color: currentColor;
+      }
+      [role="tablist"] {
+        display: flex;
+        gap: 4px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--divider-color);
+        background: var(--app-header-background-color);
+      }
+      [role="tab"] {
+        border: 0;
+        border-radius: 0;
+        border-bottom: 2px solid transparent;
+        min-height: 44px;
+        padding: 0 16px;
+        color: var(--app-header-text-color, var(--primary-text-color));
+        opacity: 0.8;
+      }
+      [role="tab"][aria-selected="true"] {
+        border-bottom-color: var(--app-header-text-color, var(--primary-color));
+        opacity: 1;
+        font-weight: 500;
       }
       .buttons {
         display: flex;
@@ -237,6 +267,39 @@ export class HouseholdContractsPanel extends LitElement {
     event.returnValue = "";
   }
 
+  /** Arrow keys move between the tabs (WAI-ARIA tabs pattern). */
+  private onTabKey(event: KeyboardEvent): void {
+    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const index = (TABS.indexOf(this.tab) + step + TABS.length) % TABS.length;
+    this.tab = TABS[index];
+    void this.updateComplete.then(() => (this.renderRoot.querySelector<HTMLElement>(`#tab-${this.tab}`))?.focus());
+  }
+
+  private renderStart(locale: string) {
+    const t = this.t;
+    return html`<div role="tablist" aria-label=${t("panel.title")} @keydown=${this.onTabKey}>
+        ${TABS.map(
+          (tab) => html`<button
+            role="tab"
+            id="tab-${tab}"
+            aria-selected=${this.tab === tab ? "true" : "false"}
+            aria-controls="tabpanel"
+            tabindex=${this.tab === tab ? "0" : "-1"}
+            @click=${() => (this.tab = tab)}
+          >
+            ${t(`tab.${tab}`)}
+          </button>`,
+        )}
+      </div>
+      <div role="tabpanel" id="tabpanel" aria-labelledby="tab-${this.tab}">
+        ${this.tab === "costs"
+          ? html`<household-contracts-costs .hass=${this.hass} .t=${t} .locale=${locale} .narrow=${this.narrow}></household-contracts-costs>`
+          : html`<household-contracts-overview .hass=${this.hass} .t=${t} .locale=${locale} .basePath=${this.basePath()}></household-contracts-overview>`}
+      </div>`;
+  }
+
   private toggleMenu(): void {
     this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true }));
   }
@@ -268,7 +331,7 @@ export class HouseholdContractsPanel extends LitElement {
               .narrow=${this.narrow}
               @hc-dirty=${(e: CustomEvent<{ dirty: boolean }>) => (this.dirty = e.detail.dirty)}
             ></household-contracts-service>`
-          : html`<household-contracts-overview .hass=${this.hass} .t=${t} .locale=${locale} .basePath=${this.basePath()}></household-contracts-overview>`}
+          : this.renderStart(locale)}
       </main>
       ${this.pendingPath
         ? html`<household-contracts-dialog open .heading=${t("leave.title")} @hc-dialog-cancel=${() => (this.pendingPath = null)}>
