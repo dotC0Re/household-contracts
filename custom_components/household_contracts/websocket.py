@@ -98,6 +98,7 @@ _ERROR_TEXTS = {
 # Codes of services left out of the cost overview (IFC-19).
 COSTS_UNREADABLE = "unreadable"
 COSTS_CALCULATION_FAILED = "calculation_failed"
+COSTS_METER_UNREADABLE = "meter_unreadable"
 
 # Deadline states in the service read (IFC-15).
 STATE_OPEN = "open"
@@ -827,17 +828,34 @@ async def async_cost_overview(
         found = revisions[service_id] = revision(runtime, service_id)
         base = None if current else cache.get(year, service_id, found)
         previous = cache.get(year - 1, service_id, found)
-        cached += (base is not None) + (previous is not None)
         meter = service_meter(info.data)
         meter_days = None
         if meter is not None and (current or base is None or previous is None):
-            meter_days = await async_daily_consumption(
-                hass,
-                service,
-                meter,
-                read_start(year, today),
-                read_end(year, today),
-            )
+            try:
+                meter_days = await async_daily_consumption(
+                    hass,
+                    service,
+                    meter,
+                    read_start(year, today),
+                    read_end(year, today),
+                )
+            except Exception as err:
+                # One unreadable meter must not fail the overview (D-70); the
+                # error class only (SEC-09). Cancellation is not an Exception.
+                _LOGGER.warning(
+                    "No meter read for the cost overview of service %s: %s",
+                    service_id,
+                    type(err).__name__,
+                )
+                errors.append(
+                    {
+                        "service_id": service_id,
+                        "name": service.name,
+                        "code": COSTS_METER_UNREADABLE,
+                    }
+                )
+                continue
+        cached += (base is not None) + (previous is not None)
         unit = meter_unit(service.category, service.gas_unit)
         units[service_id] = None if unit is None else unit[1]
         entries.append(
