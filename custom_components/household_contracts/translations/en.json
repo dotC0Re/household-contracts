@@ -1389,6 +1389,7 @@
       "error": {
         "heading": "Not included in the overview:",
         "unreadable": "{name}: stored data unreadable",
+        "meter_unreadable": "{name}: meter data could not be read",
         "calculation_failed": "{name}: costs could not be computed",
         "other": "{name}: not available"
       }

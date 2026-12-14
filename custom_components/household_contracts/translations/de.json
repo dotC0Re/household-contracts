@@ -1389,6 +1389,7 @@
       "error": {
         "heading": "Nicht in der Übersicht enthalten:",
         "unreadable": "{name}: gespeicherte Daten nicht lesbar",
+        "meter_unreadable": "{name}: Zählerdaten konnten nicht gelesen werden",
         "calculation_failed": "{name}: Kosten konnten nicht berechnet werden",
         "other": "{name}: nicht verfügbar"
       }

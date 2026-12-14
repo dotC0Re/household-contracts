@@ -38,7 +38,7 @@ type Column = "fixed" | "consumption_costs" | "bonuses" | "total";
 
 const COLUMNS: Column[] = ["fixed", "consumption_costs", "bonuses", "total"];
 /** Codes of services left out of the overview (IFC-19 `errors`). */
-export const ERROR_CODES = new Set(["unreadable", "calculation_failed"]);
+export const ERROR_CODES = new Set(["unreadable", "meter_unreadable", "calculation_failed"]);
 
 function columnValue(value: Figures | null, column: Column, basis: Basis): number | null {
   if (!value) return null;
