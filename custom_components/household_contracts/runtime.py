@@ -66,6 +66,7 @@ from .const import (
     INTERFACE_VERSION,
     ISSUE_CURRENCY_CHANGED,
     ISSUE_NO_PRICE,
+    ISSUE_SERVICE_NOT_EVALUATED,
     LEAD_PREFIX,
     SUBENTRY_TYPE_SERVICE,
 )
@@ -219,6 +220,9 @@ class HouseholdRuntime:
         self.costs_cache = YearCache()
         # Events of the deadline calendar of the last recomputation (IFC-22).
         self.calendar_events: list[DeadlineEvent] = []
+        # Services skipped by the last recomputation: stored data that cannot
+        # be read or evaluated, with the error class (ARC-02, IFC-07).
+        self.unreadable: dict[str, str] = {}
 
     @property
     def lead_days(self) -> dict[str, int]:
@@ -338,32 +342,29 @@ class HouseholdRuntime:
             await self._async_update_balances(today)
             changed: set[str] = set()
             listed: dict[str, tuple[Service, Deadline]] = {}
-            for service_id, service in self.models.items():
-                evaluation = evaluate_service(service, today, self.deadline_defaults)
-                if apply_skips(service, evaluation):
+            records: dict[str, DeadlineRecord] = {}
+            for service_id, service in list(self.models.items()):
+                try:
+                    found, found_records, service_changed = self._evaluate(
+                        service, today, labels
+                    )
+                except Exception as err:
+                    # One service that cannot be evaluated must not stop the
+                    # others (ARC-02); the error class only (SEC-03).
+                    _LOGGER.warning(
+                        "Service %s cannot be evaluated and is skipped: %s",
+                        service_id,
+                        type(err).__name__,
+                    )
+                    self.unreadable[service_id] = type(err).__name__
+                    del self.models[service_id]
+                    continue
+                if service_changed:
                     changed.add(service_id)
-                advance = evaluate_advance_checks(
-                    service,
-                    today,
-                    self.balances.get(service_id),
-                    failed=service_id in self.balance_failed,
-                    enabled=self.advance_warning,
-                    lead_defaults=self.deadline_defaults,
-                )
-                if advance.changed:
-                    changed.add(service_id)
-                for deadline in (*evaluation.listed, *advance.listed):
-                    listed[deadline.key] = (service, deadline)
-            records = {
-                key: deadline_record(
-                    service, deadline, labels.get(deadline.kind, deadline.kind), today
-                )
-                for key, (service, deadline) in listed.items()
-            }
+                listed.update({d.key: (service, d) for d in found})
+                records.update(found_records)
             if self._started:
                 changed |= self._fire_deadline_events(listed, records, labels, today)
-                self._fired_records.clear()
-                self._fired_records.update(records)
             self.deadlines = sort_records(
                 [
                     await self._async_shown_record(service, deadline, records[key])
@@ -386,6 +387,33 @@ class HouseholdRuntime:
             self._update_issues(today)
             for update in list(self._listeners):
                 update()
+
+    def _evaluate(
+        self, service: Service, today: date, labels: Mapping[str, str]
+    ) -> tuple[list[Deadline], dict[str, DeadlineRecord], bool]:
+        """The listed deadlines and advance checks of one service, their
+        records, and whether its deadline states changed.
+
+        Raises whatever the evaluation raises; the caller skips the service.
+        """
+        evaluation = evaluate_service(service, today, self.deadline_defaults)
+        changed = apply_skips(service, evaluation)
+        advance = evaluate_advance_checks(
+            service,
+            today,
+            self.balances.get(service.service_id),
+            failed=service.service_id in self.balance_failed,
+            enabled=self.advance_warning,
+            lead_defaults=self.deadline_defaults,
+        )
+        found = [*evaluation.listed, *advance.listed]
+        records = {
+            deadline.key: deadline_record(
+                service, deadline, labels.get(deadline.kind, deadline.kind), today
+            )
+            for deadline in found
+        }
+        return found, records, changed or advance.changed
 
     # --- Annual cost change (CAL-10, DLN-08) ------------------------------------------
 
@@ -411,19 +439,19 @@ class HouseholdRuntime:
         notice = None if contract is None else contract.notice(deadline.notice_id)
         if contract is None or notice is None:
             return None
-        consumption = None
-        if service.has_unit_prices:
-            try:
+        try:
+            consumption = None
+            if service.has_unit_prices:
                 consumption = await self._async_annual_consumption(service)
-            except Exception as err:
-                # The class only (SEC-06); Δ is then not available.
-                _LOGGER.warning(
-                    "No annual consumption for service %s: %s",
-                    service.service_id,
-                    type(err).__name__,
-                )
-                return None
-        change = annual_cost_change(service, contract, notice, consumption)
+            change = annual_cost_change(service, contract, notice, consumption)
+        except Exception as err:
+            # The class only (SEC-06); Δ is then not available.
+            _LOGGER.warning(
+                "No annual cost change for service %s: %s",
+                service.service_id,
+                type(err).__name__,
+            )
+            return None
         return None if change is None else float(change)
 
     async def _async_annual_consumption(self, service: Service) -> Fraction | None:
@@ -529,6 +557,7 @@ class HouseholdRuntime:
         """Read every service from its subentry and store record."""
         records: Mapping[str, ServiceRecord] = self.data.get(SERVICES, {})
         models: dict[str, Service] = {}
+        self.unreadable = {}
         for service_id, info in self.services.items():
             try:
                 models[service_id] = service_model(info, records.get(service_id))
@@ -539,6 +568,7 @@ class HouseholdRuntime:
                     service_id,
                     err,
                 )
+                self.unreadable[service_id] = type(err).__name__
         self.models = models
 
     async def async_kind_labels(self) -> dict[str, str]:
@@ -590,6 +620,7 @@ class HouseholdRuntime:
         """
         changed: set[str] = set()
         ended: set[str] = set()
+        kept: dict[str, DeadlineRecord] = {}
         for service_id, service in self.models.items():
             for contract in service.contracts:
                 for key, state in contract.deadline_states.items():
@@ -605,10 +636,16 @@ class HouseholdRuntime:
                     state.first_listed = None
                     ended.add(key)
                     changed.add(service_id)
-        # Keys whose state went with their contract.
+        # Keys whose state went with their contract. A skipped service keeps
+        # its deadlines as they were: its states are unchanged, so a `removed`
+        # now would be followed by no `added` once it can be evaluated again.
         for key, record in self._fired_records.items():
-            if key not in listed and key not in ended:
-                self._fire(CHANGE_REMOVED, record)
+            if key in listed or key in ended:
+                continue
+            if record.get("service_id") in self.unreadable:
+                kept[key] = record
+                continue
+            self._fire(CHANGE_REMOVED, record)
         for record in sort_records(list(records.values())):
             key = record["key"]
             service, deadline = listed[key]
@@ -629,6 +666,9 @@ class HouseholdRuntime:
                 self._fire(CHANGE_DUE, record)
                 state.due_fired = today
                 changed.add(service.service_id)
+        self._fired_records.clear()
+        self._fired_records.update(kept)
+        self._fired_records.update(records)
         return changed
 
     @callback
@@ -714,12 +754,18 @@ class HouseholdRuntime:
                     translation_placeholders={"stored": stored, "current": current},
                 )
             self.consumption_costs.async_raise_issues()
+            for service_id in self.unreadable:
+                info = self.services[service_id]
+                self._service_issue(
+                    ISSUE_SERVICE_NOT_EVALUATED, service_id, info.name, info.subentry_id
+                )
             for service_id, service in self.models.items():
                 subentry_id = self.services[service_id].subentry_id
                 if service.has_price_entity and _unit_price(service, today) is None:
                     self._service_issue(
                         ISSUE_NO_PRICE,
-                        service,
+                        service_id,
+                        service.name,
                         subentry_id,
                         {"date": today.isoformat()},
                     )
@@ -731,28 +777,33 @@ class HouseholdRuntime:
                     )
                 for kind, spans in gaps.items():
                     self._service_issue(
-                        kind, service, subentry_id, {"gaps": ", ".join(spans)}
+                        kind,
+                        service_id,
+                        service.name,
+                        subentry_id,
+                        {"gaps": ", ".join(spans)},
                     )
 
     @callback
     def _service_issue(
         self,
         kind: str,
-        service: Service,
+        service_id: str,
+        name: str,
         subentry_id: str,
-        placeholders: dict[str, str],
+        placeholders: Mapping[str, str] | None = None,
     ) -> None:
         """Raise an issue of a service, linked to its subentry."""
         ir.async_create_issue(
             self.hass,
             DOMAIN,
-            f"{kind}_{service.service_id}",
+            f"{kind}_{service_id}",
             config_entry_id=self.entry.entry_id,
             config_subentry_id=subentry_id,
             is_fixable=False,
             severity=ir.IssueSeverity.WARNING,
             translation_key=kind,
-            translation_placeholders={"service": service.name, **placeholders},
+            translation_placeholders={"service": name, **(placeholders or {})},
         )
 
     # --- Statistics (ENE-02 to ENE-06) ------------------------------------------------

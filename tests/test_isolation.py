@@ -97,7 +97,6 @@ def unknown_renewal() -> dict[str, Any]:
     )
 
 
-@pytest.mark.xfail(strict=True, reason="B-02")
 @pytest.mark.parametrize("bad", [unknown_unit, unknown_renewal])
 async def test_service_that_cannot_be_evaluated_is_skipped(
     hass: HomeAssistant,

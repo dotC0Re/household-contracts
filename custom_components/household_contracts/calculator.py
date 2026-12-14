@@ -25,6 +25,7 @@ from .domain_const import (
     RENEWAL_FIXED,
     RENEWAL_INDEFINITE,
     RENEWAL_NONE,
+    RENEWALS,
     UNIT_DAYS,
     UNIT_MONTHS,
     UNIT_WEEKS,
@@ -128,6 +129,7 @@ def term_end(contract: Contract, k: int) -> date | None:
     """
     if k < 1:
         raise ValueError("k starts at 1")
+    _check_renewal(contract)
     if k > 1 and (contract.renewal != RENEWAL_FIXED or not contract.renewal_months):
         return None
     extra = (k - 1) * (contract.renewal_months or 0)
@@ -142,10 +144,22 @@ def term_end(contract: Contract, k: int) -> date | None:
     return result
 
 
+def _check_renewal(contract: Contract) -> None:
+    """Raise `CalculationError` for a renewal this release does not know.
+
+    Stored data is not validated on reading, so a value written by a newer
+    release reaches the computation; treating it as one of the known values
+    would give wrong deadlines without a trace (ARC-02, STO-02).
+    """
+    if contract.renewal not in RENEWALS:
+        raise CalculationError(f"unknown renewal {contract.renewal!r}")
+
+
 def contract_last_day(contract: Contract) -> date | None:
     """Known last day of a contract: `end`, else E₁ for renewal `none`."""
     if contract.end is not None:
         return contract.end
+    _check_renewal(contract)
     if contract.renewal == RENEWAL_NONE:
         return term_end(contract, 1)
     return None

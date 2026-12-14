@@ -968,6 +968,10 @@
       "title": "{service}: Tage ohne Vertrag",
       "description": "{service} hat Tage zwischen zwei Verträgen: {gaps}. An diesen Tagen ist die Preis-Entität unbekannt. Passe die Vertragsdaten an, falls die Versorgung weiterlief."
     },
+    "service_not_evaluated": {
+      "title": "{service}: gespeicherte Daten nicht verwendbar",
+      "description": "Diese Version kann die gespeicherten Daten von {service} nicht lesen oder auswerten, zum Beispiel weil eine neuere Version einen ihr unbekannten Wert geschrieben hat. Fristen, Entitäten und Statistiken dieser Versorgung werden solange nicht aktualisiert, die der anderen Versorgungen schon. Household Contracts aktualisieren oder die Daten der Versorgung korrigieren."
+    },
     "meter_missing": {
       "title": "{service}: Zähler nicht verfügbar",
       "description": "Die Zählerstatistik von {service} existiert nicht mehr, oder ihre Einheit passt nicht mehr zur Versorgung. Die Statistik der Verbrauchskosten wird solange nicht aktualisiert. Den Zähler wiederherstellen oder in den Einstellungen der Versorgung einen anderen oder keinen Zähler wählen."

@@ -968,6 +968,10 @@
       "title": "{service}: days without a contract",
       "description": "{service} has days between two contracts: {gaps}. The price entity is unknown on these days. Adjust the contract dates if the supply continued."
     },
+    "service_not_evaluated": {
+      "title": "{service}: stored data cannot be used",
+      "description": "The stored data of {service} cannot be read or evaluated by this release, for example because a newer release wrote a value it does not know. Its deadlines, entities and statistics are not updated meanwhile; the other services are. Update Household Contracts, or correct the service's data."
+    },
     "meter_missing": {
       "title": "{service}: meter not available",
       "description": "The meter statistic of {service} no longer exists or its unit no longer fits the service. The consumption cost statistic is not updated meanwhile. Restore the meter, or choose another meter or no meter in the service's settings."
