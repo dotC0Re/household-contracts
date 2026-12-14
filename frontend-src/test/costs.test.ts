@@ -477,6 +477,24 @@ test("CSV in a decimal-comma locale, with quoting and no formulas", () => {
   assert.ok(costsCsv(formula, "en").includes(",'=HYPERLINK(1),"));
 });
 
+test("CSV: every formula start of OWASP is guarded, also minus, tab and carriage return (U-31)", () => {
+  const field = (name: string): string => {
+    const result = currentYear();
+    result.services![0].name = name;
+    return costsCsv(result, "en").split("\r\n")[1].split(",")[3];
+  };
+  assert.equal(field("-2+3"), "'-2+3");
+  assert.equal(field("+1"), "'+1");
+  assert.equal(field("@SUM(1)"), "'@SUM(1)");
+  assert.equal(field("\tcmd"), "'\tcmd");
+  assert.equal(costsCsv((() => {
+    const result = currentYear();
+    result.services![0].name = "\r=1";
+    return result;
+  })(), "en").includes(`,"'\r=1",`), true);
+  assert.equal(field("Power - Basic"), "Power - Basic");
+});
+
 test("the year selector runs from the earliest contract year to the current year", () => {
   assert.deepEqual(yearRange(2023, 2026), [2026, 2025, 2024, 2023]);
   assert.deepEqual(yearRange(2027, 2026), [2026]);

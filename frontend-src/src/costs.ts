@@ -675,8 +675,9 @@ export function costsCsv(result: CostsResult, locale: string): string {
     if (value === null || value === undefined) return "";
     if (typeof value === "number") return numberText(value).replace(".", decimal);
     const text = String(value);
-    // A leading = + @ would start a formula in a spreadsheet.
-    const safe = /^[=+@]/.test(text) ? `'${text}` : text;
+    // A leading = + - @, tab or carriage return can start a formula in a
+    // spreadsheet (OWASP CSV injection); a quote makes it text.
+    const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
     return /[",;\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
   const lines = [CSV_COLUMNS.join(separator)];
