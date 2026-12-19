@@ -78,7 +78,6 @@ async def test_no_blocking_call_in_the_event_loop(
                     "valid_from": "2027-01-01",
                     "amount": "30.00",
                     "interval_months": 1,
-                    "source_ref": None,
                 }
             ],
         )

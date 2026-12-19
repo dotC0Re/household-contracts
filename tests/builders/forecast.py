@@ -23,7 +23,6 @@ def advance(number: int, valid_from: str, amount: str, interval: int = 1):
         "valid_from": valid_from,
         "amount": amount,
         "interval_months": interval,
-        "source_ref": None,
     }
 
 

@@ -21,8 +21,6 @@ SECRETS = (
     "Okapi water",
     "Quokka Energy",
     "Narwhal Tariff",
-    "SECRET-REF-77",
-    "NOTICE-REF-88",
     "0.4321",
     "17.89",
     "2026-03-17",
@@ -30,14 +28,13 @@ SECRETS = (
     "2027-05-11",
     "2027-07-01",
     "2027-12-24",
-    # Bonuses (SEC-06): label, amounts, dates and reference.
+    # Bonuses (SEC-06): label, amounts and dates.
     "Platypus bonus",
     "Axolotl bonus",
     "73.21",
     "41.07",
     "2027-08-19",
     "2027-02-03",
-    "BONUS-REF-99",
 )
 
 
@@ -55,7 +52,6 @@ def household() -> list[tuple[Any, dict[str, Any]]]:
             notice_period=months(1),
             supplier="Quokka Energy",
             tariff="Narwhal Tariff",
-            source_ref="SECRET-REF-77",
             guarantee_type="full",
             guarantee_until="2027-12-24",
             notices=[
@@ -64,7 +60,6 @@ def household() -> list[tuple[Any, dict[str, Any]]]:
                     "received": "2027-05-11",
                     "effective": "2027-07-01",
                     "kind": "increase",
-                    "source_ref": "NOTICE-REF-88",
                 }
             ],
             bonuses=[
@@ -73,7 +68,6 @@ def household() -> list[tuple[Any, dict[str, Any]]]:
                     "label": "Platypus bonus",
                     "amount": "73.21",
                     "expected": "2027-08-19",
-                    "source_ref": "BONUS-REF-99",
                 },
                 {
                     "bonus_id": uid(2, 4),

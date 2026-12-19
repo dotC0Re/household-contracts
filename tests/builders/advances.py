@@ -60,7 +60,6 @@ def advance_data() -> dict[str, Any]:
                             "valid_from": "2027-01-15",
                             "amount": "85.00",
                             "interval_months": 1,
-                            "source_ref": "Plan 1",
                             "future_advance_key": "kept",
                         },
                         {
@@ -68,7 +67,6 @@ def advance_data() -> dict[str, Any]:
                             "valid_from": "2027-07-15",
                             "amount": "92",
                             "interval_months": 3,
-                            "source_ref": None,
                         },
                     ],
                     billing_first_end="2027-12-31",

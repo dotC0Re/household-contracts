@@ -195,7 +195,7 @@ BILL_CHECK_WEEKS_MONTHLY: Final = 3
 # default lead days can carry it to the deadline functions.
 BILL_CHECK_DAYS_OTHER_KEY: Final = "bill_check_days_other"
 BILL_CHECK_DAYS_OTHER: Final = 42
-# Upper bound of lead days, of the hub option and of a contract's override,
+# Upper bound of the lead days of the hub options,
 # so that date arithmetic cannot overflow (not a PAR; implementation choice).
 LEAD_DAYS_MAX: Final = 3650
 # PAR-07: import limits per service (IFC-06).
@@ -218,8 +218,6 @@ IMPORT_MAX_BYTES: Final = 1024 * 1024
 # PAR-26: every entered amount, price, quantity and factor is below 10⁹ in
 # absolute value, given as the decimal exponent of that bound.
 AMOUNT_MAX_DIGITS: Final = 9
-# PAR-08: maximum length of `source_ref`.
-SOURCE_REF_MAX: Final = 200
 # PAR-09: maximum length of names and labels.
 LABEL_MAX: Final = 100
 # Service IDs (UUIDs) and deadline keys (contract key, kind and suffix) in

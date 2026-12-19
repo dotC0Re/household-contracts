@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from datetime import date
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Any, Final
 
 from ..errors import (
     ERR_INVALID_VALUE,
@@ -132,9 +132,22 @@ def read_bool(data: Mapping[str, Any], name: str, path: str) -> bool | None:
     return value
 
 
+# Keys of earlier releases that are dropped, not kept as unknown keys: the
+# source references (REM-02) and the lead days per contract (REM-04) [D-165].
+REMOVED_KEYS: Final = frozenset({"source_ref", "lead_days"})
+
+
 def extra_keys(data: Mapping[str, Any], known: tuple[str, ...]) -> dict[str, Any]:
-    """The keys this release does not know, kept for writing back. Spec: STO-02."""
-    return {key: value for key, value in data.items() if key not in known}
+    """The keys this release does not know, kept for writing back; the
+    removed keys are dropped.
+
+    Spec: STO-02, IFC-06, D-165.
+    """
+    return {
+        key: value
+        for key, value in data.items()
+        if key not in known and key not in REMOVED_KEYS
+    }
 
 
 def iso(value: date | None) -> str | None:

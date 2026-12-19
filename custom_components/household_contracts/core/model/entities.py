@@ -30,7 +30,6 @@ from ..constants import (
     PRESET_NONE,
 )
 from ..errors import (
-    ERR_INVALID_VALUE,
     ERR_REQUIRED,
     DataError,
 )
@@ -89,11 +88,10 @@ class Duration:
 class TaxPeriod:
     """Tax rate in percent from `valid_from` on. Spec: DAT-04."""
 
-    KEYS = ("valid_from", "rate", "source_ref")
+    KEYS = ("valid_from", "rate")
 
     valid_from: date
     rate: Decimal
-    source_ref: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
@@ -103,7 +101,6 @@ class TaxPeriod:
         return cls(
             valid_from=require_date(data, "valid_from", path),
             rate=read_decimal(data, "rate", path),
-            source_ref=read_str(data, "source_ref", path),
             extra=extra_keys(data, cls.KEYS),
         )
 
@@ -113,7 +110,6 @@ class TaxPeriod:
             **self.extra,
             "valid_from": self.valid_from.isoformat(),
             "rate": decimal_text(self.rate),
-            "source_ref": self.source_ref,
         }
 
 
@@ -121,12 +117,11 @@ class TaxPeriod:
 class ConversionPeriod:
     """Gas conversion values from `valid_from` on. Spec: DAT-05."""
 
-    KEYS = ("valid_from", "calorific_value", "z_number", "source_ref")
+    KEYS = ("valid_from", "calorific_value", "z_number")
 
     valid_from: date
     calorific_value: Decimal
     z_number: Decimal
-    source_ref: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -142,7 +137,6 @@ class ConversionPeriod:
             valid_from=require_date(data, "valid_from", path),
             calorific_value=read_decimal(data, "calorific_value", path),
             z_number=read_decimal(data, "z_number", path),
-            source_ref=read_str(data, "source_ref", path),
             extra=extra_keys(data, cls.KEYS),
         )
 
@@ -153,7 +147,6 @@ class ConversionPeriod:
             "valid_from": self.valid_from.isoformat(),
             "calorific_value": decimal_text(self.calorific_value),
             "z_number": decimal_text(self.z_number),
-            "source_ref": self.source_ref,
         }
 
 
@@ -200,13 +193,12 @@ class Component:
 class PricePeriod:
     """Dated prices of a contract. Spec: DAT-08."""
 
-    KEYS = ("period_id", "valid_from", "valid_to", "components", "source_ref")
+    KEYS = ("period_id", "valid_from", "valid_to", "components")
 
     period_id: str
     valid_from: date
     valid_to: date | None = None
     components: list[Component] = field(default_factory=list)
-    source_ref: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
@@ -221,7 +213,6 @@ class PricePeriod:
                 Component.from_dict(item, f"{join_path(path, 'components')}[{index}]")
                 for index, item in enumerate(read_list(data, "components", path))
             ],
-            source_ref=read_str(data, "source_ref", path),
             extra=extra_keys(data, cls.KEYS),
         )
 
@@ -233,7 +224,6 @@ class PricePeriod:
             "valid_from": self.valid_from.isoformat(),
             "valid_to": iso(self.valid_to),
             "components": [component.to_dict() for component in self.components],
-            "source_ref": self.source_ref,
         }
 
 
@@ -254,7 +244,6 @@ class PriceNotice:
         "kind",
         "special_cancellation",
         "period_id",
-        "source_ref",
     )
 
     notice_id: str
@@ -263,7 +252,6 @@ class PriceNotice:
     kind: str
     special_cancellation: bool | None = None
     period_id: str | None = None
-    source_ref: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
@@ -277,7 +265,6 @@ class PriceNotice:
             kind=require_str(data, "kind", path),
             special_cancellation=read_bool(data, "special_cancellation", path),
             period_id=read_str(data, "period_id", path),
-            source_ref=read_str(data, "source_ref", path),
             extra=extra_keys(data, cls.KEYS),
         )
 
@@ -291,7 +278,6 @@ class PriceNotice:
             "kind": self.kind,
             "special_cancellation": self.special_cancellation,
             "period_id": self.period_id,
-            "source_ref": self.source_ref,
         }
 
 
@@ -304,14 +290,13 @@ class Bonus:
     Spec: DAT-14, DLN-07.
     """
 
-    KEYS = ("bonus_id", "label", "amount", "expected", "received", "source_ref")
+    KEYS = ("bonus_id", "label", "amount", "expected", "received")
 
     bonus_id: str
     label: str
     amount: Decimal
     expected: date
     received: date | None = None
-    source_ref: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
@@ -324,7 +309,6 @@ class Bonus:
             amount=read_decimal(data, "amount", path),
             expected=require_date(data, "expected", path),
             received=read_date(data, "received", path),
-            source_ref=read_str(data, "source_ref", path),
             extra=extra_keys(data, cls.KEYS),
         )
 
@@ -337,7 +321,6 @@ class Bonus:
             "amount": decimal_text(self.amount),
             "expected": self.expected.isoformat(),
             "received": iso(self.received),
-            "source_ref": self.source_ref,
         }
 
 
@@ -361,14 +344,12 @@ class Advance:
         "amount",
         "interval_months",
         "in_arrears",
-        "source_ref",
     )
 
     advance_id: str
     valid_from: date
     amount: Decimal
     interval_months: int = DEFAULT_ADVANCE_INTERVAL
-    source_ref: str | None = None
     in_arrears: bool = False
     extra: dict[str, Any] = field(default_factory=dict)
 
@@ -384,7 +365,6 @@ class Advance:
             amount=read_decimal(data, "amount", path),
             interval_months=DEFAULT_ADVANCE_INTERVAL if interval is None else interval,
             in_arrears=bool(read_bool(data, "in_arrears", path)),
-            source_ref=read_str(data, "source_ref", path),
             extra=extra_keys(data, cls.KEYS),
         )
 
@@ -397,7 +377,6 @@ class Advance:
             "amount": decimal_text(self.amount),
             "interval_months": self.interval_months,
             "in_arrears": self.in_arrears,
-            "source_ref": self.source_ref,
         }
 
 
@@ -429,7 +408,6 @@ class Bill:
         "balance",
         "new_advance",
         "new_advance_from",
-        "source_ref",
     )
 
     bill_id: str
@@ -445,7 +423,6 @@ class Bill:
     balance: Decimal | None = None
     new_advance: Decimal | None = None
     new_advance_from: date | None = None
-    source_ref: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -475,7 +452,6 @@ class Bill:
             balance=optional("balance"),
             new_advance=optional("new_advance"),
             new_advance_from=read_date(data, "new_advance_from", path),
-            source_ref=read_str(data, "source_ref", path),
             extra=extra_keys(data, cls.KEYS),
         )
 
@@ -500,7 +476,6 @@ class Bill:
             "balance": amount(self.balance),
             "new_advance": amount(self.new_advance),
             "new_advance_from": iso(self.new_advance_from),
-            "source_ref": self.source_ref,
         }
 
 
@@ -623,9 +598,7 @@ class Contract:
         "guarantee_until",
         "special_preset",
         "special_window",
-        "lead_days",
         "outcome",
-        "source_ref",
         "price_periods",
         "notices",
         "bonuses",
@@ -652,9 +625,7 @@ class Contract:
     guarantee_until: date | None = None
     special_preset: str | None = None
     special_window: Duration | None = None
-    lead_days: dict[str, int] = field(default_factory=dict)
     outcome: str | None = None
-    source_ref: str | None = None
     price_periods: list[PricePeriod] = field(default_factory=list)
     notices: list[PriceNotice] = field(default_factory=list)
     bonuses: list[Bonus] = field(default_factory=list)
@@ -739,13 +710,6 @@ class Contract:
     def from_dict(cls, value: Any, path: str = "") -> Contract:
         """Read the stored mapping."""
         data = read_mapping(value, path)
-        lead = data.get("lead_days") or {}
-        lead_path = join_path(path, "lead_days")
-        lead_days: dict[str, int] = {}
-        for kind, days in read_mapping(lead, lead_path).items():
-            if isinstance(days, bool) or not isinstance(days, int):
-                raise DataError(ERR_INVALID_VALUE, f"{lead_path}.{kind}")
-            lead_days[str(kind)] = days
         states_path = join_path(path, "deadline_states")
         states = read_mapping(data.get("deadline_states") or {}, states_path)
         billing_months = read_int(data, "billing_months", path)
@@ -772,9 +736,7 @@ class Contract:
             special_window=Duration.from_value(
                 data.get("special_window"), join_path(path, "special_window")
             ),
-            lead_days=lead_days,
             outcome=read_str(data, "outcome", path),
-            source_ref=read_str(data, "source_ref", path),
             price_periods=[
                 PricePeriod.from_dict(
                     item, f"{join_path(path, 'price_periods')}[{index}]"
@@ -832,9 +794,7 @@ class Contract:
             "guarantee_until": iso(self.guarantee_until),
             "special_preset": self.special_preset,
             "special_window": duration(self.special_window),
-            "lead_days": dict(self.lead_days),
             "outcome": self.outcome,
-            "source_ref": self.source_ref,
             "price_periods": [period.to_dict() for period in self.price_periods],
             "notices": [notice.to_dict() for notice in self.notices],
             "bonuses": [bonus.to_dict() for bonus in self.bonuses],

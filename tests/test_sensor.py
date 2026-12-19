@@ -67,7 +67,6 @@ def chain() -> dict[str, Any]:
             period(1, "2026-01-01", unit("0.2500"), fee("12.00")),
             period(2, "2027-07-10", unit("0.9000")),
             end="2027-06-30",
-            source_ref="REF-A1",
         ),
         contract(
             2,
@@ -210,7 +209,6 @@ async def test_entities_over_a_chain(
         "guarantee_type": None,
         "guarantee_until": None,
         "outcome": None,
-        "source_ref": "REF-A1",
     }
 
     state = hass.states.get(next_deadline)

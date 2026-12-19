@@ -1,4 +1,4 @@
-"""The store `.storage/household_contracts` (STO-01, STO-02, STO-04 to STO-08).
+"""The store `.storage/household_contracts` (STO-01, STO-02, STO-04 to STO-09).
 
 The content is a plain mapping with the field names of chapter 3; the service
 records are keyed by `service_id`. It is changed in place and never rebuilt,
@@ -10,7 +10,7 @@ Spec: STO-02.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from typing import Any, override
 
 from homeassistant.core import HomeAssistant
@@ -48,16 +48,59 @@ class HouseholdStore(Store[StoreData]):
         `advances` or `bills` is empty, a missing `billing_first_end` is
         none, a missing `billing_months` is 12, a missing `in_arrears` is
         false and a missing `raised` is unset, so only the minor version is
-        raised when the file is saved.
+        raised when the file is saved. 1.5 to 1.6 deletes the removed keys
+        (`drop_removed_keys`); a 1.6 file saved as 1.5 by an older release
+        is migrated again.
 
-        Spec: STO-05, STO-06, STO-07, STO-08.
+        Spec: STO-05, STO-06, STO-07, STO-08, STO-09.
         """
         if (
             old_major_version != STORAGE_VERSION
             or old_minor_version > STORAGE_MINOR_VERSION
         ):
             raise NotImplementedError
+        if old_minor_version < 6:
+            drop_removed_keys(old_data)
         return old_data
+
+
+# The collections of a service record and of a contract whose items carried
+# `source_ref` (DAT-04 to DAT-18).
+_SERVICE_ITEMS = ("tax_periods", "conversion_periods")
+_CONTRACT_ITEMS = ("price_periods", "notices", "bonuses", "advances", "bills")
+
+
+def _items(value: object) -> Iterator[dict[str, object]]:
+    """The mapping items of a stored list; anything else is left alone."""
+    if isinstance(value, list):
+        yield from (item for item in value if isinstance(item, dict))
+
+
+def drop_removed_keys(data: StoreData) -> StoreData:
+    """Delete `source_ref` from every item and `lead_days` from every
+    contract, in place; idempotent.
+
+    Both were optional and unset means the same as absent, so this is a
+    minor change.
+
+    Spec: STO-09, REM-02, REM-04.
+    """
+    services = data.get(SERVICES)
+    if not isinstance(services, dict):
+        return data
+    for record in services.values():
+        if not isinstance(record, dict):
+            continue
+        for name in _SERVICE_ITEMS:
+            for item in _items(record.get(name)):
+                item.pop("source_ref", None)
+        for contract in _items(record.get("contracts")):
+            contract.pop("source_ref", None)
+            contract.pop("lead_days", None)
+            for name in _CONTRACT_ITEMS:
+                for item in _items(contract.get(name)):
+                    item.pop("source_ref", None)
+    return data
 
 
 def empty_data() -> StoreData:

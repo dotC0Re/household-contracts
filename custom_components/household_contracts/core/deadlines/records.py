@@ -67,8 +67,6 @@ def deadline_record(
     if deadline.kind == DEADLINE_ADVANCE_CHECK:
         # A direction, not an amount (SEC-11).
         record["balance_direction"] = deadline.balance_direction
-    if deadline.source_ref:
-        record["source_ref"] = deadline.source_ref
     record["due"] = deadline.is_due(today)
     record["overdue"] = deadline.is_overdue(today)
     return record

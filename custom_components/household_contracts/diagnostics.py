@@ -65,7 +65,6 @@ def _contract(
         "has_notice_period": contract.notice_period is not None,
         "guarantee_type": contract.guarantee_type,
         "special_preset": contract.special_preset,
-        "lead_day_overrides": sorted(contract.lead_days),
         "outcome": contract.outcome,
         "price_periods": len(contract.price_periods),
         "components": sorted(

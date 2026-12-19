@@ -83,8 +83,8 @@ def run(svc: Service, today: date, balance: Stand | None, **kwargs: Any):
 
 def test_raised_with_its_dates_and_lead_days() -> None:
     """`date` is the first instalment due after the day raised; `remind_on`
-    PAR-23 before it, never before the day raised; overrides apply."""
-    svc, item = billed(source_ref="Contract file")
+    PAR-23 before it, never before the day raised; the hub option applies."""
+    svc, item = billed()
     keys, changed, result = run(svc, TODAY, Stand(warning=SHORT))
     assert (keys, changed) == ([KEY], True)
     (deadline,) = result.listed
@@ -93,7 +93,6 @@ def test_raised_with_its_dates_and_lead_days() -> None:
     # 2027-07-15 − 31 days = 2027-06-14, before the day raised.
     assert deadline.remind_on == TODAY
     assert deadline.balance_direction == SHORT
-    assert deadline.source_ref == "Contract file"
     state = item.state(KEY)
     assert state is not None
     assert (state.raised, state.balance_direction) == (TODAY, SHORT)
@@ -108,9 +107,6 @@ def test_raised_with_its_dates_and_lead_days() -> None:
     hub = {**c.DEFAULT_LEAD_DAYS, c.DEADLINE_ADVANCE_CHECK: 10}
     (deadline,) = run(svc, TODAY, Stand(warning=SHORT), lead_defaults=hub)[2].listed
     assert deadline.remind_on == d("2027-07-05")
-    item.lead_days = {c.DEADLINE_ADVANCE_CHECK: 3}
-    (deadline,) = run(svc, TODAY, Stand(warning=SHORT), lead_defaults=hub)[2].listed
-    assert deadline.remind_on == d("2027-07-12")
 
 
 def test_last_instalment_and_in_arrears() -> None:

@@ -3,7 +3,7 @@
 Pure Python without Home Assistant imports. One all-day event per listed
 deadline (DLN-02 record) and per completed deadline whose basis still exists;
 skipped deadlines and completed ones whose basis is gone are left out. The
-texts hold no amounts and no `source_ref`.
+texts hold no amounts.
 
 Spec: IFC-22, D-79, D-81, SEC-10.
 """

@@ -93,7 +93,7 @@ def test_valid_bonuses_are_accepted() -> None:
     svc, _ = with_bonuses(
         bonus("2027-09-01", received="2026-09-01"),
         bonus("2028-03-01", "0.000001", received="2028-04-01"),
-        bonus("2027-01-01", source_ref="B" * c.SOURCE_REF_MAX),
+        bonus("2027-01-01"),
         end="2027-12-31",
     )
     assert codes(svc) == set()
@@ -112,11 +112,6 @@ def test_valid_bonuses_are_accepted() -> None:
         ({"received": d("2100-01-01")}, "received", ec.ERR_DATE_OUT_OF_RANGE),
         # 367 days before `expected` (2027-09-01) is a typo of the year.
         ({"received": d("2026-08-30")}, "received", ec.ERR_RECEIVED_TOO_EARLY),
-        (
-            {"source_ref": "R" * (c.SOURCE_REF_MAX + 1)},
-            "source_ref",
-            ec.ERR_TEXT_TOO_LONG,
-        ),
     ],
 )
 def test_bonus_field_limits(changes: dict[str, Any], field: str, code: str) -> None:
@@ -173,7 +168,7 @@ def test_malformed_bonus_raises_data_error(
 
 def test_bonus_round_trip_and_defaults() -> None:
     """Unknown keys are kept; a contract without `bonuses` has none (STO-05)."""
-    item = contract(bonuses=[bonus(source_ref="Letter 3")])
+    item = contract(bonuses=[bonus()])
     data = item.to_dict()
     data["bonuses"][0]["future_bonus_key"] = [1]
     assert Contract.from_dict(data).to_dict() == data
@@ -200,7 +195,7 @@ def test_bonus_short_ids_extend_on_collision() -> None:
 
 def test_bonus_check_exists_until_received() -> None:
     """Key, dates and lead days; a received bonus has no deadline."""
-    open_bonus = bonus("2027-09-01", source_ref="Letter 9")
+    open_bonus = bonus("2027-09-01")
     svc, item = with_bonuses(open_bonus, bonus("2027-07-01", received="2027-05-30"))
     (deadline,) = evaluate_service(svc, TODAY).listed
     assert deadline.key == key_of(open_bonus)
@@ -210,14 +205,10 @@ def test_bonus_check_exists_until_received() -> None:
     )
     # date = effective = expected; PAR-11 is 0 days.
     assert deadline.date == deadline.effective == deadline.remind_on == d("2027-09-01")
-    assert deadline.source_ref == "Letter 9"
 
     hub = {**c.DEFAULT_LEAD_DAYS, c.DEADLINE_BONUS_CHECK: 10}
     (deadline,) = evaluate_service(svc, TODAY, hub).listed
     assert deadline.remind_on == d("2027-08-22")
-    item.lead_days = {c.DEADLINE_BONUS_CHECK: 30}
-    (deadline,) = evaluate_service(svc, TODAY, hub).listed
-    assert deadline.remind_on == d("2027-08-02")
 
 
 def test_bonus_check_after_contract_end_and_with_following_contract() -> None:
@@ -559,7 +550,6 @@ def bonus_data() -> dict[str, Any]:
                     "amount": "75.5",
                     "expected": "2027-07-01",
                     "received": None,
-                    "source_ref": None,
                     "future_bonus_key": "kept",
                 },
                 {
@@ -568,7 +558,6 @@ def bonus_data() -> dict[str, Any]:
                     "amount": "20",
                     "expected": "2027-03-01",
                     "received": "2027-03-03",
-                    "source_ref": "Letter 1",
                 },
             )
         }

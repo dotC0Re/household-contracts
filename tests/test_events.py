@@ -77,7 +77,6 @@ def household() -> list[tuple[Any, dict[str, Any]]]:
             period(2, "2027-01-01", unit("0.3100")),
             guarantee_type="full",
             guarantee_until="2027-12-31",
-            source_ref="REF-G2",
         )
     )
     return [(subentry(1, "First power"), first), (subentry(2, "Second power"), second)]
@@ -130,7 +129,7 @@ async def test_events_wait_for_the_start(
     }
     guarantee = events[2].data["deadline"]
     assert guarantee["guarantee_type"] == "full"
-    assert guarantee["source_ref"] == "REF-G2"
+    assert "source_ref" not in guarantee
     # Events carry no amounts.
     text = json.dumps([event.data for event in events])
     assert "0.25" not in text

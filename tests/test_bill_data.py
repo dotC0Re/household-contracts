@@ -93,7 +93,6 @@ def test_a_full_bill_is_valid() -> None:
             balance=Decimal("-12.34"),
             new_advance=Decimal("85"),
             new_advance_from=d("2027-02-15"),
-            source_ref="Synthetic folder",
         )
     ]
     assert found(svc) == set()
@@ -133,7 +132,6 @@ def test_a_full_bill_is_valid() -> None:
             {("bill_period_not_closed", "billed_to")},
         ),
         ({"consumption_unit": "kWh"}, {("invalid_value", "consumption_unit")}),
-        ({"source_ref": "x" * 201}, {("text_too_long", "source_ref")}),
     ],
 )
 def test_field_rules(fields: dict[str, Any], expected: set[tuple[str, str]]) -> None:
@@ -205,7 +203,7 @@ def test_diagnostics_count_bills_only() -> None:
     """Bills counted, matched and unmatched; no figure, date or reference."""
     _, item = billed()
     item.bills = [
-        bill(total=Decimal("1234.56"), source_ref="Synthetic folder"),
+        bill(total=Decimal("1234.56")),
         bill("2026-11-30", total=Decimal("77.70")),
     ]
     part = diagnostics._contract(item)
@@ -243,7 +241,6 @@ def stored_bill(**fields: Any) -> dict[str, Any]:
         "balance": "-126",
         "new_advance": "95",
         "new_advance_from": "2027-02-15",
-        "source_ref": "Synthetic folder",
         "future_bill_key": "kept",
     } | fields
 
@@ -285,7 +282,8 @@ def bill_data(**fields: Any) -> dict[str, Any]:
 async def test_version_1_4_file_is_migrated(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """A 1.4 file is read unchanged, without bills, and saved as 1.5."""
+    """A 1.4 file is read unchanged, without bills, and saved as the current
+    minor version."""
     content = {
         "services": {
             h.service_id(1): h.record(h.contract(1, "electricity_1", "2027-01-01"))
@@ -297,7 +295,7 @@ async def test_version_1_4_file_is_migrated(
     assert item.bills == []
     await entry.runtime_data.async_save_and_recompute()
     saved = hass_storage[STORAGE_KEY]
-    assert (saved["version"], saved["minor_version"]) == (STORAGE_VERSION, 5)
+    assert (saved["version"], saved["minor_version"]) == (STORAGE_VERSION, 6)
     assert saved["data"] == content
 
 

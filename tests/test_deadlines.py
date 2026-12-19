@@ -269,21 +269,16 @@ def test_special_cancel_by_on_last_day_and_explicit_decrease() -> None:
 # --- DLN-05: lead time ----------------------------------------------------------------
 
 
-def test_lead_days_default_override_and_hub_default() -> None:
-    """Contract override, else hub default, else PAR-01 to PAR-04."""
-    item = indefinite_m()
-    assert lead_days(item, c.DEADLINE_CANCEL_BY) == 42
-    assert lead_days(item, c.DEADLINE_SPECIAL_CANCEL_BY) == 14
-    assert lead_days(item, c.DEADLINE_PRICE_GUARANTEE_END) == 56
-    assert lead_days(item, c.DEADLINE_TERM_END) == 56
+def test_lead_days_hub_option_else_default() -> None:
+    """The hub option, else PAR-01 to PAR-04; no contract override (REM-04)."""
+    assert lead_days(c.DEADLINE_CANCEL_BY) == 42
+    assert lead_days(c.DEADLINE_SPECIAL_CANCEL_BY) == 14
+    assert lead_days(c.DEADLINE_PRICE_GUARANTEE_END) == 56
+    assert lead_days(c.DEADLINE_TERM_END) == 56
     hub = {c.DEADLINE_CANCEL_BY: 20}
-    assert lead_days(item, c.DEADLINE_CANCEL_BY, hub) == 20
-    item.lead_days = {c.DEADLINE_CANCEL_BY: 10}
-    assert lead_days(item, c.DEADLINE_CANCEL_BY, hub) == 10
-    svc = service(c.CATEGORY_ELECTRICITY, item)
-    # 2027-11-30 − 10 days.
-    assert evaluate_service(svc, TODAY, hub).listed[0].remind_on == d("2027-11-20")
-    item.lead_days = {}
+    assert lead_days(c.DEADLINE_CANCEL_BY, hub) == 20
+    svc = service(c.CATEGORY_ELECTRICITY, indefinite_m())
+    # 2027-11-30 − 20 days.
     assert evaluate_service(svc, TODAY, hub).listed[0].remind_on == d("2027-11-10")
     # Default: 2027-11-30 − 42 days.
     assert evaluate_service(svc, TODAY).listed[0].remind_on == d("2027-10-19")
@@ -291,13 +286,12 @@ def test_lead_days_default_override_and_hub_default() -> None:
 
 def test_special_remind_on_not_before_receipt() -> None:
     """A long lead time does not put `remind_on` before the notice's receipt."""
-    item = contract(
-        "insurance_1",
-        periods=fixed_periods(),
-        lead_days={c.DEADLINE_SPECIAL_CANCEL_BY: 60},
-    )
+    item = contract("insurance_1", periods=fixed_periods())
     item.notices.append(notice("2027-06-10", "2027-08-01"))
-    [deadline] = evaluate_service(service(c.CATEGORY_INSURANCE, item), TODAY).listed
+    hub = {c.DEADLINE_SPECIAL_CANCEL_BY: 60}
+    [deadline] = evaluate_service(
+        service(c.CATEGORY_INSURANCE, item), TODAY, hub
+    ).listed
     assert deadline.date == d("2027-07-10")
     assert deadline.remind_on == d("2027-06-10")
 
@@ -318,7 +312,7 @@ def test_due_and_overdue() -> None:
 
 def test_record_fields() -> None:
     """Every DLN-02 field; title with the kind label in the given language."""
-    item = indefinite_m(tariff="Basic", source_ref="Folder 3")
+    item = indefinite_m(tariff="Basic")
     svc = service(c.CATEGORY_ELECTRICITY, item, name="Power")
     [deadline] = evaluate_service(svc, TODAY).listed
     assert deadline_record(svc, deadline, "Cancel by", TODAY) == {
@@ -333,7 +327,6 @@ def test_record_fields() -> None:
         "contract": "Supplier A Basic",
         "contract_key": "electricity_1",
         "contract_id": item.contract_id,
-        "source_ref": "Folder 3",
         "due": False,
         "overdue": False,
     }
@@ -350,9 +343,9 @@ def test_record_fields() -> None:
 
 
 def test_record_kind_specific_fields() -> None:
-    """`guarantee_type` and `notice_id` only for their kinds; `source_ref` if set."""
+    """`guarantee_type` and `notice_id` only for their kinds; no `source_ref`."""
     item = contract(guarantee_type=c.GUARANTEE_RESTRICTED, guarantee_until="2027-12-31")
-    item_notice = notice("2027-06-10", "2027-08-01", source_ref="Letter 2")
+    item_notice = notice("2027-06-10", "2027-08-01")
     item.notices.append(item_notice)
     svc = service(c.CATEGORY_ELECTRICITY, item)
     records = {
@@ -364,7 +357,7 @@ def test_record_kind_specific_fields() -> None:
     assert guarantee["guarantee_type"] == c.GUARANTEE_RESTRICTED
     assert "notice_id" not in guarantee and "source_ref" not in guarantee
     assert special["notice_id"] == item_notice.notice_id
-    assert special["source_ref"] == "Letter 2"
+    assert "source_ref" not in special
     assert "guarantee_type" not in special
     assert special["effective"] == "2027-08-01"
 

@@ -24,7 +24,6 @@ from ..constants import (
     COMPONENT_KINDS,
     DATE_MAX,
     DATE_MIN,
-    DEADLINE_KINDS,
     DECIMALS_MAX,
     DURATION_UNITS,
     FIXED_BASES,
@@ -34,7 +33,6 @@ from ..constants import (
     KIND_GRID_REDUCTION,
     KIND_UNIT_PRICE,
     LABEL_MAX,
-    LEAD_DAYS_MAX,
     NOTICE_KINDS,
     OUTCOMES,
     PRESET_WINDOW,
@@ -44,7 +42,6 @@ from ..constants import (
     RENEWAL_INDEFINITE,
     RENEWAL_NONE,
     RENEWALS,
-    SOURCE_REF_MAX,
     STORED_DECIMALS_MAX,
 )
 from ..errors import (
@@ -203,7 +200,6 @@ def _check_dated(check: _Checker, service: Service) -> None:
         if not Decimal(0) <= tax.rate <= Decimal(100):
             check.add(ERR_RATE_OUT_OF_RANGE, f"{path}.rate")
         check.decimals(tax.rate, DECIMALS_MAX, f"{path}.rate")
-        check.text(tax.source_ref, SOURCE_REF_MAX, f"{path}.source_ref")
     seen = set()
     for index, conversion in enumerate(service.conversion_periods):
         path = f"conversion_periods[{index}]"
@@ -216,7 +212,6 @@ def _check_dated(check: _Checker, service: Service) -> None:
             if value <= 0:
                 check.add(ERR_NOT_POSITIVE, f"{path}.{name}")
             check.decimals(value, DECIMALS_MAX, f"{path}.{name}")
-        check.text(conversion.source_ref, SOURCE_REF_MAX, f"{path}.source_ref")
 
 
 def _check_contract(
@@ -224,7 +219,6 @@ def _check_contract(
 ) -> None:
     check.text(contract.supplier, LABEL_MAX, f"{path}.supplier", required=True)
     check.text(contract.tariff, LABEL_MAX, f"{path}.tariff")
-    check.text(contract.source_ref, SOURCE_REF_MAX, f"{path}.source_ref")
     for name in ("start", "end", "first_term_end", "guarantee_until"):
         check.date(getattr(contract, name), f"{path}.{name}")
     if contract.end is not None and contract.end < contract.start:
@@ -237,9 +231,6 @@ def _check_contract(
         contract
     ):
         check.add(ERR_SPECIAL_WINDOW_REQUIRED, f"{path}.special_window")
-    for kind, days in contract.lead_days.items():
-        if kind not in DEADLINE_KINDS or not 0 <= days <= LEAD_DAYS_MAX:
-            check.add(ERR_INVALID_VALUE, f"{path}.lead_days.{kind}")
     check.choice(contract.outcome, OUTCOMES, f"{path}.outcome")
     for index, period in enumerate(contract.price_periods):
         _check_period(
@@ -250,7 +241,6 @@ def _check_contract(
         check.date(notice.received, f"{notice_path}.received")
         check.date(notice.effective, f"{notice_path}.effective")
         check.choice(notice.kind, NOTICE_KINDS, f"{notice_path}.kind")
-        check.text(notice.source_ref, SOURCE_REF_MAX, f"{notice_path}.source_ref")
     for index, bonus in enumerate(contract.bonuses):
         _check_bonus(check, contract, bonus, f"{path}.bonuses[{index}]")
     _check_billing(check, contract, path)
@@ -303,7 +293,6 @@ def _check_advance(
         check.add(ERR_INVALID_VALUE, f"{path}.interval_months")
     if not isinstance(advance.in_arrears, bool):
         check.add(ERR_INVALID_VALUE, f"{path}.in_arrears")
-    check.text(advance.source_ref, SOURCE_REF_MAX, f"{path}.source_ref")
 
 
 def check_bill(
@@ -369,7 +358,6 @@ def check_bill(
         check.add(ERR_REQUIRED, f"{path}.{missing}")
     if bill.new_advance_from is not None and bill.new_advance_from <= bill.period_end:
         check.add(ERR_END_BEFORE_START, f"{path}.new_advance_from")
-    check.text(bill.source_ref, SOURCE_REF_MAX, f"{path}.source_ref")
     return check.problems
 
 
@@ -390,7 +378,6 @@ def _check_bonus(check: _Checker, contract: Contract, bonus: Bonus, path: str) -
     ):
         # Paid early is allowed, a typo of the year is not.
         check.add(ERR_RECEIVED_TOO_EARLY, f"{path}.received")
-    check.text(bonus.source_ref, SOURCE_REF_MAX, f"{path}.source_ref")
 
 
 def _check_renewal(check: _Checker, contract: Contract, path: str) -> None:
@@ -433,7 +420,6 @@ def _check_period(
 ) -> None:
     check.date(period.valid_from, f"{path}.valid_from")
     check.date(period.valid_to, f"{path}.valid_to")
-    check.text(period.source_ref, SOURCE_REF_MAX, f"{path}.source_ref")
     if period.valid_from < contract.start:
         check.add(ERR_PERIOD_BEFORE_CONTRACT, f"{path}.valid_from")
     if period.valid_to is not None and period.valid_to < period.valid_from:

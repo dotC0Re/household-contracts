@@ -7,6 +7,7 @@ calculator and deadline tests.
 
 from __future__ import annotations
 
+from copy import deepcopy
 from decimal import Decimal
 from fractions import Fraction
 from typing import Any
@@ -59,15 +60,12 @@ FULL: dict[str, Any] = {
     "category": "gas",
     "gas_unit": "m³",
     "future_service_key": {"kept": True},
-    "tax_periods": [
-        {"valid_from": "2027-01-01", "rate": "19", "source_ref": "T-1", "x": 1}
-    ],
+    "tax_periods": [{"valid_from": "2027-01-01", "rate": "19", "x": 1}],
     "conversion_periods": [
         {
             "valid_from": "2027-01-01",
             "calorific_value": "11.200",
             "z_number": "0.9500",
-            "source_ref": None,
             "y": [1, 2],
         }
     ],
@@ -89,9 +87,7 @@ FULL: dict[str, Any] = {
             "guarantee_until": "2027-12-31",
             "special_preset": None,
             "special_window": None,
-            "lead_days": {"cancel_by": 30},
             "outcome": None,
-            "source_ref": "R-7",
             "price_periods": [
                 {
                     "period_id": "0000000c-0000-4000-8000-00000000000c",
@@ -114,7 +110,6 @@ FULL: dict[str, Any] = {
                             "label": None,
                         },
                     ],
-                    "source_ref": None,
                     "w": 0,
                 }
             ],
@@ -126,7 +121,6 @@ FULL: dict[str, Any] = {
                     "kind": "increase",
                     "special_cancellation": None,
                     "period_id": None,
-                    "source_ref": None,
                     "v": "kept",
                 }
             ],
@@ -137,7 +131,6 @@ FULL: dict[str, Any] = {
                     "amount": "50.00",
                     "expected": "2028-01-15",
                     "received": None,
-                    "source_ref": "B-1",
                     "t": "kept",
                 }
             ],
@@ -148,7 +141,6 @@ FULL: dict[str, Any] = {
                     "amount": "85.00",
                     "interval_months": 1,
                     "in_arrears": True,
-                    "source_ref": "A-1",
                     "v": "kept",
                 }
             ],
@@ -169,7 +161,6 @@ FULL: dict[str, Any] = {
                     "balance": "-164.56",
                     "new_advance": "102",
                     "new_advance_from": "2028-02-02",
-                    "source_ref": "R-1",
                     "w": "kept",
                 }
             ],
@@ -213,6 +204,22 @@ def test_round_trip_keeps_values_and_unknown_keys() -> None:
     assert svc.extra == {"future_service_key": {"kept": True}}
     assert svc.contracts[0].price_periods[0].components[0].net == Decimal("0.1000")
     assert svc.conversion_periods[0].factor == Fraction("10.64")
+    assert check_service(svc) == []
+
+
+def test_removed_keys_are_dropped_not_kept() -> None:
+    """`source_ref` at every level and `lead_days` are read and dropped, not
+    kept as unknown keys (REM-02, REM-04, D-165)."""
+    data = deepcopy(FULL)
+    data["tax_periods"][0]["source_ref"] = "Synthetic folder"
+    data["conversion_periods"][0]["source_ref"] = None
+    item = data["contracts"][0]
+    item["source_ref"] = "Synthetic file"
+    item["lead_days"] = {"cancel_by": 30}
+    for name in ("price_periods", "notices", "bonuses", "advances", "bills"):
+        item[name][0]["source_ref"] = "Synthetic letter"
+    svc = Service.from_dict(data)
+    assert svc.to_dict() == FULL
     assert check_service(svc) == []
 
 
@@ -269,7 +276,7 @@ def test_minimal_mapping_gets_defaults() -> None:
     item = svc.contracts[0]
     assert item.price_periods[0].components[0].taxed is True
     assert item.price_periods[0].components[0].net == Decimal(30)
-    assert item.lead_days == {} and item.deadline_states == {}
+    assert item.deadline_states == {}
     assert item.notices == [] and item.end is None
     again = Service.from_dict(svc.to_dict())
     assert again.to_dict() == svc.to_dict()
@@ -313,11 +320,6 @@ def test_minimal_mapping_gets_defaults() -> None:
             lambda m: m["contracts"][0].update(notice_period={"unit": "days"}),
             "contracts[0].notice_period.number",
             ec.ERR_REQUIRED,
-        ),
-        (
-            lambda m: m["contracts"][0].update(lead_days={"cancel_by": "7"}),
-            "contracts[0].lead_days.cancel_by",
-            ec.ERR_INVALID_VALUE,
         ),
         (lambda m: m.update(contracts={}), "contracts", ec.ERR_INVALID_VALUE),
         (
@@ -750,17 +752,10 @@ def test_unit_price_on_category_without_unit_prices_rejected() -> None:
             ec.ERR_NOT_POSITIVE,
             "special_window.number",
         ),
-        (
-            {"lead_days": {"cancel_by": c.LEAD_DAYS_MAX + 1}},
-            ec.ERR_INVALID_VALUE,
-            "lead_days.cancel_by",
-        ),
-        ({"lead_days": {"unknown": 1}}, ec.ERR_INVALID_VALUE, "lead_days.unknown"),
         ({"outcome": "kept"}, ec.ERR_INVALID_VALUE, "outcome"),
         ({"supplier": ""}, ec.ERR_REQUIRED, "supplier"),
         ({"supplier": "x" * 101}, ec.ERR_TEXT_TOO_LONG, "supplier"),
         ({"tariff": "x" * 101}, ec.ERR_TEXT_TOO_LONG, "tariff"),
-        ({"source_ref": "x" * 201}, ec.ERR_TEXT_TOO_LONG, "source_ref"),
         (
             {"guarantee_until": "2100-01-01"},
             ec.ERR_DATE_OUT_OF_RANGE,
@@ -779,8 +774,8 @@ def test_contract_rules_rejected(kwargs: dict[str, Any], code: str, field: str) 
 
 
 def test_text_limits_at_boundary_accepted() -> None:
-    """Exactly PAR-08 and PAR-09 characters are allowed."""
-    item = contract(tariff="x" * c.LABEL_MAX, source_ref="y" * c.SOURCE_REF_MAX)
+    """Exactly PAR-09 characters are allowed."""
+    item = contract(tariff="x" * c.LABEL_MAX)
     item.supplier = "z" * c.LABEL_MAX
     svc = service(c.CATEGORY_ELECTRICITY, item, name="n" * c.LABEL_MAX)
     assert check_service(svc) == []
@@ -931,13 +926,13 @@ def test_duplicate_ids_rejected() -> None:
 
 def test_all_findings_listed() -> None:
     """Every field finding is listed at once (IFC-06 dry run)."""
-    item = contract(end="2026-01-01", source_ref="x" * 201)
+    item = contract(end="2026-01-01", tariff="x" * 101)
     item.supplier = ""
     found = codes(service(c.CATEGORY_ELECTRICITY, item, name=""))
     assert found == {
         (ec.ERR_REQUIRED, "name"),
         (ec.ERR_REQUIRED, "contracts[0].supplier"),
-        (ec.ERR_TEXT_TOO_LONG, "contracts[0].source_ref"),
+        (ec.ERR_TEXT_TOO_LONG, "contracts[0].tariff"),
         (ec.ERR_END_BEFORE_START, "contracts[0].end"),
     }
 

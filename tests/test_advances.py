@@ -103,7 +103,7 @@ def test_valid_advances_and_billing_are_accepted() -> None:
     """Entries on the start and on the end day, every interval, limits."""
     svc, _ = with_advances(
         advance("2027-01-01", "0.000001"),
-        advance("2027-04-01", "120", 3, source_ref="P" * c.SOURCE_REF_MAX),
+        advance("2027-04-01", "120", 3),
         advance("2027-07-01", "90", 2),
         advance("2027-09-01", "500", 6),
         advance("2027-11-01", "900", 12),
@@ -131,11 +131,6 @@ def test_valid_advances_and_billing_are_accepted() -> None:
         ),
         ({"valid_from": d("2100-01-01")}, "valid_from", ec.ERR_DATE_OUT_OF_RANGE),
         ({"valid_from": d("2027-01-15")}, "valid_from", ec.ERR_DUPLICATE_DATE),
-        (
-            {"source_ref": "R" * (c.SOURCE_REF_MAX + 1)},
-            "source_ref",
-            ec.ERR_TEXT_TOO_LONG,
-        ),
     ],
 )
 def test_advance_field_limits(changes: dict[str, Any], field: str, code: str) -> None:
@@ -282,7 +277,7 @@ def test_malformed_billing_raises_data_error(name: str, value: Any) -> None:
 def test_round_trip_and_defaults() -> None:
     """Unknown keys are kept; a 1.2 contract has no advances, months 12."""
     item = contract(
-        advances=[advance(source_ref="Plan 2", interval=3)],
+        advances=[advance(interval=3)],
         billing_first_end=d("2027-12-31"),
         billing_months=6,
     )
@@ -295,7 +290,6 @@ def test_round_trip_and_defaults() -> None:
         "amount": "80",
         "interval_months": 3,
         "in_arrears": False,
-        "source_ref": "Plan 2",
         "future_advance_key": {"a": 1},
     }
     assert (data["billing_first_end"], data["billing_months"]) == ("2027-12-31", 6)
@@ -512,7 +506,8 @@ def test_period_containing_a_day() -> None:
 async def test_version_1_2_file_is_migrated(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """A 1.2 file is read unchanged and saved as 1.4; missing fields default."""
+    """A 1.2 file is read unchanged and saved as the current minor version;
+    missing fields default."""
     content = {
         "services": {
             h.service_id(1): h.record(h.contract(1, "electricity_1", "2027-01-01"))
@@ -530,8 +525,8 @@ async def test_version_1_2_file_is_migrated(
 
     await entry.runtime_data.async_save_and_recompute()
     saved = hass_storage[STORAGE_KEY]
-    assert (saved["version"], saved["minor_version"]) == (STORAGE_VERSION, 5)
-    assert STORAGE_MINOR_VERSION == 5
+    assert (saved["version"], saved["minor_version"]) == (STORAGE_VERSION, 6)
+    assert STORAGE_MINOR_VERSION == 6
     assert saved["data"] == content
 
 
@@ -641,14 +636,12 @@ async def test_import_finds_advance_errors_and_limit(
 
 def test_diagnostics_count_advances_only() -> None:
     """Diagnostics hold the number of entries, no amount, date or reference."""
-    _, item = with_advances(
-        advance(amount="73.41", source_ref="Plan 7"), advance("2027-04-15")
-    )
+    _, item = with_advances(advance(amount="73.41"), advance("2027-04-15"))
     item.billing_first_end = d("2027-12-31")
     part = diagnostics._contract(item)
     assert part["advances"] == 2
     text = repr(part)
-    for secret in ("73.41", "2027-01-15", "2027-12-31", "Plan 7"):
+    for secret in ("73.41", "2027-01-15", "2027-12-31"):
         assert secret not in text
 
 
@@ -674,7 +667,7 @@ def calendar_billing(
 
 def test_bill_check_per_started_period() -> None:
     """One check per period started by today; past ones are skipped."""
-    svc, item = calendar_billing(source_ref="Contract file")
+    svc, item = calendar_billing()
     evaluation = evaluate_service(svc, TODAY)
     assert [x.key for x in evaluation.skip] == [
         bill_key("2025-12-31"),
@@ -686,7 +679,6 @@ def test_bill_check_per_started_period() -> None:
     # Period end + 6 weeks (§ 40c Abs. 2 S. 1 EnWG); effective = period end.
     assert (deadline.date, deadline.effective) == (d("2028-02-11"), d("2027-12-31"))
     assert deadline.remind_on == deadline.date  # PAR-13 is 0 days.
-    assert deadline.source_ref == "Contract file"
     assert [x.key for x in evaluate_service(svc, d("2028-01-01")).listed] == [
         bill_key("2027-12-31"),
         bill_key("2028-12-31"),
@@ -695,9 +687,6 @@ def test_bill_check_per_started_period() -> None:
     hub = {**c.DEFAULT_LEAD_DAYS, c.DEADLINE_BILL_CHECK: 10}
     (deadline,) = evaluate_service(svc, TODAY, hub).listed
     assert deadline.remind_on == d("2028-02-01")
-    item.lead_days = {c.DEADLINE_BILL_CHECK: 30}
-    (deadline,) = evaluate_service(svc, TODAY, hub).listed
-    assert deadline.remind_on == d("2028-01-12")
 
 
 def test_bill_check_dates_by_billing_and_category() -> None:

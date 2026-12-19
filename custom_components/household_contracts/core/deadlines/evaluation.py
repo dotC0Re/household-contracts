@@ -64,8 +64,6 @@ class Deadline:
     `guarantee_type` for `price_guarantee_end`, `bonus_id` for
     `bonus_check`; a `bill_check`'s `effective` is the period end, as an
     `advance_check`'s, which also carries `balance_direction`.
-    `source_ref` is the notice's for `special_cancel_by` and the bonus's for
-    `bonus_check` if set, else the contract's.
 
     Spec: DLN-01, DLN-02, DLN-11.
     """
@@ -82,7 +80,6 @@ class Deadline:
     notice_id: str | None = None
     guarantee_type: str | None = None
     bonus_id: str | None = None
-    source_ref: str | None = None
     balance_direction: str | None = None
 
     def is_due(self, today: datetime.date) -> bool:
@@ -107,18 +104,14 @@ class Deadline:
         return max(self.date, self.effective) < today
 
 
-def lead_days(
-    contract: Contract, kind: str, defaults: Mapping[str, int] | None = None
-) -> int:
-    """Lead days: the contract override, else the hub default.
+def lead_days(kind: str, defaults: Mapping[str, int] | None = None) -> int:
+    """Lead days of a kind: the hub option, else its default (REM-04).
 
     `defaults` maps deadline kinds to the hub's lead days; throughout this
     module it may also hold `bill_check_days_other`.
 
     Spec: DLN-05, PAR-14.
     """
-    if kind in contract.lead_days:
-        return contract.lead_days[kind]
     if defaults is not None and kind in defaults:
         return defaults[kind]
     return DEFAULT_LEAD_DAYS[kind]
@@ -170,20 +163,15 @@ class _Builder:
         effective: date,
         **extra: Any,
     ) -> Deadline:
-        remind_on = day - timedelta(days=lead_days(self.contract, kind, self.defaults))
+        remind_on = day - timedelta(days=lead_days(kind, self.defaults))
         notice = extra.pop("notice", None)
-        bonus = extra.pop("bonus", None)
         raised = extra.pop("raised", None)
         if raised is not None:
             # Not before the day it was raised (DLN-05, DLN-11).
             remind_on = max(remind_on, raised)
-        source_ref = self.contract.source_ref
         if notice is not None:
             # Not before the notice was received (implementation note).
             remind_on = max(remind_on, notice.received)
-            source_ref = notice.source_ref or source_ref
-        if bonus is not None:
-            source_ref = bonus.source_ref or source_ref
         return Deadline(
             key=deadline_key(self.contract.contract_key, kind, suffix),
             kind=kind,
@@ -193,7 +181,6 @@ class _Builder:
             service_id=self.service.service_id,
             contract_id=self.contract.contract_id,
             contract_key=self.contract.contract_key,
-            source_ref=source_ref,
             **extra,
         )
 
@@ -313,7 +300,6 @@ class _Builder:
             short,
             bonus.expected,
             bonus.expected,
-            bonus=bonus,
             bonus_id=bonus.bonus_id,
         )
 

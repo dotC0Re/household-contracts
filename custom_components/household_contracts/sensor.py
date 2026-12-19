@@ -214,7 +214,6 @@ class ContractSensor(ServiceEntity):
             "guarantee_type": contract.guarantee_type,
             "guarantee_until": _iso(contract.guarantee_until),
             "outcome": contract.outcome,
-            "source_ref": contract.source_ref,
         }
 
 
