@@ -17,10 +17,13 @@ import { dependents, type ItemRef } from "../../draft/draft.ts";
 import type { FormContext } from "../../forms/item-form.ts";
 import { confirmDialog } from "../../ui/dialog.ts";
 import { renderBillFormDialog, renderCompareDialog } from "../billing/bill-dialogs.ts";
-import type { DialogState, SectionContext } from "./section-context.ts";
+import { contractName, type DialogState, type SectionContext } from "./section-context.ts";
 import "../../forms/item-form.ts";
 import "../billing/bill-form.ts";
 import "./date-dialog.ts";
+import "./tasks/advance-form.ts";
+import "./tasks/new-contract-form.ts";
+import "./tasks/price-change-form.ts";
 
 /** What the dialogs read of the page and call back into. */
 export interface DialogHost {
@@ -42,6 +45,10 @@ export interface DialogHost {
   formInput: (event: CustomEvent<{ item: never; problems: unknown[] }>) => void;
   formSubmit: (event: CustomEvent<{ item: never }>) => void;
   confirmDelete: () => void;
+  /** The open task's contract in the data, and its next possible end (CFG-37). */
+  taskContract: number | null;
+  nextPossibleEnd: string | null;
+  decimalSign: string;
 }
 
 export function renderServiceDialog(dialog: DialogState, ctx: SectionContext, host: DialogHost): TemplateResult | typeof nothing {
@@ -63,6 +70,7 @@ export function renderServiceDialog(dialog: DialogState, ctx: SectionContext, ho
           findings: host.findings,
           notes: host.notes,
           busy: host.saving,
+          take: dialog.isNew,
           onInput: (event) => host.formInput(event as never),
           onSubmit: (event) => host.formSubmit(event as never),
           onClose: host.close,
@@ -108,6 +116,52 @@ export function renderServiceDialog(dialog: DialogState, ctx: SectionContext, ho
     case "compare":
       return renderCompareDialog(ctx, dialog.contract, dialog.index, dialog, host.close);
     case "task":
+      return renderTask(dialog, ctx, host);
+  }
+}
+
+/** A task form (CFG-37), or the date question of "Gekündigt …" and "Bonus erhalten". */
+function renderTask(dialog: Extract<DialogState, { type: "task" }>, ctx: SectionContext, host: DialogHost): TemplateResult | typeof nothing {
+  const t = host.t;
+  const c = host.taskContract;
+  const contract = c !== null ? host.data.contracts[c] : undefined;
+  const heading = dialog.task === "new_contract" && !contract && c === null ? t("task.first_contract") : t(`task.${dialog.task}`);
+  if (dialog.task === "cancelled" || dialog.task === "bonus_received") {
+    if (!contract) return nothing;
+    const cancelled = dialog.task === "cancelled";
+    const bonus = dialog.bonus !== undefined ? contract.bonuses[dialog.bonus] : undefined;
+    return html`<household-contracts-date-dialog
+      .heading=${heading}
+      .question=${cancelled ? contractName(contract) : (bonus?.label ?? "")}
+      .label=${cancelled ? t("task.cancelled_end") : t("task.received_on")}
+      .min=${contract.start}
+      .value=${dialog.value ?? ""}
+      .t=${t}
+      .notes=${host.notes}
+      .busy=${host.saving}
+      @hc-form-cancel=${host.close}
+    ></household-contracts-date-dialog>`;
+  }
+  const common = {
+    data: host.data,
+    contract: c,
+    today: ctx.today,
+    t,
+    locale: ctx.locale,
+    currency: ctx.currency,
+    decimalSign: host.decimalSign,
+    heading,
+    notes: host.notes,
+    busy: host.saving,
+  };
+  switch (dialog.task) {
+    case "price_change":
+      return html`<household-contracts-price-change .data=${common.data} .contract=${common.contract} .today=${common.today} .t=${t} .locale=${common.locale} .currency=${common.currency} .decimalSign=${common.decimalSign} .heading=${heading} .notes=${common.notes} .busy=${common.busy} @hc-form-cancel=${host.close}></household-contracts-price-change>`;
+    case "advance":
+      return html`<household-contracts-advance-task .data=${common.data} .contract=${common.contract} .today=${common.today} .t=${t} .locale=${common.locale} .currency=${common.currency} .decimalSign=${common.decimalSign} .heading=${heading} .notes=${common.notes} .busy=${common.busy} @hc-form-cancel=${host.close}></household-contracts-advance-task>`;
+    case "new_contract":
+      return html`<household-contracts-new-contract .data=${common.data} .contract=${common.contract} .today=${common.today} .t=${t} .locale=${common.locale} .currency=${common.currency} .decimalSign=${common.decimalSign} .heading=${heading} .notes=${common.notes} .busy=${common.busy} .nextPossibleEnd=${host.nextPossibleEnd} @hc-form-cancel=${host.close}></household-contracts-new-contract>`;
+    default:
       return nothing;
   }
 }

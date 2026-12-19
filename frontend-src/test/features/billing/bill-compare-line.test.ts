@@ -49,8 +49,9 @@ test("the key figures are open and the other fields sit in More details (CFG-29)
   assert.equal(details.open, false);
   assert.equal(text(details.querySelector(".group-summary")), "None");
   const outside = (name: string) => !details.contains(field(element, name));
-  for (const name of ["period_end", "total", "balance", "consumption"]) assert.equal(outside(name), true, name);
-  for (const name of ["billed_from", "billed_to", "issued", "credits", "advances", "new_advance", "new_advance_from"]) {
+  // CFG-37: the new advance and its first due date are visible.
+  for (const name of ["period_end", "total", "balance", "consumption", "new_advance", "new_advance_from"]) assert.equal(outside(name), true, name);
+  for (const name of ["billed_from", "billed_to", "issued", "credits", "advances"]) {
     assert.equal(outside(name), false, name);
   }
   assert.equal(root.querySelectorAll('input[type="radio"][name$="-direction"]').length, 2, "the direction is a segmented toggle");

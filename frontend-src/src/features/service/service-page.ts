@@ -44,6 +44,18 @@ import { canCompareBill, compareOnRequest, takeNewAdvance } from "../billing/bil
 import { renderBalance } from "../billing/billing-section.ts";
 import { contractOfDeadline } from "../billing/billing.ts";
 import { renderCurrent, renderEmpty } from "./current-block.ts";
+import {
+  type AdvanceInput,
+  bonusOf,
+  buildAdvance,
+  buildBill,
+  buildBonusReceived,
+  buildCancelled,
+  buildNewContract,
+  buildPriceChange,
+  type NewContractInput,
+  type PriceChangeInput,
+} from "./tasks/builders.ts";
 import { type FormStatus, formNotes, savedMessage } from "./form-status.ts";
 import { renderServiceDialog } from "./service-dialogs.ts";
 import { renderAdvanced, renderFuture, renderHistory } from "./service-sections.ts";
@@ -69,6 +81,11 @@ function withListsOf(stored: Contract, edited: Contract): Contract {
     if (key in stored) merged[key] = stored[key];
   }
   return merged as unknown as Contract;
+}
+
+/** A new entry ID for the price period a price change adds; its notice links to it (D-193). */
+function newId(): string {
+  return globalThis.crypto?.randomUUID?.() ?? `p${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
 }
 
 /** The element that has the focus, inside shadow roots. */
@@ -121,6 +138,10 @@ export class HcService extends LitElement {
   private reportedHead = "";
   /** The open form's latest entry; null until the user types. */
   private input: Item | null = null;
+  /** The open task form's latest input, or the date question's value (CFG-37). */
+  private taskInput: unknown = null;
+  /** The open bill form's "Als Abschlag übernehmen" (CFG-37). */
+  private billTake = false;
   /** The button that opened the dialog; the focus returns there (CFG-12). */
   private opener: HTMLElement | null = null;
 
@@ -213,6 +234,8 @@ export class HcService extends LitElement {
     this.opener = deepActive();
     this.message = null;
     this.input = null;
+    this.taskInput = null;
+    this.billTake = false;
     this.formStale = false;
     this.saveError = null;
     this.data.clearCheck();
@@ -222,6 +245,7 @@ export class HcService extends LitElement {
   private closeDialog(): void {
     this.dialog = null;
     this.input = null;
+    this.taskInput = null;
     this.formDirty = false;
     this.formStale = false;
     this.saveError = null;
@@ -260,36 +284,78 @@ export class HcService extends LitElement {
   }
 
   /**
-   * A task form (CFG-37). Until each task has its own form, a task opens the
-   * entry form it fills.
+   * A task form (CFG-37): opened for the deadline's contract, the contract it
+   * was started on, or the contract in force today.
    */
   private startTask(task: TaskKind, origin: TaskOrigin = {}): void {
     const data = this.stored;
     if (!data) return;
     const today = this.today();
     const c = origin.contract ?? (origin.deadline ? contractOfDeadline(data, origin.deadline) : null) ?? contractInForce(data, today);
-    switch (task) {
-      case "new_contract":
-        this.openItem({ kind: "contract", index: -1 }, true);
-        return;
+    const contract = c !== null ? data.contracts[c] : undefined;
+    if (task === "bill") {
+      if (c === null) return;
+      this.openItem({ kind: "bill", contract: c, index: -1 }, true, { period_end: this.openBillingPeriod(c), total: "" } as Bill);
+      return;
+    }
+    if (task !== "new_contract" && c === null) return;
+    const dialog: DialogState = { type: "task", task, contract: c, contractId: contract?.contract_id, periodId: newId() };
+    if (task === "cancelled") dialog.value = contract?.end ?? this.nextPossibleEnd(c) ?? "";
+    if (task === "bonus_received" && contract) {
+      const b = bonusOf(contract, origin.deadline?.date);
+      if (b < 0) return;
+      dialog.bonus = b;
+      dialog.bonusId = contract.bonuses[b].bonus_id;
+      dialog.value = today;
+    }
+    this.openDialog(dialog);
+    // A date question has its candidate at once: its effect shows before any typing (CFG-12).
+    if (dialog.value) this.data.check(this.candidate());
+  }
+
+  /** The latest billing period of contract `c` without a bill, else "" (CFG-37). */
+  private openBillingPeriod(c: number): string {
+    const id = this.stored?.contracts[c]?.contract_id;
+    const open = (this.data.result?.billing_periods ?? []).filter((p) => p.contract_id === id && !p.bill_id).map((p) => p.end);
+    return open.sort().at(-1) ?? "";
+  }
+
+  /** The next possible end of contract `c` from IFC-14, when it is the contract the overview names. */
+  private nextPossibleEnd(c: number | null): string | null {
+    const overview = this.data.overview?.contract;
+    const contract = c !== null ? this.stored?.contracts[c] : undefined;
+    if (!overview || !contract || (contract.contract_key && overview.contract_key !== contract.contract_key)) return null;
+    return overview.next_possible_end ?? null;
+  }
+
+  /** The task's contract in `data`, by ID; null when it is gone. */
+  private taskContract(data: ServiceData, dialog: Extract<DialogState, { type: "task" }>): number | null {
+    if (dialog.contract === null) return null;
+    if (!dialog.contractId) return data.contracts[dialog.contract] ? dialog.contract : null;
+    const index = data.contracts.findIndex((contract) => contract.contract_id === dialog.contractId);
+    return index < 0 ? null : index;
+  }
+
+  /** The task's candidate: its builder over the data and the form's input (CFG-37). */
+  private taskCandidate(data: ServiceData, dialog: Extract<DialogState, { type: "task" }>): ServiceData | null {
+    const c = this.taskContract(data, dialog);
+    const input = this.taskInput;
+    if (dialog.task === "new_contract") return input ? buildNewContract(data, this.today(), input as NewContractInput) : null;
+    if (c === null) return null;
+    switch (dialog.task) {
       case "price_change":
-        if (c !== null) this.openItem({ kind: "price_period", contract: c, index: -1 }, true);
-        return;
+        return input ? buildPriceChange(data, c, input as PriceChangeInput, dialog.periodId) : null;
       case "advance":
-        if (c !== null) this.openItem({ kind: "advance", contract: c, index: -1 }, true);
-        return;
-      case "bill":
-        if (c !== null) this.openItem({ kind: "bill", contract: c, index: -1 }, true, { period_end: "", total: "" } as Bill);
-        return;
+        return input ? buildAdvance(data, c, input as AdvanceInput) : null;
       case "cancelled":
-        if (c !== null) this.openItem({ kind: "contract", index: c }, false, undefined, ["term", "outcome"]);
-        return;
+        return buildCancelled(data, c, (input as string | null) ?? dialog.value ?? "");
       case "bonus_received": {
-        if (c === null) return;
-        const index = data.contracts[c].bonuses.findIndex((b) => !b.received);
-        if (index >= 0) this.openItem({ kind: "bonus", contract: c, index });
-        return;
+        const bonuses = data.contracts[c].bonuses;
+        const b = dialog.bonusId ? bonuses.findIndex((bonus) => bonus.bonus_id === dialog.bonusId) : (dialog.bonus ?? -1);
+        return b < 0 ? null : buildBonusReceived(data, c, b, (input as string | null) ?? dialog.value ?? "");
       }
+      default:
+        return null;
     }
   }
 
@@ -304,12 +370,15 @@ export class HcService extends LitElement {
       let item = this.input ?? dialog.item;
       // A contract's form edits its own fields; its lists are those of the data read last (D-162).
       if (ref.kind === "contract" && !dialog.anchor.isNew) item = withListsOf(data.contracts[ref.index], item as Contract);
+      // A bill also writes its new advance when "Als Abschlag übernehmen" is checked (CFG-37).
+      if (ref.kind === "bill" && ref.contract !== undefined) return buildBill(data, ref.contract, ref.index, item as Bill, this.billTake);
       return putItem(data, ref, item).data;
     }
     if (dialog.type === "delete") {
       const ref = resolve(data, dialog.anchor);
       return ref ? removeItem(data, ref) : null;
     }
+    if (dialog.type === "task") return this.taskCandidate(data, dialog);
     return null;
   }
 
@@ -320,17 +389,33 @@ export class HcService extends LitElement {
     return resolve(data, dialog.anchor);
   }
 
-  private onFormInput(event: CustomEvent<{ item: Item; problems: unknown[] }>): void {
+  private onFormInput(event: CustomEvent<{ item: Item; problems: unknown[]; take?: boolean }>): void {
     if (this.dialog?.type !== "item") return;
     this.input = event.detail.item;
+    this.billTake = event.detail.take ?? false;
     this.saveError = null;
     // A form with problems of its own has no candidate to check (CFG-12).
     this.data.check(event.detail.problems.length > 0 ? null : this.candidate());
   }
 
-  private onFormSubmit(event: CustomEvent<{ item: Item }>): void {
+  private onFormSubmit(event: CustomEvent<{ item: Item; take?: boolean }>): void {
     if (this.dialog?.type !== "item") return;
     this.input = event.detail.item;
+    this.billTake = event.detail.take ?? false;
+    void this.commit();
+  }
+
+  /** A task form's input changed (CFG-37). */
+  private onTaskInput(event: CustomEvent<{ input?: unknown; value?: string; problems?: unknown[] }>): void {
+    if (this.dialog?.type !== "task") return;
+    this.taskInput = event.detail.input ?? event.detail.value ?? null;
+    this.saveError = null;
+    this.data.check((event.detail.problems?.length ?? 0) > 0 ? null : this.candidate());
+  }
+
+  private onTaskSubmit(event: CustomEvent<{ input?: unknown; value?: string }>): void {
+    if (this.dialog?.type !== "task") return;
+    this.taskInput = event.detail.input ?? event.detail.value ?? null;
     void this.commit();
   }
 
@@ -342,7 +427,7 @@ export class HcService extends LitElement {
   private async commit(): Promise<void> {
     const candidate = this.candidate();
     if (!candidate) {
-      this.gone();
+      if (this.dialog?.type !== "task") this.gone();
       return;
     }
     this.saveError = null;
@@ -380,13 +465,15 @@ export class HcService extends LitElement {
   serviceChanged(): void {
     const dialog = this.dialog;
     if (!dialog || dialog.type === "compare") return;
-    const candidate = this.candidate();
-    if (!candidate) {
+    const data = this.stored as ServiceData;
+    const gone = dialog.type === "task" ? dialog.task !== "new_contract" && this.taskContract(data, dialog) === null : this.anchoredRef() === null;
+    if (gone) {
       this.gone();
       return;
     }
     this.formStale = true;
-    if (this.input || dialog.type === "delete") this.data.check(candidate);
+    const typed = dialog.type === "task" ? this.taskInput !== null || Boolean(dialog.value) : this.input !== null || dialog.type === "delete";
+    if (typed) this.data.check(this.candidate());
   }
 
   // --- Bills ------------------------------------------------------------------------
@@ -479,7 +566,14 @@ export class HcService extends LitElement {
     }
     const ctx = this.sectionContext(data);
     const current = contractInForce(data, ctx.today);
-    return html`<div class="page" @hc-form-dirty=${this.onFormDirty}>
+    return html`<div
+      class="page"
+      @hc-form-dirty=${this.onFormDirty}
+      @hc-task-input=${this.onTaskInput}
+      @hc-task-submit=${this.onTaskSubmit}
+      @hc-date-input=${this.onTaskInput}
+      @hc-date-submit=${this.onTaskSubmit}
+    >
       <p class="saved-message" role="status" aria-live="polite">${this.message ?? ""}</p>
       ${renderFuture(ctx)}
       ${current !== null ? renderCurrent(ctx, data.contracts[current], current) : renderEmpty(ctx, () => this.showAdvanced())}
@@ -539,6 +633,9 @@ export class HcService extends LitElement {
       formInput: (event) => this.onFormInput(event),
       formSubmit: (event) => this.onFormSubmit(event),
       confirmDelete: () => void this.commit(),
+      taskContract: this.dialog.type === "task" ? this.taskContract(data, this.dialog) : null,
+      nextPossibleEnd: this.dialog.type === "task" ? this.nextPossibleEnd(this.taskContract(data, this.dialog)) : null,
+      decimalSign: decimalSign(this.locale),
     });
   }
 }

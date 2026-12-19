@@ -56,6 +56,8 @@ export interface BillFormDialog {
   findings: Map<string | null, Finding[]>;
   notes?: TemplateResult;
   busy?: boolean;
+  /** "Als Abschlag übernehmen" starts checked: for a new bill (CFG-37). */
+  take?: boolean;
   onInput: (event: CustomEvent) => void;
   onSubmit: (event: CustomEvent) => void;
   onClose: () => void;
@@ -82,6 +84,7 @@ export function renderBillFormDialog(ctx: SectionContext, dialog: BillFormDialog
     .submitLabel=${t("action.save")}
     .notes=${dialog.notes ?? nothing}
     .busy=${dialog.busy ?? false}
+    .take=${dialog.take ?? false}
     @hc-form-input=${dialog.onInput}
     @hc-form-submit=${dialog.onSubmit}
     @hc-form-cancel=${dialog.onClose}

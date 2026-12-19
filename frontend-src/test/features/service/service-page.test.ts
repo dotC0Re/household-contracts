@@ -317,5 +317,5 @@ test("the expected balance is one line; a warning offers \"Abschlag ändern\" (C
   assert.match(text(card.querySelector("details p")), /^billing\.balance\.range_line/);
   button(card, "task.advance").click();
   await settle(element as never);
-  assert.equal(root.querySelector("household-contracts-item-form") !== null, true, "the task opens its form");
+  assert.equal(root.querySelector("household-contracts-advance-task") !== null, true, "the task opens its form");
 });

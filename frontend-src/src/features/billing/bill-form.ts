@@ -26,7 +26,7 @@ import {
   billCompareLine,
   billCompareStatus,
 } from "./billing.ts";
-import { type FieldState, fieldGroup, fieldMessages, GroupState, infoButton, inputField, segmentedField } from "../../forms/controls.ts";
+import { checkField, type FieldState, fieldGroup, fieldMessages, GroupState, infoButton, inputField, segmentedField } from "../../forms/controls.ts";
 import { CHEVRON_ICON, icon } from "../../ui/icons.ts";
 import { DATE_MAX, DATE_MIN, hasUnitPrices } from "../../core/domain.ts";
 import { addDays, localToday } from "../../core/dates.ts";
@@ -119,6 +119,7 @@ export class HcBillForm extends LitElement {
     heading: { attribute: false },
     notes: { attribute: false },
     busy: { attribute: false },
+    take: { attribute: false },
     form: { state: true },
     asking: { state: true },
     touched: { state: true },
@@ -149,6 +150,8 @@ export class HcBillForm extends LitElement {
   declare notes: TemplateResult | typeof nothing;
   /** A save is running: the submit button waits (CFG-12). */
   declare busy: boolean;
+  /** "Als Abschlag übernehmen", checked by default (CFG-37). */
+  declare take: boolean;
   /** The dialog's title. */
   declare heading: string;
   /** Whether "Discard changes?" is asked (CFG-32). */
@@ -183,6 +186,7 @@ export class HcBillForm extends LitElement {
     this.submitLabel = "";
     this.notes = nothing;
     this.busy = false;
+    this.take = true;
     this.heading = "";
     this.asking = false;
     this.form = billForm({ period_end: "", total: "" });
@@ -235,6 +239,22 @@ export class HcBillForm extends LitElement {
     this.comparer.cancel();
   }
 
+  /** Whether both "Neuer Abschlag" and "ab" are set, so the checkbox shows (CFG-37). */
+  private offersTake(): boolean {
+    return String(this.form.new_advance ?? "").trim() !== "" && String(this.form.new_advance_from ?? "").trim() !== "";
+  }
+
+  /** Whether saving also writes the advance entry (CFG-22, CFG-37). */
+  private takes(): boolean {
+    return this.offersTake() && this.take;
+  }
+
+  private setTake(take: boolean): void {
+    this.take = take;
+    const { bill, problems } = this.build();
+    this.dispatchEvent(new CustomEvent("hc-form-input", { detail: { item: bill, problems, take: this.takes() }, bubbles: true, composed: true }));
+  }
+
   private build(): { bill: Bill; problems: LocalProblem[] } {
     return billInput(this.item, this.form, this.context);
   }
@@ -243,7 +263,7 @@ export class HcBillForm extends LitElement {
     this.form = { ...this.form, ...patch };
     if (!this.touched.has(field)) this.touched = new Set([...this.touched, field]);
     const { bill, problems } = this.build();
-    this.dispatchEvent(new CustomEvent("hc-form-input", { detail: { item: bill, problems }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent("hc-form-input", { detail: { item: bill, problems, take: this.takes() }, bubbles: true, composed: true }));
     this.schedule(bill, problems);
     const dirty = this.dirty;
     if (dirty !== this.reportedDirty) {
@@ -291,7 +311,7 @@ export class HcBillForm extends LitElement {
       void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>("[aria-invalid='true']")?.focus());
       return;
     }
-    this.dispatchEvent(new CustomEvent("hc-form-submit", { detail: { item: bill }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent("hc-form-submit", { detail: { item: bill, take: this.takes() }, bubbles: true, composed: true }));
   }
 
   /**
@@ -424,10 +444,22 @@ export class HcBillForm extends LitElement {
               ${this.input("issued", "date", local, server)}
               ${this.input("credits", "decimal", local, server)}
               ${this.input("advances", "decimal", local, server, { label: t(feedIn ? "billing.field.advances_feed_in" : "billing.field.advances") })}
-              ${this.input("new_advance", "decimal", local, server)}
-              ${this.input("new_advance_from", "date", local, server)}
             </div>`,
         })}
+        <div class="grid">
+          ${this.input("new_advance", "decimal", local, server)}
+          ${this.input("new_advance_from", "date", local, server, { label: t("task.from") })}
+        </div>
+        ${this.offersTake()
+          ? checkField({
+              id: `${this.uid}-take`,
+              label: t("billing.field.take"),
+              own: [],
+              found: [],
+              checked: this.take,
+              onChange: (take) => this.setTake(take),
+            })
+          : nothing}
         ${this.renderComparison()}
       </form>
       ${this.notes}
@@ -530,7 +562,7 @@ export class HcBillForm extends LitElement {
 }
 
 /** The fields of "More details" (CFG-29). */
-const DETAIL_FIELDS = ["billed_from", "billed_to", "issued", "credits", "advances", "new_advance", "new_advance_from"] as const;
+const DETAIL_FIELDS = ["billed_from", "billed_to", "issued", "credits", "advances"] as const;
 
 /** One finding per code and message: the draft and IFC-25 may report the same. */
 function dedupe(findings: Finding[]): Finding[] {

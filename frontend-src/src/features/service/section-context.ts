@@ -29,7 +29,20 @@ export interface TaskOrigin {
 export type DialogState =
   | { type: "item"; anchor: Anchor; item: Item; isNew: boolean; groups?: GroupId[] }
   | { type: "delete"; anchor: Anchor }
-  | { type: "task"; task: TaskKind; origin: TaskOrigin }
+  | {
+      type: "task";
+      task: TaskKind;
+      /** The task's contract: its ID, and its position as a fallback. */
+      contractId?: string;
+      contract: number | null;
+      /** The price change's new period ID, the same for every check and the save. */
+      periodId: string;
+      /** "Bonus erhalten": the bonus, by ID and position. */
+      bonusId?: string;
+      bonus?: number;
+      /** The date question's value when it opens. */
+      value?: string;
+    }
   | { type: "compare"; contract: number; index: number; result: BillComparison | null; findings?: Finding[]; error?: unknown };
 
 export interface SectionContext {

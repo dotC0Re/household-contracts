@@ -665,7 +665,8 @@
         "balance_amount": "Betrag",
         "direction": "Richtung",
         "new_advance": "Neuer Abschlag",
-        "new_advance_from": "Erste Fälligkeit des neuen Abschlags"
+        "new_advance_from": "Erste Fälligkeit des neuen Abschlags",
+        "take": "Als Abschlag übernehmen"
       },
       "help": {
         "period_end": "Der letzte Tag des Abrechnungszeitraums, den die Rechnung abschließt.",
@@ -826,7 +827,8 @@
       "calorific_value": "Brennwert (kWh/m³)",
       "z_number": "Zustandszahl",
       "duration_number": "Anzahl",
-      "duration_unit": "Einheit"
+      "duration_unit": "Einheit",
+      "initial_term": "Erstlaufzeit"
     },
     "help": {
       "start": "Erster Tag der Lieferung oder Leistung.",
@@ -1097,7 +1099,26 @@
       "new_contract": "Neuer Vertrag",
       "first_contract": "Vertrag erfassen",
       "cancelled": "Gekündigt …",
-      "bonus_received": "Bonus erhalten"
+      "bonus_received": "Bonus erhalten",
+      "kind": {
+        "increase": "Erhöhung",
+        "decrease": "Senkung",
+        "terms": "Nur Bedingungen"
+      },
+      "letter_of": "Brief vom",
+      "new_prices_from": "Neue Preise ab",
+      "previous": "bisher {amount}",
+      "net_entry": "Nettobeträge eingeben",
+      "from": "Ab",
+      "predecessor_end": "Bisheriger Vertrag endet am",
+      "same_supplier": "Gleicher Anbieter",
+      "term": {
+        "months": "Monate",
+        "date": "Bis Datum"
+      },
+      "advance_amount": "Abschlag",
+      "cancelled_end": "Vertrag endet am",
+      "received_on": "Erhalten am"
     },
     "current": {
       "title": "Aktuell",

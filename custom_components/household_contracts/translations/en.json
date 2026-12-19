@@ -665,7 +665,8 @@
         "balance_amount": "Amount",
         "direction": "Direction",
         "new_advance": "New advance",
-        "new_advance_from": "First due date of the new advance"
+        "new_advance_from": "First due date of the new advance",
+        "take": "Take as advance"
       },
       "help": {
         "period_end": "The last day of the billing period the bill settles.",
@@ -826,7 +827,8 @@
       "calorific_value": "Calorific value (kWh/m³)",
       "z_number": "Z-number",
       "duration_number": "Number",
-      "duration_unit": "Unit"
+      "duration_unit": "Unit",
+      "initial_term": "Initial term"
     },
     "help": {
       "start": "First day of supply or service.",
@@ -1097,7 +1099,26 @@
       "new_contract": "New contract",
       "first_contract": "Add contract",
       "cancelled": "Cancelled …",
-      "bonus_received": "Bonus received"
+      "bonus_received": "Bonus received",
+      "kind": {
+        "increase": "Increase",
+        "decrease": "Decrease",
+        "terms": "Terms only"
+      },
+      "letter_of": "Letter of",
+      "new_prices_from": "New prices from",
+      "previous": "previously {amount}",
+      "net_entry": "Enter net amounts",
+      "from": "From",
+      "predecessor_end": "Current contract ends on",
+      "same_supplier": "Same supplier",
+      "term": {
+        "months": "Months",
+        "date": "Until date"
+      },
+      "advance_amount": "Advance",
+      "cancelled_end": "Contract ends on",
+      "received_on": "Received on"
     },
     "current": {
       "title": "Current",
