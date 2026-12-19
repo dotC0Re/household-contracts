@@ -3,8 +3,9 @@
 Date: 2026-12-19. Basis: the owner's feedback of 2026-12-19 with a screenshot of
 the overview at desktop width, the panel's source at `1a3b42a`, the
 translation files, and the panel on REF (only aggregated facts are recorded
-here). Status: strategy proposed; the open questions in section 4 are decided
-one at a time and recorded as F-87 onwards.
+here). Status: strategy agreed; the owner decided the questions of section 4 on
+2026-12-19 (F-87 to F-94, section 5). The release specification of 0.10.0
+follows.
 
 ## 1. The owner's feedback
 
@@ -86,3 +87,18 @@ The owner has already decided on 2026-12-19, and nothing more needs to be asked 
 - only open deadlines are shown (UX-12);
 - source references are not needed (UX-11);
 - contract keys are not shown (UX-10).
+
+## 5. Owner decisions of 2026-12-19
+
+| ID | Decision | Reason | Consequence |
+|---|---|---|---|
+| F-87 | Of the features offered, only the offer comparison is dropped. Recorded bills, the advance check with the expected balance, and the costs tab with previous-year comparison and CSV stay. | The owner does not use the offer comparison. The other features are wanted. | The offer page, its calculation and its texts are removed in 0.10.0. |
+| F-88 | The offer comparison and the source references are removed completely: code, tests, texts and specification. A store migration deletes `source_ref`. An import still accepts older exports with `source_ref` and ignores the field. | Hiding them would keep code nobody uses. The sources do not live in Home Assistant. | A new store format version. A backup export is made before the installation on REF. |
+| F-89 | Contracts and everything under them are edited only in the panel. The service's subentry flow keeps creation (name, category, gas unit), renaming, the meter and deletion. | Two complete editors double every field and rule. | About forty flow steps, their texts and tests are removed. If the panel does not load, the data can only be edited after a fix. |
+| F-90 | A form saves directly. A preview is shown only when the change creates, moves or removes a deadline. | Draft plus save is one step too many for a single change. | The draft bar and the page-wide discard logic go. Errors appear in the form. A change that touches several items, such as a follow-up contract ending its predecessor, is saved as one change. |
+| F-91 | The overview is a compact list with one row per service. On a phone it is a card of three lines. Each entry shows the service, the contract, the average cost per month, the next open deadline and, only when there is one, a problem. Category headings with a single entry, the meter badge and the intro text go. | It answers the three questions of strategy point 1. The details belong on the service page. | The overview command must supply an average monthly cost. The price per unit, the fixed price per year, the balance range and the guarantee move to the service page. |
+| F-92 | The service page is ordered by the owner's tasks: <br>1. the current contract in three lines; <br>2. open deadlines; <br>3. the current price, advances and bills, the last two only when present; <br>4. "History", collapsed: earlier contracts with the timeline and ended price periods; <br>5. "Advanced", collapsed: tax periods, and for gas the conversion periods. <br>Empty sections are not shown; new items are added through one "Add" menu. Prices are shown gross only. | It follows strategy points 2 to 4. | Section and list modules are rearranged. Net amounts appear only in the forms. |
+| F-93 | Tax periods stay per service, collapsed under "Advanced". A new service gets a copy of the tax periods of the most recently changed service. | A single household rate would be wrong for gas from October 2022 to March 2024 (7 %). | Nobody has to type the rate for a new service. Tax periods stay editable per service. |
+| F-94 | Lead times are set only in the options. The "Reminders" group of the contract form goes, and a migration removes the lead times stored per contract. | Seven settings repeated in every contract are overload. On REF, no contract has lead times of its own. | Deadlines use the lead times of the options. No change on REF. |
+
+Already decided by the owner's feedback, without a question: only open deadlines are shown, both in the deadline section and in the timeline (UX-12); contract keys are not shown (UX-10).
