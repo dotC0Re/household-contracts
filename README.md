@@ -7,9 +7,11 @@ matter: the end of a price guarantee, the last day to
 cancel and the window for a special cancellation after a price change.
 
 **Status:** pilot. Releases up to 0.9.1 (the Contracts panel with its Costs
-tab, the offer comparison, the deadline calendar, the advance check and
-recorded bills, restructured in 0.8.0 and made usable on a phone in 0.9.0)
-are published and run on the developer's own installation.
+tab, the deadline calendar, the advance check and recorded bills,
+restructured in 0.8.0 and made usable on a phone in 0.9.0) are published and
+run on the developer's own installation. Release 0.10.0 (simpler panel with
+task forms, no offer comparison, no source references) is built, not yet
+released.
 Not yet recommended for general use.
 
 - Specification: [docs/specification.md](docs/specification.md)
@@ -37,7 +39,7 @@ The "Household" entry has one device; every service (a subentry such as
 | Open deadlines, `sensor.household_contracts_open_deadlines` in every language | Household | Number of open deadlines; `deadlines` (the records below, sorted by `date`, then `key`; not recorded in the history) and `interface_version` |
 | Deadlines, `calendar.household_contracts_deadlines` in every language | Household | Read-only calendar: one all-day event per open deadline and per completed one (its title followed by "done"), with the kind, dates, contract and decision in the description and no amounts; on during a deadline's day. The event texts are not recorded in the history |
 | Price | Electricity, feed-in, gas and water services | Gross unit price in force today, e.g. `EUR/kWh` or `EUR/m³`, `unknown` without one; `valid_from`, `contract_key`, `net`, `tax_rate`, `factor` (gas in m³). Select it in the Energy dashboard as the price of grid import, grid export, gas or water; it stays the same across supplier switches |
-| Contract | Every service | Supplier and tariff of the contract in force; `contract_key`, `start`, `end`, `next_possible_end`, `notice_period`, `guarantee_type`, `guarantee_until`, `outcome`, `source_ref` |
+| Contract | Every service | Supplier and tariff of the contract in force; `contract_key`, `start`, `end`, `next_possible_end`, `notice_period`, `guarantee_type`, `guarantee_until`, `outcome` |
 | Next deadline | Every service | Date of the service's earliest open deadline; `key`, `kind` |
 | Expected balance | Every service | The expected balance of the current billing period in the household currency, positive for a refund; `unknown` without advance payments or billing periods. Attributes: see [Expected balance](#expected-balance) |
 
@@ -67,7 +69,7 @@ export.
 
 ## Advance payments and billing periods
 
-In the service's settings, "Advance payments of a contract" holds the
+In the panel, "Change advance" (or the list of a contract's entries) holds the
 contract's advance payment schedule: the planned instalments, not the
 payments made. Each entry has the due date of its first instalment, the
 gross amount as paid (received for feed-in) and the interval (monthly, every
@@ -124,88 +126,57 @@ allows checking the projection against a bill.
 
 ## The "Contracts" panel
 
-From release 0.4.0 the sidebar has a "Contracts" panel for viewing and
-editing the contract data; the integration's "Open" button leads there too.
-It is for administrators only; other users do not see it. The overview shows
-one card per service with the contract in force, the price today, the next
-deadline and the expected balance, and marks services without a contract,
-with gaps or with repair issues. A service's page shows its contracts as a
-timeline with gaps and deadlines, and tables of price periods, notices,
-bonuses, advance payments, billing, tax periods and conversion periods.
-Each entry is added, edited or deleted in a form; "Follow-up contract"
-starts the next contract the day after the selected one ends, and a price
-period can be copied to a new start date. Price components can be entered
-with or without tax.
+From release 0.4.0 the sidebar has a "Contracts" panel, the only place where
+contracts and everything under them are entered (from release 0.10.0); the
+integration's "Open" button leads there too. It is for administrators only.
+Release 0.10.0 made it task-oriented:
 
-From release 0.9.0 the panel also works on a phone: below 600 px dialogs
-fill the screen with their buttons always in view, lists become cards, and
-every row has one ⋮ menu for its actions. Forms show the essential fields
-first and the rest in collapsible groups with a summary; help texts sit
-behind an ⓘ button. The bill form shows its key figures first and its
-comparison as one line that expands. Closing a form with changes asks
-first, also on Escape or a phone's back gesture.
+- **Overview:** one row per service with the contract, the cost per month
+  ("≈ … per month": the next 365 days at the prices known today, with the
+  consumption of the previous year, divided by 12; fixed costs only without
+  a meter) and one "Next" entry, where a problem (unreadable data, no
+  contract, gaps, an expected back-payment) comes before the next open
+  deadline. A total row closes the list, net of feed-in income.
+- **Service page:** a "Current" block with the contract, its price as on a
+  supplier's letter (unit prices in ct/kWh, water in €/m³; fixed costs summed
+  per month) and how it can be cancelled, then "Next": only the open
+  deadlines, those due now first, each with the button that settles it.
+  The expected balance is one line that expands. Earlier contracts are under
+  "History", tax and conversion periods under "Advanced"; completed and
+  skipped deadlines, internal contract keys and net amounts are not shown.
+- **Task forms:** "Price change" (letter date, new prices from, new amounts;
+  it creates the price period and the notice together), "Bill" (takes the
+  new advance over at once), "Change advance" and "New contract" (ends the
+  current one and starts the next with its prices and advance). Rare entries
+  such as a bonus or a correction are in the ⋮ menus.
+- **Saving:** each form saves directly. While you type it shows which
+  deadlines the change adds, moves or removes; there is no draft and no
+  preview. If the service was changed elsewhere meanwhile, the form keeps
+  your input on the new data and asks you to save again.
 
-Changes collect in a draft of the service and are checked while you type;
-nothing is stored until "Save" (from 0.9.0 in a bar at the bottom of
-the page while there are changes), which first shows the changes and the
-deadlines that will be added, changed or removed. A save stores exactly what
-the history import would store. If the service was changed elsewhere
-meanwhile (in its settings, by an action or in another browser), the panel
-offers to reload instead of saving over it; leaving with unsaved changes
-asks first. Deadlines are listed read-only: completing them stays with the
-task list and `complete_deadline`.
+From release 0.9.0 the panel also works on a phone: dialogs fill the screen
+with their buttons in view, lists become cards, and from 0.10.0 one
+"Record" button at the bottom opens the tasks.
 
 From release 0.5.0 the panel's start page has a second tab, "Costs": what
-the household spends on its contracts in a calendar year. A table lists
-every service with fixed costs, consumption costs, bonuses, the total, the
-previous year and the difference, grouped with subtotals and a household
-total net of feed-in income; a switch shows the totals before or after
-bonuses. Services with a meter also show their consumption and the average
-price per unit. For the current year the panel shows the costs so far and,
-in italics, the expected costs by 31 December, projected as for the expected
-balance. Figures with days lacking a price, a meter reading or a contract
-are marked as incomplete. Selecting a service shows its twelve months; a
-monthly bar chart and "Download CSV" (made in the browser, nothing is sent
-or stored) complete the tab.
+the household spends on its contracts in a calendar year, per service with
+the previous year, subtotals and a household total net of feed-in income,
+the current year's expected costs marked with "≈", a monthly bar chart and
+"Download CSV" (made in the browser, nothing is sent or stored).
 
-From release 0.6.0 a service's page has "Compare an offer" (not for water
-and feed-in): type in another supplier's offer with its prices, bonuses,
-minimum term, price guarantee and notice period. The panel prices it with
-the household's consumption of the last 365 days, or an annual consumption
-you type in, and compares it with the current contract continued at its
-prices: the saving per year without bonuses, the saving over the minimum
-term with bonuses, the month the offer breaks even and a chart of the
-cumulative saving. It also shows the last day to cancel the current
-contract, its end, the earliest start of the offer and any gap or overlap.
-Nothing is stored; "Take as follow-up contract" puts the offer into the
-draft, saved only through "Save". The comparison is not advice: prices after
-a guarantee and conditions not entered are unknown.
+From release 0.7.0 a bill's key figures can be recorded (billed
+consumption, total, credits, advances, balance, new advance) and compared
+with the integration's own figures for the period, split into a consumption
+effect and a price effect. A recorded bill settles its bill check. It is no
+payment record and changes no other figure.
 
-From release 0.7.0 the billing section of a contract shows the expected
-balance with its range, the threshold, the consumption drift and a warning,
-and the overview card shows the range and "Back-payment expected" or
-"Refund expected". The section also lists the closed billing periods with their bill
-check and bill. "Record bill" (on a period, on a bill check in the deadlines
-or at the head of the section) takes a bill's key figures as billed, gross:
-the billed consumption (for gas in m³ also in kWh), the total of all cost
-lines including reductions and fees, credits such as bonuses, the advances
-credited, the balance as a refund or back-payment, the new advance and its
-first due date, and optionally the billed dates. While you type, and on
-"Compare" for a recorded bill, a comparison sets the bill against the
-integration's own figures for the period: consumption, total, the costs at
-the billed consumption, credits, advances and balance, with the deviation
-split into a consumption effect and a price effect. A recorded bill settles
-its period, so its bill check is removed when the bill is saved. It is no
-payment record and changes no other figure; "Take new advance" puts the
-bill's new advance into the draft as an advance payment entry on the usual
-due day, saved only through "Save". Bills cannot be entered in the
-service's settings.
-
-Creating, renaming and deleting services, the meter and the hub options stay
-on the integration page, which the panel links to, and the menus of a
-service's settings ("Reconfigure") remain and edit the same data. The
-sidebar entry is called "Contracts" in every language; the panel itself
-follows the user's language.
+Deadlines are completed in the task list or with `complete_deadline`, not in
+the panel. Creating a service (with its tax rates copied from a service of
+the same tax group, or the category's default), renaming it, its meter,
+deleting it and the hub options stay on the integration page. The offer
+comparison of releases 0.6.0 to 0.9.1 was removed in 0.10.0. The sidebar
+entry is called "Contracts" in every language; the panel itself follows the
+user's language.
 
 ## Deadlines and the event
 
@@ -240,7 +211,7 @@ The record holds `key`, `kind`, `title` ("<service>: <kind> (<supplier>)"
 in the system language), `date`, `remind_on`, `effective`, `service`,
 `service_id`, `contract`, `contract_key`, `contract_id`, `guarantee_type`,
 `notice_id` or `bonus_id` where they apply, `balance_direction` (`shortfall`
-or `surplus`) for an `advance_check`, `source_ref` if set, and the flags `due`
+or `surplus`) for an `advance_check`, and the flags `due`
 and `overdue`. Dates are `YYYY-MM-DD`; event records never contain amounts.
 
 A `special_cancel_by` record in the sensor's `deadlines` attribute and in
@@ -327,7 +298,10 @@ and their deadline states; entries without get new IDs and contracts a new
 key. Deadlines already past are stored as skipped and fire no event. An
 export imported unchanged changes nothing. Limits per service: 100
 contracts, 500 price periods, 100 notices, 100 bills. Amounts are net strings; field
-names are those of the specification, chapter 3.
+names are those of the specification, chapter 3. From release 0.10.0 the
+keys `source_ref` and `lead_days` of older exports are accepted and dropped.
+Should the panel not load, a service can still be read and written through
+`export_history` and `import_history`.
 
 ## Removal
 
