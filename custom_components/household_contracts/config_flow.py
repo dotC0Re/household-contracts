@@ -4,14 +4,16 @@ One step shows the currency of the Home Assistant configuration and creates
 the hub entry "Household". A second hub is refused by Home Assistant itself,
 because the manifest sets `single_config_entry`. The options hold the
 default lead days per deadline kind and, from release 0.7.0, the
-advance warning. Services are subentries of type
-`service` with their own flow (`flow_service.py`, CFG-02 to CFG-05).
+advance warning; from 0.10.0 they are shown in sections and stored flat, as
+before. Services are subentries of type `service` with their own flow
+(`flows/service_flow.py`, CFG-02, CFG-03, CFG-06).
 
 Spec: CFG-01, ARC-01, DAT-01, CFG-23.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, override
 
 import probatio
@@ -23,6 +25,7 @@ from homeassistant.config_entries import (
     OptionsFlow,
 )
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers.selector import (
     BooleanSelector,
     NumberSelector,
@@ -78,27 +81,72 @@ def _whole(maximum: int, unit: str | None = None) -> Any:
     )
 
 
+# The sections of the options (CFG-23, 0.10.0); the values are stored flat.
+SECTION_REMINDERS = "reminders"
+SECTION_ADVANCE_WARNING = "advance_warning"
+SECTION_ADVANCED = "advanced"
+
+SECTIONS: dict[str, probatio.Schema] = {
+    # PAR-01 to PAR-04, PAR-11, PAR-13, PAR-23.
+    SECTION_REMINDERS: probatio.Schema(
+        {
+            probatio.Required(option, default=default): _LEAD_DAYS
+            for option, default in DEFAULT_LEAD_DAYS.items()
+        }
+    ),
+    # The advance warning, PAR-20 and PAR-21.
+    SECTION_ADVANCE_WARNING: probatio.Schema(
+        {
+            probatio.Required(
+                CONF_ADVANCE_WARNING, default=DEFAULT_ADVANCE_WARNING
+            ): BooleanSelector(),
+            probatio.Required(
+                CONF_ADVANCE_WARNING_PERCENT, default=DEFAULT_ADVANCE_WARNING_PERCENT
+            ): _whole(MAX_ADVANCE_WARNING_PERCENT, "%"),
+            probatio.Required(
+                CONF_ADVANCE_WARNING_MINIMUM, default=DEFAULT_ADVANCE_WARNING_MINIMUM
+            ): _whole(MAX_ADVANCE_WARNING_MINIMUM),
+        }
+    ),
+    # PAR-14.
+    SECTION_ADVANCED: probatio.Schema(
+        {
+            probatio.Required(
+                CONF_BILL_CHECK_DAYS_OTHER, default=DEFAULT_BILL_CHECK_DAYS_OTHER
+            ): _LEAD_DAYS,
+        }
+    ),
+}
+
 OPTIONS_SCHEMA = probatio.Schema(
     {
-        probatio.Required(option, default=default): _LEAD_DAYS
-        for option, default in DEFAULT_LEAD_DAYS.items()
-    }
-    | {
-        probatio.Required(
-            CONF_BILL_CHECK_DAYS_OTHER, default=DEFAULT_BILL_CHECK_DAYS_OTHER
-        ): _LEAD_DAYS,
-        # CFG-23: the advance warning, PAR-20 and PAR-21.
-        probatio.Required(
-            CONF_ADVANCE_WARNING, default=DEFAULT_ADVANCE_WARNING
-        ): BooleanSelector(),
-        probatio.Required(
-            CONF_ADVANCE_WARNING_PERCENT, default=DEFAULT_ADVANCE_WARNING_PERCENT
-        ): _whole(MAX_ADVANCE_WARNING_PERCENT, "%"),
-        probatio.Required(
-            CONF_ADVANCE_WARNING_MINIMUM, default=DEFAULT_ADVANCE_WARNING_MINIMUM
-        ): _whole(MAX_ADVANCE_WARNING_MINIMUM),
+        probatio.Required(name, default={}): section(
+            schema, {"collapsed": name == SECTION_ADVANCED}
+        )
+        for name, schema in SECTIONS.items()
     }
 )
+
+
+def flat_options(user_input: Mapping[str, Any]) -> dict[str, Any]:
+    """The options as stored: the values of every section side by side."""
+    return {
+        key: value
+        for name in SECTIONS
+        for key, value in dict(user_input.get(name) or {}).items()
+    }
+
+
+def sectioned_options(options: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """The stored options as the sections show them."""
+    return {
+        name: {
+            str(marker.schema): options[marker.schema]
+            for marker in schema.schema
+            if marker.schema in options
+        }
+        for name, schema in SECTIONS.items()
+    }
 
 
 class HouseholdContractsConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -138,8 +186,8 @@ class HouseholdContractsConfigFlow(ConfigFlow, domain=DOMAIN):
 
 class HouseholdContractsOptionsFlow(OptionsFlow):
     """Default lead days per deadline kind (PAR-01 to PAR-04, PAR-11, PAR-13,
-    PAR-23), the days of a bill check without unit prices and the
-    advance warning with PAR-20 and PAR-21.
+    PAR-23), the advance warning with PAR-20 and PAR-21 and, collapsed, the
+    days of a bill check without unit prices, in three sections.
 
     Spec: PAR-14, CFG-23.
     """
@@ -147,12 +195,12 @@ class HouseholdContractsOptionsFlow(OptionsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Show and store the lead days."""
+        """Show the options in sections and store them flat."""
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            return self.async_create_entry(data=flat_options(user_input))
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                OPTIONS_SCHEMA, self.config_entry.options
+                OPTIONS_SCHEMA, sectioned_options(self.config_entry.options)
             ),
         )

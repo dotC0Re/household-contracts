@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.config_entries import SOURCE_RECONFIGURE
+from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.typing import WebSocketGenerator
 
@@ -74,8 +74,9 @@ async def test_changes_saved_during_a_recomputation_are_kept(
     hass_ws_client: WebSocketGenerator,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Flow, panel and import each save while a recomputation waits; all three
-    changes survive, together with the states the recomputation changed."""
+    """The create flow, the panel and an import each save while a
+    recomputation waits; all three changes survive, together with the states
+    the recomputation changed."""
     entry = await setup_household(
         hass,
         hass_storage,
@@ -101,22 +102,13 @@ async def test_changes_saved_during_a_recomputation_are_kept(
         return_response=True,
     )
     exported["contracts"][0]["tariff"] = "Changed by an import"
-    subentry_one = next(
-        sid for sid, sub in entry.subentries.items() if sub.title == "Synthetic one"
-    )
     flow = await hass.config_entries.subentries.async_init(
-        (entry.entry_id, SUBENTRY_TYPE_SERVICE),
-        context={"source": SOURCE_RECONFIGURE, "subentry_id": subentry_one},
+        (entry.entry_id, SUBENTRY_TYPE_SERVICE), context={"source": SOURCE_USER}
     )
-    for user_input in (
-        {"next_step_id": "tax_periods"},
-        {"next_step_id": "tax_period_add"},
-        {"valid_from": "2027-01-01", "rate": 7.0},
-    ):
-        flow = await hass.config_entries.subentries.async_configure(
-            flow["flow_id"], user_input
-        )
-    assert flow["step_id"] == "confirm"
+    flow = await hass.config_entries.subentries.async_configure(
+        flow["flow_id"], {"name": "Synthetic four", "category": "internet"}
+    )
+    assert flow["step_id"] == "tax"
 
     held = asyncio.Event()
     release = asyncio.Event()
@@ -129,15 +121,23 @@ async def test_changes_saved_during_a_recomputation_are_kept(
         await original(today)
 
     records = runtime.data["services"]
-    with patch.object(runtime, "_async_update_balances", hold):
+    # The new service makes the hub reload once the flow has saved; the
+    # reload is recorded, not run, so the held recomputation finishes here.
+    with (
+        patch.object(runtime, "_async_update_balances", hold),
+        patch.object(hass.config_entries, "async_schedule_reload") as reload,
+    ):
         freezer.move_to(f"{NEXT_DAY} 12:00:00+02:00")
         recompute = hass.async_create_task(runtime.async_recompute())
         await held.wait()
 
         flow_task = hass.async_create_task(
-            hass.config_entries.subentries.async_configure(flow["flow_id"], {})
+            hass.config_entries.subentries.async_configure(
+                flow["flow_id"], {"rate": 7.0}
+            )
         )
-        await until(lambda: len(records[service_id(1)]["tax_periods"]) == 2)
+        await until(lambda: len(records) == 4 or flow_task.done())
+        assert len(records) == 4, flow_task.result()
         await ws.send_json_auto_id(
             {
                 "type": f"{DOMAIN}/save",
@@ -179,7 +179,8 @@ async def test_changes_saved_during_a_recomputation_are_kept(
     assert saved["success"], saved
     assert saved["result"]["saved"] is True
     content = stored(hass_storage)["services"]
-    assert len(content[service_id(1)]["tax_periods"]) == 2
+    (four,) = set(content) - {service_id(n) for n in (1, 2, 3)}
+    assert [p["rate"] for p in content[four]["tax_periods"]] == ["7"]
     assert content[service_id(2)]["contracts"][0]["tariff"] == "Changed by the panel"
     assert content[service_id(3)]["contracts"][0]["tariff"] == "Changed by an import"
     for number in (1, 2, 3):
@@ -187,7 +188,7 @@ async def test_changes_saved_during_a_recomputation_are_kept(
             f"electricity_{number}.price_guarantee_end"
         ]
         assert state["due_fired"] == NEXT_DAY
+    reload.assert_called_once_with(entry.entry_id)
     models = runtime.models
-    assert len(models[service_id(1)].tax_periods) == 2
     assert models[service_id(2)].contracts[0].tariff == "Changed by the panel"
     assert models[service_id(3)].contracts[0].tariff == "Changed by an import"

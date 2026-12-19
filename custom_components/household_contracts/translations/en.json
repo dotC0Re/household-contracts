@@ -10,26 +10,45 @@
   "options": {
     "step": {
       "init": {
-        "title": "Lead days",
-        "description": "How many days before the last day to act a deadline shall remind. A contract can set its own values. Bill checks of contracts without unit prices are due the given number of days after the end of the billing period. The advance warning raises an advance check when the whole range of the expected balance lies beyond the threshold: the larger of the percentage of the period's advances and the minimum amount.",
-        "data": {
-          "lead_cancel_by": "Cancellation",
-          "lead_special_cancel_by": "Special cancellation after a price or terms change",
-          "lead_price_guarantee_end": "End of a price guarantee",
-          "lead_term_end": "End of a contract",
-          "lead_bonus_check": "Check that a bonus was received",
-          "lead_bill_check": "Check a bill",
-          "lead_advance_check": "Advance check",
-          "bill_check_days_other": "Days to a bill check without unit prices",
-          "advance_warning": "Advance warning",
-          "advance_warning_percent": "Threshold in percent of the advances",
-          "advance_warning_minimum": "Minimum threshold"
-        },
-        "data_description": {
-          "bill_check_days_other": "Days after the end of a billing period until the bill check of a contract without unit prices, such as internet or insurance.",
-          "advance_warning": "Raise an advance check for the task system when the expected balance of a billing period heads for a back-payment or a refund beyond the threshold. No notification is sent.",
-          "advance_warning_percent": "Percent of the billing period's advance payments, 0 to 100.",
-          "advance_warning_minimum": "Amount in the household currency, 0 to 100,000. The threshold is never smaller."
+        "title": "Options",
+        "description": "Reminders, the advance warning and the bill check of contracts without unit prices.",
+        "sections": {
+          "reminders": {
+            "name": "Reminders (days before)",
+            "description": "How many days before the last day to act a deadline reminds you.",
+            "data": {
+              "lead_cancel_by": "Cancellation",
+              "lead_special_cancel_by": "Special cancellation after a price or terms change",
+              "lead_price_guarantee_end": "End of a price guarantee",
+              "lead_term_end": "End of a contract",
+              "lead_bonus_check": "Check that a bonus was received",
+              "lead_bill_check": "Check a bill",
+              "lead_advance_check": "Advance check"
+            }
+          },
+          "advance_warning": {
+            "name": "Advance warning",
+            "description": "Raises an advance check when the whole range of the expected balance lies beyond the threshold: the larger of the percentage of the period's advances and the minimum amount.",
+            "data": {
+              "advance_warning": "Advance warning",
+              "advance_warning_percent": "Threshold in percent of the advances",
+              "advance_warning_minimum": "Minimum threshold"
+            },
+            "data_description": {
+              "advance_warning": "Raise an advance check for the task system when the expected balance of a billing period heads for a back-payment or a refund beyond the threshold. No notification is sent.",
+              "advance_warning_percent": "Percent of the billing period's advance payments, 0 to 100.",
+              "advance_warning_minimum": "Amount in the household currency, 0 to 100,000. The threshold is never smaller."
+            }
+          },
+          "advanced": {
+            "name": "Advanced",
+            "data": {
+              "bill_check_days_other": "Days to a bill check without unit prices"
+            },
+            "data_description": {
+              "bill_check_days_other": "Days after the end of a billing period until the bill check of a contract without unit prices, such as internet or insurance."
+            }
+          }
         }
       }
     }
@@ -219,15 +238,6 @@
         "advance_check": "Advance check"
       }
     },
-    "advance_interval": {
-      "options": {
-        "1": "Monthly",
-        "2": "Every 2 months",
-        "3": "Quarterly",
-        "6": "Half-yearly",
-        "12": "Yearly"
-      }
-    },
     "category": {
       "options": {
         "electricity": "Electricity",
@@ -239,77 +249,6 @@
         "mobile": "Mobile",
         "insurance": "Insurance",
         "other": "Other"
-      }
-    },
-    "duration_unit": {
-      "options": {
-        "days": "Days",
-        "weeks": "Weeks",
-        "months": "Months"
-      }
-    },
-    "renewal": {
-      "options": {
-        "indefinite": "Continues open-ended",
-        "fixed": "Extended by fixed periods",
-        "none": "Ends at the term end"
-      }
-    },
-    "guarantee_type": {
-      "options": {
-        "full": "Full (everything except value-added tax)",
-        "restricted": "Restricted (taxes, levies and surcharges may change)",
-        "energy_only": "Energy price only",
-        "fixed_price": "Statutory fixed-price contract"
-      }
-    },
-    "special_preset": {
-      "options": {
-        "energy_de": "Energy (Germany): until the day before the change",
-        "telecom_de": "Telecommunications (Germany): 3 months after receipt",
-        "window": "Window after receipt",
-        "none": "No special cancellation"
-      }
-    },
-    "component_kind": {
-      "options": {
-        "unit_price": "Unit price",
-        "base_fee": "Base fee",
-        "metering": "Metering charge",
-        "grid_reduction": "Grid-fee reduction",
-        "other_fixed": "Other fixed charge"
-      }
-    },
-    "basis": {
-      "options": {
-        "per_unit": "per unit",
-        "per_day": "per day",
-        "per_month": "per month",
-        "per_year": "per year"
-      }
-    },
-    "notice_kind": {
-      "options": {
-        "increase": "Price increase",
-        "decrease": "Price decrease",
-        "terms": "Change of terms"
-      }
-    },
-    "special_cancellation": {
-      "options": {
-        "default": "Default for the kind",
-        "yes": "Opens a special cancellation",
-        "no": "No special cancellation"
-      }
-    },
-    "flow_label": {
-      "options": {
-        "reminder": "reminder",
-        "net": "net",
-        "gross": "gross",
-        "inactive": "inactive",
-        "received": "received",
-        "in_arrears": "in arrears"
       }
     },
     "decision": {
@@ -336,7 +275,7 @@
       "step": {
         "user": {
           "title": "Add service",
-          "description": "A service is one supply or subscription, such as electricity or car insurance. Its contracts, prices and tax rates are added afterwards with \"Reconfigure\". The category cannot be changed later.",
+          "description": "A service is one supply or subscription, such as electricity or car insurance. The category cannot be changed later. Next comes the tax rate; contracts and prices are then entered in the [Contracts]({panel}) panel.",
           "data": {
             "name": "Name",
             "category": "Category"
@@ -344,25 +283,27 @@
         },
         "gas_unit": {
           "title": "Gas meter unit",
-          "description": "What the gas meter counts. For m³ the conversion values (calorific value and z-number) are entered later.",
+          "description": "What the gas meter counts. For m³ the conversion values (calorific value and z-number) are entered in the panel under \"Advanced\".",
           "data": {
             "gas_unit": "Unit"
           }
         },
+        "tax": {
+          "title": "Tax rate",
+          "description": "Tax rate today: {rate} %, {source}. Change it here if this service is taxed differently; earlier and later rates are kept.\n\nContracts, prices, advances and bills are entered in the [Contracts]({panel}) panel.",
+          "data": {
+            "rate": "Tax rate today"
+          },
+          "data_description": {
+            "rate": "Percent, 0 to 100. Further rates and changes are edited in the panel under \"Advanced\"."
+          }
+        },
         "reconfigure": {
           "title": "{service}",
-          "description": "Choose what to change. Every change is checked and confirmed on its own and saved at once.",
+          "description": "Contracts, prices, advances, bills and tax rates are edited in the [Contracts]({panel}) panel.",
           "menu_options": {
             "rename": "Rename service",
-            "tax_periods": "Tax rates",
-            "conversion_periods": "Gas conversion values",
-            "contracts": "Contracts",
-            "price_periods": "Price periods of a contract",
-            "notices": "Price notices of a contract",
-            "bonuses": "Bonuses of a contract",
-            "advances": "Advance payments of a contract",
-            "meter": "Meter",
-            "finish": "Done"
+            "meter": "Meter"
           }
         },
         "rename": {
@@ -371,375 +312,6 @@
           "data": {
             "name": "Name"
           }
-        },
-        "tax_periods": {
-          "title": "Tax rates",
-          "description": "Value-added tax rates by date. A rate applies from its date until the next one. A tax change is not a price change.",
-          "menu_options": {
-            "tax_period_add": "Add tax rate",
-            "tax_period_edit": "Edit tax rate",
-            "tax_period_delete": "Delete tax rate",
-            "reconfigure": "Back"
-          }
-        },
-        "tax_period_edit": {
-          "title": "Edit tax rate",
-          "data": {
-            "item": "Tax rate"
-          }
-        },
-        "tax_period_delete": {
-          "title": "Delete tax rate",
-          "data": {
-            "item": "Tax rate"
-          }
-        },
-        "tax_period": {
-          "title": "Tax rate",
-          "data": {
-            "valid_from": "Valid from",
-            "rate": "Rate in percent",
-            "source_ref": "Source reference"
-          },
-          "data_description": {
-            "rate": "Between 0 and 100.",
-            "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number."
-          }
-        },
-        "conversion_periods": {
-          "title": "Gas conversion values",
-          "description": "Calorific value and z-number by date, from the grid operator. kWh = m³ × calorific value × z-number.",
-          "menu_options": {
-            "conversion_period_add": "Add conversion values",
-            "conversion_period_edit": "Edit conversion values",
-            "conversion_period_delete": "Delete conversion values",
-            "reconfigure": "Back"
-          }
-        },
-        "conversion_period_edit": {
-          "title": "Edit conversion values",
-          "data": {
-            "item": "Conversion values"
-          }
-        },
-        "conversion_period_delete": {
-          "title": "Delete conversion values",
-          "data": {
-            "item": "Conversion values"
-          }
-        },
-        "conversion_period": {
-          "title": "Conversion values",
-          "data": {
-            "valid_from": "Valid from",
-            "calorific_value": "Calorific value (kWh/m³)",
-            "z_number": "Z-number",
-            "source_ref": "Source reference"
-          },
-          "data_description": {
-            "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number."
-          }
-        },
-        "contracts": {
-          "title": "Contracts",
-          "description": "The contracts of the service follow each other and must not overlap. A supplier switch is a new contract.",
-          "menu_options": {
-            "contract_add": "Add contract",
-            "contract_edit": "Edit contract",
-            "contract_delete": "Delete contract",
-            "reconfigure": "Back"
-          }
-        },
-        "contract_edit": {
-          "title": "Edit contract",
-          "data": {
-            "item": "Contract"
-          }
-        },
-        "contract_delete": {
-          "title": "Delete contract",
-          "description": "The contract is deleted with its price periods, price notices and deadlines.",
-          "data": {
-            "item": "Contract"
-          }
-        },
-        "contract": {
-          "title": "Contract",
-          "description": "Give either the minimum term in months or the date of the first term end. Renewal \"extended by fixed periods\" needs the extension in months and a notice period.",
-          "data": {
-            "supplier": "Supplier",
-            "tariff": "Tariff",
-            "start": "Start",
-            "end": "End",
-            "renewal": "Renewal",
-            "minimum_term": "Minimum term",
-            "first_term_end": "First term end",
-            "notice_period": "Notice period",
-            "notice_period_unit": "Unit of the notice period",
-            "renewal_months": "Extension",
-            "renewal_notice": "Notice period after the term",
-            "renewal_notice_unit": "Unit of the notice period after the term",
-            "billing_first_end": "End of the first billing period",
-            "billing_months": "Billing period",
-            "source_ref": "Source reference"
-          },
-          "data_description": {
-            "start": "First day of supply or service.",
-            "end": "Last day, if known: fixed end, cancellation or switch. Later price periods become inactive.",
-            "minimum_term": "Initial term in months.",
-            "first_term_end": "Instead of the minimum term: the date of the first term end.",
-            "notice_period": "Time before a term end by which a cancellation must arrive.",
-            "renewal_months": "For renewal by fixed periods: months per extension.",
-            "renewal_notice": "For open-ended contracts; 1 month if empty.",
-            "billing_first_end": "Last day of the first billing period, such as 31 December for calendar-year billing. Empty: periods of the given length from the contract start. Together with advance payments it enables the bill check deadline.",
-            "billing_months": "Length of a billing period in months, 12 for annual billing.",
-            "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number."
-          }
-        },
-        "contract_more": {
-          "title": "Price guarantee and special cancellation",
-          "description": "Leave the preset empty to use the category's default: {default_preset}. Lead days override the household's defaults for this contract.",
-          "data": {
-            "guarantee_type": "Price guarantee",
-            "guarantee_until": "Price guarantee until",
-            "special_preset": "Special cancellation",
-            "special_window": "Window for a special cancellation",
-            "special_window_unit": "Unit of the window",
-            "lead_cancel_by": "Lead days: cancellation",
-            "lead_special_cancel_by": "Lead days: special cancellation",
-            "lead_price_guarantee_end": "Lead days: end of the price guarantee",
-            "lead_term_end": "Lead days: end of the contract",
-            "lead_bonus_check": "Lead days: bonus check",
-            "lead_bill_check": "Lead days: bill check",
-            "lead_advance_check": "Lead days: advance check"
-          },
-          "data_description": {
-            "guarantee_until": "Last day of the price guarantee.",
-            "special_window": "For \"window after receipt\": time after receiving a notice."
-          }
-        },
-        "price_periods": {
-          "title": "Choose contract",
-          "data": {
-            "contract": "Contract"
-          }
-        },
-        "notices": {
-          "title": "Choose contract",
-          "data": {
-            "contract": "Contract"
-          }
-        },
-        "price_period_menu": {
-          "title": "Price periods",
-          "description": "Contract {contract}.",
-          "menu_options": {
-            "price_period_add": "Add price period",
-            "price_period_edit": "Edit price period",
-            "price_period_delete": "Delete price period",
-            "reconfigure": "Back"
-          }
-        },
-        "price_period_edit": {
-          "title": "Edit price period",
-          "data": {
-            "item": "Price period"
-          }
-        },
-        "price_period_delete": {
-          "title": "Delete price period",
-          "data": {
-            "item": "Price period"
-          }
-        },
-        "price_period": {
-          "title": "Price period",
-          "description": "Dates of the period; its price components follow. Without an end the period runs until the next period or the contract's end.",
-          "data": {
-            "valid_from": "Valid from",
-            "valid_to": "Valid until",
-            "source_ref": "Source reference"
-          },
-          "data_description": {
-            "valid_to": "Last day, optional.",
-            "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number."
-          }
-        },
-        "components": {
-          "title": "Price components",
-          "description": "Price period {period}:\n\n{components}",
-          "menu_options": {
-            "component_add": "Add component",
-            "component_edit": "Edit component",
-            "component_delete": "Remove component",
-            "price_period_save": "Check and save the price period"
-          }
-        },
-        "component_edit": {
-          "title": "Edit component",
-          "data": {
-            "item": "Component"
-          }
-        },
-        "component_delete": {
-          "title": "Remove component",
-          "data": {
-            "item": "Component"
-          }
-        },
-        "component": {
-          "title": "Price component",
-          "description": "Tax rate on {valid_from}: {rate}. With \"Amount includes tax\" the amount is converted to net with this rate. A grid-fee reduction is entered as a negative amount.",
-          "data": {
-            "kind": "Kind",
-            "amount": "Amount",
-            "basis": "Per",
-            "taxed": "Subject to tax",
-            "amounts_include_tax": "Amount includes tax",
-            "label": "Label"
-          },
-          "data_description": {
-            "amount": "Unit prices per kWh (water: per m³); at most 6 decimal places.",
-            "basis": "Not used for unit prices.",
-            "label": "For other fixed charges."
-          }
-        },
-        "notice_menu": {
-          "title": "Price notices",
-          "description": "Contract {contract}.",
-          "menu_options": {
-            "notice_add": "Add price notice",
-            "notice_edit": "Edit price notice",
-            "notice_delete": "Delete price notice",
-            "reconfigure": "Back"
-          }
-        },
-        "notice_edit": {
-          "title": "Edit price notice",
-          "data": {
-            "item": "Price notice"
-          }
-        },
-        "notice_delete": {
-          "title": "Delete price notice",
-          "data": {
-            "item": "Price notice"
-          }
-        },
-        "notice": {
-          "title": "Price notice",
-          "description": "A letter announcing a price or terms change. By default an increase or a terms change opens a special cancellation, a decrease does not.",
-          "data": {
-            "received": "Received",
-            "effective": "Takes effect",
-            "kind": "Kind",
-            "special_cancellation": "Special cancellation",
-            "period_id": "New price period",
-            "source_ref": "Source reference"
-          },
-          "data_description": {
-            "effective": "Date the change takes effect.",
-            "period_id": "Optional: the price period the notice announces.",
-            "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number."
-          }
-        },
-        "bonuses": {
-          "title": "Choose contract",
-          "data": {
-            "contract": "Contract"
-          }
-        },
-        "bonus_menu": {
-          "title": "Bonuses",
-          "description": "Contract {contract}.",
-          "menu_options": {
-            "bonus_add": "Add bonus",
-            "bonus_edit": "Edit bonus",
-            "bonus_delete": "Delete bonus",
-            "reconfigure": "Back"
-          }
-        },
-        "bonus_edit": {
-          "title": "Edit bonus",
-          "data": {
-            "item": "Bonus"
-          }
-        },
-        "bonus_delete": {
-          "title": "Delete bonus",
-          "description": "The bonus is deleted with its bonus check.",
-          "data": {
-            "item": "Bonus"
-          }
-        },
-        "bonus": {
-          "title": "Bonus",
-          "description": "A bonus of contract {contract}, such as a new-customer bonus. While it is not received, a deadline reminds you to check its receipt on the expected date. Ticking that deadline with \"keep\" sets the date received to today.",
-          "data": {
-            "label": "Label",
-            "amount": "Amount",
-            "expected": "Expected on",
-            "received": "Received on",
-            "source_ref": "Source reference"
-          },
-          "data_description": {
-            "label": "Short name, such as new-customer bonus.",
-            "amount": "The amount as paid or credited, in the household currency. No tax is added.",
-            "expected": "The day the bonus is due to be paid or credited; not before the contract start.",
-            "received": "Leave empty until the bonus has arrived.",
-            "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number."
-          }
-        },
-        "advances": {
-          "title": "Choose contract",
-          "data": {
-            "contract": "Contract"
-          }
-        },
-        "advance_menu": {
-          "title": "Advance payments",
-          "description": "Contract {contract}.",
-          "menu_options": {
-            "advance_add": "Add advance payment",
-            "advance_edit": "Edit advance payment",
-            "advance_delete": "Delete advance payment",
-            "reconfigure": "Back"
-          }
-        },
-        "advance_edit": {
-          "title": "Edit advance payment",
-          "data": {
-            "item": "Advance payment"
-          }
-        },
-        "advance_delete": {
-          "title": "Delete advance payment",
-          "description": "The entry is deleted from the schedule; the previous amount then continues until the next entry or the contract end.",
-          "data": {
-            "item": "Advance payment"
-          }
-        },
-        "advance": {
-          "title": "Advance payment",
-          "description": "An amount of the advance payment schedule of contract {contract}: the planned instalments, not the payments made. Enter each change of the amount or interval as a new entry from its first instalment. For feed-in, the amounts are received.",
-          "data": {
-            "valid_from": "First instalment",
-            "amount": "Amount",
-            "interval_months": "Interval",
-            "in_arrears": "Paid in arrears",
-            "source_ref": "Source reference"
-          },
-          "data_description": {
-            "valid_from": "Due date of the first instalment of this amount; further instalments fall on the same day of the month. Not before the contract start; after the contract end the entry is inactive.",
-            "amount": "The gross amount per instalment as paid, in the household currency.",
-            "interval_months": "Months between two instalments.",
-            "in_arrears": "On if each instalment pays for the interval before its due date, so the instalment due just after a billing period still counts for it. Off if it pays for the interval starting on its due date.",
-            "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number."
-          }
-        },
-        "confirm": {
-          "title": "Confirm change",
-          "description": "{details}\n\n**Deadlines added**\n{added}\n\n**Deadlines changed** (previous date in brackets)\n{changed}\n\n**Deadlines removed**\n{removed}\n\nSubmit to save."
         },
         "meter": {
           "title": "Meter of {service}",
@@ -761,46 +333,18 @@
       "error": {
         "required": "Required.",
         "invalid_value": "Invalid value.",
-        "date_out_of_range": "Dates must lie between 2000-01-01 and 2099-12-31.",
-        "text_too_long": "Text too long: names and labels up to 100 characters, references up to 200.",
+        "text_too_long": "Too long: names up to 100 characters.",
         "too_many_decimals": "At most 6 decimal places.",
-        "duplicate_id": "An identifier occurs twice in the service.",
-        "duplicate_date": "There is already an entry with this date.",
         "rate_out_of_range": "The rate must lie between 0 and 100.",
-        "not_positive": "The value is too small.",
-        "end_before_start": "The end lies before the start.",
-        "contract_overlap": "The contract overlaps another contract of the service.",
-        "period_overlap": "The price period overlaps another price period of the contract.",
-        "period_before_contract": "A price period starts before its contract.",
-        "components_required": "A price period needs at least one component.",
-        "unit_price_not_allowed": "This category has no unit prices.",
-        "basis_invalid": "This basis does not fit the component.",
-        "grid_reduction_not_negative": "A grid-fee reduction must be negative.",
-        "no_tax_period": "A taxed price applies on a day without a tax rate. Add a tax rate first.",
-        "no_conversion_period": "A unit price applies on a day without gas conversion values. Add conversion values first.",
-        "term_conflict": "Give either the minimum term or the first term end, not both.",
-        "term_required": "This renewal needs a minimum term or a first term end, or an end.",
-        "renewal_months_required": "Renewal by fixed periods needs the extension in months.",
-        "notice_period_required": "This contract needs a notice period.",
-        "special_window_required": "The preset \"window after receipt\" needs a window.",
         "gas_unit_required": "Gas needs the unit of the gas meter.",
         "gas_unit_not_allowed": "Only gas has a gas meter unit.",
-        "bonus_before_contract": "A bonus cannot be expected before the contract starts.",
-        "received_too_early": "The date received lies more than a year before the expected date.",
-        "advance_outside_contract": "The first instalment cannot lie before the contract start.",
-        "item_gone": "The entry was changed or deleted in the meantime.",
         "meter_unknown": "No statistic with this ID exists.",
         "meter_no_sum": "This statistic has no sum. Choose a meter total.",
-        "meter_unit_class": "The unit of this statistic does not fit the service: energy for electricity, feed-in and gas in kWh, volume for gas in m³ and water.",
-        "bill_outside_contract": "The bill cannot end before the contract start.",
-        "bill_period_not_closed": "A bill can be recorded only for a period that has ended.",
-        "negative": "The amount must not be negative.",
-        "range_too_long": "The range is too long."
+        "meter_unit_class": "The unit of this statistic does not fit the service: energy for electricity, feed-in and gas in kWh, volume for gas in m³ and water."
       },
       "abort": {
         "hub_not_loaded": "The household is not loaded. Enable or repair it first.",
-        "finished": "All confirmed changes are saved.",
-        "item_gone": "The entry was changed or deleted in the meantime."
+        "finished": "Nothing was changed."
       }
     }
   },
@@ -971,7 +515,9 @@
     "calendar_remind_on": "Reminder from",
     "calendar_contract": "Contract",
     "calendar_decision": "Decision",
-    "calendar_completed": "Completed on"
+    "calendar_completed": "Completed on",
+    "tax_source_copied": "copied from “{service}”",
+    "tax_source_default": "the default of the category"
   },
   "config_panel": {
     "panel": {

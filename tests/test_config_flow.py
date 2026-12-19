@@ -32,6 +32,30 @@ DEFAULTS = {
 pytestmark = pytest.mark.usefixtures("recorder_mock")
 
 
+def sections(values: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Flat options as the sections of CFG-23 (0.10.0) send them."""
+    found: dict[str, dict[str, Any]] = {}
+    for key, value in values.items():
+        if key.startswith("lead_"):
+            name = "reminders"
+        elif key.startswith("advance_warning"):
+            name = "advance_warning"
+        else:
+            name = "advanced"
+        found.setdefault(name, {})[key] = value
+    return found
+
+
+def suggested(result: dict[str, Any]) -> dict[str, Any]:
+    """The suggested values of every section, flat."""
+    return {
+        key.schema: key.description["suggested_value"]
+        for part in result["data_schema"].schema.values()
+        for key in part.schema.schema
+        if key.description
+    }
+
+
 async def test_hub_flow_creates_household(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
@@ -92,11 +116,23 @@ async def test_hub_options(hass: HomeAssistant) -> None:
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "init"
-    assert result["data_schema"]({}) == DEFAULTS
+    assert result["data_schema"]({}) == sections(DEFAULTS)
+    shown = result["data_schema"].schema
+    assert [key.schema for key in shown] == [
+        "reminders",
+        "advance_warning",
+        "advanced",
+    ]
+    assert [part.options["collapsed"] for part in shown.values()] == [
+        False,
+        False,
+        True,
+    ]
 
-    # The number selector sends floats.
+    # The number selector sends floats; the values are stored flat.
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"lead_cancel_by": 30.0, "lead_term_end": 0.0}
+        result["flow_id"],
+        sections({"lead_cancel_by": 30.0, "lead_term_end": 0.0}),
     )
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -113,11 +149,7 @@ async def test_hub_options(hass: HomeAssistant) -> None:
 
     # The stored values are suggested the next time.
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    suggested = {
-        key.schema: key.description["suggested_value"]
-        for key in result["data_schema"].schema
-    }
-    assert suggested == expected
+    assert suggested(result) == expected
 
 
 @pytest.mark.parametrize("value", [-1, 3651, "soon"])
@@ -129,7 +161,7 @@ async def test_hub_options_refuse_invalid_lead_days(
     result = await hass.config_entries.options.async_init(entry.entry_id)
     with pytest.raises(InvalidData):
         await hass.config_entries.options.async_configure(
-            result["flow_id"], {"lead_cancel_by": value}
+            result["flow_id"], sections({"lead_cancel_by": value})
         )
     assert dict(entry.options) == {}
 
@@ -146,12 +178,14 @@ async def test_advance_warning_options(hass: HomeAssistant) -> None:
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
-        {
-            "advance_warning": False,
-            "advance_warning_percent": 100.0,
-            "advance_warning_minimum": 100000.0,
-            "lead_advance_check": 3650.0,
-        },
+        sections(
+            {
+                "advance_warning": False,
+                "advance_warning_percent": 100.0,
+                "advance_warning_minimum": 100000.0,
+                "lead_advance_check": 3650.0,
+            }
+        ),
     )
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -180,6 +214,6 @@ async def test_advance_warning_option_limits(
     result = await hass.config_entries.options.async_init(entry.entry_id)
     with pytest.raises(InvalidData):
         await hass.config_entries.options.async_configure(
-            result["flow_id"], {field: value}
+            result["flow_id"], sections({field: value})
         )
     assert dict(entry.options) == {}

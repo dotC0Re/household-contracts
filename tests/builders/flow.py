@@ -20,8 +20,10 @@ async def create_service(
     name: str = "Synthetic power",
     category: str = "electricity",
     gas_unit: str | None = None,
+    rate: float | None = None,
 ) -> str:
-    """Run the create flow; return the subentry ID."""
+    """Run the create flow, keeping the proposed tax rate unless `rate` is
+    given; return the subentry ID."""
     result = await hass.config_entries.subentries.async_init(
         (entry.entry_id, SUBENTRY_TYPE_SERVICE), context={"source": SOURCE_USER}
     )
@@ -33,6 +35,12 @@ async def create_service(
         result = await hass.config_entries.subentries.async_configure(
             result["flow_id"], {"gas_unit": gas_unit}
         )
+    assert result["step_id"] == "tax", result
+    if rate is None:
+        rate = suggested(result, "rate")
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"rate": rate}
+    )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     return next(sid for sid, sub in entry.subentries.items() if sub.title == name)
@@ -100,11 +108,9 @@ def form_fields(result: dict[str, Any]) -> set[str]:
     return {key.schema for key in result["data_schema"].schema}
 
 
-async def add_tax(flow: Flow, valid_from: str, rate: float) -> None:
-    """Add a tax rate and confirm it."""
-    await flow.menu("tax_periods")
-    await flow.menu("tax_period_add")
-    await flow.send({"valid_from": valid_from, "rate": rate})
-    assert flow.step == "confirm", flow.errors
-    await flow.send()
-    assert flow.step == "reconfigure"
+def suggested(result: dict[str, Any], field: str) -> Any:
+    """The suggested value of a form field."""
+    for key in result["data_schema"].schema:
+        if key.schema == field:
+            return (key.description or {}).get("suggested_value")
+    raise AssertionError(field)

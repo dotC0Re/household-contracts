@@ -1,10 +1,9 @@
-"""Helpers of the service flows (CFG-02 to CFG-05): schemas, amounts, errors.
+"""Helpers of the service flows (CFG-02, CFG-03, CFG-06): selectors, values
+and form errors.
 
-The flows edit the domain model (`model.py`) and validate the whole service
-with `check_service`. This module turns form input into model values
-and back, maps validation problems to form fields, and composes the texts of
-the confirmation step: deadlines added, changed and removed, and net and
-gross amounts.
+The flows validate the master data and the tax periods of a new service
+with `check_service`. This module turns form input into model values and
+maps validation problems to form fields.
 
 Spec: DAT-12.
 """
@@ -12,16 +11,10 @@ Spec: DAT-12.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
-from datetime import date
-from decimal import Decimal
 from typing import Any
 
-import probatio
-from homeassistant.core import HomeAssistant
 from homeassistant.helpers.selector import (
     BooleanSelector,
-    DateSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -31,26 +24,11 @@ from homeassistant.helpers.selector import (
     SelectSelectorMode,
     TextSelector,
 )
-from homeassistant.helpers.translation import async_get_translations
 
-from ..const import DOMAIN
-from ..core.constants import (
-    BASIS_PER_UNIT,
-    DURATION_UNITS,
-    LEAD_DAYS_MAX,
-    UNIT_MONTHS,
-)
-from ..core.deadlines.evaluation import Deadline
-from ..core.deadlines.records import diff_deadlines
-from ..core.errors import ERR_INVALID_VALUE, EntryError, Problem
-from ..core.model.entities import Duration
-from ..core.money import gross_of, show, show_decimal
+from ..core.errors import Problem
 
 BASE = "base"
 NONE_TEXT = "–"
-
-# Form fields holding the number of a duration, and their unit fields.
-DURATION_FIELDS = ("notice_period", "renewal_notice", "special_window")
 
 
 # --- Selectors ------------------------------------------------------------------------
@@ -61,31 +39,9 @@ def text() -> TextSelector:
     return TextSelector()
 
 
-def day() -> DateSelector:
-    """A calendar date field."""
-    return DateSelector()
-
-
 def amount() -> NumberSelector:
     """An amount: box mode, any step. Spec: CFG-04."""
     return NumberSelector(NumberSelectorConfig(mode=NumberSelectorMode.BOX, step="any"))
-
-
-def whole(
-    minimum: int = 0, maximum: int = 1200, unit: str | None = None
-) -> probatio.All[Any]:
-    """A whole number field, coerced to `int`."""
-    config = NumberSelectorConfig(
-        min=minimum, max=maximum, step=1, mode=NumberSelectorMode.BOX
-    )
-    if unit is not None:
-        config["unit_of_measurement"] = unit
-    return probatio.All(NumberSelector(config), probatio.Coerce(int))
-
-
-def lead_days() -> Any:
-    """A lead-days override. Spec: DLN-05."""
-    return whole(0, LEAD_DAYS_MAX, "d")
 
 
 def choice(options: Iterable[str], translation_key: str) -> SelectSelector:
@@ -109,11 +65,6 @@ def labelled(options: Iterable[tuple[str, str]]) -> SelectSelector:
     )
 
 
-def unit_choice() -> SelectSelector:
-    """Unit of a duration."""
-    return choice(DURATION_UNITS, "duration_unit")
-
-
 def boolean() -> BooleanSelector:
     """A switch."""
     return BooleanSelector()
@@ -131,203 +82,24 @@ def opt_text(values: Mapping[str, Any], field: str) -> str | None:
     return value or None
 
 
-def opt_date(values: Mapping[str, Any], field: str) -> date | None:
-    """Date of an optional field."""
-    value = values.get(field)
-    if value in (None, ""):
-        return None
-    if isinstance(value, date):
-        return value
-    try:
-        return date.fromisoformat(str(value))
-    except ValueError:
-        raise EntryError(field, ERR_INVALID_VALUE) from None
-
-
-def req_date(values: Mapping[str, Any], field: str) -> date:
-    """Date of a required field."""
-    value = opt_date(values, field)
-    if value is None:
-        raise EntryError(field, "required")
-    return value
-
-
-def opt_int(values: Mapping[str, Any], field: str) -> int | None:
-    """Whole number of an optional field."""
-    value = values.get(field)
-    if value is None or value == "":
-        return None
-    return int(value)
-
-
-def duration_from(values: Mapping[str, Any], field: str) -> Duration | None:
-    """A duration from its number field and unit field."""
-    number = opt_int(values, field)
-    if number is None:
-        return None
-    return Duration(number, values.get(f"{field}_unit") or UNIT_MONTHS)
-
-
-def duration_values(field: str, value: Duration | None) -> dict[str, Any]:
-    """Form values of a duration."""
-    if value is None:
-        return {}
-    return {field: value.number, f"{field}_unit": value.unit}
-
-
-def iso(value: date | None) -> str | None:
-    """A date as the date selector shows it."""
-    return None if value is None else value.isoformat()
-
-
-def drop_none(values: Mapping[str, Any]) -> dict[str, Any]:
-    """Suggested values without empty ones."""
-    return {key: value for key, value in values.items() if value is not None}
-
-
 # --- Problems to form errors ----------------------------------------------------------
 
 
-def form_field(rest: str) -> str | None:
-    """The form field of a problem path below the edited item, or None.
-
-    `rest` is the path after the item's own path, for example `valid_from`,
-    `notice_period.number` or `lead_days.cancel_by`. Problems of nested
-    items (with an index) are not fields of the item's form.
-    """
-    if "[" in rest:
-        return None
-    head, _, tail = rest.partition(".")
-    if head in DURATION_FIELDS:
-        return f"{head}_unit" if tail == "unit" else head
-    if head == "lead_days":
-        return f"lead_{tail}"
-    if tail:
-        return None
-    if head == "net":
-        return "amount"
-    return head
-
-
-def form_errors(
-    problems: Iterable[Problem],
-    prefix: str | None,
-    fields: Iterable[str],
-    *,
-    only_fields: bool = False,
-) -> dict[str, str]:
+def form_errors(problems: Iterable[Problem], fields: Iterable[str]) -> dict[str, str]:
     """Translated form errors of the problems.
 
-    A problem of the edited item (path below `prefix`) whose field is on the
-    form is shown at that field; every other problem is shown as the form's
-    general error, unless `only_fields` drops it (the rest of the service is
-    checked again when the change is confirmed).
+    A problem of the service's own fields (a path without a dot or an
+    index) that is on the form is shown at that field; every other problem
+    is shown as the form's general error.
 
     Spec: DAT-12, CFG-05.
     """
     wanted = set(fields)
     errors: dict[str, str] = {}
     for problem in problems:
-        field = None
-        if prefix is not None:
-            if problem.path.startswith(f"{prefix}."):
-                field = form_field(problem.path.removeprefix(f"{prefix}."))
-        elif "." not in problem.path and "[" not in problem.path:
-            field = problem.path
-        if field is not None and field in wanted:
+        field = problem.path
+        if "." not in field and "[" not in field and field in wanted:
             errors.setdefault(field, problem.code)
-        elif not only_fields:
+        else:
             errors.setdefault(BASE, problem.code)
     return errors
-
-
-# --- Labels in the system language ----------------------------------------------------
-
-
-class Labels:
-    """Option labels of the integration's selectors in the system language.
-
-    Labels composed in code (item lists, the confirmation step) use the
-    system language, like the deadline titles; flows do not know
-    the language of the user's browser.
-
-    Spec: DLN-02.
-    """
-
-    def __init__(self, strings: Mapping[str, str]) -> None:
-        """Keep the flat translation mapping."""
-        self._strings = strings
-
-    @classmethod
-    async def async_load(cls, hass: HomeAssistant) -> Labels:
-        """Load the selector labels of the system language."""
-        strings = await async_get_translations(
-            hass, hass.config.language, "selector", {DOMAIN}
-        )
-        return cls(strings)
-
-    def get(self, selector: str, option: str) -> str:
-        """The label of an option; the option itself if it has none."""
-        key = f"component.{DOMAIN}.selector.{selector}.options.{option}"
-        return self._strings.get(key, option)
-
-
-# --- Deadline preview (CFG-03) --------------------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class DeadlineChanges:
-    """Deadlines a change adds, changes and removes, as text lines."""
-
-    added: list[str]
-    changed: list[str]
-    removed: list[str]
-
-
-def _line(labels: Labels, deadline: Deadline) -> str:
-    kind = labels.get("deadline_kind", deadline.kind)
-    reminder = labels.get("flow_label", "reminder")
-    return (
-        f"{deadline.date.isoformat()} {kind} ({deadline.contract_key}), "
-        f"{reminder} {deadline.remind_on.isoformat()}"
-    )
-
-
-def deadline_changes(
-    labels: Labels, before: Iterable[Deadline], after: Iterable[Deadline]
-) -> DeadlineChanges:
-    """Compare the listed deadlines before and after a change."""
-    diff = diff_deadlines(before, after)
-    return DeadlineChanges(
-        [_line(labels, d) for d in diff.added],
-        [
-            f"{_line(labels, d)} ({previous.date.isoformat()})"
-            for previous, d in diff.changed
-        ],
-        [_line(labels, d) for d in diff.removed],
-    )
-
-
-def bullet_list(lines: Iterable[str]) -> str:
-    """Markdown list, or a dash when empty."""
-    items = [f"- {line}" for line in lines]
-    return "\n".join(items) if items else NONE_TEXT
-
-
-def component_line(
-    labels: Labels, service_rate: Decimal | None, component: Any, unit: str
-) -> str:
-    """ "Base fee: net 10, gross 11.9 per month" in the system language."""
-    kind = labels.get("component_kind", component.kind)
-    if component.label:
-        kind = f"{kind} ({component.label})"
-    if component.basis == BASIS_PER_UNIT:
-        basis = unit
-    else:
-        basis = labels.get("basis", component.basis)
-    value = gross_of(component.net, component.taxed, service_rate)
-    gross_text = NONE_TEXT if value is None else show(value)
-    return (
-        f"{kind}: {labels.get('flow_label', 'net')} {show_decimal(component.net)}, "
-        f"{labels.get('flow_label', 'gross')} {gross_text} {basis}"
-    )

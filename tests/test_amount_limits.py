@@ -1,7 +1,7 @@
 """Limits of entered amounts and of imports (PAR-26, PAR-07 amended, B-03).
 
-Every amount, price, quantity and factor entered through import, panel,
-flows and `compare_bill` is below 10⁹ in absolute value; an
+Every amount, price, quantity and factor entered through the import,
+the panel and `compare_bill` is below 10⁹ in absolute value; an
 import or a panel draft is at most 1 MiB as JSON. Values already in the
 store are not checked on reading. All data is synthetic.
 """
@@ -13,12 +13,11 @@ from copy import deepcopy
 from typing import Any
 
 import pytest
-from homeassistant.config_entries import SOURCE_RECONFIGURE
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from pytest_homeassistant.typing import WebSocketGenerator
 
-from custom_components.household_contracts.const import DOMAIN, SUBENTRY_TYPE_SERVICE
+from custom_components.household_contracts.const import DOMAIN
 
 from .builders.household import (
     contract,
@@ -257,42 +256,6 @@ async def test_stored_large_amount_can_still_be_read(
         component["net"]
         == "1000000000000000000000000000000000000000000000000000000000000"
     )
-
-
-async def test_flow_rejects_large_amounts(
-    hass: HomeAssistant, hass_storage: dict[str, Any]
-) -> None:
-    """A component amount of 10⁹ or more is `invalid_value` in the flow."""
-    entry = await household(hass, hass_storage)
-    subentry_id = next(iter(entry.subentries))
-    flow = await hass.config_entries.subentries.async_init(
-        (entry.entry_id, SUBENTRY_TYPE_SERVICE),
-        context={"source": SOURCE_RECONFIGURE, "subentry_id": subentry_id},
-    )
-    steps: list[dict[str, Any]] = [
-        {"next_step_id": "price_periods"},
-        {"next_step_id": "price_period_edit"},
-        {"item": uid(1, 2)},
-        {"valid_from": "2027-01-01"},
-        {"next_step_id": "component_add"},
-    ]
-    for user_input in steps:
-        flow = await hass.config_entries.subentries.async_configure(
-            flow["flow_id"], user_input
-        )
-    assert flow["step_id"] == "component", flow
-    for value in (1e80, 1e9, -1e9):
-        result = await hass.config_entries.subentries.async_configure(
-            flow["flow_id"],
-            {
-                "kind": "base_fee",
-                "amount": value,
-                "basis": "per_month",
-                "taxed": True,
-                "amounts_include_tax": True,
-            },
-        )
-        assert result["errors"] == {"amount": "invalid_value"}, value
 
 
 async def test_bill_comparison_rejects_large_amounts(

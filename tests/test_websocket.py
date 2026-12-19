@@ -11,13 +11,11 @@ from typing import Any
 
 import pytest
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.household_contracts.const import DOMAIN
 
 from .builders import forecast
-from .builders.flow import Flow, add_tax
 from .builders.household import (
     capture,
     changes,
@@ -657,8 +655,8 @@ async def test_subscription_reports_every_change(
     hass_storage: dict[str, Any],
     hass_ws_client: WebSocketGenerator,
 ) -> None:
-    """One message per change, from the panel, a flow and an action."""
-    entry: MockConfigEntry = await household(hass, hass_storage)
+    """One message per change, from the panel and from an action."""
+    await household(hass, hass_storage)
     ws = await hass_ws_client(hass)
     client = Client(await hass_ws_client(hass))
     await ws.send_json_auto_id({"type": f"{DOMAIN}/subscribe"})
@@ -682,14 +680,6 @@ async def test_subscription_reports_every_change(
         "service_id": service_id(1),
         "revision": saved["revision"],
     }
-
-    # A flow of the internet service.
-    subentry_id = entry.runtime_data.services[service_id(2)].subentry_id
-    flow = await Flow.start(hass, entry, subentry_id)
-    await add_tax(flow, "2027-01-01", 19)
-    event = await next_event()
-    _, new_revision = await read(client, 2)
-    assert event == {"service_id": service_id(2), "revision": new_revision}
 
     # An action.
     data, _ = await read(client)
