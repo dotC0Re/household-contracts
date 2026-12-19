@@ -6,12 +6,9 @@
  * Spec: DAT-03, DAT-09, PAR-09, U-04, U-18.
  */
 
-/** PAR-08 and PAR-09. */
-export const SOURCE_REF_MAX = 200;
+/** PAR-09. */
 export const LABEL_MAX = 100;
-/** Upper bound of a lead-days override (DLN-05). */
-export const LEAD_DAYS_MAX = 3650;
-/** Upper bound of a term in months (minimum term, renewal, offer durations). */
+/** Upper bound of a term in months (minimum term, renewal). */
 export const MONTHS_MAX = 1200;
 /** Billing periods are 1 to 12 months, 12 unless stated (DAT-05). */
 export const BILLING_MONTHS_MAX = 12;
@@ -65,6 +62,12 @@ export const DEADLINE_KINDS = [
  */
 export function hasUnitPrices(category: string): boolean {
   return UNIT_PRICE_CATEGORIES.has(category);
+}
+
+/** The unit of a service's consumption: kWh, or the gas meter's unit; null where none is metered in the panel. */
+export function serviceUnit(category: string, gasUnit?: string | null): string | null {
+  if (category === "gas") return gasUnit || "kWh";
+  return category === "electricity" || category === "heat" ? "kWh" : null;
 }
 
 /** The bases a component kind allows (DAT-09). */

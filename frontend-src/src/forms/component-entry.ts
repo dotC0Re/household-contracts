@@ -1,5 +1,5 @@
 /**
- * One row model of a price component as the item form and the offer edit it:
+ * One row model of a price component as the forms edit it:
  * kind, basis, tax and an amount typed gross or net. Converts a row to the
  * component it stands for and back, switches the entry mode, and reads the
  * row's own problems. The editor that renders rows is `components-editor.ts`.
@@ -26,7 +26,7 @@ export interface ComponentRow {
   original?: Component;
   /**
    * Whether the amount was typed; an untouched amount keeps its stored net
-   * (CFG-04). Absent counts as typed: an offer has no stored amounts.
+   * (CFG-04). Absent counts as typed.
    */
   edited?: boolean;
   /** The row's editor is expanded; a stored row shows as one line (CFG-27). Not part of the input. */

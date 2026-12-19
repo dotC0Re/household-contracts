@@ -20,7 +20,6 @@ import { FORMS } from "../src/forms/field-specs.ts";
 import { COMMAND_ERRORS } from "../src/core/api.ts";
 import { BILL_COMPARE_STATUSES, BILL_ERRORS } from "../src/features/billing/billing.ts";
 import { GROUPS } from "../src/features/costs/costs.ts";
-import { BASIS_SOURCES, OFFER_ERRORS, OFFER_STATUSES } from "../src/features/offer/offer.ts";
 import { TABS } from "../src/panel.ts";
 import { SRC, sourceFiles } from "./helpers/sources.ts";
 
@@ -104,38 +103,7 @@ test("texts of the generated keys exist", () => {
   family("costs.months", ["incomplete"]);
   family("costs.months_one", ["incomplete"]);
   family("costs.error", ["heading", "unreadable", "meter_unreadable", "calculation_failed", "other"]);
-  // Offer comparison (CFG-17 to CFG-19).
-  family("offer.error", OFFER_ERRORS);
-  family("offer.status", OFFER_STATUSES);
   family("billing.status", BILL_COMPARE_STATUSES);
-  family("offer.result", ["better", "worse", "even"]);
-  family("offer.basis", [...BASIS_SOURCES, "fixed_only_unit"]);
-  family("offer.mark", [
-    "no_current",
-    "no_price_current",
-    "no_price_offer",
-    "no_consumption",
-    "incomplete",
-    "assumed_prices",
-    "beyond_guarantee_current",
-    "no_guarantee_current",
-    "beyond_guarantee_offer",
-    "no_guarantee_offer",
-  ]);
-  family("offer.switch", [
-    "last_cancel_day",
-    "already_ends",
-    "current_end",
-    "no_current",
-    "earliest_start",
-    "start",
-    "gap",
-    "overlap",
-    "special_cancellation",
-    "offer_first_cancel_by",
-    "offer_first_end",
-    "offer_no_term",
-  ]);
   // Billing (CFG-20 to CFG-22, CFG-24).
   family("billing.warning", ["shortfall", "surplus"]);
   family("billing.projection", ["previous_year", "average", "fixed_only", "unavailable"]);

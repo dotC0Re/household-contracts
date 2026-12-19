@@ -4,7 +4,7 @@
  * discard and reload, the date questions, and the save preview. It renders
  * only; every action is a callback of the page (D-132).
  *
- * Spec: CFG-11, CFG-12, CFG-18, CFG-21, CFG-25, U-01.
+ * Spec: CFG-11, CFG-12, CFG-21, CFG-25, U-01.
  */
 
 import { html, nothing, type TemplateResult } from "lit";
@@ -18,8 +18,6 @@ import { findingsByField, type PlacedFindings } from "../../draft/findings.ts";
 import type { FormContext } from "../../forms/item-form.ts";
 import { confirmDialog } from "../../ui/dialog.ts";
 import { renderBillFormDialog, renderCompareDialog } from "../billing/bill-dialogs.ts";
-import { defaultEnd } from "../offer/offer.ts";
-import type { OfferTake } from "../offer/offer-view.ts";
 import { renderSavePreview } from "./save-preview.ts";
 import { contractName, type DialogState, type SectionContext } from "./section-context.ts";
 import "../../forms/item-form.ts";
@@ -46,7 +44,6 @@ export interface DialogHost {
   confirmDelete: (ref: ItemRef) => void;
   followUp: (contract: number, end: string) => void;
   copyPeriod: (ref: ItemRef, validFrom: string) => void;
-  takeOffer: (take: OfferTake, end: string) => void;
   save: () => void;
   discard: () => void;
   reload: () => void;
@@ -130,15 +127,6 @@ export function renderServiceDialog(
         done: (value) => host.copyPeriod(dialog.ref, value),
       });
     }
-    case "offer_end":
-      return dateDialog(host, {
-        heading: t("offer.end.title"),
-        question: t("offer.end.question", { contract: contractName(draft.contracts[dialog.contract]) }),
-        label: t("follow_up.end"),
-        min: draft.contracts[dialog.contract].start,
-        done: (value) => host.takeOffer(dialog.take, value),
-        value: defaultEnd(dialog.take.start),
-      });
     case "compare":
       return renderCompareDialog(ctx, dialog.contract, dialog.index, dialog, host.close);
     case "preview":

@@ -10,16 +10,13 @@ import {
   ADVANCE_INTERVALS,
   BILLING_MONTHS_DEFAULT,
   BILLING_MONTHS_MAX,
-  DEADLINE_KINDS,
   GUARANTEE_TYPES,
   LABEL_MAX,
-  LEAD_DAYS_MAX,
   MONTHS_MAX,
   NOTICE_KINDS,
   OUTCOMES,
   PRESETS,
   RENEWALS,
-  SOURCE_REF_MAX,
 } from "../core/domain.ts";
 import { clone, type Item, type ItemKind } from "../draft/draft.ts";
 import type { GroupId } from "./group-summary.ts";
@@ -41,7 +38,6 @@ export type FieldType =
   | "boolean"
   | "tristate"
   | "duration"
-  | "lead_days"
   | "components";
 
 export interface FieldSpec {
@@ -61,23 +57,19 @@ export interface FieldSpec {
   group?: GroupId;
 }
 
-/** Text values of a form; durations and lead days as nested text values. */
+/** Text values of a form; durations as nested text values. */
 export type FormValue = string | boolean | null | { [key: string]: string };
 export type FormValues = Record<string, FormValue>;
-
-const SOURCE_REF: FieldSpec = { name: "source_ref", type: "text", max: SOURCE_REF_MAX, group: "source" };
 
 export const FORMS: Record<ItemKind, FieldSpec[]> = {
   tax_period: [
     { name: "valid_from", type: "date", required: true },
     { name: "rate", type: "decimal", required: true, min: 0, max: 100 },
-    SOURCE_REF,
   ],
   conversion_period: [
     { name: "valid_from", type: "date", required: true },
     { name: "calorific_value", type: "decimal", required: true },
     { name: "z_number", type: "decimal", required: true },
-    SOURCE_REF,
   ],
   contract: [
     { name: "supplier", type: "text", required: true, max: LABEL_MAX },
@@ -114,14 +106,11 @@ export const FORMS: Record<ItemKind, FieldSpec[]> = {
     { name: "billing_first_end", group: "billing", type: "date" },
     { name: "billing_months", group: "billing", type: "integer", min: 1, max: BILLING_MONTHS_MAX },
     { name: "outcome", group: "outcome", type: "select", options: OUTCOMES, empty: true },
-    { name: "lead_days", group: "reminders", type: "lead_days" },
-    SOURCE_REF,
   ],
   price_period: [
     { name: "valid_from", type: "date", required: true },
     { name: "valid_to", type: "date" },
     { name: "components", type: "components" },
-    SOURCE_REF,
   ],
   notice: [
     { name: "received", type: "date", required: true },
@@ -129,21 +118,18 @@ export const FORMS: Record<ItemKind, FieldSpec[]> = {
     { name: "kind", type: "select", required: true, options: NOTICE_KINDS },
     { name: "special_cancellation", type: "tristate" },
     { name: "period_id", type: "select", empty: true },
-    SOURCE_REF,
   ],
   bonus: [
     { name: "label", type: "text", required: true, max: LABEL_MAX },
     { name: "amount", type: "decimal", required: true },
     { name: "expected", type: "date", required: true },
     { name: "received", type: "date" },
-    SOURCE_REF,
   ],
   advance: [
     { name: "valid_from", label: "first_instalment", type: "date", required: true },
     { name: "amount", type: "decimal", required: true },
     { name: "interval_months", type: "select", required: true, options: ADVANCE_INTERVALS },
     { name: "in_arrears", type: "boolean" },
-    SOURCE_REF,
   ],
   // A bill has its own form with the balance as amount and direction (`billing.ts`, CFG-21).
   bill: [],
@@ -154,9 +140,9 @@ export function emptyItem(kind: ItemKind, defaults: { day?: string } = {}): Item
   const day = defaults.day ?? "";
   switch (kind) {
     case "tax_period":
-      return { valid_from: day, rate: "", source_ref: null };
+      return { valid_from: day, rate: "" };
     case "conversion_period":
-      return { valid_from: day, calorific_value: "", z_number: "", source_ref: null };
+      return { valid_from: day, calorific_value: "", z_number: "" };
     case "contract":
       return {
         supplier: "",
@@ -169,13 +155,13 @@ export function emptyItem(kind: ItemKind, defaults: { day?: string } = {}): Item
         advances: [],
       };
     case "price_period":
-      return { valid_from: day, valid_to: null, components: [], source_ref: null };
+      return { valid_from: day, valid_to: null, components: [] };
     case "notice":
-      return { received: day, effective: "", kind: "increase", special_cancellation: null, source_ref: null };
+      return { received: day, effective: "", kind: "increase", special_cancellation: null };
     case "bonus":
-      return { label: "", amount: "", expected: day, received: null, source_ref: null };
+      return { label: "", amount: "", expected: day, received: null };
     case "advance":
-      return { valid_from: day, amount: "", interval_months: 1, in_arrears: false, source_ref: null };
+      return { valid_from: day, amount: "", interval_months: 1, in_arrears: false };
     case "bill":
       return { period_end: "", total: "" };
   }
@@ -203,13 +189,6 @@ export function toFormValues(kind: ItemKind, item: Item, decimalSign = "."): For
           number: duration?.number === undefined || duration?.number === null ? "" : String(duration.number),
           unit: duration?.unit ?? "months",
         };
-        break;
-      }
-      case "lead_days": {
-        const lead = (value ?? {}) as Record<string, number>;
-        values[field.name] = Object.fromEntries(
-          DEADLINE_KINDS.map((k) => [k, lead[k] === undefined ? "" : String(lead[k])]),
-        );
         break;
       }
       case "components":
@@ -290,21 +269,6 @@ export function fromFormValues(
         }
         const previous = (original as Record<string, unknown>)[field.name] as Record<string, unknown> | null;
         item[field.name] = { ...(previous ?? {}), number: number ?? 0, unit: duration.unit || "months" };
-        break;
-      }
-      case "lead_days": {
-        const lead = (raw ?? {}) as Record<string, string>;
-        const previous = ((original as Record<string, unknown>)[field.name] ?? {}) as Record<string, number>;
-        const result: Record<string, number> = {};
-        for (const [k, v] of Object.entries(previous)) {
-          if (!DEADLINE_KINDS.includes(k)) result[k] = v;
-        }
-        for (const k of DEADLINE_KINDS) {
-          const parsed = parseIntegerField(String(lead[k] ?? ""), 0, LEAD_DAYS_MAX);
-          if (parsed.problem) problems.push({ field: field.name, code: parsed.problem });
-          else if (parsed.value !== null) result[k] = parsed.value;
-        }
-        item[field.name] = result;
         break;
       }
     }

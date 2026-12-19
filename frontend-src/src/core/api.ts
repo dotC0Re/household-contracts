@@ -2,7 +2,7 @@
  * The panel's commands over Home Assistant's websocket and the text of a
  * failed command. The panel talks to nothing else.
  *
- * Spec: IFC-14 to IFC-20, IFC-25, SEC-08 to SEC-11, U-28.
+ * Spec: IFC-14 to IFC-19, IFC-25, SEC-08 to SEC-11, U-28.
  */
 
 import type { Translate } from "./i18n.ts";
@@ -80,7 +80,7 @@ export function errorCode(error: unknown): string {
 
 /**
  * Error codes of the commands with a text of their own, `error.<code>`:
- * those of the integration (IFC-14 to IFC-20, IFC-25, PAR-07) and Home
+ * those of the integration (IFC-14 to IFC-19, IFC-25, PAR-07) and Home
  * Assistant's `unauthorized`.
  */
 export const COMMAND_ERRORS = [
@@ -89,7 +89,6 @@ export const COMMAND_ERRORS = [
   "unknown_service",
   "unknown_contract",
   "year_out_of_range",
-  "offer_not_possible",
   "meter_unreadable",
   "scale_not_possible",
   "calculation_failed",
@@ -136,10 +135,9 @@ export function errorMessage(error: unknown): string {
 // validate, save and costs answers are typed as the backend of the same
 // release sends them: panel and backend ship together, and their readers
 // (`readBalance`, `normalizeCosts`) still read each amount through `num` and
-// fall back on a missing field. The two comparisons return `unknown`: their
+// fall back on a missing field. The bill comparison returns `unknown`: its
 // answer is either a result or findings, and grew with each release, so
-// `readOfferComparison` and `readBillComparison` read it field by field in
-// one place each.
+// `readBillComparison` reads it field by field in one place.
 
 /** The services with their current price, next deadline and balance (IFC-14). */
 export function fetchOverview(ws: Ws): Promise<OverviewResult> {
@@ -180,25 +178,6 @@ export function saveDraft(
 /** The household cost overview of a calendar year (IFC-19). */
 export function fetchCosts(ws: Ws, year: number): Promise<CostsResult> {
   return ws.callWS<CostsResult>({ type: `${DOMAIN}/costs`, year, ...language(ws) });
-}
-
-/**
- * The comparison of an offer with the current contract (IFC-20). It stores
- * nothing; the offer is sent and forgotten (F-52, SEC-10).
- */
-export function compareOffer(
-  ws: Ws,
-  serviceId: string,
-  offer: Record<string, unknown>,
-  consumption: number | null,
-): Promise<unknown> {
-  return ws.callWS<unknown>({
-    type: `${DOMAIN}/compare_offer`,
-    service_id: serviceId,
-    offer,
-    ...(consumption === null ? {} : { consumption }),
-    ...language(ws),
-  });
 }
 
 /**

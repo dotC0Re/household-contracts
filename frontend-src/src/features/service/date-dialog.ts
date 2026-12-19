@@ -1,11 +1,11 @@
 /**
  * `household-contracts-date-dialog`: the question for one date before an
- * action of the service page (the end of a contract before its follow-up or
- * before taking an offer, the start of a copied price period). It reports
+ * action of the service page (the end of a contract before its follow-up,
+ * the start of a copied price period). It reports
  * the date or the cancel; a typed date that would be dropped is asked about
  * first, as in every form.
  *
- * Spec: CFG-18, CFG-25, CFG-32.
+ * Spec: CFG-25, CFG-32.
  */
 
 import { html, LitElement, nothing } from "lit";

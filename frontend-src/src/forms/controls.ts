@@ -1,6 +1,6 @@
 /**
  * Render functions of the form controls shared by the item form, the bill
- * form and the offer: outlined fields with a top label and their error line,
+ * form and the task forms: outlined fields with a top label and their error line,
  * a segmented toggle, a collapsible group with a summary, and the info button
  * that shows a field's help. Label, control, help and messages are wired with
  * `aria-invalid` and `aria-describedby` the same way everywhere. The elements

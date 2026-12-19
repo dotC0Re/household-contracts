@@ -13,7 +13,7 @@ import type { Translate } from "../../core/i18n.ts";
 import { define } from "../../core/define.ts";
 import { describeError, type Ws } from "../../core/api.ts";
 import type { BalanceView } from "../../core/balance.ts";
-import { defaultContract, currentIndex } from "../../draft/contract-rules.ts";
+import { defaultContract } from "../../draft/contract-rules.ts";
 import {
   applyCopyPeriod,
   applyFollowUp,
@@ -26,8 +26,6 @@ import {
   removeItem,
 } from "../../draft/draft.ts";
 import { emptyItem } from "../../forms/field-specs.ts";
-import { applyOffer, canCompare, offerNeedsEnd, serviceUnit } from "../offer/offer.ts";
-import type { OfferTake } from "../offer/offer-view.ts";
 import { decimalSign, formatDate } from "../../core/format.ts";
 import type { FormContext } from "../../forms/item-form.ts";
 import type { GroupId } from "../../forms/group-summary.ts";
@@ -62,7 +60,6 @@ import { renderServiceDialog } from "./service-dialogs.ts";
 import { servicePageStyles } from "./service-styles.ts";
 import { contractName, type DialogState, type SectionContext } from "./section-context.ts";
 import { renderConversionPeriods, renderDeadlines, renderTaxPeriods } from "./service-sections.ts";
-import "../offer/offer-view.ts";
 import "./timeline-view.ts";
 
 const EMPTY_PLACED: PlacedFindings = { byItem: new Map(), general: [] };
@@ -81,7 +78,6 @@ export class HcService extends LitElement {
     selected: { state: true },
     dialog: { state: true },
     message: { state: true },
-    view: { state: true },
     formDirty: { state: true },
   };
 
@@ -95,8 +91,6 @@ export class HcService extends LitElement {
   declare selected: number | null;
   declare dialog: DialogState | null;
   declare message: string | null;
-  /** The sections of the service, or the offer comparison in their place (CFG-17). */
-  declare view: "sections" | "offer";
   /** The open form's input differs from what it was opened with (CFG-32). */
   declare formDirty: boolean;
 
@@ -115,7 +109,6 @@ export class HcService extends LitElement {
     this.selected = null;
     this.dialog = null;
     this.message = null;
-    this.view = "sections";
     this.formDirty = false;
   }
 
@@ -177,7 +170,6 @@ export class HcService extends LitElement {
    */
   private reset(): void {
     this.data.reset();
-    this.view = "sections";
     this.selected = null;
     this.dialog = null;
     this.formDirty = false;
@@ -288,28 +280,6 @@ export class HcService extends LitElement {
     this.openItem(copied);
   }
 
-  /** "Take as follow-up contract" (CFG-18): asks for the current contract's end first if it has none. */
-  private onOfferTake(event: CustomEvent<OfferTake>): void {
-    if (!this.draft) return;
-    const take = event.detail;
-    const index = currentIndex(this.draft, take.contractKey);
-    if (index !== null && offerNeedsEnd(this.draft, take.contractKey)) {
-      this.dialog = { type: "offer_end", contract: index, take };
-    } else {
-      this.takeOffer(take);
-    }
-  }
-
-  private takeOffer(take: OfferTake, end?: string): void {
-    if (!this.draft) return;
-    const { data, ref } = applyOffer(this.draft, take.contract, take.contractKey, end);
-    this.view = "sections";
-    this.selected = ref.index;
-    this.setDraft(data);
-    // The new contract opens in its form; nothing is stored until "Save" (CFG-12).
-    this.openItem(ref);
-  }
-
   // --- Save, discard, reload --------------------------------------------------------
 
   private async preview(): Promise<void> {
@@ -362,26 +332,6 @@ export class HcService extends LitElement {
     const result = this.result;
     const contract = this.selected !== null ? draft.contracts[this.selected] : undefined;
     const ctx = this.sectionContext(draft);
-    if (this.view === "offer") {
-      return html`<div class="page" @hc-form-dirty=${this.onFormDirty}>
-        ${this.renderHead(result)} ${this.renderBanners()}
-        <household-contracts-offer
-          .ws=${this.ws}
-          .serviceId=${this.serviceId}
-          .category=${draft.category}
-          .unit=${serviceUnit(draft.category, result.gas_unit)}
-          .meter=${Boolean(result.meter)}
-          .taxPeriods=${draft.tax_periods}
-          .today=${result.today}
-          .currency=${this.shownCurrency()}
-          .t=${t}
-          .locale=${this.locale}
-          @hc-offer-back=${() => (this.view = "sections")}
-          @hc-offer-take=${this.onOfferTake}
-        ></household-contracts-offer>
-        ${this.renderDialog(placed, ctx)} ${this.renderDraftBar()}
-      </div>`;
-    }
     return html`<div class="page" @hc-form-dirty=${this.onFormDirty}>
       ${this.renderHead(result)} ${this.renderBanners()} ${this.renderFindings()}
       <section class="card section" aria-labelledby="timeline-h">
@@ -403,7 +353,7 @@ export class HcService extends LitElement {
     </div>`;
   }
 
-  /** Name, category, the link to the integration page and the offer comparison (CFG-31). */
+  /** Name, category and the link to the integration page (CFG-31). */
   private renderHead(result: ServiceResult): TemplateResult {
     const t = this.t;
     const link = localPath(result.link?.url);
@@ -418,9 +368,6 @@ export class HcService extends LitElement {
       </div>
       <div class="actions">
         <span class="status muted" role="status" aria-live="polite">${this.dirty || this.data.saving ? "" : (this.message ?? "")}</span>
-        ${this.view === "sections" && canCompare(result.category ?? this.draft?.category)
-          ? html`<button @click=${() => (this.view = "offer")}>${t("offer.action.open")}</button>`
-          : nothing}
       </div>
     </div>`;
   }
@@ -602,7 +549,6 @@ export class HcService extends LitElement {
       confirmDelete: (ref) => this.confirmDelete(ref),
       followUp: (contract, end) => this.followUp(contract, end),
       copyPeriod: (ref, validFrom) => this.copyPeriod(ref, validFrom),
-      takeOffer: (take, end) => this.takeOffer(take, end),
       save: () => void this.save(),
       discard: () => this.discard(),
       reload: () => void this.load(),

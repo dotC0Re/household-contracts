@@ -1321,8 +1321,6 @@
       "billing_first_end": "Ende des ersten Abrechnungszeitraums",
       "billing_months": "Abrechnungszeitraum in Monaten",
       "outcome": "Ergebnis",
-      "lead_days": "Vorlaufzeit in Tagen",
-      "source_ref": "Quellenverweis",
       "valid_from": "Gültig ab",
       "valid_to": "Gültig bis",
       "components": "Preisbestandteile",
@@ -1359,9 +1357,7 @@
       "billing_months": "Länge eines Abrechnungszeitraums in Monaten, 12 bei jährlicher Abrechnung.",
       "outcome": "Wird meist beim Erledigen einer Frist gesetzt.",
       "special_cancellation": "Standard: Eine Erhöhung oder Bedingungsänderung eröffnet eine Sonderkündigung, eine Senkung nicht.",
-      "source_ref": "Optionaler Verweis auf die Quelle in den eigenen Unterlagen, etwa ein Ordner- oder Dateiname. Keine Kunden-, Vertrags- oder Zählernummer.",
-      "in_arrears": "Ein, wenn jede Rate den Zeitraum vor ihrer Fälligkeit bezahlt. Aus, wenn sie den Zeitraum ab ihrer Fälligkeit bezahlt.",
-      "lead_days": "Tage vor einer Frist, ab denen sie fällig wird. Leer: der Standard des Haushalts."
+      "in_arrears": "Ein, wenn jede Rate den Zeitraum vor ihrer Fälligkeit bezahlt. Aus, wenn sie den Zeitraum ab ihrer Fälligkeit bezahlt."
     },
     "option": {
       "yes": "Ja",
@@ -1628,143 +1624,12 @@
         "other": "{name}: nicht verfügbar"
       }
     },
-    "offer": {
-      "title": "Angebot vergleichen",
-      "intro": "Geben Sie ein Angebot eines anderen Anbieters ein. Es wird mit dem Verbrauch dieses Haushalts berechnet und mit dem laufenden Vertrag zu seinen Preisen verglichen. Nichts wird gespeichert: Beim Verlassen dieser Ansicht wird das Angebot verworfen.",
-      "bonus_n": "Bonus {n}",
-      "action": {
-        "open": "Angebot vergleichen",
-        "add_bonus": "Bonus hinzufügen",
-        "remove_bonus": "Bonus entfernen",
-        "take": "Als Folgevertrag übernehmen"
-      },
-      "field": {
-        "consumption": "Jahresverbrauch in {unit}",
-        "minimum_term": "Mindestlaufzeit in Monaten",
-        "guarantee_months": "Preisgarantie in Monaten ab Beginn",
-        "after_months": "Ausgezahlt nach Monaten"
-      },
-      "help": {
-        "start": "Leer: der früheste Beginn nach dem laufenden Vertrag, {date}.",
-        "start_unknown": "Leer: der früheste Beginn nach dem laufenden Vertrag.",
-        "consumption_meter": "Leer: der Verbrauch des Zählers der letzten 365 Tage. Ein Wert skaliert ihn auf diese Jahressumme.",
-        "consumption_no_meter": "Diese Leistung hat keinen Zähler: Geben Sie den Jahresverbrauch ein, sonst werden nur die Fixkosten verglichen.",
-        "minimum_term": "0 oder leer: keine Mindestlaufzeit.",
-        "tax_rate": "Beträge mit Steuer verwenden den Steuersatz am {date}: {rate} %.",
-        "no_tax_rate": "Kein Steuersatz am {date}: Legen Sie einen Steuerzeitraum der Leistung an oder geben Sie Beträge ohne Steuer ein.",
-        "bonuses": "Einmalige Boni wie ausgezahlt, z. B. ein Neukundenbonus. Sie zählen über die Laufzeit, nicht in der Ersparnis pro Jahr.",
-        "take": "Fügt das Angebot als neuen Vertrag in den Entwurf dieser Leistung ein. Gespeichert wird erst mit „Speichern“."
-      },
-      "status": {
-        "incomplete_form": "Anbieter und Preise ausfüllen, um zu vergleichen.",
-        "computing": "Wird berechnet …",
-        "findings": "Bitte die markierten Felder prüfen.",
-        "outdated": "Das Ergebnis gehört zur vorherigen Eingabe."
-      },
-      "result": {
-        "title": "Ergebnis",
-        "empty": "Das Ergebnis erscheint hier, sobald Anbieter und Preise ausgefüllt sind.",
-        "first_year": "Erstes Jahr: {first} bis {last}",
-        "term": "Laufzeit: {count} Monate",
-        "saving_per_year": "Ersparnis pro Jahr, ohne Boni",
-        "saving_over_term": "Ersparnis über die Laufzeit von {count} Monaten, mit Boni",
-        "better": "Das Angebot ist günstiger",
-        "worse": "Das Angebot ist teurer",
-        "even": "Kein Unterschied",
-        "break_even": "Gewinnschwelle",
-        "advantage_ends": "Bonusvorteil aufgebraucht",
-        "month_ref": "Monat {month}, bis {date}",
-        "month_only": "Monat {month}",
-        "none_within": "Keine innerhalb von {count} Monaten"
-      },
-      "column": {
-        "item": "Posten",
-        "current": "Laufender Vertrag, fortgeführt",
-        "offer": "Angebot"
-      },
-      "row": {
-        "fixed": "Fixkosten, erstes Jahr",
-        "consumption_costs": "Verbrauchskosten, erstes Jahr",
-        "total": "Summe, erstes Jahr",
-        "bonuses": "Boni in der Laufzeit",
-        "term_costs": "Kosten über die Laufzeit, nach Boni"
-      },
-      "basis": {
-        "label": "Grundlage",
-        "previous_year": "der Verbrauch der letzten 365 Tage, {consumption} im ersten Jahr.",
-        "average": "der Verbrauch der letzten 365 Tage, an {count} Tagen aus dem Durchschnitt hochgerechnet, {consumption} im ersten Jahr.",
-        "typed": "eingegeben, {consumption} im ersten Jahr.",
-        "fixed_only": "keiner: Diese Leistung hat nur Fixkosten.",
-        "fixed_only_unit": "keiner: Ohne Zähler und eingegebenen Jahresverbrauch werden nur die Fixkosten verglichen.",
-        "unavailable": "nicht verfügbar: Der Zähler hat zu wenige Daten. Geben Sie einen Jahresverbrauch ein."
-      },
-      "mark": {
-        "no_current": "Heute kein Vertrag: Nur die Kosten des Angebots werden gezeigt.",
-        "no_price_current": "Unvollständig: Der laufende Vertrag hat an {count} Tagen keinen Preis.",
-        "no_price_offer": "Unvollständig: Das Angebot hat an {count} Tagen keinen Preis.",
-        "no_consumption": "Unvollständig: Kein Verbrauch verfügbar, daher werden keine Verbrauchskosten verglichen.",
-        "incomplete": "Unvollständiges Ergebnis.",
-        "assumed_prices": "Laufender Vertrag: Für {count} Tage sind keine Preise gespeichert; die letzten Preise werden unverändert angenommen.",
-        "beyond_guarantee_current": "Laufender Vertrag: Die Preisgarantie endet am {date}; die Preise der {count} Tage danach sind unbekannt.",
-        "no_guarantee_current": "Laufender Vertrag: keine Preisgarantie; die Preise von {count} Tagen können sich ändern.",
-        "beyond_guarantee_offer": "Angebot: Die Preisgarantie endet am {date}; die Preise der {count} Tage danach sind unbekannt.",
-        "no_guarantee_offer": "Angebot: keine Preisgarantie; die Preise von {count} Tagen können sich ändern."
-      },
-      "switch": {
-        "title": "Wechseltermine",
-        "last_cancel_day": "Letzter Tag, den laufenden Vertrag zu kündigen",
-        "already_ends": "Der laufende Vertrag endet bereits: Eine Kündigung ist nicht nötig.",
-        "current_end": "Ende des laufenden Vertrags",
-        "no_current": "Heute kein Vertrag: Das Angebot kann morgen beginnen.",
-        "earliest_start": "Frühester Beginn",
-        "start": "Verglichener Beginn",
-        "gap": "Ohne Vertrag",
-        "overlap": "Beide Verträge laufen",
-        "special_cancellation": "Sonderkündigung des laufenden Vertrags bis",
-        "offer_first_cancel_by": "Angebot: erster Kündigungstermin",
-        "offer_first_end": "Angebot: Ende der Mindestlaufzeit",
-        "offer_no_term": "Angebot: keine Mindestlaufzeit.",
-        "days": "{count} Tage",
-        "note": "Kündigungstermine sind der letzte Tag, an dem die Kündigung zugehen muss."
-      },
-      "chart": {
-        "title": "Kumulierte Ersparnis je Monat",
-        "line": "Kumulierte Ersparnis, mit Boni",
-        "bonus": "Bonus ausgezahlt",
-        "axis": "Monate ab Beginn; über null liegt das Angebot vorn",
-        "values": "Monatliche Kosten und kumulierte Ersparnis",
-        "month": "Monat",
-        "cumulative": "Kumulierte Ersparnis"
-      },
-      "note": "Der Vergleich verwendet die eingegebenen Preise und den bisherigen Verbrauch dieses Haushalts. Er ist keine Beratung: Preise nach einer Preisgarantie und der künftige Verbrauch sind unbekannt, und hier nicht eingegebene Bedingungen wie einmalige Gebühren oder Kautionen sind nicht berücksichtigt.",
-      "error": {
-        "offer_not_possible": "Für diese Art von Leistung können keine Angebote verglichen werden.",
-        "meter_unreadable": "Der Verbrauch des Zählers kann nicht gelesen werden. Geben Sie einen Jahresverbrauch ein.",
-        "scale_not_possible": "Der Jahresverbrauch kann nicht angewendet werden: Der Zählerverbrauch des ersten Jahres ist nicht positiv.",
-        "calculation_failed": "Der Vergleich konnte nicht berechnet werden.",
-        "unknown_service": "Diese Leistung gibt es nicht mehr.",
-        "other": "Der Vergleich ist fehlgeschlagen: {message}"
-      },
-      "end": {
-        "title": "Ende des laufenden Vertrags",
-        "question": "Das Angebot folgt auf {contract}, der noch kein Ende hat. Geben Sie seinen letzten Tag ein; im Entwurf wird nur das Ende gesetzt."
-      },
-      "group": {
-        "terms": "Vertragsbedingungen"
-      },
-      "summary": {
-        "no_minimum_term": "Keine Mindestlaufzeit",
-        "guarantee": "Preisgarantie {period}",
-        "bonuses": "Boni: {count}"
-      }
-    },
     "error": {
       "not_loaded": "Household Contracts ist nicht geladen.",
       "stale": "Die Leistung wurde inzwischen anderswo geändert. Laden Sie sie neu; nichts wurde gespeichert.",
       "unknown_service": "Diese Leistung gibt es nicht mehr.",
       "unknown_contract": "Der Vertrag ist noch nicht gespeichert.",
       "year_out_of_range": "Für dieses Jahr gibt es keine Kostenübersicht.",
-      "offer_not_possible": "Für diese Art von Leistung können keine Angebote verglichen werden.",
       "meter_unreadable": "Der Zähler konnte nicht gelesen werden.",
       "scale_not_possible": "Der Verbrauch kann nicht verteilt werden: Der Zähler zeigt in diesem Zeitraum keinen positiven Verbrauch.",
       "calculation_failed": "Die Werte konnten aus den gespeicherten Daten nicht berechnet werden. Prüfen Sie die Steuersätze und Gas-Umrechnungswerte der Leistung.",
@@ -1782,8 +1647,6 @@
       "guarantee": "Preisgarantie und Sonderkündigung",
       "billing": "Abrechnung",
       "outcome": "Ergebnis",
-      "reminders": "Erinnerungen",
-      "source": "Quelle",
       "more": "Mehr"
     },
     "summary": {
@@ -1792,7 +1655,6 @@
       "billing_every": "Alle {period}",
       "first_end": "erster Zeitraum endet am {date}",
       "default": "Standard",
-      "lead_days": "Eigene Vorlaufzeiten: {count}",
       "none": "Keine"
     },
     "draft_bar": {

@@ -34,7 +34,7 @@ test("an empty contract shows its required fields at submit and is not handed ov
 
 test("a tax period typed with a decimal comma is handed over canonical; a finding shows at its field (CFG-12)", async () => {
   const findings = new Map([["rate", [{ code: "invalid_value", message: "The rate is too high." }]]]);
-  const element = await form("tax_period", { valid_from: "", rate: "", source_ref: null }, findings);
+  const element = await form("tax_period", { valid_from: "", rate: "" }, findings);
   const rate = shadow(element).querySelector<HTMLInputElement>('input[id$="-rate"]');
   assert.equal(rate?.getAttribute("aria-invalid"), "true");
   assert.equal(text(shadow(element).getElementById(`${rate?.id}-msg`)), "The rate is too high.");

@@ -11,7 +11,7 @@ import { html, type TemplateResult } from "lit";
 import { compareBill, describeError, type Ws } from "../../core/api.ts";
 import { type BillComparison, billRequest, BILL_ERROR_TEXTS, readBillComparison, takeAdvance } from "./billing.ts";
 import { type ItemRef, putItem } from "../../draft/draft.ts";
-import { serviceUnit } from "../offer/offer.ts";
+import { serviceUnit } from "../../core/domain.ts";
 import type { Bill, Finding, ServiceData } from "../../core/types.ts";
 import type { SectionContext } from "../service/section-context.ts";
 

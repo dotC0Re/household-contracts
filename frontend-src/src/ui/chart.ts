@@ -1,7 +1,7 @@
 /**
- * Geometry shared by the panel's SVG charts (the cost chart and the offer's
- * saving line): the frame, the axis step and the line path. The charts lay
- * themselves out; this holds only what both need alike.
+ * Geometry of the panel's SVG chart (the cost chart): the frame, the axis
+ * step and the line path. The chart lays itself out; this holds the
+ * geometry apart from it.
  *
  * Spec: F-49, U-05, U-18.
  */

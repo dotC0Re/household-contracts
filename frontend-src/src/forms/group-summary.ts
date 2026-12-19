@@ -13,7 +13,7 @@ import type { Translate } from "../core/i18n.ts";
 import type { FormValues } from "./field-specs.ts";
 
 /** The groups in the order a form shows them, after its open fields. */
-export const GROUPS = ["term", "guarantee", "billing", "outcome", "reminders", "source"] as const;
+export const GROUPS = ["term", "guarantee", "billing", "outcome"] as const;
 export type GroupId = (typeof GROUPS)[number];
 
 const SEPARATOR = " · ";
@@ -58,15 +58,6 @@ export function groupSummary(group: GroupId, values: FormValues, t: Translate, l
       break;
     case "outcome":
       parts.push(text("outcome") ? t(`option.outcome.${text("outcome")}`) : t("option.not_set"));
-      break;
-    case "reminders": {
-      const lead = (values.lead_days ?? {}) as Record<string, string>;
-      const own = Object.values(lead).filter((value) => String(value ?? "").trim() !== "").length;
-      parts.push(own === 0 ? t("summary.default") : t("summary.lead_days", { count: own }));
-      break;
-    }
-    case "source":
-      parts.push(text("source_ref") || t("summary.none"));
       break;
   }
   return parts.join(SEPARATOR);

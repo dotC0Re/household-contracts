@@ -50,19 +50,16 @@ test("decimals accept a comma and are checked for PAR-10", () => {
   assert.deepEqual(fromFormValues("advance", advance, values).problems, [{ field: "amount", code: "invalid_value" }]);
 });
 
-test("required fields, text limits, durations and lead days", () => {
+test("required fields, text limits and durations", () => {
   const contract = emptyItem("contract", { day: "2025-01-01" }) as Contract;
   const values = toFormValues("contract", contract);
   values.supplier = "x".repeat(101);
   values.notice_period = { number: "6", unit: "weeks" };
-  values.lead_days = { cancel_by: "30", bill_check: "", term_end: "-1" };
   const { item, problems } = fromFormValues("contract", contract, values);
   assert.deepEqual(problems, [
     { field: "supplier", code: "text_too_long" },
-    { field: "lead_days", code: "invalid_value" },
   ]);
   assert.deepEqual((item as Contract).notice_period, { number: 6, unit: "weeks" });
-  assert.deepEqual((item as Contract).lead_days, { cancel_by: 30 });
   values.supplier = "";
   assert.ok(fromFormValues("contract", contract, values).problems.some((p) => p.field === "supplier" && p.code === "required"));
 });

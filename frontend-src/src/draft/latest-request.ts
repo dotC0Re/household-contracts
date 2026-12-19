@@ -1,7 +1,7 @@
 /**
  * A request sent at most once per PAR-15 while the user types, whose answer
  * counts only while it is the latest: the validation of the draft and the
- * live comparisons of an offer and a bill. It also knows which input was
+ * live comparison of a bill. It also knows which input was
  * last answered, so a view does not send the same input twice.
  *
  * Spec: PAR-15, CFG-12, CFG-17, CFG-21, F-77.

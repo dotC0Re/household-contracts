@@ -28,7 +28,7 @@ import {
 } from "./billing.ts";
 import { type FieldState, fieldGroup, fieldMessages, GroupState, infoButton, inputField, segmentedField } from "../../forms/controls.ts";
 import { CHEVRON_ICON, icon } from "../../ui/icons.ts";
-import { DATE_MAX, DATE_MIN, hasUnitPrices, SOURCE_REF_MAX } from "../../core/domain.ts";
+import { DATE_MAX, DATE_MIN, hasUnitPrices } from "../../core/domain.ts";
 import { addDays, localToday } from "../../core/dates.ts";
 import { define } from "../../core/define.ts";
 import type { LocalProblem } from "../../forms/field-specs.ts";
@@ -44,7 +44,7 @@ import "./bill-comparison.ts";
 /** Fields with a help text `billing.help.<name>`, behind an info button (CFG-28). */
 const HELP = new Set(["period_end", "billed_to", "consumption", "total", "credits", "advances", "balance", "new_advance_from"]);
 /** Notes that stay visible: the household must see them to enter correctly (F-67, CFG-05, CFG-28). */
-const VISIBLE_HELP = new Set(["total", "credits", "source_ref"]);
+const VISIBLE_HELP = new Set(["total", "credits"]);
 
 interface Request {
   key: string;
@@ -321,7 +321,7 @@ export class HcBillForm extends LitElement {
         .filter((p) => p.field === field)
         .map((p) => this.t(p.code === "direction_required" ? "billing.problem.direction_required" : `problem.${p.code}`)),
       found: dedupe(server.get(field) ?? []),
-      help: field === "source_ref" ? this.t("help.source_ref") : HELP.has(field) ? this.t(`billing.help.${field}`) : undefined,
+      help: HELP.has(field) ? this.t(`billing.help.${field}`) : undefined,
       helpVisible: VISIBLE_HELP.has(field),
       helpLabel: this.t("action.help"),
     };
@@ -338,7 +338,7 @@ export class HcBillForm extends LitElement {
 
   private input(
     field: keyof BillForm & string,
-    type: "date" | "decimal" | "text",
+    type: "date" | "decimal",
     local: LocalProblem[],
     server: Map<string | null, Finding[]>,
     options: { label?: string; required?: boolean; min?: string; max?: string } = {},
@@ -352,7 +352,6 @@ export class HcBillForm extends LitElement {
       value: String(this.form[field] ?? ""),
       min: type === "date" ? options.min ?? DATE_MIN : undefined,
       max: type === "date" ? options.max ?? DATE_MAX : undefined,
-      maxlength: field === "source_ref" ? SOURCE_REF_MAX : undefined,
       onInput: (value) => this.change({ [field]: value } as Partial<BillForm>, field),
     });
   }
@@ -419,8 +418,7 @@ export class HcBillForm extends LitElement {
               ${this.input("advances", "decimal", local, server, { label: t(feedIn ? "billing.field.advances_feed_in" : "billing.field.advances") })}
               ${this.input("new_advance", "decimal", local, server)}
               ${this.input("new_advance_from", "date", local, server)}
-            </div>
-            ${this.input("source_ref", "text", local, server, { label: t("field.source_ref") })}`,
+            </div>`,
         })}
         ${this.renderComparison()}
       </form>
@@ -475,7 +473,7 @@ export class HcBillForm extends LitElement {
   private detailsSummary(feedIn: boolean): string {
     const t = this.t;
     const label = (field: string) =>
-      field === "advances" && feedIn ? t("billing.field.advances_feed_in") : field === "source_ref" ? t("field.source_ref") : t(`billing.field.${field}`);
+      field === "advances" && feedIn ? t("billing.field.advances_feed_in") : t(`billing.field.${field}`);
     const filled = DETAIL_FIELDS.filter((field) => String(this.form[field] ?? "").trim() !== "").map(label);
     return filled.length ? filled.join(" · ") : t("summary.none");
   }
@@ -522,7 +520,7 @@ export class HcBillForm extends LitElement {
 }
 
 /** The fields of "More details" (CFG-29). */
-const DETAIL_FIELDS = ["billed_from", "billed_to", "issued", "credits", "advances", "new_advance", "new_advance_from", "source_ref"] as const;
+const DETAIL_FIELDS = ["billed_from", "billed_to", "issued", "credits", "advances", "new_advance", "new_advance_from"] as const;
 
 /** One finding per code and message: the draft and IFC-25 may report the same. */
 function dedupe(findings: Finding[]): Finding[] {

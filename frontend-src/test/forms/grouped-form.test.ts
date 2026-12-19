@@ -17,7 +17,7 @@ import { translator } from "../helpers/texts.ts";
 type Form = HTMLElement & { updateComplete: Promise<unknown> };
 
 const t = translator("en");
-const taxPeriods = [{ valid_from: "2024-01-01", rate: "19", source_ref: null }];
+const taxPeriods = [{ valid_from: "2024-01-01", rate: "19" }];
 
 async function form(kind: string, item: unknown, extra: Record<string, unknown> = {}): Promise<Form> {
   return mount<Form>("household-contracts-item-form", {
@@ -49,8 +49,6 @@ test("a new contract shows supplier, tariff, start and end open and every other 
     guarantee: { open: false, summary: "No price guarantee" },
     billing: { open: false, summary: "Every 12 months · From the contract start" },
     outcome: { open: false, summary: "Not set" },
-    reminders: { open: false, summary: "Default" },
-    source: { open: false, summary: "None" },
   });
   element.remove();
 });
@@ -67,8 +65,6 @@ test("a closed group's summary shows the values set in it (CFG-27)", async () =>
     billing_first_end: "2026-12-31",
     billing_months: 12,
     outcome: "keep",
-    lead_days: { cancel_by: 30 },
-    source_ref: "Folder A",
   });
   const until = formatDate("2026-12-31", "en");
   assert.deepEqual(groups(element), {
@@ -76,18 +72,16 @@ test("a closed group's summary shows the values set in it (CFG-27)", async () =>
     guarantee: { open: false, summary: `${t("option.guarantee_type.full")} until ${until}` },
     billing: { open: false, summary: `Every 12 months · first period ends ${until}` },
     outcome: { open: false, summary: t("option.outcome.keep") },
-    reminders: { open: false, summary: "Own lead days: 1" },
-    source: { open: false, summary: "Folder A" },
   });
   element.remove();
 });
 
 test("a finding in a group opens that group only; Edit billing opens only Billing (CFG-27)", async () => {
-  const findings = new Map([["lead_days", [{ code: "invalid_value", message: "Too many days." }]]]);
+  const findings = new Map([["notice_period", [{ code: "invalid_value", message: "Too long." }]]]);
   const element = await form("contract", emptyItem("contract", { day: "2026-01-01" }), { findings });
   const open = Object.entries(groups(element)).filter(([, g]) => g.open).map(([id]) => id);
-  assert.deepEqual(open, ["reminders"]);
-  assert.equal(shadow(element).querySelector('details[data-group="reminders"]')?.classList.contains("has-problem"), true);
+  assert.deepEqual(open, ["term"]);
+  assert.equal(shadow(element).querySelector('details[data-group="term"]')?.classList.contains("has-problem"), true);
   element.remove();
   const billing = await form("contract", emptyItem("contract", { day: "2026-01-01" }), { openGroups: ["billing"] });
   assert.deepEqual(Object.entries(groups(billing)).filter(([, g]) => g.open).map(([id]) => id), ["billing"]);
@@ -102,7 +96,7 @@ test("a required field in a closed group opens it on submit", async () => {
   element.remove();
 });
 
-test("help texts are hidden behind info buttons and still referenced; the source rule stays visible (CFG-28)", async () => {
+test("help texts are hidden behind info buttons and still referenced; no source field (CFG-28, REM-02)", async () => {
   const element = await form("contract", emptyItem("contract", { day: "2026-01-01" }));
   const root = shadow(element);
   const start = root.querySelector<HTMLInputElement>('input[id$="-start"]') as HTMLInputElement;
@@ -113,9 +107,7 @@ test("help texts are hidden behind info buttons and still referenced; the source
   assert.equal(info.getAttribute("aria-label"), "Show or hide help");
   info.click();
   assert.equal(help.hidden, false);
-  const source = root.querySelector<HTMLInputElement>('input[id$="-source_ref"]') as HTMLInputElement;
-  assert.equal((root.getElementById(`${source.id}-help`) as HTMLElement).hidden, false, "CFG-05 rule visible");
-  assert.equal(root.querySelector(`button.info[aria-controls="${source.id}-help"]`), null);
+  assert.equal(root.querySelector('input[id$="-source_ref"]'), null);
   element.remove();
 });
 
@@ -128,7 +120,6 @@ const period = {
     { kind: "base_fee", net: "10", gross: "11.9", basis: "per_month", taxed: true, label: null },
     { kind: "other_fixed", net: "5", gross: "5", basis: "per_year", taxed: false, label: "Meter" },
   ],
-  source_ref: null,
 };
 
 function rows(element: Element): HTMLDetailsElement[] {

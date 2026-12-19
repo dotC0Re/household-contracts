@@ -1321,8 +1321,6 @@
       "billing_first_end": "End of the first billing period",
       "billing_months": "Billing period in months",
       "outcome": "Outcome",
-      "lead_days": "Lead days",
-      "source_ref": "Source reference",
       "valid_from": "Valid from",
       "valid_to": "Valid until",
       "components": "Price components",
@@ -1359,9 +1357,7 @@
       "billing_months": "Length of a billing period in months, 12 for annual billing.",
       "outcome": "Usually set by completing a deadline.",
       "special_cancellation": "Default: an increase or a change of terms opens a special cancellation, a decrease does not.",
-      "source_ref": "Optional reference to the source in your own records, such as a folder or file name. Not a customer, contract or meter number.",
-      "in_arrears": "On if each instalment pays for the interval before its due date. Off if it pays for the interval starting on its due date.",
-      "lead_days": "Days before a deadline when it becomes due. Empty: the household default."
+      "in_arrears": "On if each instalment pays for the interval before its due date. Off if it pays for the interval starting on its due date."
     },
     "option": {
       "yes": "Yes",
@@ -1628,143 +1624,12 @@
         "other": "{name}: not available"
       }
     },
-    "offer": {
-      "title": "Compare an offer",
-      "intro": "Type in an offer from another supplier. It is priced with this household's consumption and compared with the current contract continued at its prices. Nothing is stored: leaving this view drops the offer.",
-      "bonus_n": "Bonus {n}",
-      "action": {
-        "open": "Compare an offer",
-        "add_bonus": "Add bonus",
-        "remove_bonus": "Remove bonus",
-        "take": "Take as follow-up contract"
-      },
-      "field": {
-        "consumption": "Annual consumption in {unit}",
-        "minimum_term": "Minimum term in months",
-        "guarantee_months": "Price guarantee in months from the start",
-        "after_months": "Paid after months"
-      },
-      "help": {
-        "start": "Empty: the earliest start after the current contract, {date}.",
-        "start_unknown": "Empty: the earliest start after the current contract.",
-        "consumption_meter": "Empty: the meter's consumption of the last 365 days. A value scales it to this annual total.",
-        "consumption_no_meter": "This service has no meter: type in the annual consumption, or only the fixed costs are compared.",
-        "minimum_term": "0 or empty: no minimum term.",
-        "tax_rate": "Amounts including tax use the tax rate on {date}: {rate} %.",
-        "no_tax_rate": "No tax rate on {date}: add a tax period to the service or enter amounts without tax.",
-        "bonuses": "One-off bonuses as paid, e.g. a new-customer bonus. They count over the term, not in the saving per year.",
-        "take": "Adds the offer as a new contract to the draft of this service. Nothing is saved until \"Save\"."
-      },
-      "status": {
-        "incomplete_form": "Fill in the supplier and the prices to compare.",
-        "computing": "Computing…",
-        "findings": "Check the marked fields.",
-        "outdated": "The result belongs to the previous input."
-      },
-      "result": {
-        "title": "Result",
-        "empty": "The result appears here once the supplier and the prices are filled in.",
-        "first_year": "First year: {first} to {last}",
-        "term": "Term: {count} months",
-        "saving_per_year": "Saving per year, without bonuses",
-        "saving_over_term": "Saving over the term of {count} months, with bonuses",
-        "better": "The offer is cheaper",
-        "worse": "The offer is dearer",
-        "even": "No difference",
-        "break_even": "Break-even",
-        "advantage_ends": "Bonus advantage used up",
-        "month_ref": "Month {month}, until {date}",
-        "month_only": "Month {month}",
-        "none_within": "None within {count} months"
-      },
-      "column": {
-        "item": "Item",
-        "current": "Current contract, continued",
-        "offer": "Offer"
-      },
-      "row": {
-        "fixed": "Fixed costs, first year",
-        "consumption_costs": "Consumption costs, first year",
-        "total": "Total, first year",
-        "bonuses": "Bonuses in the term",
-        "term_costs": "Costs over the term, after bonuses"
-      },
-      "basis": {
-        "label": "Basis",
-        "previous_year": "the consumption of the last 365 days, {consumption} in the first year.",
-        "average": "the consumption of the last 365 days, projected on {count} days from the average, {consumption} in the first year.",
-        "typed": "typed in, {consumption} in the first year.",
-        "fixed_only": "none: this service has fixed costs only.",
-        "fixed_only_unit": "none: without a meter and a typed annual consumption only the fixed costs are compared.",
-        "unavailable": "not available: the meter has too little data. Type in an annual consumption."
-      },
-      "mark": {
-        "no_current": "No contract today: only the offer's costs are shown.",
-        "no_price_current": "Incomplete: the current contract has no price on {count} days.",
-        "no_price_offer": "Incomplete: the offer has no price on {count} days.",
-        "no_consumption": "Incomplete: no consumption is available, so consumption costs are not compared.",
-        "incomplete": "Incomplete result.",
-        "assumed_prices": "Current contract: no stored prices for {count} days; its last prices are assumed unchanged.",
-        "beyond_guarantee_current": "Current contract: its price guarantee ends on {date}; prices of {count} days after it are unknown.",
-        "no_guarantee_current": "Current contract: no price guarantee; prices of {count} days may change.",
-        "beyond_guarantee_offer": "Offer: its price guarantee ends on {date}; prices of {count} days after it are unknown.",
-        "no_guarantee_offer": "Offer: no price guarantee; prices of {count} days may change."
-      },
-      "switch": {
-        "title": "Switch dates",
-        "last_cancel_day": "Last day to cancel the current contract",
-        "already_ends": "The current contract already ends: no cancellation is needed.",
-        "current_end": "End of the current contract",
-        "no_current": "No contract today: the offer can start tomorrow.",
-        "earliest_start": "Earliest start",
-        "start": "Start compared",
-        "gap": "Without a contract",
-        "overlap": "Both contracts run",
-        "special_cancellation": "Special cancellation of the current contract by",
-        "offer_first_cancel_by": "Offer: first day to cancel",
-        "offer_first_end": "Offer: end of the minimum term",
-        "offer_no_term": "Offer: no minimum term.",
-        "days": "{count} days",
-        "note": "Dates to cancel are the last day the notice must arrive."
-      },
-      "chart": {
-        "title": "Cumulative saving per month",
-        "line": "Cumulative saving, with bonuses",
-        "bonus": "Bonus paid",
-        "axis": "Months from the start; above zero the offer is ahead",
-        "values": "Monthly costs and cumulative saving",
-        "month": "Month",
-        "cumulative": "Cumulative saving"
-      },
-      "note": "The comparison uses the prices typed in and this household's past consumption. It is not advice: prices after a price guarantee and future consumption are unknown, and conditions not entered here, such as one-off fees or deposits, are not counted.",
-      "error": {
-        "offer_not_possible": "Offers cannot be compared for this kind of service.",
-        "meter_unreadable": "The meter's consumption cannot be read. Type in an annual consumption.",
-        "scale_not_possible": "The annual consumption cannot be applied: the meter's consumption of the first year is not positive.",
-        "calculation_failed": "The comparison could not be computed.",
-        "unknown_service": "This service no longer exists.",
-        "other": "The comparison failed: {message}"
-      },
-      "end": {
-        "title": "End of the current contract",
-        "question": "The offer follows {contract}, which has no end yet. Enter its last day; only the end is set in the draft."
-      },
-      "group": {
-        "terms": "Terms"
-      },
-      "summary": {
-        "no_minimum_term": "No minimum term",
-        "guarantee": "price guarantee {period}",
-        "bonuses": "Bonuses: {count}"
-      }
-    },
     "error": {
       "not_loaded": "Household Contracts is not loaded.",
       "stale": "The service was changed elsewhere meanwhile. Reload it; nothing was saved.",
       "unknown_service": "This service no longer exists.",
       "unknown_contract": "The contract is not saved yet.",
       "year_out_of_range": "There is no cost overview for this year.",
-      "offer_not_possible": "Offers cannot be compared for this kind of service.",
       "meter_unreadable": "The meter could not be read.",
       "scale_not_possible": "The consumption cannot be distributed: the meter shows no positive consumption in this range.",
       "calculation_failed": "The figures could not be computed from the stored data. Check the tax rates and gas conversion values of the service.",
@@ -1782,8 +1647,6 @@
       "guarantee": "Price guarantee and special cancellation",
       "billing": "Billing",
       "outcome": "Outcome",
-      "reminders": "Reminders",
-      "source": "Source",
       "more": "More"
     },
     "summary": {
@@ -1792,7 +1655,6 @@
       "billing_every": "Every {period}",
       "first_end": "first period ends {date}",
       "default": "Default",
-      "lead_days": "Own lead days: {count}",
       "none": "None"
     },
     "draft_bar": {

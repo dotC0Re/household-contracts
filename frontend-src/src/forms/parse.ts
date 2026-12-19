@@ -1,6 +1,6 @@
 /**
  * Parsers of the text a user typed into a form field, shared by the item
- * form, the bill form and the offer. Each returns the value read and at most
+ * form, the bill form and the task forms. Each returns the value read and at most
  * one problem; whether an empty field is a problem ("required") is the
  * caller's rule, since the forms differ in it.
  *

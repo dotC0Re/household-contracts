@@ -14,7 +14,7 @@ import { isIsoDate } from "../../core/dates.ts";
 import { compareDec, formatDec, parseDec } from "../../core/decimal.ts";
 import { clone } from "../../draft/draft.ts";
 import { errorTexts } from "../../core/api.ts";
-import { CUBIC_METRE, hasUnitPrices, QUANTITY_TOLERANCE, SOURCE_REF_MAX } from "../../core/domain.ts";
+import { CUBIC_METRE, hasUnitPrices, QUANTITY_TOLERANCE } from "../../core/domain.ts";
 import { formatDelta, formatPercent, formatQuantity } from "../../core/format.ts";
 import type { Translate } from "../../core/i18n.ts";
 import type { LocalProblem } from "../../forms/field-specs.ts";
@@ -24,7 +24,6 @@ import {
   type Parsed,
   parseAmountField,
   parseDateField,
-  parseTextField,
 } from "../../forms/parse.ts";
 import { parsePath } from "../../draft/findings.ts";
 import { num, obj, type Raw, str } from "../../core/read.ts";
@@ -126,7 +125,6 @@ export interface BillForm {
   direction: Direction;
   new_advance: string;
   new_advance_from: string;
-  source_ref: string;
 }
 
 /** What the form needs to know about the service. */
@@ -153,7 +151,6 @@ export const BILL_FIELDS = [
   "balance",
   "new_advance",
   "new_advance_from",
-  "source_ref",
 ] as const;
 
 /** Whether the form offers the unit of the billed consumption, m³ or kWh (F-65). */
@@ -179,7 +176,6 @@ export function billForm(bill: Bill, decimalSign = "."): BillForm {
     direction: balance === "" ? "" : negative ? "back_payment" : "refund",
     new_advance: decimalText(bill.new_advance, decimalSign),
     new_advance_from: bill.new_advance_from ?? "",
-    source_ref: bill.source_ref ?? "",
   };
 }
 
@@ -195,7 +191,7 @@ function put(target: Raw, original: Raw, key: string, value: unknown): void {
 /**
  * The bill for the form values, merged into `original` so its ID and unknown
  * keys stay, and the problems the form sees by itself: required fields,
- * dates, numbers, signs, decimal places, text length and the balance's
+ * dates, numbers, signs, decimal places and the balance's
  * direction. The server checks everything else (DAT-18).
  */
 export function billInput(original: Bill, form: BillForm, context: BillContext): { bill: Bill; problems: LocalProblem[] } {
@@ -244,7 +240,6 @@ export function billInput(original: Bill, form: BillForm, context: BillContext):
 
   put(bill, source, "new_advance", kept(source.new_advance, amount("new_advance", form.new_advance, "positive")));
 
-  put(bill, source, "source_ref", take("source_ref", parseTextField(form.source_ref, SOURCE_REF_MAX)));
   return { bill: bill as Bill, problems };
 }
 
@@ -576,7 +571,6 @@ export function takeAdvance(data: ServiceData, index: number, bill: Bill): TakeA
     amount: String(amount),
     interval_months: schedule?.interval_months ?? 1,
     in_arrears: schedule?.in_arrears ?? false,
-    source_ref: null,
   };
   const month = from.slice(0, 7);
   const taken = (data.contracts[target].advances ?? []).some(

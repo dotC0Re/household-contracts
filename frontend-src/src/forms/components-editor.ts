@@ -1,5 +1,5 @@
 /**
- * The price-component rows of the item form and the offer. A row shows as one
+ * The price-component rows of the forms. A row shows as one
  * line, "Unit price · per unit · 0.312 € gross"; tapping it expands its
  * editor with kind, basis, the amount and a segmented gross/net toggle, the
  * amount on the other side of the tax, and "More" with the tax flag and the

@@ -74,7 +74,6 @@ export function renderContract(ctx: SectionContext, contract: Contract, index: n
           : "–",
       )}
       ${termItem(t("field.special_preset"), contract.special_preset ? t(`option.special_preset.${contract.special_preset}`) : t("option.category_default"))}
-      ${contract.source_ref ? termItem(t("field.source_ref"), contract.source_ref) : nothing}
     </dl>
     ${renderPricePeriods(ctx, contract, index, placed)} ${renderNotices(ctx, contract, index, placed)}
     ${renderBonuses(ctx, contract, index, placed)} ${renderAdvances(ctx, contract, index, placed)}

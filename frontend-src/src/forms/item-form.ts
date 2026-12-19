@@ -21,9 +21,7 @@ import {
   componentKindsFor,
   DATE_MAX,
   DATE_MIN,
-  DEADLINE_KINDS,
   DURATION_UNITS,
-  LEAD_DAYS_MAX,
 } from "../core/domain.ts";
 import {
   type FieldSpec,
@@ -35,15 +33,11 @@ import {
 } from "./field-specs.ts";
 import {
   checkField,
-  describedBy,
   durationField,
   fieldGroup,
   type FieldState,
-  fieldMessages,
   GroupState,
-  infoButton,
   inputField,
-  isInvalid,
   selectField,
 } from "./controls.ts";
 import { type GroupId, GROUPS, groupSummary } from "./group-summary.ts";
@@ -86,11 +80,7 @@ const HELP_FIELDS = new Set([
   "billing_months",
   "outcome",
   "special_cancellation",
-  "source_ref",
 ]);
-
-/** Help that stays visible: the household must see it to enter correctly (CFG-05, CFG-28). */
-const VISIBLE_HELP = new Set(["source_ref"]);
 
 let formCounter = 0;
 
@@ -155,11 +145,6 @@ export class HcItemForm extends LitElement {
       .row {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 8px;
-      }
-      .lead {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
         gap: 8px;
       }
       .grid > .wide-field {
@@ -331,7 +316,7 @@ export class HcItemForm extends LitElement {
     return html`${open}${groups}`;
   }
 
-  /** Whether a field shows a problem of its own or a finding, also of a part such as `lead_days.cancel_by`. */
+  /** Whether a field shows a problem of its own or a finding, also of a part such as `notice_period.number`. */
   private hasMessages(name: string, local: LocalProblem[]): boolean {
     if (local.some((p) => p.field === name)) return true;
     for (const [field, list] of this.findings) {
@@ -365,7 +350,6 @@ export class HcItemForm extends LitElement {
       own: own.map((p) => t(`problem.${p.code}`)),
       found: server,
       help: HELP_FIELDS.has(field.name) ? t(`help.${field.name}`) : undefined,
-      helpVisible: VISIBLE_HELP.has(field.name),
       helpLabel: t("action.help"),
     };
     const value = this.values[field.name];
@@ -400,35 +384,6 @@ export class HcItemForm extends LitElement {
           unitLabel: t("field.duration_unit"),
           onChange: (next) => this.setValue(field.name, { ...duration, ...next }),
         });
-      }
-      case "lead_days": {
-        const lead = (value ?? {}) as Record<string, string>;
-        const fieldset = { ...state, help: t("help.lead_days") };
-        const invalid = isInvalid(fieldset) ? "true" : "false";
-        return html`<fieldset class="wide-field" aria-describedby=${describedBy(fieldset)}>
-          <legend><span class="label-row">${fieldset.label}${infoButton(fieldset)}</span></legend>
-          <span class="hint" id="${fieldset.id}-help" hidden>${fieldset.help}</span>
-          <div class="lead">
-            ${DEADLINE_KINDS.map((kind) => {
-              const leadId = this.fieldId(`lead_${kind}`);
-              return html`<div class="field">
-                <label for=${leadId}>${t(`deadline_kind.${kind}`)}</label>
-                <input
-                  id=${leadId}
-                  type="number"
-                  min="0"
-                  max=${LEAD_DAYS_MAX}
-                  step="1"
-                  inputmode="numeric"
-                  aria-invalid=${invalid}
-                  .value=${lead[kind] ?? ""}
-                  @input=${(e: Event) => this.setValue(field.name, { ...lead, [kind]: (e.target as HTMLInputElement).value })}
-                />
-              </div>`;
-            })}
-          </div>
-          ${fieldMessages(`${fieldset.id}-msg`, fieldset.own, fieldset.found)}
-        </fieldset>`;
       }
       default:
         return inputField({

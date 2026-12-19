@@ -1,7 +1,7 @@
 /**
  * Defensive readers of command responses: a value of the wrong type reads as
  * missing instead of breaking the panel. The modules that interpret a
- * response (billing, offer, costs, balance) use these, so all read one number
+ * response (billing, costs, balance) use these, so all read one number
  * rule.
  *
  * Spec: U-10, U-32, D-124.

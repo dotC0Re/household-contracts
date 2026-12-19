@@ -2,7 +2,7 @@
  * Forms: outlined fields with their top label, info button, help and error
  * line; fieldsets, check boxes, the segmented toggle, the collapsible groups
  * with their summary line, and the compact price-component rows. Used by the
- * item form, the bill form and the offer.
+ * item form, the bill form and the task forms.
  *
  * Spec: CFG-11, CFG-26, CFG-27, CFG-28, U-07, U-08, U-12.
  */

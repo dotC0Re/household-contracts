@@ -54,7 +54,6 @@ function withBill(bill: Partial<Bill> = {}): ServiceData {
       balance: "109.5",
       new_advance: "85",
       new_advance_from: "2026-04-02",
-      source_ref: null,
       ...bill,
     },
   ];
@@ -162,7 +161,7 @@ test("the balance is an amount with refund or back-payment, stored with the sign
   assert.equal(directionKey("back_payment", "gas"), "back_payment");
 });
 
-test("the form's own problems: required, dates, numbers, signs, decimals, length", () => {
+test("the form's own problems: required, dates, numbers, signs, decimals", () => {
   const context = { category: "electricity" };
   const { problems } = billInput({ period_end: "", total: "" }, form({
     billed_from: "2026-02-30",
@@ -170,7 +169,6 @@ test("the form's own problems: required, dates, numbers, signs, decimals, length
     credits: "abc",
     advances: "1.1234567",
     new_advance: "0",
-    source_ref: "x".repeat(201),
   }), context);
   assert.deepEqual(
     problems.map((p) => `${p.field}:${p.code}`).sort(),
@@ -181,14 +179,13 @@ test("the form's own problems: required, dates, numbers, signs, decimals, length
       "credits:invalid_value",
       "new_advance:invalid_value",
       "period_end:required",
-      "source_ref:text_too_long",
       "total:required",
     ],
   );
 });
 
 test("an unchanged stored bill stays the same entry, unknown keys kept", () => {
-  const stored: Bill = { bill_id: "b9", period_end: "2026-02-28", total: "900.5", balance: "-12", source_ref: null, future: "kept" };
+  const stored: Bill = { bill_id: "b9", period_end: "2026-02-28", total: "900.5", balance: "-12", future: "kept" };
   const { bill, problems } = billInput(stored, billForm(stored, ","), { category: "electricity" });
   assert.deepEqual(problems, []);
   assert.deepEqual(bill, stored);
@@ -235,7 +232,7 @@ test("findings by path: from the draft's validation and from IFC-25", () => {
 });
 
 test("only a new input without own problems is sent, and only for a saved contract", () => {
-  const bill: Bill = { bill_id: "b1", period_end: "2026-02-28", total: "900", balance: null, credits: null, source_ref: "" };
+  const bill: Bill = { bill_id: "b1", period_end: "2026-02-28", total: "900", balance: null, credits: null };
   const first = comparisonRequest(bill, [], "c2", "");
   // Only the fields of DAT-18 that are set.
   assert.deepEqual(first.request, { bill_id: "b1", period_end: "2026-02-28", total: "900" });
@@ -366,7 +363,7 @@ test("take new advance: schedule day of the entry in force, month of the first d
   const take = takeAdvance(data, C2, data.contracts[C2].bills?.[0] as Bill);
   assert.equal(take.state, "ready");
   assert.equal(take.contract, C2);
-  assert.deepEqual(take.advance, { valid_from: "2026-04-15", amount: "85", interval_months: 1, in_arrears: false, source_ref: null });
+  assert.deepEqual(take.advance, { valid_from: "2026-04-15", amount: "85", interval_months: 1, in_arrears: false });
   // The schedule day is kept at most at the month's end.
   assert.equal(scheduleDay("2026-04-02", { valid_from: "2025-01-31", amount: "1" }), "2026-04-30");
   assert.equal(scheduleDay("2028-02-03", { valid_from: "2025-01-31", amount: "1" }), "2028-02-29");
@@ -382,7 +379,7 @@ test("take new advance copies interval and arrears, else monthly and not in arre
   const none = withBill();
   none.contracts[C2].advances = [];
   const plain = takeAdvance(none, C2, none.contracts[C2].bills?.[0] as Bill);
-  assert.deepEqual(plain.advance, { valid_from: "2026-04-02", amount: "85", interval_months: 1, in_arrears: false, source_ref: null });
+  assert.deepEqual(plain.advance, { valid_from: "2026-04-02", amount: "85", interval_months: 1, in_arrears: false });
 });
 
 test("take new advance is marked taken by amount and month, and disabled without a contract", () => {

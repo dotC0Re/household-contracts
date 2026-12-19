@@ -38,7 +38,6 @@ test("operations return a new draft and leave the input unchanged", () => {
   const { data: next, ref } = putItem(data, { kind: "tax_period", index: -1 }, {
     valid_from: "2027-01-01",
     rate: "20",
-    source_ref: null,
   });
   assert.equal(JSON.stringify(data), before);
   assert.deepEqual(ref, { kind: "tax_period", index: 2 });
@@ -207,4 +206,11 @@ test("the payload drops the displayed gross and keeps gross entries", () => {
   ]);
   assert.equal(payload.contracts[0].future_key, "kept");
   assert.equal(data.contracts[0].price_periods[0].components[0].gross, "0.2975");
+});
+
+test("the payload carries neither source_ref nor lead_days of a 0.9.1 answer (REM-02, REM-04, D-165)", () => {
+  const payload = JSON.stringify(toPayload(createDraft(electricity())));
+  assert.equal(payload.includes("source_ref"), false);
+  assert.equal(payload.includes("lead_days"), false);
+  assert.equal(payload.includes('"future_key":"kept"'), true);
 });

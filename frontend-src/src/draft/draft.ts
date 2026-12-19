@@ -301,7 +301,6 @@ export function copyPricePeriod(period: PricePeriod, validFrom: string): PricePe
       }
       return rest;
     }),
-    source_ref: null,
   };
   return copy;
 }
@@ -364,10 +363,13 @@ export function tooManyDecimals(text: string): boolean {
 /**
  * The draft as IFC-16 and IFC-17 take it: a component entered gross carries
  * `gross` and `includes_tax` without `net`; every other component carries
- * its `net` only, without the `gross` that IFC-15 shows next to it.
+ * its `net` only, without the `gross` that IFC-15 shows next to it. The
+ * keys removed in 0.10.0, `source_ref` and `lead_days`, are not sent
+ * (REM-02, REM-04).
  */
 export function toPayload(data: ServiceData): ServiceData {
   const payload = clone(data);
+  dropRemovedKeys(payload);
   for (const contract of payload.contracts) {
     for (const period of contract.price_periods) {
       period.components = period.components.map((component) => {
@@ -382,3 +384,21 @@ export function toPayload(data: ServiceData): ServiceData {
   return payload;
 }
 
+
+/** Keys of 0.9.1 the panel no longer sends; the server drops them as well (D-165). */
+const REMOVED_KEYS = ["source_ref", "lead_days"];
+
+function dropKeys(item: object): void {
+  for (const key of REMOVED_KEYS) delete (item as Record<string, unknown>)[key];
+}
+
+/** Delete the removed keys from every item of `data`, in place. */
+function dropRemovedKeys(data: ServiceData): void {
+  [...(data.tax_periods ?? []), ...(data.conversion_periods ?? [])].forEach(dropKeys);
+  for (const contract of data.contracts ?? []) {
+    dropKeys(contract);
+    for (const list of [contract.price_periods, contract.notices, contract.bonuses, contract.advances, contract.bills ?? []]) {
+      (list ?? []).forEach(dropKeys);
+    }
+  }
+}

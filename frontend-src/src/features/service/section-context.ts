@@ -15,7 +15,6 @@ import type { Translate } from "../../core/i18n.ts";
 import type { Item, ItemRef } from "../../draft/draft.ts";
 import type { GroupId } from "../../forms/group-summary.ts";
 import { contractLabel } from "../../core/format.ts";
-import type { OfferTake } from "../offer/offer-view.ts";
 import { hasFindings, type PlacedFindings } from "../../draft/findings.ts";
 import type { Contract, Deadline, Finding, ServiceData, ServiceResult, ValidateResult } from "../../core/types.ts";
 
@@ -25,7 +24,6 @@ export type DialogState =
   | { type: "delete"; ref: ItemRef }
   | { type: "follow_up"; contract: number }
   | { type: "copy_period"; ref: ItemRef }
-  | { type: "offer_end"; contract: number; take: OfferTake }
   | { type: "compare"; contract: number; index: number; result: BillComparison | null; findings?: Finding[]; error?: unknown }
   | { type: "preview"; result: ValidateResult | null; error?: unknown }
   | { type: "discard" }

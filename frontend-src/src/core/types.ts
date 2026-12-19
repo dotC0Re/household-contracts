@@ -17,14 +17,12 @@ export interface Duration extends Extra {
 export interface TaxPeriod extends Extra {
   valid_from: string;
   rate: string;
-  source_ref?: string | null;
 }
 
 export interface ConversionPeriod extends Extra {
   valid_from: string;
   calorific_value: string;
   z_number: string;
-  source_ref?: string | null;
 }
 
 export interface Component extends Extra {
@@ -45,7 +43,6 @@ export interface PricePeriod extends Extra {
   valid_from: string;
   valid_to?: string | null;
   components: Component[];
-  source_ref?: string | null;
 }
 
 export interface Notice extends Extra {
@@ -55,7 +52,6 @@ export interface Notice extends Extra {
   kind: string;
   special_cancellation?: boolean | null;
   period_id?: string | null;
-  source_ref?: string | null;
 }
 
 export interface Bonus extends Extra {
@@ -64,7 +60,6 @@ export interface Bonus extends Extra {
   amount: string;
   expected: string;
   received?: string | null;
-  source_ref?: string | null;
 }
 
 export interface Advance extends Extra {
@@ -73,7 +68,6 @@ export interface Advance extends Extra {
   amount: string;
   interval_months?: number;
   in_arrears?: boolean;
-  source_ref?: string | null;
 }
 
 /**
@@ -96,7 +90,6 @@ export interface Bill extends Extra {
   balance?: string | null;
   new_advance?: string | null;
   new_advance_from?: string | null;
-  source_ref?: string | null;
 }
 
 /** A closed billing period of IFC-15 `billing_periods` (0.7.0). */
@@ -125,9 +118,7 @@ export interface Contract extends Extra {
   guarantee_until?: string | null;
   special_preset?: string | null;
   special_window?: Duration | null;
-  lead_days?: { [kind: string]: number };
   outcome?: string | null;
-  source_ref?: string | null;
   price_periods: PricePeriod[];
   notices: Notice[];
   bonuses: Bonus[];
