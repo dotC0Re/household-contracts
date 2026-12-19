@@ -4,8 +4,9 @@ Date: 2026-12-19. Basis: the owner's feedback of 2026-12-19 with a screenshot of
 the overview at desktop width, the panel's source at `1a3b42a`, the
 translation files, and the panel on REF (only aggregated facts are recorded
 here). Status: strategy agreed; the owner decided the questions of section 4 on
-2026-12-19 (F-87 to F-94, section 5). The release specification of 0.10.0
-follows.
+2026-12-19 (F-87 to F-94, section 5); an independent design review
+(`ux-design-review-0.10.0.md`) led to F-95 to F-101 the same day (section 6).
+The release specification of 0.10.0 follows.
 
 ## 1. The owner's feedback
 
@@ -102,3 +103,28 @@ The owner has already decided on 2026-12-19, and nothing more needs to be asked 
 | F-94 | Lead times are set only in the options. The "Reminders" group of the contract form goes, and a migration removes the lead times stored per contract. | Seven settings repeated in every contract are overload. On REF, no contract has lead times of its own. | Deadlines use the lead times of the options. No change on REF. |
 
 Already decided by the owner's feedback, without a question: only open deadlines are shown, both in the deadline section and in the timeline (UX-12); contract keys are not shown (UX-10).
+
+## 6. Design review and owner decisions F-95 to F-101 (2026-12-19)
+
+An independent design review, `docs/reviews/ux-design-review-0.10.0.md`, found that the concept cleans up the display but leaves data entry tied to the data model. The owner decided its points as follows.
+
+| ID | Decision | Reason | Consequence |
+|---|---|---|---|
+| F-95 | The service page offers four task forms as visible buttons: "Preisänderung", "Rechnung", "Abschlag ändern" and "Neuer Vertrag". Each writes all the records it needs in one save. Rare records (bonus, correcting a price, tax, conversion values) are in a ⋮ menu. This replaces F-92's generic "Add" menu. | A price-change letter takes about 11 clicks and 7 entries today. The same date is typed twice, the link to the period is picked by hand, and a forgotten notice silently loses the special-cancellation deadline. | The task forms take prefills from the current contract: prices, the term and the advance. A price change creates the period, the notice and their link together. The bill form takes over the new advance at once. |
+| F-96 | The deadline effect of a change is shown as a line inside the form while it is filled in. "Save" stores at once and a message confirms it. Only deletion still asks first. No undo. This replaces F-90's preview dialog. | With task forms, nearly every entry touches a deadline, so a preview would come almost every time. | The save-preview dialog goes. The form calls the existing validation while the owner types. |
+| F-97 | The service page opens with one "Current" block: the contract, its price, then "Next" with the open deadlines, split into "now" and "later". Each deadline has a relative time and the task button that settles it. The columns reminder, state and contract go. There is no "done" button; completing deadlines stays with the task system. This replaces items 1 and 2 of F-92. | Separate blocks repeat dates, such as the guarantee end in both the terms and the deadlines. | Items 3 to 5 of F-92 stay: current price details and bills only when present, then "History" and "Advanced". |
+| F-98 | The overview has one "Next" cell per service, in which a problem comes before the next deadline, and a total row "Gesamt ≈ … €/Monat". The monthly cost is the projected cost of the next 12 months at current prices, divided by 12. Without a meter it is the fixed costs only, marked as such. The list is centred, at most about 1040 px wide, styled like Home Assistant's lists. This refines F-91. | A cost figure needs a stated basis, and two columns for problem and deadline split one answer. | The overview command supplies the projection and its basis. The service page names the basis ("bei ≈ … kWh/Jahr"). |
+| F-99 | A new service copies its tax periods in this order: from a service of the same category; otherwise from a service that is not gas or heat; otherwise the form asks, with 19 % prefilled. The copied rate is shown once on the new service. This corrects F-93. | Copying from the most recently changed service could give a new service the reduced gas rate of 2022 to 2024, unseen. | The copy is made when the service's first contract is saved. |
+| F-100 | The timeline is removed. "History" is a list of the earlier contracts with their period, supplier, outcome and the number of price periods and bills; each entry opens. | With only open deadlines and the history collapsed, the timeline shows one to three bars and is the most complex view. | Timeline code, tests and texts go, and the specification is changed. |
+| F-101 | Unit prices are shown and typed in ct/kWh or ct/m³, as on suppliers' letters. Fixed components are shown summed as "Grundkosten €/Monat". Reductions such as the grid-fee reduction appear only in the expanded breakdown, never as a negative headline. Amounts are stored in euros as before. | Converting 35,69 ct into 0,3569 € invites decimal errors, and a negative "fixed price" puzzles. | Only display and entry change. The store, the export and the deadline interface stay as they are. |
+
+The release specification also adopts the review's remaining points as details, with no owner decision needed:
+
+- the contract form shows about eight visible decisions: initial term as one control, the outcome out of the form, the special-cancellation preset and the guarantee type behind defaults (point 6);
+- the subentry flow ends with a link to the service in the panel, and an empty service shows "Vertrag erfassen" (point 9);
+- "du" throughout, task words instead of model words, short deadline names and no explanatory paragraphs (point 10);
+- the service page header has one ⋮ menu for the integration-page actions and no category badge (point 11);
+- the expected balance is one line with details on demand (point 12);
+- on a phone, a sticky "Erfassen" button, a numeric keypad and prefilled dates (point 13);
+- focus and an announcement after saving, icon and text instead of colour alone, "≈" instead of italics (point 14);
+- the options are grouped in sections (point 15).
