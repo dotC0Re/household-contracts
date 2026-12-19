@@ -154,3 +154,23 @@ test("Gekündigt … and Bonus erhalten are date questions that save at once (T-
   data = await save(element, dialog, hass);
   assert.equal(data.contracts[1].bonuses[0].received, "2026-12-14");
 });
+
+test("below PAR-27 one sticky Erfassen menu holds the four tasks (CFG-39)", async () => {
+  const { viewport } = await import("../../helpers/dom.ts");
+  viewport(375);
+  try {
+    const hass = hassWith();
+    const element = await mount<Page>("household-contracts-service", { ws: hass, serviceId: "s1" });
+    const root = shadow(element);
+    assert.equal(root.querySelector(".current .tasks"), null, "no task buttons in the block");
+    const capture = root.querySelector(".capture household-contracts-menu") as Element & { items: { label: string }[] };
+    assert.deepEqual(
+      capture.items.map((item) => item.label),
+      ["task.price_change", "task.bill", "task.advance", "task.new_contract"],
+    );
+    assert.equal(text(shadow(capture).querySelector("button.trigger")), "task.capture");
+    assert.equal(root.querySelector("table"), null, "no table on the phone");
+  } finally {
+    viewport(1024, 768);
+  }
+});

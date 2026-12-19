@@ -192,9 +192,6 @@ export class HcCosts extends LitElement {
         font-size: 12px;
         color: var(--secondary-text-color);
       }
-      .expected {
-        font-style: italic;
-      }
       details.mark {
         display: inline;
       }
@@ -352,6 +349,11 @@ export class HcCosts extends LitElement {
 
   private money(value: number | null): string {
     return formatMoney(value, this.view?.currency ?? this.currency, this.locale);
+  }
+
+  /** A projected amount, marked with a visible "≈" (CFG-38). */
+  private approx(value: number | null): string {
+    return value === null ? "–" : `≈ ${this.money(value)}`;
   }
 
   /**
@@ -524,7 +526,7 @@ export class HcCosts extends LitElement {
             ? nothing
             : html`<span class="line sub expected">–</span>`
           : html`<span class="line sub expected"
-              >${t(column === "bonuses" ? "costs.expected_bonuses" : "costs.expected_amount", { amount: this.money(expected) })}${expectedMark}</span
+              >${t(column === "bonuses" ? "costs.expected_bonuses" : "costs.expected_amount", { amount: column === "bonuses" ? this.money(expected) : this.approx(expected) })}${expectedMark}</span
             >`;
       return html`<td class="num">
         <span class="line">${this.money(columnValue(figures.soFar, column, basis))}${mark}</span>
@@ -547,7 +549,7 @@ export class HcCosts extends LitElement {
       </td>
       <td class="num">
         <span class="line">${this.renderDelta(soFar, income)}</span>
-        <span class="line sub expected">${this.renderDelta(year, income)}</span>
+        <span class="line sub expected">≈ ${this.renderDelta(year, income)}</span>
       </td>`;
   }
 
@@ -637,9 +639,9 @@ export class HcCosts extends LitElement {
       if ((!soFar.complete && soFar.delta !== null) || (!year.complete && year.delta !== null)) note(t("costs.comparison_incomplete"));
       const expected = totalOf(figures.year, basis);
       lines = html`${item(`${t("costs.column.total")} ${t("costs.so_far")}`, this.money(totalOf(figures.soFar, basis)))}
-        ${item(t("costs.expected_year_end"), html`<span class="expected">${expected === null ? "–" : this.money(expected)}</span>`)}
+        ${item(t("costs.expected_year_end"), html`<span class="expected">${this.approx(expected)}</span>`)}
         ${item(previousLabel, html`${this.money(soFar.previous)}<span class="sub">${t("costs.whole_year", { amount: this.money(year.previous) })}</span>`)}
-        ${item(t("costs.column.difference"), html`${this.renderDelta(soFar, income, false)}<span class="sub expected">${this.renderDelta(year, income, false)}</span>`)}`;
+        ${item(t("costs.column.difference"), html`${this.renderDelta(soFar, income, false)}<span class="sub expected">≈ ${this.renderDelta(year, income, false)}</span>`)}`;
     }
     const bonuses = view.current ? figures.expectedBonuses : 0;
     return html`<dl class="figures">${lines}
@@ -663,7 +665,7 @@ export class HcCosts extends LitElement {
       ...(f.bonuses ? [`${t("costs.column.bonuses")} ${this.money(f.bonuses)}`] : []),
     ];
     return html`<li class="cost-card">
-      <span class="card-primary ${projected ? "expected" : ""}">${name}${projected ? ` (${t(`costs.kind.${month.kind}`)})` : ""} · ${this.money(totalOf(f, basis))}</span>
+      <span class="card-primary ${projected ? "expected" : ""}">${name}${projected ? ` (${t(`costs.kind.${month.kind}`)})` : ""} · ${projected ? this.approx(totalOf(f, basis)) : this.money(totalOf(f, basis))}</span>
       <span class="card-secondary">${parts.join(" · ")}</span>
       <dl class="figures">
         <dt>${t("costs.column.previous")}</dt><dd>${this.money(totalOf(month.previous, basis))}</dd>
@@ -712,16 +714,17 @@ export class HcCosts extends LitElement {
     const projected = month.kind !== "actual";
     const cls = projected ? "num expected" : "num";
     const noProjection = month.kind === "projected" && (month.projection === "unavailable" || month.projection === null) && !f.complete;
+    const amount = (value: number | null) => (projected ? this.approx(value) : this.money(value));
     return html`<tr>
       <th class="name" scope="row">
         ${name}
         ${projected ? html`<span class="sub expected">${t(`costs.kind.${month.kind}`)}</span>` : nothing}
       </th>
-      <td class=${cls}>${this.money(f.fixed)}</td>
-      <td class=${cls}>${this.money(f.consumptionCosts)}</td>
-      ${service.meter ? html`<td class=${cls}>${formatQuantity(month.consumption, service.unit, this.locale)}</td>` : nothing}
-      <td class=${cls}>${this.money(f.bonuses)}</td>
-      <td class=${cls}>${this.money(totalOf(f, basis))}${this.mark(missingText(t, f, 0, noProjection))}</td>
+      <td class=${cls}>${amount(f.fixed)}</td>
+      <td class=${cls}>${amount(f.consumptionCosts)}</td>
+      ${service.meter ? html`<td class=${cls}>${projected ? "≈ " : ""}${formatQuantity(month.consumption, service.unit, this.locale)}</td>` : nothing}
+      <td class=${cls}>${amount(f.bonuses)}</td>
+      <td class=${cls}>${amount(totalOf(f, basis))}${this.mark(missingText(t, f, 0, noProjection))}</td>
       <td class="num">${this.money(totalOf(month.previous, basis))}${this.mark(missingText(t, month.previous))}</td>
       <td class="num">${this.renderDelta(compare(f, month.previous, basis), service.income)}</td>
     </tr>`;

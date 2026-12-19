@@ -43,7 +43,7 @@ import { NarrowController } from "../../ui/viewport.ts";
 import { canCompareBill, compareOnRequest, takeNewAdvance } from "../billing/bill-dialogs.ts";
 import { renderBalance } from "../billing/billing-section.ts";
 import { contractOfDeadline } from "../billing/billing.ts";
-import { renderCurrent, renderEmpty } from "./current-block.ts";
+import { captureMenu, renderCurrent, renderEmpty } from "./current-block.ts";
 import {
   type AdvanceInput,
   bonusOf,
@@ -579,6 +579,7 @@ export class HcService extends LitElement {
       ${current !== null ? renderCurrent(ctx, data.contracts[current], current) : renderEmpty(ctx, () => this.showAdvanced())}
       ${current !== null && ctx.balance ? renderBalance(ctx, ctx.balance) : nothing}
       ${renderHistory(ctx)} ${renderAdvanced(ctx, this.advancedOpen, (open) => (this.advancedOpen = open))}
+      ${current !== null && ctx.narrow ? captureMenu(ctx, current) : nothing}
       ${this.renderDialog(ctx)}
     </div>`;
   }

@@ -38,12 +38,15 @@ export class HcMenu extends LitElement {
   static override properties = {
     items: { attribute: false },
     label: { type: String },
+    text: { type: String },
     open: { state: true },
   };
 
   declare items: MenuItem[];
   /** The accessible name of the button, such as "Actions: Bonus Welcome". */
   declare label: string;
+  /** A visible text instead of the ⋮ icon, such as "Erfassen" (CFG-39). */
+  declare text: string;
   declare open: boolean;
   private readonly uid = `m${(counter += 1)}`;
   /** Where focus goes once the list is open: the first or the last item. */
@@ -57,6 +60,7 @@ export class HcMenu extends LitElement {
     super();
     this.items = [];
     this.label = "";
+    this.text = "";
     this.open = false;
   }
 
@@ -65,6 +69,9 @@ export class HcMenu extends LitElement {
     css`
       :host {
         display: inline-block;
+      }
+      .trigger.primary {
+        width: 100%;
       }
       .popup {
         position: fixed;
@@ -119,14 +126,14 @@ export class HcMenu extends LitElement {
     const supportsPopover = typeof HTMLElement !== "undefined" && "showPopover" in HTMLElement.prototype;
     return html`<button
         type="button"
-        class="icon trigger"
-        aria-label=${this.label}
+        class=${this.text ? "primary trigger" : "icon trigger"}
+        aria-label=${this.text ? nothing : this.label}
         aria-haspopup="menu"
         aria-expanded=${this.open ? "true" : "false"}
         aria-controls="${this.uid}-menu"
         @click=${this.toggle}
         @keydown=${this.onTriggerKey}
-      >${icon(MORE_ICON)}</button>
+      >${this.text || icon(MORE_ICON)}</button>
       <div
         id="${this.uid}-menu"
         class="popup"

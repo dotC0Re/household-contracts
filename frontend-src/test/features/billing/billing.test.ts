@@ -532,3 +532,21 @@ test("the status line of the live comparison: unsaved contract, running, outdate
   assert.equal(billCompareStatus({ ...base, failed: true }), null);
   assert.equal(billCompareStatus({ ...base, shown: true }), null);
 });
+
+test("below PAR-27 the comparison is a list of label and value, no table (CFG-39)", async () => {
+  const { mount, shadow, viewport } = await import("../../helpers/dom.ts");
+  await import("../../../src/features/billing/bill-comparison.ts");
+  viewport(375);
+  try {
+    const element = await mount("household-contracts-bill-comparison", { view: readBillComparison(answer()), category: "electricity" });
+    const root = shadow(element);
+    assert.equal(root.querySelector("table"), null, "no table on the phone");
+    const items = [...root.querySelectorAll(".figure-list > li")];
+    assert.ok(items.length > 0);
+    const terms = [...items[0].querySelectorAll("dt")].map((dt) => dt.textContent?.trim());
+    assert.deepEqual(terms.slice(0, 2), ["billing.compare.bill", "billing.compare.own"]);
+    element.remove();
+  } finally {
+    viewport(1024, 768);
+  }
+});

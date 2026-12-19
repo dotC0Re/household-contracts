@@ -1112,7 +1112,8 @@
       "same_supplier": "Gleicher Anbieter",
       "advance_amount": "Abschlag",
       "cancelled_end": "Vertrag endet am",
-      "received_on": "Erhalten am"
+      "received_on": "Erhalten am",
+      "capture": "Erfassen"
     },
     "current": {
       "title": "Aktuell",

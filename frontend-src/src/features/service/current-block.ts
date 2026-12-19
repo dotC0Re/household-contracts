@@ -18,6 +18,8 @@ import { advanceInForce } from "../billing/billing.ts";
 import { fixedOnly, readMonthlyCost } from "../overview/overview.ts";
 import { unitPriceText } from "../../core/price-units.ts";
 import { renderEntryLists } from "./entry-lists.ts";
+import type { MenuItem } from "../../ui/menu.ts";
+import "../../ui/menu.ts";
 import { menu } from "./list-view.ts";
 import { renderNext } from "./next-list.ts";
 import { componentLabel, componentValue, fixedPerMonth, periodOn, unitPriceOf } from "./price-lines.ts";
@@ -132,6 +134,14 @@ function blockMenu(ctx: SectionContext, contract: Contract, c: number): Template
     ],
     `${t("common.actions")}: ${contractName(contract)}`,
   );
+}
+
+/** Below PAR-27: one sticky "Erfassen" button with the four tasks as a menu (CFG-39). */
+export function captureMenu(ctx: SectionContext, c: number): TemplateResult {
+  const items: MenuItem[] = BLOCK_TASKS.map((task) => ({ label: ctx.t(`task.${task}`), run: () => ctx.task(task, { contract: c }) }));
+  return html`<div class="capture">
+    <household-contracts-menu .text=${ctx.t("task.capture")} .items=${items}></household-contracts-menu>
+  </div>`;
 }
 
 /** The task buttons; below PAR-27 the sticky "Erfassen" button takes their place (CFG-39). */

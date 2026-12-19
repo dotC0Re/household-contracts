@@ -223,4 +223,18 @@ export const servicePageStyles = css`
     padding: 0 4px;
     text-decoration: underline;
   }
+  /* CFG-39: below PAR-27 one sticky "Erfassen" button at the bottom of the page. */
+  .capture {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(to bottom, transparent, var(--primary-background-color) 40%);
+  }
+  .capture household-contracts-menu {
+    width: 100%;
+    max-width: 480px;
+  }
 `;
