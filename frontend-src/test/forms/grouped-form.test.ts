@@ -1,7 +1,7 @@
-// Grouped forms and help (T-CFG-14, T-CFG-15, CFG-27, CFG-28): groups closed
-// with their summaries, a group with a finding open, "Edit billing" with only
-// "Billing" open, help behind info buttons; compact price-component rows with
-// the same entry handed over as before for the same input.
+// Grouped forms and help (T-CFG-14, T-CFG-15, T-CFG-22, CFG-11, CFG-27,
+// CFG-28): the contract form's "Mehr" closed with its summary and opened by a
+// finding, "Erstlaufzeit" as one control, help behind info buttons; compact
+// price-component rows typed in ct for kWh prices.
 import "../helpers/dom.ts";
 
 import assert from "node:assert/strict";
@@ -39,61 +39,70 @@ function groups(element: Element): Record<string, { open: boolean; summary: stri
   );
 }
 
-test("a new contract shows supplier, tariff, start and end open and every other field in a closed group (CFG-27)", async () => {
+test("the contract form shows the letter's facts open and the rest under Mehr (CFG-11)", async () => {
   const element = await form("contract", emptyItem("contract", { day: "2026-01-01" }));
   const root = shadow(element);
-  const open = [...root.querySelectorAll("form > .grid input")].map((i) => i.id.replace(/^f\d+-/, ""));
-  assert.deepEqual(open, ["supplier", "tariff", "start", "end"]);
+  const open = [...root.querySelectorAll("form > .grid input:not([type=radio])")].map((i) => i.id.replace(/^f\d+-/, ""));
+  assert.deepEqual(open, ["supplier", "tariff", "start", "minimum_term", "notice_period", "guarantee_until"]);
+  assert.equal(root.querySelectorAll('input[type="radio"][name$="-term_mode"]').length, 2, "Erstlaufzeit: months or until a date");
   assert.deepEqual(groups(element), {
-    term: { open: false, summary: "Continues open-ended" },
-    guarantee: { open: false, summary: "No price guarantee" },
-    billing: { open: false, summary: "Every 12 months · From the contract start" },
-    outcome: { open: false, summary: "Not set" },
+    more: { open: false, summary: "Continues open-ended · yearly, from the start of the contract" },
   });
+  assert.equal(root.querySelector<HTMLInputElement>('input[id$="-notice_period"]')?.value, "1", "prefilled with 1 month");
+  assert.equal(root.querySelector('select[id$="-outcome"]'), null, "no outcome without an end (D-168)");
   element.remove();
 });
 
-test("a closed group's summary shows the values set in it (CFG-27)", async () => {
+test("Erstlaufzeit writes the months or the date, never both (CFG-11)", async () => {
+  const element = await form("contract", { ...emptyItem("contract"), supplier: "Example", start: "2026-01-01", minimum_term: 12 });
+  const handed: Record<string, unknown>[] = [];
+  element.addEventListener("hc-form-submit", (event) => handed.push((event as CustomEvent).detail.item));
+  const root = shadow(element);
+  const date = root.querySelector<HTMLInputElement>('input[name$="-term_mode"][value="date"]') as HTMLInputElement;
+  date.checked = true;
+  date.dispatchEvent(new Event("change", { bubbles: true }));
+  await settle(element);
+  assert.equal(root.querySelector('input[id$="-minimum_term"]'), null);
+  enter(root.querySelector('input[id$="-first_term_end"]'), "2027-12-31");
+  await settle(element);
+  submit(root.querySelector("form"));
+  await settle(element);
+  assert.equal(handed[0].first_term_end, "2027-12-31");
+  assert.equal(handed[0].minimum_term, null);
+  element.remove();
+});
+
+test("Mehr's summary names the end and the billing; the outcome shows with an end (CFG-11, D-168)", async () => {
   const element = await form("contract", {
     ...emptyItem("contract"),
     supplier: "Example",
     start: "2026-01-01",
-    minimum_term: 12,
-    notice_period: { number: 1, unit: "months" },
-    guarantee_type: "full",
-    guarantee_until: "2026-12-31",
+    end: "2026-12-31",
+    renewal: "none",
     billing_first_end: "2026-12-31",
-    billing_months: 12,
+    billing_months: 6,
     outcome: "keep",
   });
   const until = formatDate("2026-12-31", "en");
   assert.deepEqual(groups(element), {
-    term: { open: false, summary: "Continues open-ended · 12 months · 1 month notice" },
-    guarantee: { open: false, summary: `${t("option.guarantee_type.full")} until ${until}` },
-    billing: { open: false, summary: `Every 12 months · first period ends ${until}` },
-    outcome: { open: false, summary: t("option.outcome.keep") },
+    more: { open: false, summary: `ends ${until} · ${t("option.renewal.none")} · every 6 months, first period ends ${until}` },
   });
+  assert.notEqual(shadow(element).querySelector('select[id$="-outcome"]'), null);
   element.remove();
 });
 
-test("a finding in a group opens that group only; Edit billing opens only Billing (CFG-27)", async () => {
-  const findings = new Map([["notice_period", [{ code: "invalid_value", message: "Too long." }]]]);
+test("a finding or a required field under Mehr opens it", async () => {
+  const findings = new Map([["renewal_notice", [{ code: "invalid_value", message: "Too long." }]]]);
   const element = await form("contract", emptyItem("contract", { day: "2026-01-01" }), { findings });
-  const open = Object.entries(groups(element)).filter(([, g]) => g.open).map(([id]) => id);
-  assert.deepEqual(open, ["term"]);
-  assert.equal(shadow(element).querySelector('details[data-group="term"]')?.classList.contains("has-problem"), true);
+  assert.equal(groups(element).more.open, true);
+  assert.equal(shadow(element).querySelector('details[data-group="more"]')?.classList.contains("has-problem"), true);
   element.remove();
-  const billing = await form("contract", emptyItem("contract", { day: "2026-01-01" }), { openGroups: ["billing"] });
-  assert.deepEqual(Object.entries(groups(billing)).filter(([, g]) => g.open).map(([id]) => id), ["billing"]);
-  billing.remove();
-});
-
-test("a required field in a closed group opens it on submit", async () => {
-  const element = await form("contract", { ...emptyItem("contract", { day: "2026-01-01" }), supplier: "X", renewal: "" });
-  submit(shadow(element).querySelector("form"));
-  await settle(element);
-  assert.equal(groups(element).term.open, true);
-  element.remove();
+  const required = await form("contract", { ...emptyItem("contract", { day: "2026-01-01" }), supplier: "X", renewal: "" });
+  assert.equal(groups(required).more.open, false);
+  submit(shadow(required).querySelector("form"));
+  await settle(required);
+  assert.equal(groups(required).more.open, true);
+  required.remove();
 });
 
 test("help texts are hidden behind info buttons and still referenced; no source field (CFG-28, REM-02)", async () => {
@@ -130,7 +139,7 @@ test("stored components show as one line each, collapsed; a new one opens expand
   const element = await form("price_period", period);
   const lines = rows(element).map((row) => text(row.querySelector(".component-line")));
   assert.deepEqual(rows(element).map((row) => row.open), [false, false, false]);
-  assert.match(lines[0], /^Unit price · per unit · .*0\.2975 gross$/);
+  assert.equal(lines[0], "Unit price · per unit · 29.75 ct gross", "a kWh price in ct (CFG-34)");
   assert.match(lines[1], /^Base fee · per month · .*11\.90 gross$/);
   assert.match(lines[2], /^Meter · per year · .*5\.00 not taxed$/);
   button(shadow(element), "Add a component").click();
@@ -148,7 +157,7 @@ test("an unchanged period and a gross/net switch hand over the stored components
   net.checked = true;
   net.dispatchEvent(new Event("change", { bubbles: true }));
   await settle(element);
-  assert.equal(shadow(element).querySelector<HTMLInputElement>('input[id$="components_0_-amount"]')?.value, "0.25");
+  assert.equal(shadow(element).querySelector<HTMLInputElement>('input[id$="components_0_-amount"]')?.value, "25", "the stored net in ct (CFG-34)");
   submit(shadow(element).querySelector("form"));
   await settle(element);
   assert.deepEqual(handed[0].components, period.components);
@@ -166,5 +175,56 @@ test("a typed gross amount is handed over as 0.8.0 computed it (T-CFG-15)", asyn
   const expected = componentFromEntry(period.components[1], "gross", "12.5", "19");
   assert.deepEqual(handed[0].components[1], expected);
   assert.deepEqual(handed[0].components[0], period.components[0]);
+  element.remove();
+});
+
+test("a kWh price is typed in ct and handed over in euros; at most 4 places (T-CFG-22)", async () => {
+  const element = await form("price_period", period);
+  const handed: { components: Record<string, unknown>[] }[] = [];
+  element.addEventListener("hc-form-submit", (event) => handed.push((event as CustomEvent).detail.item));
+  const amount = shadow(element).querySelector<HTMLInputElement>('input[id$="components_0_-amount"]') as HTMLInputElement;
+  assert.equal(amount.value, "29.75");
+  assert.match(text(shadow(element).querySelector(`label[for="${amount.id}"]`)), /ct\/kWh/);
+  enter(amount, "31.12345");
+  await settle(element);
+  submit(shadow(element).querySelector("form"));
+  await settle(element);
+  assert.equal(handed.length, 0, "5 places in ct are too many");
+  enter(amount, "31,1234");
+  await settle(element);
+  submit(shadow(element).querySelector("form"));
+  await settle(element);
+  assert.equal(handed[0].components[0].gross, "0.311234");
+  assert.equal(handed[0].components[0].includes_tax, true);
+  element.remove();
+});
+
+test("water stays in the currency per m³; a fixed amount is typed on its basis (T-CFG-22)", async () => {
+  const water = {
+    valid_from: "2026-01-01",
+    valid_to: null,
+    components: [
+      { kind: "unit_price", basis: "per_unit", taxed: true, label: null, net: "4.12" },
+      { kind: "base_fee", basis: "per_month", taxed: true, label: null, net: "10" },
+    ],
+  };
+  const element = await mount<Form>("household-contracts-item-form", {
+    kind: "price_period",
+    item: water,
+    context: { category: "water", taxPeriods, decimalSign: ",", periods: [], locale: "de", currency: "EUR" },
+    t,
+    findings: new Map(),
+  });
+  const handed: { components: Record<string, unknown>[] }[] = [];
+  element.addEventListener("hc-form-submit", (event) => handed.push((event as CustomEvent).detail.item));
+  const amount = (i: number) => shadow(element).querySelector<HTMLInputElement>(`input[id$="components_${i}_-amount"]`) as HTMLInputElement;
+  assert.equal(amount(0).value, "4,9028", "€/m³ gross, not ct");
+  assert.doesNotMatch(text(shadow(element).querySelector(`label[for="${amount(0).id}"]`)), /ct/);
+  enter(amount(1), "12,40");
+  await settle(element);
+  submit(shadow(element).querySelector("form"));
+  await settle(element);
+  assert.deepEqual(handed[0].components[0], water.components[0], "unchanged");
+  assert.deepEqual(handed[0].components[1], { kind: "base_fee", basis: "per_month", taxed: true, label: null, gross: "12.4", includes_tax: true });
   element.remove();
 });

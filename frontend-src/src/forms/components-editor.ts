@@ -1,13 +1,15 @@
 /**
  * The price-component rows of the forms. A row shows as one
- * line, "Unit price · per unit · 0.312 € gross"; tapping it expands its
- * editor with kind, basis, the amount and a segmented gross/net toggle, the
- * amount on the other side of the tax, and "More" with the tax flag and the
+ * line, "Unit price · per unit · 31.2 ct gross"; tapping it expands its
+ * editor with kind, basis, the amount, the amount on the other side of the
+ * tax, and "More" with the gross/net toggle (D-170), the tax flag and the
  * label. A new row, and a row with a problem, are expanded. The element
  * around it keeps the rows, the legend, its hints and the add button; this
  * renders the rows and reports changes.
  *
- * Spec: CFG-04, CFG-11, CFG-27, U-08.
+ * A kWh price is typed and shown in ct (CFG-34).
+ *
+ * Spec: CFG-04, CFG-11, CFG-27, CFG-34, D-170, U-08.
  */
 
 import { html, nothing, type TemplateResult } from "lit";
@@ -18,6 +20,7 @@ import { displayDec } from "../core/decimal.ts";
 import { componentAmounts } from "../draft/contract-rules.ts";
 import type { EntryMode } from "../draft/draft.ts";
 import { formatDecimal, formatMoney } from "../core/format.ts";
+import { centsOf, CENT_DECIMALS_MAX, inCents, priceUnit } from "../core/price-units.ts";
 import type { Finding } from "../core/types.ts";
 import { CHEVRON_ICON, icon } from "../ui/icons.ts";
 import { basisOptions, type ComponentRow, kindOptions, otherAmount, rowComponent } from "./component-entry.ts";
@@ -55,7 +58,9 @@ export function componentLine(row: ComponentRow, rate: string | null, t: Transla
   if (component) {
     const amounts = componentAmounts(component, rate);
     const value = row.mode === "net" || !row.taxed ? amounts.net : amounts.gross;
-    if (value !== null) amount = formatMoney(displayDec(value), currency, locale, 6);
+    const cents = row.cents && value !== null ? centsOf(value) : null;
+    if (cents !== null) amount = `${formatDecimal(displayDec(cents, CENT_DECIMALS_MAX), locale)} ct`;
+    else if (value !== null) amount = formatMoney(displayDec(value), currency, locale, 6);
   }
   const tax = row.taxed ? t(row.mode === "gross" ? "price.gross" : "price.net") : t("price.untaxed");
   return [kind, t(`option.basis.${row.basis}`), `${amount} ${tax}`].join(" · ");
@@ -92,7 +97,7 @@ export function componentRows(editor: ComponentsEditor): TemplateResult {
                 @change=${(e: Event) => {
                   const kind = (e.target as HTMLSelectElement).value;
                   const bases = basesFor(kind);
-                  set({ kind, basis: bases.includes(row.basis) ? row.basis : bases[0] });
+                  set({ kind, basis: bases.includes(row.basis) ? row.basis : bases[0], cents: inCents(editor.category, kind) });
                 }}
               >
                 ${kindOptions(editor.category, row.kind).map(
@@ -111,7 +116,7 @@ export function componentRows(editor: ComponentsEditor): TemplateResult {
           </div>
           <div class="amount-row">
             <div class="field">
-              <label for="${id}-amount">${t("field.amount")} *</label>
+              <label for="${id}-amount">${row.cents ? `${t("field.amount")} (ct/${priceUnit(editor.category)})` : t("field.amount")} *</label>
               <input
                 id="${id}-amount"
                 inputmode="decimal"
@@ -122,29 +127,29 @@ export function componentRows(editor: ComponentsEditor): TemplateResult {
                 @input=${(e: Event) => set({ text: (e.target as HTMLInputElement).value, edited: true })}
               />
             </div>
-            ${segmentedField({
-              id: `${id}-mode`,
-              label: t("field.entry_mode"),
-              own: [],
-              found: [],
-              value: row.taxed ? row.mode : "",
-              disabled: !row.taxed,
-              options: [
-                ["gross", t("price.gross_short")],
-                ["net", t("price.net_short")],
-              ],
-              onChange: (mode) => editor.onMode(index, mode as EntryMode),
-            })}
           </div>
           <span class="hint" id="${id}-amount-other" aria-live="polite"
             >${row.taxed
               ? html`${row.mode === "gross" ? t("price.net") : t("price.gross")}:
-                ${other === null ? "–" : formatDecimal(displayDec(other), editor.locale)}`
+                ${other === null ? "–" : formatDecimal(displayDec(other, row.cents ? CENT_DECIMALS_MAX : undefined), editor.locale)}`
               : t("price.untaxed")}</span
           >
           <details class="more" ?open=${row.kind === "other_fixed"}>
             <summary>${t("group.more")}${icon(CHEVRON_ICON)}</summary>
             <div>
+              ${segmentedField({
+                id: `${id}-mode`,
+                label: t("field.entry_mode"),
+                own: [],
+                found: [],
+                value: row.taxed ? row.mode : "",
+                disabled: !row.taxed,
+                options: [
+                  ["gross", t("price.gross_short")],
+                  ["net", t("price.net_short")],
+                ],
+                onChange: (mode) => editor.onMode(index, mode as EntryMode),
+              })}
               <label class="check"
                 ><input
                   type="checkbox"

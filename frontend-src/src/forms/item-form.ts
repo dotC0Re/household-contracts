@@ -38,6 +38,7 @@ import {
   type FieldState,
   GroupState,
   inputField,
+  segmentedField,
   selectField,
 } from "./controls.ts";
 import { type GroupId, GROUPS, groupSummary } from "./group-summary.ts";
@@ -179,7 +180,7 @@ export class HcItemForm extends LitElement {
     if (this.kind === "price_period") {
       const rate = this.rate(this.values);
       this.rows = ((this.item as PricePeriod).components ?? []).map((component) =>
-        rowOf(component, rate, this.context.decimalSign),
+        rowOf(component, rate, this.context.decimalSign, this.context.category),
       );
     }
     this.opened = this.snapshot();
@@ -376,6 +377,13 @@ export class HcItemForm extends LitElement {
           checked: value === true,
           onChange: (checked) => this.setValue(field.name, checked),
         });
+      case "segmented":
+        return segmentedField({
+          ...state,
+          value: String(value ?? ""),
+          options: this.optionsFor(field),
+          onChange: (next) => this.setValue(field.name, next),
+        });
       case "select":
       case "tristate":
         return selectField({
@@ -448,7 +456,8 @@ export class HcItemForm extends LitElement {
   }
 
   private addComponent(): void {
-    this.rows = [...this.rows, newRow(componentKindsFor(this.context.category)[0])];
+    const kind = componentKindsFor(this.context.category)[0];
+    this.rows = [...this.rows, newRow(kind, undefined, this.context.category)];
     this.changed();
   }
 

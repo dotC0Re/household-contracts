@@ -38,7 +38,11 @@ export type FieldType =
   | "boolean"
   | "tristate"
   | "duration"
+  | "segmented"
   | "components";
+
+/** "Erstlaufzeit" in months or until a date (CFG-11). */
+export const TERM_MODES = ["months", "date"] as const;
 
 export interface FieldSpec {
   name: string;
@@ -55,6 +59,8 @@ export interface FieldSpec {
   visible?: (values: FormValues) => boolean;
   /** The collapsible group the field sits in; without one it is open (CFG-27). */
   group?: GroupId;
+  /** A choice of the form alone, read from the entry and never written to it. */
+  formOnly?: boolean;
 }
 
 /** Text values of a form; durations as nested text values. */
@@ -71,41 +77,45 @@ export const FORMS: Record<ItemKind, FieldSpec[]> = {
     { name: "calorific_value", type: "decimal", required: true },
     { name: "z_number", type: "decimal", required: true },
   ],
+  // CFG-11 (0.10.0): the facts of the letter open, the rest under "Mehr".
   contract: [
     { name: "supplier", type: "text", required: true, max: LABEL_MAX },
     { name: "tariff", type: "text", max: LABEL_MAX },
     { name: "start", type: "date", required: true },
-    { name: "end", type: "date" },
-    { name: "renewal", group: "term", type: "select", required: true, options: RENEWALS },
-    { name: "minimum_term", group: "term", type: "integer", min: 1, max: MONTHS_MAX },
-    { name: "first_term_end", group: "term", type: "date" },
-    { name: "notice_period", group: "term", type: "duration" },
+    // "Erstlaufzeit": one toggle with one input; the other field is cleared.
+    { name: "term_mode", label: "initial_term", type: "segmented", options: TERM_MODES, formOnly: true },
+    { name: "minimum_term", type: "integer", min: 1, max: MONTHS_MAX, visible: (values) => values.term_mode !== "date" },
+    { name: "first_term_end", type: "date", visible: (values) => values.term_mode === "date" },
+    { name: "notice_period", type: "duration" },
+    { name: "guarantee_until", type: "date" },
+    { name: "end", group: "more", type: "date" },
+    { name: "renewal", group: "more", type: "select", required: true, options: RENEWALS },
     {
       name: "renewal_notice",
-      group: "term",
+      group: "more",
       type: "duration",
       visible: (values) => values.renewal === "indefinite",
     },
     {
       name: "renewal_months",
-      group: "term",
+      group: "more",
       type: "integer",
       min: 1,
       max: MONTHS_MAX,
       visible: (values) => values.renewal === "fixed",
     },
-    { name: "guarantee_type", group: "guarantee", type: "select", options: GUARANTEE_TYPES, empty: true },
-    { name: "guarantee_until", group: "guarantee", type: "date" },
-    { name: "special_preset", group: "guarantee", type: "select", options: PRESETS, empty: true },
+    { name: "guarantee_type", group: "more", type: "select", options: GUARANTEE_TYPES, empty: true },
+    { name: "special_preset", group: "more", type: "select", options: PRESETS, empty: true },
     {
       name: "special_window",
-      group: "guarantee",
+      group: "more",
       type: "duration",
       visible: (values) => values.special_preset === "window",
     },
-    { name: "billing_first_end", group: "billing", type: "date" },
-    { name: "billing_months", group: "billing", type: "integer", min: 1, max: BILLING_MONTHS_MAX },
-    { name: "outcome", group: "outcome", type: "select", options: OUTCOMES, empty: true },
+    { name: "billing_first_end", group: "more", type: "date" },
+    { name: "billing_months", group: "more", type: "integer", min: 1, max: BILLING_MONTHS_MAX },
+    // Only with an end, or when one is stored (D-168, D-196).
+    { name: "outcome", group: "more", type: "select", options: OUTCOMES, empty: true, visible: (values) => Boolean(values.end) || Boolean(values.outcome) },
   ],
   price_period: [
     { name: "valid_from", type: "date", required: true },
@@ -148,6 +158,9 @@ export function emptyItem(kind: ItemKind, defaults: { day?: string } = {}): Item
         supplier: "",
         start: day,
         renewal: "indefinite",
+        // Prefilled instead of a help text (CFG-11).
+        notice_period: { number: 1, unit: "months" },
+        renewal_notice: { number: 1, unit: "months" },
         billing_months: BILLING_MONTHS_DEFAULT,
         price_periods: [],
         notices: [],
@@ -173,6 +186,10 @@ export function toFormValues(kind: ItemKind, item: Item, decimalSign = "."): For
   const record = item as Record<string, unknown>;
   for (const field of FORMS[kind]) {
     const value = record[field.name];
+    if (field.name === "term_mode") {
+      values.term_mode = record.first_term_end && !record.minimum_term ? "date" : "months";
+      continue;
+    }
     switch (field.type) {
       case "boolean":
         values[field.name] = value === true;
@@ -229,7 +246,7 @@ export function fromFormValues(
     return parsed.value;
   };
   for (const field of FORMS[kind]) {
-    if (field.type === "components") continue;
+    if (field.type === "components" || field.formOnly) continue;
     if (!visible(field, values)) {
       item[field.name] = null;
       continue;

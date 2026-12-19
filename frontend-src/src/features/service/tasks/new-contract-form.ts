@@ -142,14 +142,14 @@ export class HcNewContract extends TaskForm<NewContractState> {
             id: `${term.id}-mode`,
             value: input.termMode,
             options: [
-              ["months", t("task.term.months")],
-              ["date", t("task.term.date")],
+              ["months", t("option.term_mode.months")],
+              ["date", t("option.term_mode.date")],
             ],
             onChange: (mode) => this.set({ termMode: mode === "date" ? "date" : "months", term: "" }),
           })}
           ${inputField({
             ...term,
-            label: input.termMode === "date" ? t("task.term.date") : t("task.term.months"),
+            label: input.termMode === "date" ? t("option.term_mode.date") : t("option.term_mode.months"),
             type: input.termMode === "date" ? "date" : "integer",
             numberInput: false,
             value: input.term,

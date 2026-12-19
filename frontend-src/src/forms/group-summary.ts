@@ -13,7 +13,7 @@ import type { Translate } from "../core/i18n.ts";
 import type { FormValues } from "./field-specs.ts";
 
 /** The groups in the order a form shows them, after its open fields. */
-export const GROUPS = ["term", "guarantee", "billing", "outcome"] as const;
+export const GROUPS = ["more"] as const;
 export type GroupId = (typeof GROUPS)[number];
 
 const SEPARATOR = " · ";
@@ -31,34 +31,19 @@ function months(t: Translate, text: string): string {
   return text.trim() === "1" ? t("contract.month_one") : t("contract.months", { count: text.trim() });
 }
 
-/** The summary of a closed group of a form, from its text values. */
-export function groupSummary(group: GroupId, values: FormValues, t: Translate, locale: string): string {
+/**
+ * The summary of the closed "Mehr" of the contract form (CFG-11): the end
+ * when set, the renewal, and the billing, "jährlich, ab Vertragsbeginn" by
+ * default.
+ */
+export function groupSummary(_group: GroupId, values: FormValues, t: Translate, locale: string): string {
   const text = (name: string) => String(values[name] ?? "").trim();
-  const date = (name: string) => formatDate(text(name), locale);
   const parts: string[] = [];
-  switch (group) {
-    case "term": {
-      if (text("renewal")) parts.push(t(`option.renewal.${text("renewal")}`));
-      if (text("first_term_end")) parts.push(t("common.until_date", { date: date("first_term_end") }));
-      else if (text("minimum_term")) parts.push(months(t, text("minimum_term")));
-      const notice = durationText(t, values.notice_period);
-      if (notice) parts.push(t("summary.notice", { period: notice }));
-      break;
-    }
-    case "guarantee": {
-      const type = text("guarantee_type") ? t(`option.guarantee_type.${text("guarantee_type")}`) : "";
-      if (text("guarantee_until")) parts.push([type, t("common.until_date", { date: date("guarantee_until") })].filter(Boolean).join(" "));
-      else parts.push(type || t("summary.no_guarantee"));
-      if (text("special_preset")) parts.push(t(`option.special_preset.${text("special_preset")}`));
-      break;
-    }
-    case "billing":
-      if (text("billing_months")) parts.push(t("summary.billing_every", { period: months(t, text("billing_months")) }));
-      parts.push(text("billing_first_end") ? t("summary.first_end", { date: date("billing_first_end") }) : t("billing.from_start"));
-      break;
-    case "outcome":
-      parts.push(text("outcome") ? t(`option.outcome.${text("outcome")}`) : t("option.not_set"));
-      break;
-  }
+  if (text("end")) parts.push(t("summary.ends", { date: formatDate(text("end"), locale) }));
+  if (text("renewal")) parts.push(t(`option.renewal.${text("renewal")}`));
+  const every = text("billing_months");
+  const period = every === "" || every === "12" ? t("summary.yearly") : t("summary.billing_every", { period: months(t, every) });
+  const from = text("billing_first_end") ? t("summary.first_end", { date: formatDate(text("billing_first_end"), locale) }) : t("summary.from_start");
+  parts.push(`${period}, ${from}`);
   return parts.join(SEPARATOR);
 }

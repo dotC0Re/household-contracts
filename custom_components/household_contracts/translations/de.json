@@ -535,7 +535,6 @@
       "actions": "Aktionen",
       "state": "Status",
       "from_date": "ab {date}",
-      "until_date": "bis {date}",
       "ended": "beendet"
     },
     "overview": {
@@ -599,7 +598,6 @@
       "in_arrears": "nachträglich"
     },
     "billing": {
-      "from_start": "Ab Vertragsbeginn",
       "balance": {
         "title": "Erwarteter Saldo",
         "advances": "Abschläge des Zeitraums",
@@ -897,6 +895,10 @@
         "per_day": "pro Tag",
         "per_month": "pro Monat",
         "per_year": "pro Jahr"
+      },
+      "term_mode": {
+        "months": "Monate",
+        "date": "Bis Datum"
       }
     },
     "unit": {
@@ -1077,19 +1079,15 @@
       "confirm": "Verwerfen"
     },
     "group": {
-      "term": "Laufzeit und Kündigung",
-      "guarantee": "Preisgarantie und Sonderkündigung",
-      "billing": "Abrechnung",
-      "outcome": "Ergebnis",
       "more": "Mehr"
     },
     "summary": {
-      "notice": "Kündigungsfrist {period}",
-      "no_guarantee": "Keine Preisgarantie",
-      "billing_every": "Alle {period}",
+      "billing_every": "alle {period}",
       "first_end": "erster Zeitraum endet am {date}",
-      "default": "Standard",
-      "none": "Keine"
+      "none": "Keine",
+      "yearly": "jährlich",
+      "ends": "endet am {date}",
+      "from_start": "ab Vertragsbeginn"
     },
     "task": {
       "price_change": "Preisänderung",
@@ -1112,10 +1110,6 @@
       "from": "Ab",
       "predecessor_end": "Bisheriger Vertrag endet am",
       "same_supplier": "Gleicher Anbieter",
-      "term": {
-        "months": "Monate",
-        "date": "Bis Datum"
-      },
       "advance_amount": "Abschlag",
       "cancelled_end": "Vertrag endet am",
       "received_on": "Erhalten am"

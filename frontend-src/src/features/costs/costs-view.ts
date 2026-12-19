@@ -35,6 +35,7 @@ import { MONEY_TOLERANCE } from "../../core/domain.ts";
 import { localToday } from "../../core/dates.ts";
 import { define } from "../../core/define.ts";
 import { formatDate, formatDelta, formatMoney, formatPercent, formatQuantity, monthNames } from "../../core/format.ts";
+import { pricePerUnit } from "../../core/price-units.ts";
 import { baseStyles } from "../../ui/styles/base.ts";
 import { chartStyles } from "../../ui/styles/chart.ts";
 import { layoutStyles } from "../../ui/styles/layout.ts";
@@ -486,7 +487,7 @@ export class HcCosts extends LitElement {
               ${formatQuantity(consumption, row.unit, this.locale)}${view.current ? ` ${t("costs.so_far")}` : ""}
               ${unitPrice !== null
                 ? html` · ${t("costs.average_price", {
-                    price: formatMoney(unitPrice, view.currency, this.locale, 4),
+                    price: pricePerUnit(unitPrice, row.unit, view.currency, this.locale),
                     unit: row.unit ?? "",
                   })}`
                 : nothing}
@@ -589,7 +590,7 @@ export class HcCosts extends LitElement {
       row.meter && consumption !== null
         ? `${formatQuantity(consumption, row.unit, this.locale)}${view.current ? ` ${t("costs.so_far")}` : ""}${
             unitPrice !== null
-              ? ` · ${t("costs.average_price", { price: formatMoney(unitPrice, view.currency, this.locale, 4), unit: row.unit ?? "" })}`
+              ? ` · ${t("costs.average_price", { price: pricePerUnit(unitPrice, row.unit, view.currency, this.locale), unit: row.unit ?? "" })}`
               : ""
           }`
         : "";

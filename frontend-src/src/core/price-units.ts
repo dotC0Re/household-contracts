@@ -61,3 +61,12 @@ export function unitPriceText(gross: string | null, category: string, currency: 
   const amount = formatMoney(gross, currency, locale, 4);
   return unit ? `${amount}/${unit}` : amount;
 }
+
+/**
+ * A price per unit of consumption, such as the Costs tab's average: in ct
+ * per kWh with 2 to 4 places, else in the currency (CFG-34).
+ */
+export function pricePerUnit(price: number, unit: string | null | undefined, currency: string | undefined, locale: string): string {
+  const cents = unit === "kWh" ? centsOf(String(price)) : null;
+  return cents === null ? formatMoney(price, currency, locale, 4) : `${places(Number(cents), locale, CENT_DECIMALS_MAX)} ct`;
+}

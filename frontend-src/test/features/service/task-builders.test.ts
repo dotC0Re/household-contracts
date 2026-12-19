@@ -169,10 +169,10 @@ test("a new contract ends its predecessor as switched and starts the day after (
 
 test("a set outcome is kept; without a contract today the category's defaults apply (D-168, D-171)", () => {
   const data = electricity();
-  data.contracts[1].outcome = "kept";
+  data.contracts[1].outcome = "keep";
   const input = newContractInput(data, TODAY, "2027-01-31", ".");
   const next = buildNewContract(data, TODAY, { ...input, supplier: "Other", rows: [{ ...input.rows[0], text: "30" }] });
-  assert.equal(next?.contracts[1].outcome, "kept");
+  assert.equal(next?.contracts[1].outcome, "keep");
 
   const empty = { ...electricity(), contracts: [] };
   const first = newContractInput(empty, TODAY, null, ".");

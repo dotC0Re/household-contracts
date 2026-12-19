@@ -535,7 +535,6 @@
       "actions": "Actions",
       "state": "State",
       "from_date": "from {date}",
-      "until_date": "until {date}",
       "ended": "ended"
     },
     "overview": {
@@ -599,7 +598,6 @@
       "in_arrears": "in arrears"
     },
     "billing": {
-      "from_start": "From the contract start",
       "balance": {
         "title": "Expected balance",
         "advances": "Advances of the period",
@@ -897,6 +895,10 @@
         "per_day": "per day",
         "per_month": "per month",
         "per_year": "per year"
+      },
+      "term_mode": {
+        "months": "Months",
+        "date": "Until date"
       }
     },
     "unit": {
@@ -1077,19 +1079,15 @@
       "confirm": "Discard"
     },
     "group": {
-      "term": "Term and cancellation",
-      "guarantee": "Price guarantee and special cancellation",
-      "billing": "Billing",
-      "outcome": "Outcome",
       "more": "More"
     },
     "summary": {
-      "notice": "{period} notice",
-      "no_guarantee": "No price guarantee",
-      "billing_every": "Every {period}",
+      "billing_every": "every {period}",
       "first_end": "first period ends {date}",
-      "default": "Default",
-      "none": "None"
+      "none": "None",
+      "yearly": "yearly",
+      "ends": "ends {date}",
+      "from_start": "from the start of the contract"
     },
     "task": {
       "price_change": "Price change",
@@ -1112,10 +1110,6 @@
       "from": "From",
       "predecessor_end": "Current contract ends on",
       "same_supplier": "Same supplier",
-      "term": {
-        "months": "Months",
-        "date": "Until date"
-      },
       "advance_amount": "Advance",
       "cancelled_end": "Contract ends on",
       "received_on": "Received on"

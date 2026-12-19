@@ -4,11 +4,15 @@
  * component it stands for and back, switches the entry mode, and reads the
  * row's own problems. The editor that renders rows is `components-editor.ts`.
  *
- * Spec: CFG-04, U-08.
+ * A unit price per kWh is typed and shown in ct (CFG-34): the row's text
+ * and its other amount are in ct, its component in euros.
+ *
+ * Spec: CFG-04, CFG-34, U-08.
  */
 
 import { basesFor, componentKindsFor } from "../core/domain.ts";
-import { displayDec } from "../core/decimal.ts";
+import { decimalPlaces, displayDec, parseAmount } from "../core/decimal.ts";
+import { centsOf, CENT_DECIMALS_MAX, eurosOf, inCents } from "../core/price-units.ts";
 import { componentAmounts } from "../draft/contract-rules.ts";
 import { componentFromEntry, type EntryMode, entryText } from "../draft/draft.ts";
 import type { Component } from "../core/types.ts";
@@ -31,27 +35,37 @@ export interface ComponentRow {
   edited?: boolean;
   /** The row's editor is expanded; a stored row shows as one line (CFG-27). Not part of the input. */
   open?: boolean;
+  /** The amount is typed in ct (CFG-34). */
+  cents?: boolean;
+}
+
+/** A euro amount in the row's unit: ct for a kWh price (CFG-34). */
+function shown(row: ComponentRow, euros: string | null): string | null {
+  return euros !== null && row.cents ? centsOf(euros) : euros;
 }
 
 /** A new row of `kind`, entered gross (CFG-11), with its editor expanded (CFG-27). */
-export function newRow(kind: string, basis = basesFor(kind)[0]): ComponentRow {
-  return { kind, basis, taxed: true, label: "", mode: "gross", text: "", edited: true, open: true };
+export function newRow(kind: string, basis = basesFor(kind)[0], category = ""): ComponentRow {
+  return { kind, basis, taxed: true, label: "", mode: "gross", text: "", edited: true, open: true, cents: inCents(category, kind) };
 }
 
 /**
  * The row of a stored component. It shows gross unless the gross is
  * unknown: a taxed net amount without a tax rate stays net (CFG-11).
  */
-export function rowOf(component: Component, rate: string | null, decimalSign: string): ComponentRow {
+export function rowOf(component: Component, rate: string | null, decimalSign: string, category = ""): ComponentRow {
   const mode: EntryMode = rate === null && component.taxed !== false && !component.includes_tax ? "net" : "gross";
+  const cents = inCents(category, component.kind);
+  const text = entryText(component, mode, rate);
   return {
+    cents,
     original: component,
     kind: component.kind,
     basis: component.basis,
     taxed: component.taxed !== false,
     label: component.label ?? "",
     mode,
-    text: entryText(component, mode, rate).replace(".", decimalSign),
+    text: ((cents ? centsOf(text) : text) ?? text).replace(".", decimalSign),
     edited: false,
   };
 }
@@ -71,7 +85,10 @@ export function rowBase(row: ComponentRow): Component {
 export function rowComponent(row: ComponentRow, rate: string | null): Component | null {
   const base = rowBase(row);
   if (row.edited === false) return base;
-  return componentFromEntry(base, row.mode, row.text, rate);
+  if (!row.cents) return componentFromEntry(base, row.mode, row.text, rate);
+  const cents = parseAmount(row.text);
+  const euros = cents === null ? null : eurosOf(cents);
+  return euros === null ? null : componentFromEntry(base, row.mode, euros, rate);
 }
 
 /** The amount on the other side of the tax: net when typed gross, else gross. */
@@ -79,7 +96,7 @@ export function otherAmount(row: ComponentRow, rate: string | null): string | nu
   const component = rowComponent(row, rate);
   if (!component) return null;
   const amounts = componentAmounts(component, rate);
-  return row.mode === "gross" ? amounts.net : amounts.gross;
+  return shown(row, row.mode === "gross" ? amounts.net : amounts.gross);
 }
 
 /**
@@ -91,13 +108,17 @@ export function otherAmount(row: ComponentRow, rate: string | null): string | nu
 export function switchMode(row: ComponentRow, mode: EntryMode, rate: string | null, decimalSign: string): ComponentRow {
   if (row.mode === mode) return row;
   const other = otherAmount(row, rate);
-  return { ...row, mode, text: other === null ? row.text : displayDec(other).replace(".", decimalSign) };
+  const places = row.cents ? CENT_DECIMALS_MAX : undefined;
+  return { ...row, mode, text: other === null ? row.text : displayDec(other, places).replace(".", decimalSign) };
 }
 
 /** The problem of a typed amount: required, unreadable or too many places. */
 export function amountProblem(row: ComponentRow): string | null {
   if (row.text.trim() === "") return "required";
-  return parseAmountField(row.text).problem;
+  const parsed = parseAmountField(row.text);
+  // A price in ct keeps PAR-10 in euros: at most 4 places typed (CFG-34).
+  if (row.cents && !parsed.problem && parsed.value !== null && decimalPlaces(parsed.value) > CENT_DECIMALS_MAX) return "too_many_decimals";
+  return parsed.problem;
 }
 
 /** The kinds a category allows, plus the row's own when it is not one of them (kept, not dropped). */
