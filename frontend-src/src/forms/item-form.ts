@@ -69,13 +69,12 @@ export interface FormContext {
 }
 
 /** Fields with a help text `help.<name>`, behind an info button (CFG-28). */
-const HELP_FIELDS = new Set([
+export const HELP_FIELDS = new Set([
   "start",
   "end",
   "minimum_term",
   "first_term_end",
   "notice_period",
-  "renewal_notice",
   "renewal_months",
   "billing_first_end",
   "billing_months",

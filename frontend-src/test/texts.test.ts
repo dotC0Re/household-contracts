@@ -16,7 +16,8 @@ import {
   PRESETS,
   RENEWALS,
 } from "../src/core/domain.ts";
-import { FORMS } from "../src/forms/field-specs.ts";
+import { FORMS, TERM_MODES } from "../src/forms/field-specs.ts";
+import { HELP_FIELDS } from "../src/forms/item-form.ts";
 import { COMMAND_ERRORS } from "../src/core/api.ts";
 import { BILL_COMPARE_STATUSES, BILL_ERRORS } from "../src/features/billing/billing.ts";
 import { GROUPS } from "../src/features/costs/costs.ts";
@@ -69,14 +70,15 @@ test("every text key the sources use exists", () => {
   assert.deepEqual(missing, []);
 });
 
-test("texts of the generated keys exist", () => {
+/** The keys the sources build from a prefix and a value list. */
+function generatedKeys(): string[] {
   const keys: string[] = [];
   const family = (prefix: string, values: readonly (string | number)[]) =>
     values.forEach((value) => keys.push(`${prefix}.${value}`));
   family("category", CATEGORIES);
   family("deadline_kind", DEADLINE_KINDS);
   family("deadline_state", ["open", "completed", "skipped"]);
-  family("outcome", [...OUTCOMES, "none"]);
+  family("outcome", OUTCOMES);
   family("option.renewal", RENEWALS);
   family("option.guarantee_type", GUARANTEE_TYPES);
   family("option.special_preset", PRESETS);
@@ -138,12 +140,24 @@ test("texts of the generated keys exist", () => {
   family("billing.compare", ["range_billed", "range_period"]);
   family("billing.problem", ["direction_required"]);
   const kinds = Object.keys(FORMS);
-  family("kind", [...kinds, "service"]);
+  family("kind", kinds);
   family("dialog.add", kinds);
   family("dialog.edit", kinds);
   for (const fields of Object.values(FORMS)) {
     for (const field of fields) keys.push(`field.${field.label ?? field.name}`);
   }
+  // Task forms and the service page (CFG-35 to CFG-39).
+  family("task", ["price_change", "bill", "advance", "new_contract", "cancelled", "bonus_received"]);
+  family("task.kind", NOTICE_KINDS);
+  family("option.term_mode", TERM_MODES);
+  family("overview.warning", ["shortfall", "surplus"]);
+  family("service.head", ["rename", "meter", "delete"]);
+  family("help", [...HELP_FIELDS]);
+  return keys;
+}
+
+test("texts of the generated keys exist", () => {
+  const keys = generatedKeys();
   const missing = keys.filter((key) => !en.has(key));
   assert.deepEqual(missing, []);
 });
@@ -152,4 +166,21 @@ test("the source scans read src/ recursively (ARC-15)", () => {
   const all = (readdirSync(SRC, { recursive: true }) as string[]).filter((f) => f.endsWith(".ts"));
   assert.equal(sourceFiles().length, all.length);
   assert.ok(sourceFiles().some(({ file }) => file === "panel.ts"));
+});
+
+test("no panel key is unused; no key of a removed feature is left (T-CFG-24)", () => {
+  const used = new Set(generatedKeys());
+  for (const { source } of sourceFiles()) {
+    for (const match of source.matchAll(/"([a-z_][a-z0-9_.]*)"/g)) used.add(match[1]);
+  }
+  // `counted()` reads `<key>_one` beside `<key>` (CFG-13).
+  const unused = [...en.keys()].filter((key) => !used.has(key) && !used.has(key.replace(/_one(?=\.|$)/, "")));
+  assert.deepEqual(unused, []);
+  const removed = /^(offer|timeline|draft_bar|reminders?|lead_days)\b|^(dialog\.(preview|draft_hint)|overview\.intro|deadlines\.|field\.source_ref)/;
+  assert.deepEqual([...en.keys()].filter((key) => removed.test(key)), []);
+});
+
+test("German texts say du, never Sie (CFG-40)", () => {
+  const formal = /\b(Sie|Ihnen|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres)\b/;
+  assert.deepEqual([...de].filter(([, text]) => formal.test(text)).map(([key]) => key), []);
 });

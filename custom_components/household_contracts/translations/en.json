@@ -586,8 +586,6 @@
       "gross": "gross",
       "net": "net",
       "untaxed": "not taxed",
-      "includes_tax": "Amount includes tax",
-      "excludes_tax": "Amount without tax",
       "tax_rate": "Tax rate on the first day: {rate} %",
       "no_tax_rate": "No tax period covers the first day: enter taxed amounts without tax, or add a tax period.",
       "component_n": "Component {n}",
@@ -758,7 +756,6 @@
       "advance_check": "Check the advance"
     },
     "outcome": {
-      "none": "Running or not decided",
       "keep": "Kept",
       "switched": "Switched",
       "cancelled": "Cancelled"
@@ -782,7 +779,6 @@
       "advance": "Advance payment",
       "tax_period": "Tax period",
       "conversion_period": "Conversion values",
-      "service": "Service",
       "bill": "Bill"
     },
     "field": {
@@ -834,7 +830,6 @@
       "minimum_term": "Initial term in months.",
       "first_term_end": "Instead of the minimum term: the date of the first term end.",
       "notice_period": "Time before a term end by which a cancellation must arrive.",
-      "renewal_notice": "For open-ended contracts; 1 month if empty.",
       "renewal_months": "Months per extension.",
       "billing_first_end": "Last day of the first billing period, such as 31 December for calendar-year billing. Empty: periods of the given length from the contract start.",
       "billing_months": "Length of a billing period in months, 12 for annual billing.",

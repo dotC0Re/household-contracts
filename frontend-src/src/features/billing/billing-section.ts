@@ -134,7 +134,7 @@ export function renderBills(ctx: SectionContext, contract: Contract, c: number):
           ],
           entries,
         )}
-    ${rows.unmatched.length ? html`<p class="muted fine-print">${t("billing.bills.unmatched_hint")}</p>` : nothing}
+    ${rows.unmatched.length ? unmatchedNote(ctx, c) : nothing}
   </div>`;
 }
 
@@ -173,4 +173,10 @@ export function billActions(ctx: SectionContext, c: number, b: number): { items:
         ? html`<span class="badge">${t("billing.take.no_contract_short")}</span>`
         : nothing;
   return { items: entryActions(ctx, ref, extra), badge };
+}
+
+/** Why a bill is unmatched, behind an info button (CFG-40). */
+function unmatchedNote(ctx: SectionContext, c: number): TemplateResult {
+  const note = infoNote(`unmatched-${c}`, ctx.t("billing.bills.unmatched_hint"), ctx.t("action.help"));
+  return html`<div class="unmatched-note">${note.button} ${note.text}</div>`;
 }

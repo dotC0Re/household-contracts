@@ -586,8 +586,6 @@
       "gross": "brutto",
       "net": "netto",
       "untaxed": "nicht steuerpflichtig",
-      "includes_tax": "Betrag enthält Steuer",
-      "excludes_tax": "Betrag ohne Steuer",
       "tax_rate": "Steuersatz am ersten Tag: {rate} %",
       "no_tax_rate": "Kein Steuerzeitraum deckt den ersten Tag ab: Gib steuerpflichtige Beträge ohne Steuer ein oder lege einen Steuerzeitraum an.",
       "component_n": "Bestandteil {n}",
@@ -633,7 +631,7 @@
         "no_bill": "Keine Rechnung erfasst",
         "ending": "Endet am {date}",
         "unmatched": "Nicht zugeordnet",
-        "unmatched_hint": "Eine nicht zugeordnete Rechnung passt zu keinem Abrechnungszeitraum dieses Vertrags. Sie bleibt erhalten, schließt keinen Zeitraum ab und wird nur über ihre Abrechnungsdaten verglichen."
+        "unmatched_hint": "Eine nicht zugeordnete Rechnung passt zu keinem Abrechnungszeitraum dieses Vertrags. Die Rechnung bleibt erhalten, schließt keinen Zeitraum ab und wird nur über ihre Abrechnungsdaten verglichen."
       },
       "action": {
         "record": "Rechnung erfassen",
@@ -679,7 +677,7 @@
         "new_advance_from": "Beim Übernehmen bleibt der Fälligkeitstag des bisherigen Plans erhalten."
       },
       "problem": {
-        "direction_required": "Wählen Sie, ob der Saldo an Sie oder von Ihnen gezahlt wird."
+        "direction_required": "Wähle, ob du den Saldo erhältst oder zahlst."
       },
       "status": {
         "comparing": "Vergleiche …",
@@ -758,7 +756,6 @@
       "advance_check": "Abschlag prüfen"
     },
     "outcome": {
-      "none": "Laufend oder nicht entschieden",
       "keep": "Behalten",
       "switched": "Gewechselt",
       "cancelled": "Gekündigt"
@@ -782,7 +779,6 @@
       "advance": "Abschlag",
       "tax_period": "Steuerzeitraum",
       "conversion_period": "Umrechnungswerte",
-      "service": "Leistung",
       "bill": "Rechnung"
     },
     "field": {
@@ -834,7 +830,6 @@
       "minimum_term": "Erstlaufzeit in Monaten.",
       "first_term_end": "Statt der Mindestlaufzeit: das Datum des ersten Laufzeitendes.",
       "notice_period": "Zeit vor einem Laufzeitende, bis zu der eine Kündigung zugehen muss.",
-      "renewal_notice": "Bei unbefristeter Fortsetzung; leer bedeutet 1 Monat.",
       "renewal_months": "Monate je Verlängerung.",
       "billing_first_end": "Letzter Tag des ersten Abrechnungszeitraums, etwa der 31. Dezember bei Abrechnung nach Kalenderjahr. Leer: Zeiträume der angegebenen Länge ab Vertragsbeginn.",
       "billing_months": "Länge eines Abrechnungszeitraums in Monaten, 12 bei jährlicher Abrechnung.",
@@ -973,7 +968,7 @@
     },
     "leave": {
       "title": "Ohne Speichern verlassen?",
-      "question": "Diese Leistung hat ungespeicherte Änderungen. Sie gehen beim Verlassen verloren."
+      "question": "Diese Leistung hat ungespeicherte Änderungen. Beim Verlassen gehen sie verloren."
     },
     "costs": {
       "year": "Jahr",
@@ -985,7 +980,7 @@
       "current_note": "Bisherige Kosten bis {date}. Kursive Werte sind bis 31. Dezember erwartet; sie sind hochgerechnet und können sich ändern.",
       "table_title": "Kosten {year}",
       "column": {
-        "service": "Leistung",
+        "service": "Bezeichnung",
         "month": "Monat",
         "fixed": "Fixkosten",
         "consumption_costs": "Verbrauchskosten",
@@ -1062,13 +1057,13 @@
     },
     "error": {
       "not_loaded": "Household Contracts ist nicht geladen.",
-      "stale": "Die Leistung wurde inzwischen anderswo geändert. Laden Sie sie neu; nichts wurde gespeichert.",
+      "stale": "Die Leistung wurde inzwischen anderswo geändert. Lade sie neu; nichts wurde gespeichert.",
       "unknown_service": "Diese Leistung gibt es nicht mehr.",
       "unknown_contract": "Der Vertrag ist noch nicht gespeichert.",
       "year_out_of_range": "Für dieses Jahr gibt es keine Kostenübersicht.",
       "meter_unreadable": "Der Zähler konnte nicht gelesen werden.",
       "scale_not_possible": "Der Verbrauch kann nicht verteilt werden: Der Zähler zeigt in diesem Zeitraum keinen positiven Verbrauch.",
-      "calculation_failed": "Die Werte konnten aus den gespeicherten Daten nicht berechnet werden. Prüfen Sie die Steuersätze und Gas-Umrechnungswerte der Leistung.",
+      "calculation_failed": "Die Werte konnten aus den gespeicherten Daten nicht berechnet werden. Prüfe die Steuersätze und Gas-Umrechnungswerte der Leistung.",
       "import_limit": "Der Entwurf ist zu groß.",
       "unauthorized": "Das darf nur ein Administrator.",
       "other": "Die Anfrage ist fehlgeschlagen: {message}"

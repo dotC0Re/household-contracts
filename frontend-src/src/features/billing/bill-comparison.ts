@@ -18,6 +18,7 @@ import { baseStyles } from "../../ui/styles/base.ts";
 import { formStyles } from "../../ui/styles/form.ts";
 import { tableStyles } from "../../ui/styles/table.ts";
 import { NarrowController } from "../../ui/viewport.ts";
+import { infoNote } from "../../forms/controls.ts";
 
 /** The term list of the effects and the marks under the comparison table. */
 const comparisonStyles = css`
@@ -55,6 +56,8 @@ const comparisonStyles = css`
   }
 `;
 
+let counter = 0;
+
 /** One figure of the comparison as shown. */
 interface Cell {
   key: string;
@@ -80,6 +83,7 @@ export class HcBillComparison extends LitElement {
   declare locale: string;
   declare currency: string | undefined;
   private readonly viewport = new NarrowController(this);
+  private readonly uid = `bc${(counter += 1)}`;
 
   constructor() {
     super();
@@ -138,6 +142,8 @@ export class HcBillComparison extends LitElement {
       }
       return this.quantity(view.bill.consumption, unit);
     };
+    // The explanation of the deviation sits behind an info button (CFG-40).
+    const note = infoNote(`${this.uid}-note`, t("billing.compare.note"), t("action.help"));
     const cells = rows.map((row) => {
       const billText =
         row.key === "consumption"
@@ -180,7 +186,7 @@ export class HcBillComparison extends LitElement {
         <dt>${t("billing.compare.price_effect")}</dt>
         <dd>${this.signed(view.deviation.priceEffect)}</dd>
       </dl>
-      <p class="hint flush">${t("billing.compare.note")}</p>
+      ${note.button} ${note.text}
     `;
   }
 
