@@ -1,4 +1,4 @@
-"""Builders of offers and meter days for the comparisons."""
+"""Builders of meter days and amounts for the cost projections."""
 
 from __future__ import annotations
 
@@ -35,11 +35,6 @@ def day_rows(
     return rows
 
 
-def gross_entry(kind: str, amount: Any, basis: str) -> dict[str, Any]:
-    """A component typed gross, as the panel sends it."""
-    return {"kind": kind, "basis": basis, "gross": amount, "includes_tax": True}
-
-
 def untaxed(kind: str, net: str, basis: str = "per_month") -> dict[str, Any]:
     """An untaxed component typed net."""
     return {"kind": kind, "basis": basis, "net": net, "taxed": False}
@@ -57,22 +52,3 @@ def power_record() -> dict[str, Any]:
             period(2, "2027-10-01", unit_price("0.3000"), fee("10.00")),
         )
     )
-
-
-def power_offer(**fields: Any) -> dict[str, Any]:
-    """0.357 gross per kWh, 11.90 gross a month, from 2027-08-01, 12 months'
-    term and guarantee, a bonus of 50 at the start."""
-    return {
-        "supplier": "Synthetic Offer Power",
-        "tariff": "Synthetic Green",
-        "start": "2027-08-01",
-        "components": [
-            gross_entry("unit_price", 0.357, "per_unit"),
-            gross_entry("base_fee", "11.90", "per_month"),
-        ],
-        "minimum_term": 12,
-        "guarantee_type": "full",
-        "guarantee_months": 12,
-        "bonuses": [{"label": "Synthetic welcome", "amount": 50, "after_months": 0}],
-        **fields,
-    }

@@ -1,9 +1,9 @@
 """What each service category allows: one table instead of category checks.
 
-Unit prices, the price entity, a meter and its unit, the offer comparison,
-income and the overview group differ per category (DAT-03, DAT-13, DAT-15,
-DAT-17, CAL-18). Every module asks this table, so that a new category is
-one row here and not a search through the integration (B-12).
+Unit prices, the price entity, a meter and its unit, income and the
+overview group differ per category (DAT-03, DAT-13, DAT-15, CAL-18). Every
+module asks this table, so that a new category is one row here and not a
+search through the integration (B-12).
 """
 
 from __future__ import annotations
@@ -59,7 +59,6 @@ class CategoryPolicy:
     price_entity: bool
     meter: bool
     unit: str | None
-    offer: bool
     income: bool
     group: str
 
@@ -69,7 +68,6 @@ _ENERGY = CategoryPolicy(
     price_entity=True,
     meter=True,
     unit=UNIT_KWH,
-    offer=True,
     income=False,
     group=GROUP_ENERGY_WATER,
 )
@@ -82,7 +80,6 @@ def _flat(group: str) -> CategoryPolicy:
         price_entity=False,
         meter=False,
         unit=None,
-        offer=True,
         income=False,
         group=group,
     )
@@ -91,13 +88,12 @@ def _flat(group: str) -> CategoryPolicy:
 POLICIES: Final[Mapping[str, CategoryPolicy]] = MappingProxyType(
     {
         CATEGORY_ELECTRICITY: _ENERGY,
-        # Feed-in is income and cannot be compared with an offer (DAT-17).
+        # Feed-in is income (DAT-15).
         CATEGORY_ELECTRICITY_FEED_IN: CategoryPolicy(
             unit_prices=True,
             price_entity=True,
             meter=True,
             unit=UNIT_KWH,
-            offer=False,
             income=True,
             group=GROUP_ENERGY_WATER,
         ),
@@ -108,17 +104,14 @@ POLICIES: Final[Mapping[str, CategoryPolicy]] = MappingProxyType(
             price_entity=False,
             meter=False,
             unit=UNIT_KWH,
-            offer=True,
             income=False,
             group=GROUP_ENERGY_WATER,
         ),
-        # Water cannot be switched, so it has no offer comparison (DAT-17).
         CATEGORY_WATER: CategoryPolicy(
             unit_prices=True,
             price_entity=True,
             meter=True,
             unit=UNIT_M3,
-            offer=False,
             income=False,
             group=GROUP_ENERGY_WATER,
         ),
@@ -135,7 +128,6 @@ _UNKNOWN = CategoryPolicy(
     price_entity=False,
     meter=False,
     unit=None,
-    offer=False,
     income=False,
     group=GROUP_OTHER,
 )
@@ -153,7 +145,6 @@ def _with(flag: str) -> frozenset[str]:
 UNIT_PRICE_CATEGORIES: Final = _with("unit_prices")
 PRICE_ENTITY_CATEGORIES: Final = _with("price_entity")
 METER_CATEGORIES: Final = _with("meter")
-OFFER_CATEGORIES: Final = _with("offer")
 
 
 def consumption_unit(category: str | None, gas_unit: str | None) -> str | None:

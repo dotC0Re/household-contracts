@@ -1,4 +1,4 @@
-"""Websocket commands of the management panel (ARC-09, IFC-14 to IFC-20, IFC-25).
+"""Websocket commands of the management panel (ARC-09, IFC-14 to IFC-19, IFC-25).
 
 Registered once in `async_setup`; for administrators only (F-38). They read
 through the runtime and write through the import of the one write path
@@ -28,7 +28,7 @@ from homeassistant.helpers.dispatcher import (
 
 from ..const import DOMAIN
 from ..core.bills import closed_periods
-from ..core.categories import meter_unit, policy
+from ..core.categories import meter_unit
 from ..core.constants import (
     BASIS_PER_DAY,
     BASIS_PER_MONTH,
@@ -47,7 +47,6 @@ from ..core.errors import (
     ERR_HUB_NOT_LOADED,
     ERR_METER_UNREADABLE,
     ERR_NOT_LOADED,
-    ERR_OFFER_NOT_POSSIBLE,
     ERR_SCALE_NOT_POSSIBLE,
     ERR_STALE,
     ERR_UNKNOWN_CONTRACT,
@@ -70,7 +69,6 @@ from .gross_entry import convert_gross, with_gross
 from .queries import (
     QueryError,
     async_compare_bill,
-    async_compare_offer,
     async_cost_overview,
     async_finding_texts,
     finding_records,
@@ -98,7 +96,6 @@ _ERROR_KEYS = {
     ERR_UNKNOWN_SERVICE: "unknown_service",
     ERR_UNKNOWN_CONTRACT: "unknown_contract",
     ERR_YEAR_OUT_OF_RANGE: "year_out_of_range",
-    ERR_OFFER_NOT_POSSIBLE: ERR_OFFER_NOT_POSSIBLE,
     ERR_METER_UNREADABLE: ERR_METER_UNREADABLE,
     ERR_SCALE_NOT_POSSIBLE: ERR_SCALE_NOT_POSSIBLE,
     ERR_CALCULATION_FAILED: ERR_CALCULATION_FAILED,
@@ -109,7 +106,6 @@ _ERROR_TEXTS = {
     ERR_UNKNOWN_SERVICE: "No such service.",
     ERR_UNKNOWN_CONTRACT: "No such contract.",
     ERR_YEAR_OUT_OF_RANGE: "No cost overview for this year.",
-    ERR_OFFER_NOT_POSSIBLE: "No offer can be compared for this service.",
     ERR_METER_UNREADABLE: "The meter cannot be read.",
     ERR_SCALE_NOT_POSSIBLE: "The consumption cannot be distributed.",
     ERR_CALCULATION_FAILED: "The costs cannot be computed.",
@@ -118,12 +114,11 @@ _SERVICE_ID = probatio.All(cv.string, probatio.Length(min=1, max=ID_MAX))
 _REVISION = probatio.All(cv.string, probatio.Length(min=1, max=128))
 _LANGUAGE = probatio.All(cv.string, probatio.Length(min=1, max=35))
 _YEAR = probatio.All(int, probatio.Range(min=1, max=9999))
-_CONSUMPTION = probatio.Any(None, int, float, cv.string)
 
 
 @callback
 def async_setup_websocket(hass: HomeAssistant) -> None:
-    """Register the commands of IFC-14 to IFC-20 and IFC-25."""
+    """Register the commands of IFC-14 to IFC-19 and IFC-25."""
     for command in (
         ws_overview,
         ws_service,
@@ -131,7 +126,6 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
         ws_save,
         ws_subscribe,
         ws_costs,
-        ws_compare_offer,
         ws_compare_bill,
     ):
         websocket_api.async_register_command(hass, command)
@@ -305,6 +299,7 @@ def _overview_item(
     service = runtime.models.get(service_id)
     records = runtime.service_deadlines(service_id)
     balance = runtime.balances.get(service_id)
+    cost = runtime.monthly_costs.get(service_id)
     today = runtime.today()
     return {
         "service_id": service_id,
@@ -316,6 +311,8 @@ def _overview_item(
         "revision": revision(runtime, service_id),
         "contract": None if service is None else _contract_today(service, today),
         "price": None if service is None else _price_today(runtime, service),
+        # CAL-27: computed in the recomputation, so the overview stays one read.
+        "monthly_cost": None if cost is None else cost.record(),
         "next_deadline": records[0] if records else None,
         "open_deadlines": len(records),
         "balance": (
@@ -713,43 +710,6 @@ async def ws_costs(
         _send_error(connection, msg["id"], ERR_YEAR_OUT_OF_RANGE, str(year))
         return
     connection.send_result(msg["id"], await async_cost_overview(hass, runtime, year))
-
-
-# --- Offer comparison (IFC-20, CAL-19 to CAL-21, DLN-10) ------------------------------
-
-
-@websocket_api.websocket_command(
-    {
-        probatio.Required("type"): f"{PREFIX}compare_offer",
-        probatio.Required("service_id"): _SERVICE_ID,
-        probatio.Required("offer"): dict,
-        probatio.Optional("consumption"): _CONSUMPTION,
-        probatio.Optional("language"): _LANGUAGE,
-    }
-)
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_compare_offer(
-    hass: HomeAssistant,
-    connection: websocket_api.ActiveConnection,
-    msg: dict[str, Any],
-) -> None:
-    """Compare an offer with the current contract of a service. Spec: IFC-20."""
-    found = _service_or_error(hass, connection, msg)
-    if found is None:
-        return
-    runtime, service = found
-    if not policy(service.category).offer:
-        _LOGGER.debug("Offer for service %s: not possible", service.service_id)
-        _send_error(connection, msg["id"], ERR_OFFER_NOT_POSSIBLE, service.category)
-        return
-    try:
-        result = await async_compare_offer(hass, runtime, service, msg)
-    except QueryError as err:
-        subject = "consumption" if err.code == ERR_SCALE_NOT_POSSIBLE else "offer"
-        _send_error(connection, msg["id"], err.code, subject)
-        return
-    connection.send_result(msg["id"], result)
 
 
 # --- Bill comparison (IFC-25, CAL-25, CAL-26) -----------------------------------------

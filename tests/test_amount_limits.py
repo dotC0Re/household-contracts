@@ -1,7 +1,7 @@
 """Limits of entered amounts and of imports (PAR-26, PAR-07 amended, B-03).
 
 Every amount, price, quantity and factor entered through import, panel,
-flows, `compare_offer` and `compare_bill` is below 10⁹ in absolute value; an
+flows and `compare_bill` is below 10⁹ in absolute value; an
 import or a panel draft is at most 1 MiB as JSON. Values already in the
 store are not checked on reading. All data is synthetic.
 """
@@ -295,12 +295,12 @@ async def test_flow_rejects_large_amounts(
         assert result["errors"] == {"amount": "invalid_value"}, value
 
 
-async def test_comparisons_reject_large_amounts(
+async def test_bill_comparison_rejects_large_amounts(
     hass: HomeAssistant,
     hass_storage: dict[str, Any],
     hass_ws_client: WebSocketGenerator,
 ) -> None:
-    """`compare_offer` and `compare_bill` report `invalid_value`."""
+    """`compare_bill` reports `invalid_value`."""
     await household(hass, hass_storage)
     ws = await hass_ws_client(hass)
 
@@ -311,27 +311,6 @@ async def test_comparisons_reject_large_amounts(
         return message["result"]
 
     for value in TOO_LARGE:
-        offer = {
-            "supplier": "Synthetic Offer Power",
-            "start": "2027-08-01",
-            "components": [
-                {"kind": "base_fee", "basis": "per_month", "net": value},
-            ],
-        }
-        result = await call("compare_offer", service_id=service_id(1), offer=offer)
-        assert result["valid"] is False
-        assert [(f["code"], f["path"]) for f in result["findings"]] == [
-            ("invalid_value", "offer.components[0].net")
-        ], value
-        result = await call(
-            "compare_offer",
-            service_id=service_id(1),
-            offer={**offer, "components": [unit("0.30")]},
-            consumption=value,
-        )
-        assert [(f["code"], f["path"]) for f in result["findings"]] == [
-            ("invalid_value", "consumption")
-        ], value
         bill = {"period_end": "2026-12-31", "total": value}
         result = await call(
             "compare_bill", service_id=service_id(1), contract_id=uid(1), bill=bill

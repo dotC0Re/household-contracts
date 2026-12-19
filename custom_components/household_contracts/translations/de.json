@@ -191,20 +191,8 @@
     "year_out_of_range": {
       "message": "Für {key} gibt es keine Kostenübersicht. Wähle ein Jahr vom Beginn des frühesten Vertrags bis zum laufenden Jahr."
     },
-    "offer_not_possible": {
-      "message": "Für die Kategorie {key} lassen sich keine Angebote vergleichen."
-    },
     "meter_unreadable": {
       "message": "Der Zähler des Dienstes lässt sich nicht lesen."
-    },
-    "offer_start_out_of_range": {
-      "message": "Der Beginn muss zwischen morgen und 60 Monaten im Voraus liegen: {field}."
-    },
-    "offer_months_out_of_range": {
-      "message": "Die Anzahl der Monate muss zwischen 0 und 60 liegen: {field}."
-    },
-    "offer_too_many_bonuses": {
-      "message": "Ein Angebot kann höchstens 10 Boni haben: {field}."
     },
     "bill_outside_contract": {
       "message": "Die Rechnung endet vor dem Vertragsbeginn: {field}."

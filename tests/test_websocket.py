@@ -50,7 +50,6 @@ COMMANDS = (
     "save",
     "subscribe",
     "costs",
-    "compare_offer",
 )
 
 
@@ -240,7 +239,6 @@ def _command(name: str) -> dict[str, Any]:
         "save": {"service_id": service_id(1), "data": {}, "revision": "x"},
         "subscribe": {},
         "costs": {"year": 2027},
-        "compare_offer": {"service_id": service_id(1), "offer": {}},
     }[name]
 
 

@@ -191,20 +191,8 @@
     "year_out_of_range": {
       "message": "There is no cost overview for {key}. Choose a year from the start of the earliest contract to the current year."
     },
-    "offer_not_possible": {
-      "message": "Offers cannot be compared for the category {key}."
-    },
     "meter_unreadable": {
       "message": "The meter of the service cannot be read."
-    },
-    "offer_start_out_of_range": {
-      "message": "The start must lie between tomorrow and 60 months ahead: {field}."
-    },
-    "offer_months_out_of_range": {
-      "message": "The number of months must lie between 0 and 60: {field}."
-    },
-    "offer_too_many_bonuses": {
-      "message": "An offer can have at most 10 bonuses: {field}."
     },
     "bill_outside_contract": {
       "message": "The bill ends before the contract starts: {field}."

@@ -1,8 +1,8 @@
 """Reading stored and imported mappings field by field.
 
 Every reader names the path of the field it reads, so that a malformed value
-becomes a `DataError` at the exact place (`contracts[0].start`). The offer
-input and the import use the same readers as the store.
+becomes a `DataError` at the exact place (`contracts[0].start`). The import
+uses the same readers as the store.
 
 Spec: DAT-12, STO-02.
 """

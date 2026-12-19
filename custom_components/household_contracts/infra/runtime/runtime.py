@@ -74,6 +74,7 @@ from ...core.errors import DataError, log_failure
 from ...core.forecast import basis_window
 from ...core.model.entities import Contract, DeadlineState, Service
 from ...core.pricing import UnitPrice, unit_price_or_none
+from ...core.projection import MonthlyCost, basis_read_window, monthly_cost
 from ..recorder import consumption_costs, fixed_costs
 from ..recorder.meter import (
     async_daily_consumption,
@@ -200,6 +201,13 @@ class HouseholdRuntime:
         self._balance_hours: DayCache[tuple[str, str, date, date], list[MeterHour]] = (
             DayCache()
         )
+        # Meter days of the monthly cost per service, by (meter, unit, today):
+        # read once a day (CAL-27).
+        self._profile_days: DayCache[tuple[str, str, date], dict[date, Fraction]] = (
+            DayCache()
+        )
+        # Monthly cost per service of the last recomputation (CAL-27, IFC-14).
+        self.monthly_costs: dict[str, MonthlyCost | None] = {}
         self._unsub_hourly: CALLBACK_TYPE | None = None
         # Expected balance per service of the last recomputation (IFC-12),
         # and the services whose balance could not be computed.
@@ -304,6 +312,7 @@ class HouseholdRuntime:
             # The advance checks use the balances of this recomputation
             # (DLN-06, D-89).
             await self._async_update_balances(today)
+            await self._async_update_monthly_costs(today)
             changed: set[str] = set()
             listed: dict[str, tuple[Service, Deadline]] = {}
             records: dict[str, DeadlineRecord] = {}
@@ -506,6 +515,62 @@ class HouseholdRuntime:
                 failed.add(service_id)
         self.balances = balances
         self.balance_failed = failed
+
+    # --- Monthly cost (CAL-27, IFC-14) -----------------------------------------------
+
+    async def _async_profile_days(
+        self, service: Service, today: date
+    ) -> dict[date, Fraction] | None:
+        """The meter's consumption per day of the profile window, or None.
+
+        None without a meter the calculation reads; read once a day. A
+        recorder failure is logged and gives None, so the cost falls back
+        to the fixed costs (`fixed_only`).
+        """
+        info = self.services.get(service.service_id)
+        meter = calculation_meter(None if info is None else info.data, service)
+        if meter is None:
+            return None
+        key = (meter.statistic_id, meter.unit, today)
+        held, days = self._profile_days.get(service.service_id, key)
+        if held:
+            return days
+        first, last = basis_read_window(today)
+        try:
+            found = await async_daily_consumption(
+                self.hass, service, meter, first, last
+            )
+        except Exception as err:
+            _LOGGER.warning(
+                "No meter read for the monthly cost of service %s: %s",
+                service.service_id,
+                type(err).__name__,
+            )
+            return None
+        days = {day: value.consumption for day, value in found.items()}
+        self._profile_days.put(service.service_id, key, days)
+        return days
+
+    async def _async_update_monthly_costs(self, today: date) -> None:
+        """Recompute the monthly cost of every service, in the executor.
+
+        A service whose cost cannot be computed gets None, logged with the
+        error class (SEC-03).
+
+        Spec: CAL-27, IFC-14.
+        """
+        costs: dict[str, MonthlyCost | None] = {}
+        for service_id, service in self.models.items():
+            try:
+                meter_days = await self._async_profile_days(service, today)
+                # A copy: the loop changes deadline states meanwhile (B-22).
+                costs[service_id] = await self.hass.async_add_executor_job(
+                    monthly_cost, deepcopy(service), today, meter_days
+                )
+            except Exception as err:
+                log_failure(_LOGGER, "monthly cost", service_id, err)
+                costs[service_id] = None
+        self.monthly_costs = costs
 
     async def async_save_and_recompute(self) -> None:
         """Save the store immediately and recompute. Spec: STO-01, ARC-02."""

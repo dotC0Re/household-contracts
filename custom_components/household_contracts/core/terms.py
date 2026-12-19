@@ -1,7 +1,7 @@
 """Contract terms and the price periods in force.
 
 A contract's term ends, its last day and the period that prices a day are
-derived here and nowhere else; deadlines, costs and the offer comparison all
+derived here and nowhere else; deadlines, costs and the monthly cost all
 read them through these functions.
 
 Spec: CAL-04, CAL-06, DAT-08.

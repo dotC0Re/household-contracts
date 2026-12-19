@@ -72,12 +72,6 @@ ERR_METER_UNKNOWN: Final = "meter_unknown"
 ERR_METER_NO_SUM: Final = "meter_no_sum"
 ERR_METER_UNIT_CLASS: Final = "meter_unit_class"
 
-# Offer (DAT-17, IFC-20).
-ERR_OFFER_NOT_POSSIBLE: Final = "offer_not_possible"
-ERR_OFFER_START: Final = "offer_start_out_of_range"
-ERR_OFFER_MONTHS: Final = "offer_months_out_of_range"
-ERR_OFFER_BONUSES: Final = "offer_too_many_bonuses"
-
 # Actions and websocket commands (IFC-03, IFC-14 to IFC-25). `not_loaded` is
 # the websocket code of the translation key `hub_not_loaded`.
 ERR_HUB_NOT_LOADED: Final = "hub_not_loaded"

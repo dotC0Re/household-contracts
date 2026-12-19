@@ -234,8 +234,8 @@ def day_consumption(
     """The assumed consumption of `day` and its source.
 
     The mean of the day's counterparts in earlier years, else the average of
-    `average_daily`; None with neither. The forecast and the offer
-    comparison share this rule.
+    `average_daily`; None with neither. The forecast and the monthly
+    cost share this rule.
 
     Spec: CAL-13, CAL-19.
     """

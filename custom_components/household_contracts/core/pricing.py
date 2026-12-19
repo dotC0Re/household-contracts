@@ -2,7 +2,7 @@
 
 The pricing rules of CAL-02 to CAL-05 and CAL-07 live here once. Callers
 that price a period with a rate of their own (the annual cost change, the
-range costs, the offer comparison) use `period_unit_gross` and
+range costs, the monthly cost) use `period_unit_gross` and
 `period_daily_fixed`, so that a new component basis or tax rule is a change
 in one module. Amounts are exact `Fraction`s; nothing is rounded.
 """

@@ -1,6 +1,6 @@
 """Read-only queries that read a meter and compute in the executor.
 
-`compute_costs`, the cost overview, the offer and the bill comparison read
+`compute_costs`, the cost overview and the bill comparison read
 the bound meter, run the calculation in the executor and report a
 failure as an error code. They share one rule for the meter
 (`calculation_meter`), one set of calculation errors (`CALCULATION_ERRORS`)
@@ -45,9 +45,6 @@ from ..core.errors import (
 )
 from ..core.model.entities import Bill, Contract, Service
 from ..core.model.validation import check_bill
-from ..core.offer.compare import basis_read_window, compare
-from ..core.offer.input import build_offer, read_consumption, read_offer
-from ..core.offer.switch import earliest_start
 from ..core.overview import (
     ServiceInput,
     compute_overview,
@@ -56,7 +53,6 @@ from ..core.overview import (
     read_end,
     read_start,
 )
-from ..core.terms import contract_on
 from ..infra.recorder.meter import (
     Meter,
     async_daily_consumption,
@@ -307,95 +303,15 @@ async def async_cost_overview(
     }
 
 
-# --- Offer comparison (IFC-20, CAL-19 to CAL-21, DLN-10) ------------------------------
+# --- Bill comparison (IFC-25, CAL-25, CAL-26) -----------------------------------------
 
 
-def offer_unit(service: Service) -> str | None:
+def price_unit(service: Service) -> str | None:
     """The unit of consumption and unit prices: kWh, or m³ for gas in m³."""
     if not service.has_unit_prices:
         return None
     return unit_of(service) or "kWh"
 
-
-async def async_compare_offer(
-    hass: HomeAssistant,
-    runtime: HouseholdRuntime,
-    service: Service,
-    msg: Mapping[str, Any],
-) -> dict[str, Any]:
-    """The IFC-20 result of an offer; raises `QueryError`.
-
-    The offer is checked first; a valid one is compared in the executor
-    with one reading of the meter. Nothing is stored or cached.
-
-    Spec: ARC-03.
-    """
-    today = runtime.today()
-    current = contract_on(service, today)
-    findings: list[Problem]
-    offer = None
-    typed, findings = read_consumption(msg.get("consumption"))
-    try:
-        entry = read_offer(msg["offer"])
-        start = entry.start or earliest_start(current, today)
-        offer, problems = build_offer(service, entry, start, today)
-        findings = [*problems, *findings]
-    except DataError as err:
-        findings = err.problems
-    if offer is None or findings:
-        _LOGGER.debug(
-            "Offer for service %s is invalid: %d findings %s",
-            service.service_id,
-            len(findings),
-            sorted({p.code for p in findings}),
-        )
-        texts = await async_finding_texts(
-            hass, msg.get("language") or hass.config.language
-        )
-        return {
-            "valid": False,
-            "service_id": service.service_id,
-            "findings": finding_records(findings, texts),
-        }
-    meter = query_meter(runtime, service)
-    meter_days = None
-    if meter is not None:
-        first, last = basis_read_window(today)
-        days = await async_meter_days(hass, service, meter, first, last, "an offer")
-        meter_days = {day: value.consumption for day, value in days.items()}
-    records = runtime.service_deadlines(service.service_id)
-    snapshot = deepcopy(service)
-    result = await async_calculate(
-        hass,
-        "offer comparison",
-        service.service_id,
-        compare,
-        snapshot,
-        contract_on(snapshot, today),
-        offer,
-        today,
-        meter_days,
-        typed,
-        records,
-    )
-    _LOGGER.debug(
-        "Compared an offer for service %s: %d months, basis %s, complete %s",
-        service.service_id,
-        result["horizon_months"],
-        result["basis"]["source"],
-        result["complete"],
-    )
-    return {
-        "valid": True,
-        "service_id": service.service_id,
-        "today": today.isoformat(),
-        "currency": runtime.currency,
-        "unit": offer_unit(service),
-        **result,
-    }
-
-
-# --- Bill comparison (IFC-25, CAL-25, CAL-26) -----------------------------------------
 
 # Amount fields of a bill that may come as JSON numbers (DAT-18).
 _BILL_AMOUNTS = (
@@ -491,6 +407,6 @@ async def async_compare_bill(
         "service_id": service.service_id,
         "today": today.isoformat(),
         "currency": runtime.currency,
-        "unit": offer_unit(service),
+        "unit": price_unit(service),
         **result,
     }
