@@ -228,3 +228,18 @@ test("water stays in the currency per m³; a fixed amount is typed on its basis 
   assert.deepEqual(handed[0].components[1], { kind: "base_fee", basis: "per_month", taxed: true, label: null, gross: "12.4", includes_tax: true });
   element.remove();
 });
+
+test("a stored contract with both a minimum term and a first term end keeps both on an unchanged save (D-203)", async () => {
+  const stored = { ...emptyItem("contract"), supplier: "Example", start: "2026-01-01", minimum_term: 12, first_term_end: "2026-12-31" };
+  const element = await form("contract", stored);
+  const handed: Record<string, unknown>[] = [];
+  element.addEventListener("hc-form-submit", (event) => handed.push((event as CustomEvent).detail.item));
+  const root = shadow(element);
+  assert.notEqual(root.querySelector('input[id$="-minimum_term"]'), null);
+  assert.notEqual(root.querySelector('input[id$="-first_term_end"]'), null);
+  submit(root.querySelector("form"));
+  await settle(element);
+  assert.equal(handed[0].minimum_term, 12);
+  assert.equal(handed[0].first_term_end, "2026-12-31");
+  element.remove();
+});

@@ -83,9 +83,10 @@ export const FORMS: Record<ItemKind, FieldSpec[]> = {
     { name: "tariff", type: "text", max: LABEL_MAX },
     { name: "start", type: "date", required: true },
     // "Erstlaufzeit": one toggle with one input; the other field is cleared.
+    // A stored contract with both shows both until a mode is chosen (D-203).
     { name: "term_mode", label: "initial_term", type: "segmented", options: TERM_MODES, formOnly: true },
     { name: "minimum_term", type: "integer", min: 1, max: MONTHS_MAX, visible: (values) => values.term_mode !== "date" },
-    { name: "first_term_end", type: "date", visible: (values) => values.term_mode === "date" },
+    { name: "first_term_end", type: "date", visible: (values) => values.term_mode !== "months" },
     { name: "notice_period", type: "duration" },
     { name: "guarantee_until", type: "date" },
     { name: "end", group: "more", type: "date" },
@@ -187,7 +188,9 @@ export function toFormValues(kind: ItemKind, item: Item, decimalSign = "."): For
   for (const field of FORMS[kind]) {
     const value = record[field.name];
     if (field.name === "term_mode") {
-      values.term_mode = record.first_term_end && !record.minimum_term ? "date" : "months";
+      const months = Boolean(record.minimum_term);
+      const date = Boolean(record.first_term_end);
+      values.term_mode = months && date ? "" : date ? "date" : "months";
       continue;
     }
     switch (field.type) {
