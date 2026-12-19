@@ -189,6 +189,20 @@ export interface OverviewPrice {
   fixed_per_year?: number | null;
 }
 
+/**
+ * The monthly cost of a service (CAL-27, IFC-14 from 0.10.0): the projected
+ * cost of the next 365 days divided by 12, gross; for feed-in an income.
+ */
+export interface MonthlyCost {
+  amount: number;
+  /** `previous_year`, `average`, `fixed_only` or `unavailable` (CAL-13). */
+  basis: string;
+  consumption_per_year: number | null;
+  unit: string | null;
+  incomplete: boolean;
+  income: boolean;
+}
+
 /** A link to the integration page (Home Assistant has none to a subentry). */
 export interface PageLink {
   url: string;
@@ -214,6 +228,8 @@ export interface OverviewService {
   gaps?: Gap[];
   /** Translation keys of the active repair issues. */
   issues?: string[];
+  /** Null without a contract today (0.10.0). */
+  monthly_cost?: MonthlyCost | null;
   link?: PageLink;
 }
 

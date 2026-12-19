@@ -24,6 +24,11 @@ export const INFO_ICON =
 /** mdi:chevron-down, an open or closed group. */
 export const CHEVRON_ICON = "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z";
 
+/** mdi:chevron-right, a row that opens a page. */
+export const CHEVRON_RIGHT_ICON = "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z";
+/** mdi:alert-outline, a problem or a deadline that is due (with a word, never alone). */
+export const WARNING_ICON = "M12,2L1,21H23M12,6L19.53,19H4.47M11,10V14H13V10M11,16V18H13V16";
+
 /** An icon of 24 × 24 units; its button carries the accessible name. */
 export function icon(path: string): TemplateResult {
   return html`<svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d=${path}></path></svg>`;

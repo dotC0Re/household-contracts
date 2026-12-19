@@ -993,22 +993,23 @@
       "until_date": "until {date}"
     },
     "overview": {
-      "intro": "All services of the household with their current contract and next deadline. Open a service to edit its contracts.",
-      "add_service": "Add a service",
       "no_services": "No services yet. Add one on the integration page.",
-      "no_contract": "No contract",
+      "no_contract": "No contract – add one",
       "unreadable": "Stored data unreadable",
       "gaps": "Gaps: {count}",
       "issues": "Repair issues: {count}",
-      "open_deadlines": "Open deadlines: {count}",
-      "meter": "Meter",
-      "contract": "Contract",
-      "runs": "Runs",
-      "next_possible_end": "Earliest end",
-      "next_deadline": "Next deadline",
-      "price_unit": "Price per unit",
-      "price_year": "Fixed price per year",
-      "balance": "Expected balance"
+      "add": "Add",
+      "cost": "≈ {amount}/month",
+      "cost_income": "Income ≈ {amount}/month",
+      "fixed_only": "fixed costs only",
+      "warning": {
+        "shortfall": "Back-payment ≈ {amount} expected",
+        "surplus": "Refund ≈ {amount} expected"
+      },
+      "total": "Total",
+      "without": "without {count} services",
+      "without_one": "without 1 service",
+      "row_label": "{name}, {cost}, next: {next}"
     },
     "service": {
       "not_found": "This service does not exist (any more).",
@@ -1255,13 +1256,13 @@
       "skipped": "Skipped"
     },
     "deadline_kind": {
-      "cancel_by": "Last day to cancel",
-      "special_cancel_by": "Last day for a special cancellation",
-      "price_guarantee_end": "End of the price guarantee",
-      "term_end": "End of the contract",
-      "bonus_check": "Check that a bonus was received",
-      "bill_check": "Check the bill",
-      "advance_check": "Advance check"
+      "cancel_by": "Cancel by",
+      "special_cancel_by": "Special cancellation by",
+      "price_guarantee_end": "Price guarantee ends",
+      "term_end": "Contract ends",
+      "bonus_check": "Bonus due",
+      "bill_check": "Bill due",
+      "advance_check": "Check the advance"
     },
     "outcome": {
       "none": "Running or not decided",

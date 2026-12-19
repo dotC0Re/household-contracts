@@ -993,22 +993,23 @@
       "until_date": "bis {date}"
     },
     "overview": {
-      "intro": "Alle Leistungen des Haushalts mit ihrem aktuellen Vertrag und der nächsten Frist. Öffne eine Leistung, um ihre Verträge zu bearbeiten.",
-      "add_service": "Leistung hinzufügen",
       "no_services": "Noch keine Leistungen. Lege eine auf der Integrationsseite an.",
-      "no_contract": "Kein Vertrag",
+      "no_contract": "Kein Vertrag – erfassen",
       "unreadable": "Gespeicherte Daten unlesbar",
       "gaps": "Lücken: {count}",
       "issues": "Reparaturhinweise: {count}",
-      "open_deadlines": "Offene Fristen: {count}",
-      "meter": "Zähler",
-      "contract": "Vertrag",
-      "runs": "Laufzeit",
-      "next_possible_end": "Frühestes Ende",
-      "next_deadline": "Nächste Frist",
-      "price_unit": "Preis je Einheit",
-      "price_year": "Fester Preis pro Jahr",
-      "balance": "Erwarteter Saldo"
+      "add": "Hinzufügen",
+      "cost": "≈ {amount}/Monat",
+      "cost_income": "Einnahme ≈ {amount}/Monat",
+      "fixed_only": "nur Grundkosten",
+      "warning": {
+        "shortfall": "Nachzahlung ≈ {amount} erwartet",
+        "surplus": "Erstattung ≈ {amount} erwartet"
+      },
+      "total": "Gesamt",
+      "without": "ohne {count} Leistungen",
+      "without_one": "ohne 1 Leistung",
+      "row_label": "{name}, {cost}, als Nächstes: {next}"
     },
     "service": {
       "not_found": "Diese Leistung gibt es nicht (mehr).",
@@ -1255,13 +1256,13 @@
       "skipped": "Übersprungen"
     },
     "deadline_kind": {
-      "cancel_by": "Letzter Tag zur Kündigung",
-      "special_cancel_by": "Letzter Tag zur Sonderkündigung",
-      "price_guarantee_end": "Ende der Preisgarantie",
-      "term_end": "Vertragsende",
-      "bonus_check": "Prüfen, ob ein Bonus eingegangen ist",
-      "bill_check": "Rechnung prüfen",
-      "advance_check": "Abschlagsprüfung"
+      "cancel_by": "Kündigung bis",
+      "special_cancel_by": "Sonderkündigung bis",
+      "price_guarantee_end": "Preisgarantie endet",
+      "term_end": "Vertrag endet",
+      "bonus_check": "Bonus fällig",
+      "bill_check": "Rechnung fällig",
+      "advance_check": "Abschlag prüfen"
     },
     "outcome": {
       "none": "Laufend oder nicht entschieden",

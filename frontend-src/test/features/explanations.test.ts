@@ -93,23 +93,3 @@ test("the timeline's marks are buttons with their text, listed for the selected 
   element.remove();
 });
 
-test("the overview card shows the expected balance as amount and direction (CFG-33, U-39)", async () => {
-  const hass = new FakeHass().answer("overview", {
-    currency: "EUR",
-    services: [
-      {
-        service_id: "s1",
-        name: "Power",
-        category: "electricity",
-        balance: { balance: -90, balance_low: -240, balance_high: 60 },
-      },
-    ],
-  });
-  const t = translator("en");
-  const element = await mount("household-contracts-overview", { ws: hass, t, locale: "en" });
-  const card = text(shadow(element).querySelector(".card dl"));
-  assert.match(card, /€90\.00 \(Back-payment\)/);
-  assert.match(card, /between €240\.00 \(Back-payment\) and €60\.00 \(Refund\)/);
-  assert.doesNotMatch(card, /-€|−€/);
-  element.remove();
-});
