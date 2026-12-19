@@ -50,14 +50,13 @@ test("the service page lists are cards below PAR-27 and tables above (T-CFG-16, 
     const element = await servicePage(width);
     const root = shadow(element);
     assert.equal(root.querySelectorAll("table").length === 0, narrow, `tables at ${width}`);
-    // Price period, notice, bonus, advance of the contract in force; two tax periods.
-    assert.equal(root.querySelectorAll("ul.cards > li.list-card").length, narrow ? 6 : 0, `cards at ${width}`);
-    // One menu per entry, plus the contract's own.
-    assert.equal(root.querySelectorAll("household-contracts-menu").length, 7, `menus at ${width}`);
+    // Price period, notice, bonus, advance of the current contract; the ended
+    // contract's price period in History; two tax periods.
+    assert.equal(root.querySelectorAll("ul.cards > li.list-card").length, narrow ? 7 : 0, `cards at ${width}`);
     if (narrow) {
       const bonus = [...root.querySelectorAll("li.list-card")].find((card) => text(card).startsWith("Welcome"));
       assert.match(text(bonus?.querySelector(".card-primary")), /^Welcome · /);
-      assert.match(text(bonus?.querySelector(".card-secondary")), /bonus\.pending/);
+      assert.match(text(bonus?.querySelector(".card-secondary")), /bonus\.expected_on/);
       (bonus?.querySelector("button.card-main") as HTMLButtonElement).click();
       await settle(element as never);
       assert.equal(root.querySelector("household-contracts-item-form") !== null, true, "selecting a card opens its form");
@@ -66,16 +65,19 @@ test("the service page lists are cards below PAR-27 and tables above (T-CFG-16, 
   }
 });
 
-test("every former row action is in the entry's menu (T-CFG-16, CFG-30)", async () => {
+test("every entry has Edit and Delete in its menu; a bill also Compare and Take (T-CFG-16, CFG-30, D-167)", async () => {
   const element = await servicePage(1280, withBill(true));
   const root = shadow(element);
-  assert.deepEqual(labels(root, "common.actions: kind.price_period"), ["action.edit", "action.copy", "action.delete"]);
+  assert.deepEqual(labels(root, "common.actions: kind.price_period"), ["action.edit", "action.delete"]);
   assert.deepEqual(labels(root, "common.actions: kind.bonus"), ["action.edit", "action.delete"]);
   assert.deepEqual(labels(root, "common.actions: kind.bill"), ["action.edit", "billing.action.compare", "billing.action.take", "action.delete"]);
-  assert.deepEqual(labels(root, "common.actions: kind.contract"), ["action.follow_up", "action.delete_contract"]);
-  menuItem(root, "action.copy").click();
-  await settle(element as never);
-  assert.equal(root.querySelector("household-contracts-date-dialog") !== null, true, "copy asks for the date");
+  assert.deepEqual(labels(root, "common.actions: Sample Power"), [
+    "action.edit_contract",
+    "action.correct_price",
+    "action.add_bonus",
+    "action.delete_contract",
+  ]);
+  assert.deepEqual(labels(root, "common.actions: Example Energy"), ["action.edit_contract", "action.delete_contract"]);
   element.remove();
 });
 
@@ -118,20 +120,4 @@ test("the Costs tab is one card per service with its marks as notes below PAR-27
   assert.equal(shadow(wide).querySelector('[aria-labelledby="table-title"] table') !== null, true);
   assert.equal(shadow(wide).querySelector(".cost-card") === null, true);
   wide.remove();
-});
-
-test("the timeline fits a narrow width and labels bars with the supplier (CFG-30)", async () => {
-  for (const [width, fit, label] of [
-    [375, true, "Sample Power"],
-    [1280, false, "Sample Power Green"],
-  ] as const) {
-    const element = await servicePage(width);
-    const timeline = shadow(element).querySelector("household-contracts-timeline") as HTMLElement;
-    await settle(timeline as never);
-    const track = shadow(timeline).querySelector(".track");
-    assert.equal(track?.classList.contains("fit"), fit);
-    const bars = [...shadow(timeline).querySelectorAll("button.bar")].map((bar) => text(bar));
-    assert.equal(bars.includes(label), true, bars.join(" | "));
-    element.remove();
-  }
 });

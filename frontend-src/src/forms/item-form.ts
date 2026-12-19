@@ -95,6 +95,8 @@ export class HcItemForm extends LitElement {
     heading: { attribute: false },
     wide: { attribute: false },
     openGroups: { attribute: false },
+    notes: { attribute: false },
+    busy: { attribute: false },
     values: { state: true },
     rows: { state: true },
     submitted: { state: true },
@@ -117,6 +119,10 @@ export class HcItemForm extends LitElement {
   declare openGroups: GroupId[];
   /** Whether "Discard changes?" is asked (CFG-32). */
   declare asking: boolean;
+  /** The lines above the footer: deadline effect, findings elsewhere, stale notice (CFG-12). */
+  declare notes: TemplateResult | typeof nothing;
+  /** A save is running: the submit button waits (CFG-12). */
+  declare busy: boolean;
   private readonly uid = `f${(formCounter += 1)}`;
   private initialized = false;
   /** The input as opened, to tell a changed form (CFG-32). */
@@ -136,6 +142,8 @@ export class HcItemForm extends LitElement {
     this.wide = false;
     this.openGroups = [];
     this.asking = false;
+    this.notes = nothing;
+    this.busy = false;
   }
 
   static override styles = [
@@ -232,6 +240,7 @@ export class HcItemForm extends LitElement {
 
   private submit(event: Event): void {
     event.preventDefault();
+    if (this.busy) return;
     this.submitted = true;
     const { item, problems } = this.build();
     if (problems.length > 0) {
@@ -267,9 +276,11 @@ export class HcItemForm extends LitElement {
         <form id=${formId} @submit=${this.submit} novalidate>
           ${this.renderMessages(this.findings.get(null) ?? [], [])} ${this.renderFields(local)}
         </form>
-        <p class="muted dialog-hint">${t("dialog.draft_hint")}</p>
+        ${this.notes}
         <button slot="footer" type="button" @click=${this.requestCancel}>${t("action.cancel")}</button>
-        <button slot="footer" type="submit" form=${formId} class="primary">${this.submitLabel || t("action.apply")}</button>
+        <button slot="footer" type="submit" form=${formId} class="primary" ?disabled=${this.busy}>
+          ${this.busy ? t("status.saving") : this.submitLabel || t("action.save")}
+        </button>
       </household-contracts-dialog>
       ${this.asking ? discardFormDialog(t, () => (this.asking = false), () => this.cancel()) : nothing}`;
   }

@@ -88,8 +88,6 @@ test("texts of the generated keys exist", () => {
   family("unit", DURATION_UNITS);
   family("unit_one", DURATION_UNITS);
   family("problem", ["required", "invalid_value", "too_many_decimals", "text_too_long"]);
-  family("change", ["added", "changed", "removed"]);
-  family("gap", ["period_gap", "contract_gap"]);
   family("delete.with", ["price_periods", "notices", "bonuses", "advances", "bills", "components", "linked_notices"]);
   // Command errors in the user's language (U-28).
   family("error", [...COMMAND_ERRORS, "other"]);
@@ -105,7 +103,8 @@ test("texts of the generated keys exist", () => {
   family("costs.error", ["heading", "unreadable", "meter_unreadable", "calculation_failed", "other"]);
   family("billing.status", BILL_COMPARE_STATUSES);
   // Billing (CFG-20 to CFG-22, CFG-24).
-  family("billing.warning", ["shortfall", "surplus"]);
+  family("billing.balance.warning_line", ["shortfall", "surplus"]);
+  family("per", FIXED_BASES);
   family("billing.projection", ["previous_year", "average", "fixed_only", "unavailable"]);
   family("billing.direction", ["refund", "back_payment", "further_payment", "repayment"]);
   family("billing.row", ["consumption", "total", "costs_at_billed_consumption", "credits", "advances", "balance"]);

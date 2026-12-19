@@ -1,14 +1,13 @@
 /**
- * `household-contracts-date-dialog`: the question for one date before an
- * action of the service page (the end of a contract before its follow-up,
- * the start of a copied price period). It reports
- * the date or the cancel; a typed date that would be dropped is asked about
- * first, as in every form.
+ * `household-contracts-date-dialog`: the question for one date of a task
+ * ("Gekündigt …", "Bonus erhalten"). It reports each typed date, so the page
+ * can show the deadline effect, and the date to save or the cancel; a typed
+ * date that would be dropped is asked about first, as in every form.
  *
- * Spec: CFG-25, CFG-32.
+ * Spec: CFG-12, CFG-25, CFG-32, CFG-37.
  */
 
-import { html, LitElement, nothing } from "lit";
+import { html, LitElement, nothing, type TemplateResult } from "lit";
 
 import { define } from "../../core/define.ts";
 import { DATE_MAX, DATE_MIN } from "../../core/domain.ts";
@@ -27,6 +26,8 @@ export class HcDateDialog extends LitElement {
     min: { attribute: false },
     value: { attribute: false },
     t: { attribute: false },
+    notes: { attribute: false },
+    busy: { attribute: false },
     typed: { state: true },
     invalid: { state: true },
     asking: { state: true },
@@ -40,6 +41,10 @@ export class HcDateDialog extends LitElement {
   /** The date the field opens with. */
   declare value: string;
   declare t: Translate;
+  /** The lines above the footer: deadline effect, findings, stale notice (CFG-12). */
+  declare notes: TemplateResult | typeof nothing;
+  /** A save is running: the submit button waits. */
+  declare busy: boolean;
   declare typed: string | null;
   declare invalid: boolean;
   declare asking: boolean;
@@ -54,6 +59,8 @@ export class HcDateDialog extends LitElement {
     this.min = "";
     this.value = "";
     this.t = (key) => key;
+    this.notes = nothing;
+    this.busy = false;
     this.typed = null;
     this.invalid = false;
     this.asking = false;
@@ -69,6 +76,7 @@ export class HcDateDialog extends LitElement {
   private onInput(event: Event): void {
     this.typed = (event.target as HTMLInputElement).value;
     this.invalid = false;
+    this.dispatchEvent(new CustomEvent("hc-date-input", { detail: { value: this.typed }, bubbles: true, composed: true }));
     const dirty = this.dirty;
     if (dirty !== this.reportedDirty) {
       this.reportedDirty = dirty;
@@ -78,6 +86,7 @@ export class HcDateDialog extends LitElement {
 
   private submit(event: Event): void {
     event.preventDefault();
+    if (this.busy) return;
     const value = this.typed ?? this.value;
     if (!value) {
       this.invalid = true;
@@ -119,8 +128,11 @@ export class HcDateDialog extends LitElement {
             />
           </div>
         </form>
+        ${this.notes}
         <button slot="footer" type="button" @click=${this.requestCancel}>${t("action.cancel")}</button>
-        <button slot="footer" type="submit" form=${formId} class="primary">${t("action.continue")}</button>
+        <button slot="footer" type="submit" form=${formId} class="primary" ?disabled=${this.busy}>
+          ${this.busy ? t("status.saving") : t("action.save")}
+        </button>
       </household-contracts-dialog>
       ${this.asking ? discardFormDialog(t, () => (this.asking = false), () => this.cancel()) : nothing}`;
   }

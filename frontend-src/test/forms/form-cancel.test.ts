@@ -11,7 +11,7 @@ import "../../src/forms/item-form.ts";
 import "../../src/features/billing/bill-form.ts";
 import "../../src/features/service/service-page.ts";
 import { electricity, serviceAnswer } from "../fixtures/service.ts";
-import { button, enter, mount, settle, shadow, text } from "../helpers/dom.ts";
+import { button, enter, menuItem, mount, settle, shadow, text } from "../helpers/dom.ts";
 import { FakeHass } from "../helpers/fake-hass.ts";
 
 type Form = HTMLElement & { updateComplete: Promise<unknown>; dirty: boolean };
@@ -109,7 +109,7 @@ test("the footer's submit button belongs to the form in the same tree (CFG-25)",
   const { element } = await itemForm();
   const submitted: unknown[] = [];
   element.addEventListener("hc-form-submit", (event) => submitted.push((event as CustomEvent).detail.item));
-  const apply = button(element.shadowRoot as ShadowRoot, "action.apply");
+  const apply = button(element.shadowRoot as ShadowRoot, "action.save");
   const form = shadow(element).querySelector("form") as HTMLFormElement;
   assert.equal(apply.slot, "footer");
   assert.equal(apply.type, "submit");
@@ -152,9 +152,8 @@ test("the leave guard counts a changed open form as unsaved (CFG-12, CFG-32)", a
   const reported: boolean[] = [];
   page.addEventListener("hc-dirty", (event) => reported.push((event as CustomEvent).detail.dirty));
   const root = shadow(page);
-  // Open the shown contract in its form through the contract's menu or button.
-  const edit = [...root.querySelectorAll("button")].find((b) => text(b) === "action.edit_contract");
-  edit?.click();
+  // Open the contract in force in its form through the block's menu.
+  menuItem(root, "action.edit_contract", "common.actions: Sample Power").click();
   await settle(page as never);
   const form = root.querySelector("household-contracts-item-form") as Form;
   await settle(form);

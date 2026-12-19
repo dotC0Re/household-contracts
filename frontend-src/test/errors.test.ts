@@ -40,7 +40,7 @@ test("loading a service shows the text of the error's code", async () => {
   assert.equal(text(shadow(other).querySelector("[role=alert]")), "service.not_found");
 });
 
-test("validating and saving the draft show the text of the error's code", async () => {
+test("checking and saving a form show the text of the error's code (CFG-12)", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
   try {
     const hass = new FakeHass()
@@ -49,24 +49,29 @@ test("validating and saving the draft show the text of the error's code", async 
       .fail("validate", notLoaded);
     const element = await mount("household-contracts-service", { ws: hass, serviceId: "s1" });
     const root = shadow(element);
-    button(root, "action.add_tax_period").click();
+    root.querySelector<HTMLDetailsElement>("#advanced")?.setAttribute("open", "");
+    button(root.querySelector("#advanced") as Element, "action.add").click();
     await settle(element as never);
-    const form = shadow(root.querySelector("household-contracts-item-form") as Element);
+    const host = root.querySelector("household-contracts-item-form") as Element;
+    const form = shadow(host);
     enter(form.querySelector("input[type=date]"), "2027-01-01");
     enter(form.querySelector("input[inputmode=decimal]"), "19");
-    submit(form.querySelector("form"));
-    await settle(element as never);
     mock.timers.tick(500);
     await settle(element as never);
-    const banner = [...root.querySelectorAll(".banner.error")].map((b) => text(b));
-    assert.deepEqual(banner, ["status.validate_failed: error.not_loaded"]);
+    await settle(host as never);
+    assert.deepEqual(
+      [...form.querySelectorAll(".form-notes [role=alert] li")].map((b) => text(b)),
+      ["status.validate_failed: error.not_loaded"],
+    );
 
-    hass.answer("validate", { valid: true, findings: [], changes: [] }).fail("save", notLoaded);
-    button(root, "action.save").click();
+    hass.answer("validate", { valid: true, findings: [] }).fail("save", notLoaded);
+    submit(form.querySelector("form"));
     await settle(element as never);
-    button(root, "action.confirm_save").click();
-    await settle(element as never);
-    assert.equal(text(root.querySelector("household-contracts-dialog [role=alert]")), "error.not_loaded");
+    await settle(host as never);
+    assert.deepEqual(
+      [...form.querySelectorAll(".form-notes [role=alert] li")].map((b) => text(b)),
+      ["error.not_loaded", "status.validate_failed: error.not_loaded"],
+    );
   } finally {
     mock.timers.reset();
   }

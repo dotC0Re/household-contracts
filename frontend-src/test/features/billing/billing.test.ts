@@ -81,18 +81,18 @@ test("the billing section shows the balance for the contract in force today", ()
   assert.equal(hasBillingData(data.contracts[0]), false);
 });
 
-test("the note and the marks of CFG-20 exist in both languages", () => {
+test("the one line and the note of CFG-20 exist in both languages", () => {
   const texts = (language: string) =>
     JSON.parse(readFileSync(join(import.meta.dirname, `../../../../custom_components/household_contracts/translations/${language}.json`), "utf8"))
       .config_panel.billing;
   for (const language of ["en", "de"]) {
     const billing = texts(language);
     assert.match(billing.balance.note, /\S/);
-    assert.match(billing.balance.between, /\{low\}.*\{high\}/);
-    assert.ok(billing.warning.shortfall && billing.warning.surplus);
+    assert.match(billing.balance.line, /\{period\}.*≈ \{amount\}/);
+    assert.match(billing.balance.range_line, /\{low\}.*\{high\}.*\{basis\}/);
+    assert.ok(billing.balance.warning_line.shortfall && billing.balance.warning_line.surplus);
   }
-  assert.equal(texts("en").warning.shortfall, "Back-payment expected");
-  assert.equal(texts("en").warning.surplus, "Refund expected");
+  assert.equal(texts("de").balance.warning_line.shortfall, "≈ {amount} Nachzahlung erwartet");
 });
 
 // --- CFG-21: list ------------------------------------------------------------------

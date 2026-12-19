@@ -1,33 +1,36 @@
 /**
  * What the sections of the service page render from and call back into: the
- * draft and the loaded service, the user's language, and the page's actions
- * (open a form, ask in a dialog, select a contract). The sections render
- * only; every change goes through these callbacks to the page.
+ * stored service, the user's language, and the page's actions (open a form
+ * or a task, ask in a dialog). The sections render only; every change goes
+ * through these callbacks to the page, which saves it at once (CFG-12).
  *
- * Spec: U-01, U-02.
+ * Spec: U-01, U-02, CFG-12.
  */
-
-import { html, nothing, type TemplateResult } from "lit";
 
 import type { BillComparison } from "../billing/billing.ts";
 import type { BalanceView } from "../../core/balance.ts";
 import type { Translate } from "../../core/i18n.ts";
+import type { Anchor } from "../../draft/anchor.ts";
 import type { Item, ItemRef } from "../../draft/draft.ts";
 import type { GroupId } from "../../forms/group-summary.ts";
 import { contractLabel } from "../../core/format.ts";
-import { hasFindings, type PlacedFindings } from "../../draft/findings.ts";
-import type { Contract, Deadline, Finding, ServiceData, ServiceResult, ValidateResult } from "../../core/types.ts";
+import type { Contract, Deadline, Finding, OverviewService, ServiceData, ServiceResult } from "../../core/types.ts";
+
+/** The task forms of CFG-37, and the two date questions. */
+export type TaskKind = "price_change" | "bill" | "advance" | "new_contract" | "cancelled" | "bonus_received";
+
+/** What a task starts from: the deadline row or the contract it was opened on. */
+export interface TaskOrigin {
+  deadline?: Deadline;
+  contract?: number;
+}
 
 /** The dialogs of the service page; one is open at a time. */
 export type DialogState =
-  | { type: "item"; ref: ItemRef; item: Item; isNew: boolean; groups?: GroupId[] }
-  | { type: "delete"; ref: ItemRef }
-  | { type: "follow_up"; contract: number }
-  | { type: "copy_period"; ref: ItemRef }
-  | { type: "compare"; contract: number; index: number; result: BillComparison | null; findings?: Finding[]; error?: unknown }
-  | { type: "preview"; result: ValidateResult | null; error?: unknown }
-  | { type: "discard" }
-  | { type: "reload" };
+  | { type: "item"; anchor: Anchor; item: Item; isNew: boolean; groups?: GroupId[] }
+  | { type: "delete"; anchor: Anchor }
+  | { type: "task"; task: TaskKind; origin: TaskOrigin }
+  | { type: "compare"; contract: number; index: number; result: BillComparison | null; findings?: Finding[]; error?: unknown };
 
 export interface SectionContext {
   t: Translate;
@@ -35,23 +38,25 @@ export interface SectionContext {
   /** Today in Home Assistant's time zone. */
   today: string;
   currency: string | undefined;
-  draft: ServiceData;
+  /** The stored service (IFC-15). */
+  data: ServiceData;
   result: ServiceResult | null;
+  /** The service's entry of IFC-14: monthly cost, next possible end. */
+  overview: OverviewService | null;
   balance: BalanceView | null;
-  dirty: boolean;
   /** The viewport is narrower than PAR-27: lists are cards (CFG-30). */
   narrow: boolean;
   /** Open an entry in its form; `isNew` adds it at the end of its list; `groups` open with it (CFG-27). */
   open: (ref: ItemRef, isNew?: boolean, item?: Item, groups?: GroupId[]) => void;
-  /** Open one of the page's dialogs. */
-  ask: (dialog: DialogState) => void;
-  select: (contract: number) => void;
+  /** Ask before deleting an entry (CFG-12). */
+  remove: (ref: ItemRef) => void;
+  /** Open a task form (CFG-37). */
+  task: (task: TaskKind, origin?: TaskOrigin) => void;
   /** An entry as the user names it, e.g. "Price period from 1 Jan 2026". */
   describe: (ref: ItemRef) => string;
-  followUp: (contract: number) => void;
   /** Compare a bill on request (CFG-21). */
   compare: (contract: number, bill: number) => void;
-  /** Take a bill's new advance into the draft (CFG-22). */
+  /** Save a bill's new advance as an advance entry (CFG-22). */
   takeAdvance: (contract: number, bill: number) => void;
 }
 
@@ -66,26 +71,10 @@ export function deadlineState(deadline: Deadline): string {
   return "open";
 }
 
-export function termItem(label: string, value: string): TemplateResult {
-  return html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
-}
-
 /** The indexes of `items` ordered by `key`, equal keys in list order. */
 export function sortedIndexes<T>(items: T[], key: (item: T) => string | null | undefined): number[] {
   return items
     .map((item, index) => ({ key: key(item) ?? "", index }))
     .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.index - b.index))
     .map((entry) => entry.index);
-}
-
-/** A table row's class: marked when the server found something in it, dimmed when inactive. */
-export function rowClass(ref: ItemRef, placed: PlacedFindings, inactive = false): string {
-  return [hasFindings(placed, ref) ? "has-findings" : "", inactive ? "inactive" : ""].join(" ").trim();
-}
-
-export function sectionHead(ctx: SectionContext, id: string, title: string, add?: () => void, addLabel?: string): TemplateResult {
-  return html`<div class="section-head">
-    <h3 id=${id}>${title}</h3>
-    ${add ? html`<button class="small" @click=${add}>${addLabel ?? ctx.t("action.add")}</button>` : nothing}
-  </div>`;
 }

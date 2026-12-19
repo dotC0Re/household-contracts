@@ -159,6 +159,10 @@ export interface Deadline {
   overdue?: boolean;
   /** `advance_check` only (DLN-11, 0.7.0): `shortfall` or `surplus`. */
   balance_direction?: string | null;
+  /** IFC-16 `changed` records only: the record before the change. */
+  previous?: { date?: string | null; remind_on?: string | null; effective?: string | null } | null;
+  /** `special_cancel_by` of a price change (DLN-08): the yearly cost change, gross. */
+  annual_cost_change?: number | null;
 }
 
 export interface Gap {

@@ -3,14 +3,11 @@ import { test } from "node:test";
 
 import { lastDay } from "../../src/draft/contract-rules.ts";
 import {
-  applyCopyPeriod,
-  applyFollowUp,
   componentFromEntry,
   createDraft,
   dependents,
   entryText,
   followUpContract,
-  followUpNeedsEnd,
   getItem,
   isDirty,
   putItem,
@@ -106,20 +103,6 @@ test("follow-up contract starts the day after the end and copies the terms", () 
   assert.equal(follow.guarantee_until, undefined);
 });
 
-test("follow-up of an open-ended contract asks for its end first", () => {
-  const data = createDraft(electricity());
-  assert.equal(followUpNeedsEnd(data.contracts[0]), false);
-  assert.equal(followUpNeedsEnd(data.contracts[1]), true);
-  assert.throws(() => applyFollowUp(data, 1), /end_required/);
-  const { data: next, ref } = applyFollowUp(data, 1, "2026-12-31");
-  assert.equal(next.contracts[1].end, "2026-12-31");
-  assert.deepEqual(ref, { kind: "contract", index: 2 });
-  assert.equal(next.contracts[2].start, "2027-01-01");
-  assert.equal(next.contracts[2].supplier, "Sample Power");
-  assert.deepEqual(next.contracts[2].renewal_notice, { number: 1, unit: "months" });
-  assert.equal(data.contracts[1].end, null);
-});
-
 test("renewal none ends at the first term end", () => {
   const contract: Contract = {
     supplier: "X",
@@ -132,29 +115,7 @@ test("renewal none ends at the first term end", () => {
     advances: [],
   };
   assert.equal(lastDay(contract), "2027-02-27");
-  assert.equal(followUpNeedsEnd(contract), false);
   assert.equal(followUpContract(contract).start, "2027-02-28");
-});
-
-test("copy a price period with a new valid_from", () => {
-  const data = createDraft(electricity());
-  const { data: next, ref } = applyCopyPeriod(data, 0, 0, "2024-08-01");
-  assert.deepEqual(ref, { kind: "price_period", contract: 0, index: 1 });
-  const copy = next.contracts[0].price_periods[1];
-  assert.equal(copy.valid_from, "2024-08-01");
-  assert.equal(copy.valid_to, null);
-  assert.equal(copy.period_id, undefined);
-  assert.equal(copy.components.length, 2);
-  assert.deepEqual(copy.components[0], {
-    kind: "unit_price",
-    net: "0.25",
-    basis: "per_unit",
-    taxed: true,
-    label: null,
-  });
-  // The copy is independent of the original.
-  copy.components[0].net = "1";
-  assert.equal(next.contracts[0].price_periods[0].components[0].net, "0.25");
 });
 
 test("an unchanged gross entry keeps the stored net (CFG-04)", () => {

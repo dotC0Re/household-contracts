@@ -1,91 +1,74 @@
 /**
- * The billing section of a contract: billing terms, the expected balance of
- * today, the bills by billing period with their check, and the actions on a
- * bill. The form and the comparison table are the elements of `bill-form.ts`
- * and `bill-comparison.ts`; the rules are in `billing.ts`.
+ * The billing parts of the service page: the expected balance as one line
+ * (CFG-20), the bills of a contract by billing period with their check, and
+ * the actions on a bill. The form and the comparison table are the elements
+ * of `bill-form.ts` and `bill-comparison.ts`; the rules are in `billing.ts`.
  *
  * Spec: CFG-20 to CFG-22.
  */
 
 import { html, nothing, type TemplateResult } from "lit";
 
-import {
-  billingRows,
-  billCheckEnd,
-  contractOfDeadline,
-  hasBillingData,
-  takeAdvance,
-} from "./billing.ts";
+import { billingRows, hasBillingData, takeAdvance } from "./billing.ts";
 import { balanceText, type BalanceView } from "../../core/balance.ts";
-import { BILLING_MONTHS_DEFAULT } from "../../core/domain.ts";
-import { lastDay, contractInForce } from "../../draft/contract-rules.ts";
 import { type ItemRef } from "../../draft/draft.ts";
 import { formatDate, formatMoney, formatPercent } from "../../core/format.ts";
-import type { PlacedFindings } from "../../draft/findings.ts";
-import type { Bill, Contract, Deadline,} from "../../core/types.ts";
+import type { Bill, Contract } from "../../core/types.ts";
+import { infoNote } from "../../forms/controls.ts";
+import { icon, WARNING_ICON } from "../../ui/icons.ts";
 import type { MenuItem } from "../../ui/menu.ts";
 import { actionsLabel, entryActions, listView, type ListEntry } from "../service/list-view.ts";
-import {
-  deadlineState,
-  rowClass,
-  sectionHead,
-  type SectionContext,
-  termItem,
-} from "../service/section-context.ts";
+import type { SectionContext } from "../service/section-context.ts";
 
-export function renderBilling(ctx: SectionContext, contract: Contract, index: number, placed: PlacedFindings): TemplateResult {
-  const t = ctx.t;
-  const inForce = ctx.draft ? contractInForce(ctx.draft, ctx.today) === index : false;
-  return html`<div class="section" role="region" aria-labelledby="bi-h">
-    ${sectionHead(ctx, "bi-h", t("section.billing"))}
-    <dl class="terms">
-      ${termItem(t("field.billing_first_end"), contract.billing_first_end ? formatDate(contract.billing_first_end, ctx.locale) : t("billing.from_start"))}
-      ${termItem(t("field.billing_months"), String(contract.billing_months ?? BILLING_MONTHS_DEFAULT))}
-      ${termItem(t("billing.last_day"), lastDay(contract) ? formatDate(lastDay(contract), ctx.locale) : t("contract.open_ended"))}
-    </dl>
-    <div><button class="small" @click=${() => ctx.open({ kind: "contract", index }, false, undefined, ["billing"])}>${t("action.edit_billing")}</button></div>
-    ${inForce && ctx.balance ? renderBalance(ctx, ctx.balance) : nothing}
-    ${renderBills(ctx, contract, index, placed)}
-  </div>`;
-}
-
-/** The expected balance of the contract in force today, its range, drift and warning (CFG-20). */
+/**
+ * The expected balance as one line (CFG-20): "Abrechnung <period>: ≈ <amount>
+ * (<direction>) erwartet", or with a warning "⚠ ≈ <amount> Nachzahlung
+ * erwartet" and "Abschlag ändern". Expanded, one sentence with the range and
+ * the basis, then the advances of the period and the consumption drift.
+ */
 export function renderBalance(ctx: SectionContext, view: BalanceView): TemplateResult {
   const t = ctx.t;
   const loc = ctx.locale;
   const currency = ctx.currency;
-  const category = ctx.draft?.category ?? "other";
-  const directed = (value: number | null) => balanceText(value, category, t, currency, loc);
-  return html`<div class="subsection" role="group" aria-labelledby="bal-h">
-    <div class="section-head">
-      <h4 id="bal-h">${t("billing.balance.title")}</h4>
-      ${view.warning ? html`<span class="badge warning">${t(`billing.warning.${view.warning}`)}</span>` : nothing}
+  const category = ctx.data.category;
+  const directed = (value: number | null) => balanceText(value, category, t, currency, loc, 0);
+  const period = `${formatDate(view.periodStart, loc)} – ${formatDate(view.periodEnd, loc)}`;
+  const amount = formatMoney(Math.abs(view.balance), currency, loc, 0);
+  const line = view.warning
+    ? t(`billing.balance.warning_line.${view.warning}`, { amount })
+    : t("billing.balance.line", { period, amount: directed(view.balance) });
+  const basis = `${t(`billing.projection.${view.projection ?? "unavailable"}`)}${view.assumedPrices ? `, ${t("billing.projection.assumed_prices")}` : ""}`;
+  const range =
+    view.low !== null && view.high !== null
+      ? t("billing.balance.range_line", { low: directed(view.low), high: directed(view.high), basis })
+      : basis;
+  const facts = [
+    view.advances !== null ? `${t("billing.balance.advances")}: ${formatMoney(view.advances, currency, loc)}` : null,
+    view.drift !== null ? `${t("billing.balance.drift")}: ${formatPercent(view.drift, loc) || "0 %"}` : null,
+  ].filter((fact): fact is string => fact !== null);
+  const note = infoNote("balance-note", t("billing.balance.note"), t("action.help"));
+  return html`<section class="card balance" aria-label=${t("billing.balance.title")}>
+    <details>
+      <summary>
+        ${view.warning ? html`<span class="warning-text">${icon(WARNING_ICON)}</span>` : nothing}
+        <span class="balance-line">${line}</span>
+      </summary>
+      <p class="flush">${range}</p>
+      ${view.warning ? nothing : html`<p class="muted flush">${period}</p>`}
+      ${facts.length ? html`<p class="muted flush">${facts.join(" · ")}</p>` : nothing}
+    </details>
+    <div class="actions">
+      ${view.warning ? html`<button class="small" @click=${() => ctx.task("advance")}>${t("task.advance")}</button>` : nothing}
+      ${note.button}
     </div>
-    <dl class="terms">
-      ${termItem(t("billing.balance.expected"), directed(view.balance))}
-      ${termItem(
-        t("billing.balance.range"),
-        view.low !== null && view.high !== null
-          ? t("billing.balance.between", { low: directed(view.low), high: directed(view.high) })
-          : t("billing.balance.no_range"),
-      )}
-      ${termItem(t("billing.balance.period"), `${formatDate(view.periodStart, loc)} – ${formatDate(view.periodEnd, loc)}`)}
-      ${termItem(t("billing.balance.advances"), formatMoney(view.advances, currency, loc))}
-      ${termItem(t("billing.balance.threshold"), view.threshold === null ? t("billing.balance.warning_off") : formatMoney(view.threshold, currency, loc))}
-      ${termItem(t("billing.balance.drift"), view.drift === null ? t("billing.balance.no_drift") : formatPercent(view.drift, loc) || "0 %")}
-      ${termItem(
-        t("billing.balance.projection"),
-        `${t(`billing.projection.${view.projection ?? "unavailable"}`)}${view.assumedPrices ? `, ${t("billing.projection.assumed_prices")}` : ""}`,
-      )}
-    </dl>
-    <p class="muted fine-print">${t("billing.balance.note")}</p>
-  </div>`;
+    ${note.text}
+  </section>`;
 }
 
 /** The closed billing periods with their bill check and bill, and the unmatched bills (CFG-21). */
-export function renderBills(ctx: SectionContext, contract: Contract, c: number, placed: PlacedFindings): TemplateResult | typeof nothing {
+export function renderBills(ctx: SectionContext, contract: Contract, c: number): TemplateResult | typeof nothing {
   const t = ctx.t;
-  const draft = ctx.draft;
+  const draft = ctx.data;
   const bills = contract.bills ?? [];
   if (!hasBillingData(contract) && bills.length === 0) return nothing;
   const rows = billingRows(draft, c, ctx.result?.billing_periods ?? [], ctx.result?.deadlines ?? []);
@@ -104,7 +87,7 @@ export function renderBills(ctx: SectionContext, contract: Contract, c: number, 
     const unmatchedBadge = unmatched ? html`<span class="badge warning">${t("billing.bills.unmatched")}</span>` : nothing;
     return {
       key: `b${b}`,
-      cls: rowClass(ref, placed),
+      cls: "",
       cells: [
         html`${period} ${unmatchedBadge}`,
         html`${check} ${badge}`,
@@ -137,14 +120,11 @@ export function renderBills(ctx: SectionContext, contract: Contract, c: number, 
     }),
     ...rows.unmatched.map((b) => billEntry(b, t("billing.bills.ending", { date: formatDate(bills[b].period_end, loc) }), "–", true)),
   ];
-  return html`<div class="subsection" role="group" aria-labelledby="bills-h">
-    <div class="section-head">
-      <h4 id="bills-h">${t("billing.bills.title")}</h4>
-      <button class="small" @click=${() => record()}>${t("billing.action.record")}</button>
-    </div>
-    ${entries.length === 0
-      ? html`<p class="muted flush">${t("billing.bills.none")}</p>`
-      : listView(
+  if (entries.length === 0) return nothing;
+  const id = `bills-h-${c}`;
+  return html`<div class="entry-list" role="region" aria-labelledby=${id}>
+    <h4 id=${id}>${t("billing.bills.title")}</h4>
+    ${listView(
           ctx,
           [
             { label: t("billing.bills.period") },
@@ -165,7 +145,7 @@ export function renderBills(ctx: SectionContext, contract: Contract, c: number, 
  */
 export function billActions(ctx: SectionContext, c: number, b: number): { items: MenuItem[]; badge: TemplateResult | typeof nothing } {
   const t = ctx.t;
-  const draft = ctx.draft;
+  const draft = ctx.data;
   const contract = draft.contracts[c];
   const bill = (contract.bills ?? [])[b];
   const ref: ItemRef = { kind: "bill", contract: c, index: b };
@@ -193,21 +173,4 @@ export function billActions(ctx: SectionContext, c: number, b: number): { items:
         ? html`<span class="badge">${t("billing.take.no_contract_short")}</span>`
         : nothing;
   return { items: entryActions(ctx, ref, extra), badge };
-}
-
-/** "Record bill" on an open `bill_check` row whose period has no bill in the draft (CFG-21). */
-export function recordFromCheck(ctx: SectionContext, deadline: Deadline): MenuItem[] {
-  if (deadline.kind !== "bill_check" || deadlineState(deadline) !== "open" || !ctx.draft) return [];
-  const c = contractOfDeadline(ctx.draft, deadline);
-  const end = billCheckEnd(deadline);
-  if (c === null || !end || (ctx.draft.contracts[c].bills ?? []).some((b) => b.period_end === end)) return [];
-  return [
-    {
-      label: ctx.t("billing.action.record"),
-      run: () => {
-        ctx.select(c);
-        ctx.open({ kind: "bill", contract: c, index: -1 }, true, { period_end: end, total: "" } as Bill);
-      },
-    },
-  ];
 }

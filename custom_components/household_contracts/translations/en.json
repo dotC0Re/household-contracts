@@ -986,11 +986,11 @@
     "common": {
       "loading": "Loading…",
       "none": "None yet.",
-      "inactive": "inactive",
       "actions": "Actions",
       "state": "State",
       "from_date": "from {date}",
-      "until_date": "until {date}"
+      "until_date": "until {date}",
+      "ended": "ended"
     },
     "overview": {
       "no_services": "No services yet. Add one on the integration page.",
@@ -1013,55 +1013,29 @@
     },
     "service": {
       "not_found": "This service does not exist (any more).",
-      "manage_link": "Rename, meter and delete on the integration page",
-      "no_contracts": "No contracts yet.",
-      "saved": "Saved."
+      "saved": "Saved.",
+      "head": {
+        "rename": "Rename (integration page)",
+        "meter": "Meter (integration page)",
+        "delete": "Delete service (integration page)"
+      }
     },
     "status": {
-      "unsaved": "Unsaved changes",
       "checking": "Checking…",
-      "findings": "Problems found: {count}",
       "saving": "Saving…",
-      "validate_failed": "The draft could not be checked",
-      "ready": "Ready to save"
-    },
-    "stale": {
-      "with_draft": "This service was changed elsewhere. Reload to see the change; your unsaved changes are then dropped.",
-      "without_draft": "This service was changed elsewhere. Reload to see the change."
-    },
-    "findings": {
-      "title": "Problems to fix before saving: {count}",
-      "service": "Service",
-      "badge": "Problems"
-    },
-    "timeline": {
-      "title": "Contracts",
-      "open_ended": "open-ended",
-      "gap": "Gap from {first} to {last}",
-      "gap_legend": "Gap",
-      "guarantee_end": "End of the price guarantee",
-      "today": "Today",
-      "today_date": "Today, {date}",
-      "legend": "Legend",
-      "marks_title": "Dates of {name}"
+      "validate_failed": "The input could not be checked"
     },
     "section": {
       "price_periods": "Price periods",
       "notices": "Price notices",
       "bonuses": "Bonuses",
       "advances": "Advance payments",
-      "billing": "Billing",
       "tax_periods": "Tax periods",
-      "conversion_periods": "Conversion values (gas in m³)",
-      "deadlines": "Deadlines"
+      "conversion_periods": "Conversion values (gas in m³)"
     },
     "contract": {
-      "new_key": "new contract, key on saving",
-      "open_ended": "open-ended",
-      "term": "Term",
       "months": "{count} months",
-      "month_one": "1 month",
-      "guarantee": "Price guarantee"
+      "month_one": "1 month"
     },
     "price": {
       "gross": "gross",
@@ -1078,35 +1052,24 @@
     "advance": {
       "in_arrears": "in arrears"
     },
-    "bonus": {
-      "pending": "pending"
-    },
     "billing": {
       "from_start": "From the contract start",
-      "last_day": "Known last day",
       "balance": {
         "title": "Expected balance",
-        "expected": "Expected balance",
-        "range": "Range",
-        "between": "between {low} and {high}",
-        "no_range": "No range available",
-        "period": "Billing period",
         "advances": "Advances of the period",
-        "threshold": "Warning threshold",
-        "warning_off": "Advance warning switched off",
         "drift": "Consumption against the previous year",
-        "no_drift": "Not available",
-        "projection": "Projection",
         "note": "The range comes from the uncertainty of the projected consumption and is not a guarantee. A warning is passed to the task system as an advance check deadline; the integration sends no notification.",
-        "directed": "{amount} ({direction})"
-      },
-      "warning": {
-        "shortfall": "Back-payment expected",
-        "surplus": "Refund expected"
+        "directed": "{amount} ({direction})",
+        "line": "Billing {period}: ≈ {amount} expected",
+        "warning_line": {
+          "shortfall": "≈ {amount} back-payment expected",
+          "surplus": "≈ {amount} refund expected"
+        },
+        "range_line": "between {low} and {high}; {basis}"
       },
       "projection": {
-        "previous_year": "same days of the previous year",
-        "average": "average of the last 365 days",
+        "previous_year": "projected from the previous year",
+        "average": "projected from the average of the last 365 days",
         "fixed_only": "fixed costs only",
         "unavailable": "no projection possible",
         "assumed_prices": "with assumed prices"
@@ -1119,7 +1082,6 @@
       },
       "bills": {
         "title": "Recorded bills",
-        "none": "No closed billing period yet.",
         "period": "Billing period",
         "check": "Bill check",
         "total": "Billed total",
@@ -1139,9 +1101,6 @@
         "taken": "Taken",
         "no_contract": "No contract is in force on the first due date of the new advance.",
         "no_contract_short": "No contract on that date"
-      },
-      "form": {
-        "intro": "Enter the key figures as the bill states them, gross. A recorded bill is not a payment record and changes no other figure."
       },
       "field": {
         "period_end": "End of the billing period",
@@ -1236,19 +1195,8 @@
       }
     },
     "notice": {
-      "period_option": "Price period from {from}"
-    },
-    "deadlines": {
-      "read_only": "Deadlines are completed in the task system or with the actions; here they are shown only.",
-      "saved_state": "The list shows the saved state; the save preview shows how your changes affect it."
-    },
-    "deadline": {
-      "date": "Date",
-      "kind": "Deadline",
-      "contract": "Contract",
-      "remind_on": "Reminder",
-      "state": "State",
-      "overdue": "overdue"
+      "period_option": "Price period from {from}",
+      "letter": "Letter of {date}"
     },
     "deadline_state": {
       "open": "Open",
@@ -1421,38 +1369,23 @@
     },
     "action": {
       "add": "Add",
-      "add_contract": "Add a contract",
-      "add_price_period": "Add a price period",
-      "add_notice": "Add a price notice",
-      "add_bonus": "Add a bonus",
-      "add_advance": "Add an advance payment",
-      "add_tax_period": "Add a tax period",
-      "add_conversion_period": "Add conversion values",
+      "add_bonus": "Add bonus",
       "add_component": "Add a component",
       "remove_component": "Remove component",
       "edit": "Edit",
       "edit_contract": "Edit contract",
-      "edit_billing": "Edit billing",
       "delete": "Delete",
       "delete_contract": "Delete contract",
-      "copy": "Copy",
-      "follow_up": "Follow-up contract",
-      "apply": "Apply to draft",
       "cancel": "Cancel",
-      "continue": "Continue",
       "save": "Save",
-      "confirm_save": "Confirm and save",
-      "discard": "Discard changes",
       "keep_editing": "Keep editing",
       "leave": "Leave without saving",
-      "reload": "Reload",
-      "back": "Back",
-      "show": "Show",
       "close": "Close",
-      "help": "Show or hide help"
+      "help": "Show or hide help",
+      "correct_price": "Correct price",
+      "change": "change"
     },
     "dialog": {
-      "draft_hint": "Changes go to the draft. Nothing is stored until you save.",
       "add": {
         "contract": "Add a contract",
         "price_period": "Add a price period",
@@ -1487,42 +1420,6 @@
         "linked_notices": "The link of price notices to this period: {count}",
         "bills": "Bills: {count}"
       }
-    },
-    "follow_up": {
-      "title": "Follow-up contract",
-      "question": "{contract} has no end yet. Enter its last day; the follow-up contract starts the day after.",
-      "end": "Last day of the current contract"
-    },
-    "copy": {
-      "title": "Copy price period",
-      "question": "The new price period gets the components of the period from {date}. From when is it valid?"
-    },
-    "preview": {
-      "title": "Save changes",
-      "changes": "Changes",
-      "no_changes": "No changes.",
-      "deadlines_added": "New deadlines",
-      "deadlines_changed": "Changed deadlines",
-      "deadlines_removed": "Removed deadlines",
-      "gaps": "Gaps (saved with a repair issue)",
-      "invalid": "The draft cannot be saved. Problems: {count}"
-    },
-    "change": {
-      "added": "Added",
-      "changed": "Changed",
-      "removed": "Removed"
-    },
-    "gap": {
-      "period_gap": "Days without a price period",
-      "contract_gap": "Days without a contract"
-    },
-    "discard": {
-      "title": "Discard changes?",
-      "question": "All unsaved changes of this service are dropped."
-    },
-    "reload": {
-      "title": "Reload?",
-      "question": "Reloading shows the saved data and drops your unsaved changes."
     },
     "leave": {
       "title": "Leave without saving?",
@@ -1646,8 +1543,75 @@
       "default": "Default",
       "none": "None"
     },
-    "draft_bar": {
-      "label": "Unsaved draft"
+    "task": {
+      "price_change": "Price change",
+      "bill": "Bill",
+      "bill_record": "Record bill",
+      "advance": "Change advance",
+      "new_contract": "New contract",
+      "first_contract": "Add contract",
+      "cancelled": "Cancelled …",
+      "bonus_received": "Bonus received"
+    },
+    "current": {
+      "title": "Current",
+      "since": "since {date}",
+      "until": "until {date}",
+      "open_ended": "open-ended",
+      "fixed": "Fixed costs {amount}/month",
+      "advance": "Advance {amount}/month",
+      "advance_every": "Advance {amount} every {count} months",
+      "ends": "Ends on {date}",
+      "cancellable": "Cancellable with {notice} notice, at the earliest for {date}",
+      "cancellable_notice": "Cancellable with {notice} notice",
+      "renews": "Renews for {count} months",
+      "renews_one": "Renews for 1 month",
+      "price_detail": "Price in detail",
+      "entries": "All entries of this contract",
+      "empty": "No contract yet"
+    },
+    "advanced": {
+      "title": "Advanced",
+      "rate": "Tax rate {rate} %",
+      "no_rate": "No tax rate"
+    },
+    "bonus": {
+      "received_on": "received on {date}",
+      "expected_on": "expected on {date}"
+    },
+    "effect": {
+      "added": "→ new deadline: {kind} {date}",
+      "moved": "→ moved: {kind} to {date} (was {previous})",
+      "removed": "→ dropped: {kind} {date}",
+      "annual": "≈ {amount}/year"
+    },
+    "form": {
+      "stale": "Changed in the meantime – please check and save again",
+      "gone": "The entry was deleted in the meantime."
+    },
+    "next": {
+      "title": "Next",
+      "now": "now",
+      "overdue": "overdue",
+      "overdue_since": "for {count} days",
+      "overdue_since_one": "since yesterday",
+      "note": "You complete deadlines in your task system. Entering the data here, such as a new contract or a price change, settles them."
+    },
+    "history": {
+      "title": "History",
+      "summary": "{count} earlier contracts",
+      "summary_one": "1 earlier contract",
+      "price_periods": "{count} price periods",
+      "price_periods_one": "1 price period",
+      "bills": "{count} bills",
+      "bills_one": "1 bill",
+      "future": "Future contracts",
+      "from": "From {date}: {contract}"
+    },
+    "per": {
+      "per_day": "/day",
+      "per_month": "/month",
+      "per_year": "/year"
     }
   }
 }

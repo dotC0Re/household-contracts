@@ -112,10 +112,3 @@ export function contractInForce(data: ServiceData, day: string): number | null {
   });
   return found;
 }
-
-/** The index of the current contract in the draft, by its key. */
-export function currentIndex(draft: ServiceData, contractKey: string | null | undefined): number | null {
-  if (!contractKey) return null;
-  const index = draft.contracts.findIndex((c) => c.contract_key === contractKey);
-  return index >= 0 ? index : null;
-}

@@ -47,7 +47,7 @@ export function entryActions(ctx: SectionContext, ref: ItemRef, extra: MenuItem[
   return [
     { label: t("action.edit"), run: () => ctx.open(ref) },
     ...extra,
-    { label: t("action.delete"), run: () => ctx.ask({ type: "delete", ref }), danger: true },
+    { label: t("action.delete"), run: () => ctx.remove(ref), danger: true },
   ];
 }
 

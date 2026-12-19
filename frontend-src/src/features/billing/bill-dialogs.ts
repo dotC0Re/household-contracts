@@ -6,37 +6,36 @@
  * Spec: CFG-21, CFG-22.
  */
 
-import { html, type TemplateResult } from "lit";
+import { html, nothing, type TemplateResult } from "lit";
 
 import { compareBill, describeError, type Ws } from "../../core/api.ts";
 import { type BillComparison, billRequest, BILL_ERROR_TEXTS, readBillComparison, takeAdvance } from "./billing.ts";
-import { type ItemRef, putItem } from "../../draft/draft.ts";
+import type { ItemRef } from "../../draft/draft.ts";
 import { serviceUnit } from "../../core/domain.ts";
-import type { Bill, Finding, ServiceData } from "../../core/types.ts";
+import type { Advance, Bill, Finding, ServiceData } from "../../core/types.ts";
 import type { SectionContext } from "../service/section-context.ts";
 
 /** What a comparison on request ends in: the table, the server's findings, or an error. */
 export type CompareState = { result: BillComparison | null; findings?: Finding[]; error?: unknown };
 
-/** The draft with the bill's new advance in it, and where it went; null when there is nothing to take (CFG-22). */
-export function takeNewAdvance(draft: ServiceData, c: number, b: number): { data: ServiceData; ref: ItemRef; contract: number } | null {
-  const bill = (draft.contracts[c]?.bills ?? [])[b];
+/** The advance entry a bill's new advance becomes, and its contract; null when there is nothing to take (CFG-22). */
+export function takeNewAdvance(data: ServiceData, c: number, b: number): { advance: Advance; contract: number } | null {
+  const bill = (data.contracts[c]?.bills ?? [])[b];
   if (!bill) return null;
-  const take = takeAdvance(draft, c, bill);
+  const take = takeAdvance(data, c, bill);
   if (take.state !== "ready" || take.contract === null || !take.advance) return null;
-  const { data, ref } = putItem(draft, { kind: "advance", contract: take.contract, index: -1 }, take.advance);
-  return { data, ref, contract: take.contract };
+  return { advance: take.advance, contract: take.contract };
 }
 
 /** Whether a bill can be compared: it exists and its contract was saved, so the server knows it. */
-export function canCompareBill(draft: ServiceData, c: number, b: number): boolean {
-  const contract = draft.contracts[c];
+export function canCompareBill(data: ServiceData, c: number, b: number): boolean {
+  const contract = data.contracts[c];
   return Boolean(contract?.contract_id && (contract.bills ?? [])[b]);
 }
 
-/** Compare a bill as it is in the draft (CFG-21); never throws. */
-export async function compareOnRequest(ws: Ws, serviceId: string, draft: ServiceData, c: number, b: number): Promise<CompareState> {
-  const contract = draft.contracts[c];
+/** Compare a stored bill (CFG-21); never throws. */
+export async function compareOnRequest(ws: Ws, serviceId: string, data: ServiceData, c: number, b: number): Promise<CompareState> {
+  const contract = data.contracts[c];
   const bill = (contract.bills ?? [])[b] as Bill;
   try {
     const outcome = readBillComparison(await compareBill(ws, serviceId, contract.contract_id as string, billRequest(bill)));
@@ -55,6 +54,8 @@ export interface BillFormDialog {
   item: Bill;
   heading: string;
   findings: Map<string | null, Finding[]>;
+  notes?: TemplateResult;
+  busy?: boolean;
   onInput: (event: CustomEvent) => void;
   onSubmit: (event: CustomEvent) => void;
   onClose: () => void;
@@ -62,23 +63,25 @@ export interface BillFormDialog {
 
 export function renderBillFormDialog(ctx: SectionContext, dialog: BillFormDialog): TemplateResult {
   const t = ctx.t;
-  const draft = ctx.draft;
-  const contract = draft.contracts[dialog.ref.contract ?? -1];
+  const data = ctx.data;
+  const contract = data.contracts[dialog.ref.contract ?? -1];
   return html`<household-contracts-bill-form
     .ws=${dialog.ws}
     .serviceId=${dialog.serviceId}
     .contractId=${contract?.contract_id ?? null}
     .item=${dialog.item}
-    .context=${{ category: draft.category, gasUnit: dialog.gasUnit }}
+    .context=${{ category: data.category, gasUnit: dialog.gasUnit }}
     .findings=${dialog.findings}
     .t=${t}
     .locale=${ctx.locale}
     .decimalSign=${dialog.decimalSign}
     .currency=${ctx.currency}
-    .unit=${serviceUnit(draft.category, dialog.gasUnit)}
+    .unit=${serviceUnit(data.category, dialog.gasUnit)}
     .today=${ctx.today}
     .heading=${dialog.heading}
-    .submitLabel=${t("action.apply")}
+    .submitLabel=${t("action.save")}
+    .notes=${dialog.notes ?? nothing}
+    .busy=${dialog.busy ?? false}
     @hc-form-input=${dialog.onInput}
     @hc-form-submit=${dialog.onSubmit}
     @hc-form-cancel=${dialog.onClose}
@@ -97,7 +100,7 @@ export function renderCompareDialog(ctx: SectionContext, contract: number, index
     if (!state.result) return html`<p class="muted" role="status">${t("billing.status.comparing")}</p>`;
     return html`<household-contracts-bill-comparison
       .view=${state.result}
-      .category=${ctx.draft.category}
+      .category=${ctx.data.category}
       .t=${t}
       .locale=${ctx.locale}
       .currency=${ctx.currency}

@@ -986,11 +986,11 @@
     "common": {
       "loading": "Wird geladen …",
       "none": "Noch keine.",
-      "inactive": "inaktiv",
       "actions": "Aktionen",
       "state": "Status",
       "from_date": "ab {date}",
-      "until_date": "bis {date}"
+      "until_date": "bis {date}",
+      "ended": "beendet"
     },
     "overview": {
       "no_services": "Noch keine Leistungen. Lege eine auf der Integrationsseite an.",
@@ -1013,55 +1013,29 @@
     },
     "service": {
       "not_found": "Diese Leistung gibt es nicht (mehr).",
-      "manage_link": "Umbenennen, Zähler und Löschen auf der Integrationsseite",
-      "no_contracts": "Noch keine Verträge.",
-      "saved": "Gespeichert."
+      "saved": "Gespeichert.",
+      "head": {
+        "rename": "Umbenennen (Integrationsseite)",
+        "meter": "Zähler (Integrationsseite)",
+        "delete": "Leistung löschen (Integrationsseite)"
+      }
     },
     "status": {
-      "unsaved": "Ungespeicherte Änderungen",
       "checking": "Wird geprüft …",
-      "findings": "Gefundene Probleme: {count}",
       "saving": "Wird gespeichert …",
-      "validate_failed": "Der Entwurf konnte nicht geprüft werden",
-      "ready": "Bereit zum Speichern"
-    },
-    "stale": {
-      "with_draft": "Diese Leistung wurde an anderer Stelle geändert. Neu laden zeigt die Änderung; ungespeicherte Änderungen gehen dabei verloren.",
-      "without_draft": "Diese Leistung wurde an anderer Stelle geändert. Neu laden zeigt die Änderung."
-    },
-    "findings": {
-      "title": "Vor dem Speichern zu beheben: {count}",
-      "service": "Leistung",
-      "badge": "Probleme"
-    },
-    "timeline": {
-      "title": "Verträge",
-      "open_ended": "unbefristet",
-      "gap": "Lücke vom {first} bis {last}",
-      "gap_legend": "Lücke",
-      "guarantee_end": "Ende der Preisgarantie",
-      "today": "Heute",
-      "today_date": "Heute, {date}",
-      "legend": "Legende",
-      "marks_title": "Termine von {name}"
+      "validate_failed": "Die Eingabe konnte nicht geprüft werden"
     },
     "section": {
       "price_periods": "Preiszeiträume",
       "notices": "Preismitteilungen",
       "bonuses": "Boni",
       "advances": "Abschläge",
-      "billing": "Abrechnung",
       "tax_periods": "Steuerzeiträume",
-      "conversion_periods": "Umrechnungswerte (Gas in m³)",
-      "deadlines": "Fristen"
+      "conversion_periods": "Umrechnungswerte (Gas in m³)"
     },
     "contract": {
-      "new_key": "neuer Vertrag, Schlüssel beim Speichern",
-      "open_ended": "unbefristet",
-      "term": "Laufzeit",
       "months": "{count} Monate",
-      "month_one": "1 Monat",
-      "guarantee": "Preisgarantie"
+      "month_one": "1 Monat"
     },
     "price": {
       "gross": "brutto",
@@ -1078,35 +1052,24 @@
     "advance": {
       "in_arrears": "nachträglich"
     },
-    "bonus": {
-      "pending": "ausstehend"
-    },
     "billing": {
       "from_start": "Ab Vertragsbeginn",
-      "last_day": "Bekannter letzter Tag",
       "balance": {
         "title": "Erwarteter Saldo",
-        "expected": "Erwarteter Saldo",
-        "range": "Spanne",
-        "between": "zwischen {low} und {high}",
-        "no_range": "Keine Spanne verfügbar",
-        "period": "Abrechnungszeitraum",
         "advances": "Abschläge des Zeitraums",
-        "threshold": "Warnschwelle",
-        "warning_off": "Abschlagswarnung ausgeschaltet",
         "drift": "Verbrauch gegenüber dem Vorjahr",
-        "no_drift": "Nicht verfügbar",
-        "projection": "Hochrechnung",
         "note": "Die Spanne ergibt sich aus der Unsicherheit des hochgerechneten Verbrauchs und ist keine Garantie. Eine Warnung geht als Frist „Abschlagsprüfung“ an das Aufgabensystem; die Integration sendet keine Benachrichtigung.",
-        "directed": "{amount} ({direction})"
-      },
-      "warning": {
-        "shortfall": "Nachzahlung erwartet",
-        "surplus": "Guthaben erwartet"
+        "directed": "{amount} ({direction})",
+        "line": "Abrechnung {period}: ≈ {amount} erwartet",
+        "warning_line": {
+          "shortfall": "≈ {amount} Nachzahlung erwartet",
+          "surplus": "≈ {amount} Erstattung erwartet"
+        },
+        "range_line": "zwischen {low} und {high}; {basis}"
       },
       "projection": {
-        "previous_year": "gleiche Tage des Vorjahres",
-        "average": "Durchschnitt der letzten 365 Tage",
+        "previous_year": "hochgerechnet aus dem Vorjahr",
+        "average": "hochgerechnet aus dem Durchschnitt der letzten 365 Tage",
         "fixed_only": "nur Fixkosten",
         "unavailable": "keine Hochrechnung möglich",
         "assumed_prices": "mit angenommenen Preisen"
@@ -1119,7 +1082,6 @@
       },
       "bills": {
         "title": "Erfasste Rechnungen",
-        "none": "Noch kein abgeschlossener Abrechnungszeitraum.",
         "period": "Abrechnungszeitraum",
         "check": "Rechnungsprüfung",
         "total": "Rechnungsbetrag",
@@ -1139,9 +1101,6 @@
         "taken": "Übernommen",
         "no_contract": "Am ersten Fälligkeitstag des neuen Abschlags gilt kein Vertrag.",
         "no_contract_short": "Kein Vertrag an diesem Tag"
-      },
-      "form": {
-        "intro": "Geben Sie die Eckwerte brutto so ein, wie die Rechnung sie nennt. Eine erfasste Rechnung ist kein Zahlungsnachweis und ändert keine anderen Werte."
       },
       "field": {
         "period_end": "Ende des Abrechnungszeitraums",
@@ -1236,19 +1195,8 @@
       }
     },
     "notice": {
-      "period_option": "Preiszeitraum ab {from}"
-    },
-    "deadlines": {
-      "read_only": "Fristen werden im Aufgabensystem oder mit den Aktionen erledigt; hier werden sie nur angezeigt.",
-      "saved_state": "Die Liste zeigt den gespeicherten Stand; die Vorschau beim Speichern zeigt, wie sich die Änderungen auswirken."
-    },
-    "deadline": {
-      "date": "Datum",
-      "kind": "Frist",
-      "contract": "Vertrag",
-      "remind_on": "Erinnerung",
-      "state": "Status",
-      "overdue": "überfällig"
+      "period_option": "Preiszeitraum ab {from}",
+      "letter": "Brief vom {date}"
     },
     "deadline_state": {
       "open": "Offen",
@@ -1421,38 +1369,23 @@
     },
     "action": {
       "add": "Hinzufügen",
-      "add_contract": "Vertrag hinzufügen",
-      "add_price_period": "Preiszeitraum hinzufügen",
-      "add_notice": "Preismitteilung hinzufügen",
-      "add_bonus": "Bonus hinzufügen",
-      "add_advance": "Abschlag hinzufügen",
-      "add_tax_period": "Steuerzeitraum hinzufügen",
-      "add_conversion_period": "Umrechnungswerte hinzufügen",
+      "add_bonus": "Bonus erfassen",
       "add_component": "Bestandteil hinzufügen",
       "remove_component": "Bestandteil entfernen",
       "edit": "Bearbeiten",
       "edit_contract": "Vertrag bearbeiten",
-      "edit_billing": "Abrechnung bearbeiten",
       "delete": "Löschen",
       "delete_contract": "Vertrag löschen",
-      "copy": "Kopieren",
-      "follow_up": "Folgevertrag",
-      "apply": "In den Entwurf übernehmen",
       "cancel": "Abbrechen",
-      "continue": "Weiter",
       "save": "Speichern",
-      "confirm_save": "Bestätigen und speichern",
-      "discard": "Änderungen verwerfen",
       "keep_editing": "Weiter bearbeiten",
       "leave": "Ohne Speichern verlassen",
-      "reload": "Neu laden",
-      "back": "Zurück",
-      "show": "Anzeigen",
       "close": "Schließen",
-      "help": "Hilfe ein- oder ausblenden"
+      "help": "Hilfe ein- oder ausblenden",
+      "correct_price": "Preis korrigieren",
+      "change": "ändern"
     },
     "dialog": {
-      "draft_hint": "Änderungen gehen in den Entwurf. Gespeichert wird erst mit „Speichern“.",
       "add": {
         "contract": "Vertrag hinzufügen",
         "price_period": "Preiszeitraum hinzufügen",
@@ -1487,42 +1420,6 @@
         "linked_notices": "Die Verknüpfung von Preismitteilungen mit diesem Zeitraum: {count}",
         "bills": "Rechnungen: {count}"
       }
-    },
-    "follow_up": {
-      "title": "Folgevertrag",
-      "question": "{contract} hat noch kein Ende. Gib seinen letzten Tag ein; der Folgevertrag beginnt am Tag danach.",
-      "end": "Letzter Tag des bisherigen Vertrags"
-    },
-    "copy": {
-      "title": "Preiszeitraum kopieren",
-      "question": "Der neue Preiszeitraum erhält die Bestandteile des Zeitraums ab {date}. Ab wann gilt er?"
-    },
-    "preview": {
-      "title": "Änderungen speichern",
-      "changes": "Änderungen",
-      "no_changes": "Keine Änderungen.",
-      "deadlines_added": "Neue Fristen",
-      "deadlines_changed": "Geänderte Fristen",
-      "deadlines_removed": "Entfallende Fristen",
-      "gaps": "Lücken (gespeichert mit Reparaturhinweis)",
-      "invalid": "Der Entwurf kann nicht gespeichert werden. Probleme: {count}"
-    },
-    "change": {
-      "added": "Hinzugefügt",
-      "changed": "Geändert",
-      "removed": "Entfernt"
-    },
-    "gap": {
-      "period_gap": "Tage ohne Preiszeitraum",
-      "contract_gap": "Tage ohne Vertrag"
-    },
-    "discard": {
-      "title": "Änderungen verwerfen?",
-      "question": "Alle ungespeicherten Änderungen dieser Leistung gehen verloren."
-    },
-    "reload": {
-      "title": "Neu laden?",
-      "question": "Neu laden zeigt die gespeicherten Daten und verwirft ungespeicherte Änderungen."
     },
     "leave": {
       "title": "Ohne Speichern verlassen?",
@@ -1646,8 +1543,75 @@
       "default": "Standard",
       "none": "Keine"
     },
-    "draft_bar": {
-      "label": "Ungespeicherter Entwurf"
+    "task": {
+      "price_change": "Preisänderung",
+      "bill": "Rechnung",
+      "bill_record": "Rechnung erfassen",
+      "advance": "Abschlag ändern",
+      "new_contract": "Neuer Vertrag",
+      "first_contract": "Vertrag erfassen",
+      "cancelled": "Gekündigt …",
+      "bonus_received": "Bonus erhalten"
+    },
+    "current": {
+      "title": "Aktuell",
+      "since": "seit {date}",
+      "until": "bis {date}",
+      "open_ended": "unbefristet",
+      "fixed": "Grundkosten {amount}/Monat",
+      "advance": "Abschlag {amount}/Monat",
+      "advance_every": "Abschlag {amount} alle {count} Monate",
+      "ends": "Endet am {date}",
+      "cancellable": "Kündbar mit {notice} Frist, frühestens zum {date}",
+      "cancellable_notice": "Kündbar mit {notice} Frist",
+      "renews": "Verlängert sich um {count} Monate",
+      "renews_one": "Verlängert sich um 1 Monat",
+      "price_detail": "Preis im Detail",
+      "entries": "Alle Einträge dieses Vertrags",
+      "empty": "Noch kein Vertrag"
+    },
+    "advanced": {
+      "title": "Erweitert",
+      "rate": "Steuersatz {rate} %",
+      "no_rate": "Kein Steuersatz"
+    },
+    "bonus": {
+      "received_on": "erhalten am {date}",
+      "expected_on": "erwartet am {date}"
+    },
+    "effect": {
+      "added": "→ neue Frist: {kind} {date}",
+      "moved": "→ verschoben: {kind} auf {date} (bisher {previous})",
+      "removed": "→ entfällt: {kind} {date}",
+      "annual": "≈ {amount}/Jahr"
+    },
+    "form": {
+      "stale": "Inzwischen geändert – bitte prüfen und erneut speichern",
+      "gone": "Der Eintrag wurde inzwischen gelöscht."
+    },
+    "next": {
+      "title": "Als Nächstes",
+      "now": "jetzt",
+      "overdue": "überfällig",
+      "overdue_since": "seit {count} Tagen",
+      "overdue_since_one": "seit gestern",
+      "note": "Fristen erledigst du in deinem Aufgabensystem. Trägst du hier die Daten ein, etwa einen neuen Vertrag oder eine Preisänderung, entfallen sie."
+    },
+    "history": {
+      "title": "Verlauf",
+      "summary": "{count} frühere Verträge",
+      "summary_one": "1 früherer Vertrag",
+      "price_periods": "{count} Preiszeiträume",
+      "price_periods_one": "1 Preiszeitraum",
+      "bills": "{count} Rechnungen",
+      "bills_one": "1 Rechnung",
+      "future": "Künftige Verträge",
+      "from": "Ab {date}: {contract}"
+    },
+    "per": {
+      "per_day": "/Tag",
+      "per_month": "/Monat",
+      "per_year": "/Jahr"
     }
   }
 }

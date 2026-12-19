@@ -1,9 +1,10 @@
 /**
- * The styles of the service page: its head, banners, findings, sections and
- * the draft bar. Shared parts (buttons, tables and cards, page layout) are in
- * `ui/styles`.
+ * The styles of the service page: the "Current" block with its lines, task
+ * buttons and "Als Nächstes", the one-line balance, the collapsed History
+ * and Advanced, the entry lists and the empty state. Shared parts (buttons,
+ * tables and cards, page layout) are in `ui/styles`.
  *
- * Spec: CFG-10, CFG-30, CFG-31, D-132.
+ * Spec: CFG-10, CFG-20, CFG-30, CFG-35, CFG-36, CFG-39, D-132.
  */
 
 import { css } from "lit";
@@ -12,87 +13,214 @@ export const servicePageStyles = css`
   :host {
     display: block;
   }
+  .page {
+    max-width: 1040px;
+  }
   :host([narrow]) .page {
     padding: 8px;
-  }
-  .title {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .title h1 {
-    font-size: 22px;
-  }
-  .status {
-    font-size: 13px;
   }
   .banner {
     border: 1px solid var(--warning-color);
     border-radius: 12px;
     padding: 12px 16px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    align-items: center;
-    justify-content: space-between;
   }
   .banner.error {
     border-color: var(--error-color);
   }
-  .findings ul {
-    margin: 8px 0 0;
-    padding-inline-start: 18px;
-  }
-  .findings li {
-    margin: 4px 0;
-  }
-  .section {
-    display: grid;
-    gap: 8px;
-  }
-  .components {
+  /* The announced "Gespeichert" line; empty, it takes no room. */
+  .saved-message {
     margin: 0;
-    padding: 0;
-    list-style: none;
+    color: var(--success-color, var(--primary-text-color));
   }
-  .contract-grid {
-    display: grid;
-    gap: 16px;
+  .saved-message:empty {
+    display: none;
   }
-  .subsection {
-    display: grid;
-    gap: 8px;
-    border-top: 1px solid var(--divider-color);
-    padding-top: 8px;
+  h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 500;
+  }
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
   }
   h4 {
     margin: 0;
     font-size: 14px;
     font-weight: 500;
   }
-  .preview ul {
-    margin: 4px 0 12px;
-    padding-inline-start: 18px;
+  .current {
+    display: grid;
+    gap: 8px;
   }
-  .draft-bar {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
+  .current p {
+    margin: 0;
+  }
+  .line1 {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 12px;
-    align-items: center;
+    gap: 4px 8px;
+    align-items: baseline;
+  }
+  .line1 strong {
+    font-size: 16px;
+  }
+  .line1 span,
+  .line3 {
+    color: var(--secondary-text-color);
+  }
+  .line2 {
+    font-size: 15px;
+  }
+  .components {
+    display: grid;
+    gap: 4px;
+    margin: 8px 0 4px;
+    padding: 0;
+    list-style: none;
+  }
+  .components li {
+    display: flex;
     justify-content: space-between;
-    margin: 0 -16px -16px;
-    padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+    gap: 16px;
+  }
+  .tasks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  details > summary {
+    cursor: pointer;
+    min-height: var(--hc-touch-min);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-items: center;
+  }
+  details > summary h2 {
+    display: inline;
+  }
+  .entries,
+  .price-detail {
     border-top: 1px solid var(--divider-color);
-    background: var(--card-background-color);
+    padding-top: 4px;
   }
-  :host([narrow]) .draft-bar {
-    margin: 0 -8px -8px;
-    padding-inline: 8px;
+  .entry-lists {
+    display: grid;
+    gap: 12px;
+    padding-top: 8px;
   }
-  .draft-bar .actions {
-    margin-inline-start: auto;
+  .entry-list {
+    display: grid;
+    gap: 4px;
+  }
+  .next {
+    display: grid;
+    gap: 4px;
+    border-top: 1px solid var(--divider-color);
+    padding-top: 8px;
+  }
+  .next-list {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .next-list li {
+    display: grid;
+    grid-template-columns: minmax(120px, auto) 1fr auto;
+    gap: 4px 12px;
+    align-items: center;
+    padding: 4px 0;
+  }
+  :host([narrow]) .next-list li {
+    grid-template-columns: 1fr auto;
+  }
+  :host([narrow]) .next-list .when {
+    grid-column: 1 / -1;
+  }
+  .next-list li.later {
+    color: var(--secondary-text-color);
+  }
+  .next-list .mark {
+    color: var(--warning-color);
+    font-weight: 500;
+    margin-inline-end: 8px;
+  }
+  .next-list .mark svg {
+    width: 16px;
+    height: 16px;
+    vertical-align: text-bottom;
+    fill: currentColor;
+  }
+  .next-list .what {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  .next-list .row-actions {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .balance {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  .balance details {
+    flex: 1 1 320px;
+    display: grid;
+    gap: 4px;
+  }
+  .balance .actions {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .balance > .hint {
+    flex-basis: 100%;
+  }
+  .warning-text {
+    color: var(--warning-color);
+  }
+  .warning-text svg {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+  }
+  .contract-row {
+    border-top: 1px solid var(--divider-color);
+  }
+  .contract-row .row-body {
+    display: grid;
+    gap: 8px;
+    padding: 4px 0 12px;
+  }
+  .contract-row .row-head {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .empty {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    text-align: center;
+    padding: 32px 16px;
+  }
+  .empty p {
+    margin: 0;
+  }
+  button.link {
+    border: 0;
+    background: none;
+    min-height: 0;
+    padding: 0 4px;
+    text-decoration: underline;
   }
 `;

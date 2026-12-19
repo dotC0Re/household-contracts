@@ -215,10 +215,26 @@ export const baseStyles = css`
     margin: 0;
     font-size: var(--ha-font-size-s, 13px);
   }
-  /* The line under a form dialog that nothing is stored before "Save". */
-  .dialog-hint {
-    margin: 12px 0 0;
+  /* What a form says above its footer: stale notice, findings elsewhere, deadline effect (CFG-12). */
+  .form-notes {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .form-notes .banner {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: var(--hc-radius, 8px);
+    background: var(--hc-warning-bg, rgba(255, 152, 0, 0.12));
+  }
+  .form-notes .effects ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
     font-size: var(--hc-font-s);
+  }
+  .form-notes .effects:empty {
+    display: none;
   }
   [hidden] {
     display: none !important;

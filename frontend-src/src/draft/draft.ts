@@ -234,11 +234,6 @@ export const FOLLOW_UP_FIELDS = [
   "special_window",
 ] as const;
 
-/** Whether a follow-up contract needs the end of `contract` first. */
-export function followUpNeedsEnd(contract: Contract): boolean {
-  return !lastDay(contract);
-}
-
 /**
  * The contract that follows `contract`: it starts the day after its end and
  * copies supplier, tariff and the term fields; its lists are empty.
@@ -265,60 +260,6 @@ export function followUpContract(contract: Contract, end?: string): Contract {
     }
   }
   return next;
-}
-
-/**
- * Add the follow-up contract of contract `index` to the draft. When the
- * contract has no end yet, `end` sets it first, as completing a switch does.
- */
-export function applyFollowUp(
-  data: ServiceData,
-  index: number,
-  end?: string,
-): { data: ServiceData; ref: ItemRef } {
-  let next = clone(data);
-  const contract = next.contracts[index];
-  if (!contract) throw new RangeError(`no contract ${index}`);
-  if (!lastDay(contract)) {
-    if (!end) throw new Error("end_required");
-    contract.end = end;
-  }
-  const follow = followUpContract(contract);
-  const result = putItem(next, { kind: "contract", index: -1 }, follow);
-  next = result.data;
-  return { data: next, ref: result.ref };
-}
-
-/** A new price period copied from `period`, starting on `validFrom`. */
-export function copyPricePeriod(period: PricePeriod, validFrom: string): PricePeriod {
-  const copy: PricePeriod = {
-    valid_from: validFrom,
-    valid_to: null,
-    components: period.components.map((component) => {
-      const { gross: _gross, includes_tax: _tax, ...rest } = clone(component);
-      if (component.includes_tax && component.gross !== undefined) {
-        return { ...rest, gross: component.gross, includes_tax: true };
-      }
-      return rest;
-    }),
-  };
-  return copy;
-}
-
-/** Add a copy of a price period with a new `valid_from` to the draft. */
-export function applyCopyPeriod(
-  data: ServiceData,
-  contract: number,
-  index: number,
-  validFrom: string,
-): { data: ServiceData; ref: ItemRef } {
-  const period = getItem<PricePeriod>(data, { kind: "price_period", contract, index });
-  if (!period) throw new RangeError(`no price period ${index}`);
-  return putItem(
-    data,
-    { kind: "price_period", contract, index: -1 },
-    copyPricePeriod(period, validFrom),
-  );
 }
 
 export type EntryMode = "gross" | "net";

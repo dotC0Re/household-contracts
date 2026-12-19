@@ -22,7 +22,9 @@ import { baseStyles } from "./ui/styles/base.ts";
 import "./features/costs/costs-view.ts";
 import { confirmDialog } from "./ui/dialog.ts";
 import { BACK_ICON, icon, MENU_ICON } from "./ui/icons.ts";
+import "./ui/menu.ts";
 import "./features/overview/overview-view.ts";
+import type { PageHead } from "./features/service/service-page.ts";
 import "./features/service/service-page.ts";
 
 /** The tabs of the panel's start page (CFG-14). */
@@ -60,6 +62,7 @@ export class HouseholdContractsPanel extends LitElement {
     dirty: { state: true },
     pendingPath: { state: true },
     tab: { state: true },
+    head: { state: true },
   };
 
   declare hass: Hass;
@@ -72,6 +75,8 @@ export class HouseholdContractsPanel extends LitElement {
   declare pendingPath: string | null;
   /** Kept while the panel is open only, nothing is stored (SEC-09). */
   declare tab: Tab;
+  /** The service page's title and ⋮ links (CFG-10); null elsewhere. */
+  declare head: PageHead | null;
   private loadedLanguage: string | null = null;
   private routeReady = false;
   /** The narrow context of the pages, read from `hass` (CFG-08). */
@@ -87,6 +92,7 @@ export class HouseholdContractsPanel extends LitElement {
     this.dirty = false;
     this.pendingPath = null;
     this.tab = "contracts";
+    this.head = null;
     this.onLinkClick = this.onLinkClick.bind(this);
     this.onBeforeUnload = this.onBeforeUnload.bind(this);
   }
@@ -111,6 +117,9 @@ export class HouseholdContractsPanel extends LitElement {
         background: var(--app-header-background-color);
         color: var(--app-header-text-color);
         border-bottom: 1px solid var(--divider-color);
+      }
+      header .head-menu {
+        margin-left: auto;
       }
       header h1 {
         font-size: 20px;
@@ -195,7 +204,7 @@ export class HouseholdContractsPanel extends LitElement {
     }
     let changed = false;
     // A new object only with a new connection or language: the pages
-    // subscribe again on a new one (DraftController).
+    // subscribe again on a new one (ServiceController).
     if (!this.ws || this.ws.connection !== hass.connection || this.ws.language !== hass.language) {
       this.ws = pageWs(() => this.hass);
       changed = true;
@@ -215,6 +224,8 @@ export class HouseholdContractsPanel extends LitElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has("route")) this.applyRoute();
+    // Another service, or the overview: the old page's title and ⋮ go (CFG-10).
+    if (changed.has("serviceId")) this.head = null;
   }
 
   private async loadTranslations(language: string): Promise<void> {
@@ -361,7 +372,14 @@ export class HouseholdContractsPanel extends LitElement {
         ${this.serviceId
           ? html`<button class="icon" aria-label=${t("panel.back")} @click=${() => this.go(this.basePath())}>${icon(BACK_ICON)}</button>`
           : nothing}
-        <h1>${t("panel.title")}</h1>
+        <h1>${this.serviceId && this.head ? this.head.title : t("panel.title")}</h1>
+        ${this.serviceId && this.head?.actions.length
+          ? html`<household-contracts-menu
+              class="head-menu"
+              label=${`${t("common.actions")}: ${this.head.title}`}
+              .items=${this.head.actions.map((action) => ({ label: action.label, run: () => this.go(action.href) }))}
+            ></household-contracts-menu>`
+          : nothing}
       </header>
       <main @hc-navigate=${(e: CustomEvent<{ path: string }>) => this.go(e.detail.path)}>
         ${this.serviceId
@@ -373,6 +391,7 @@ export class HouseholdContractsPanel extends LitElement {
               .locale=${locale}
               .narrow=${this.narrow}
               @hc-dirty=${(e: CustomEvent<{ dirty: boolean }>) => (this.dirty = e.detail.dirty)}
+              @hc-page-head=${(e: CustomEvent<PageHead>) => (this.head = e.detail)}
             ></household-contracts-service>`
           : this.renderStart(locale)}
       </main>

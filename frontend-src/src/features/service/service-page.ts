@@ -1,10 +1,12 @@
 /**
- * `household-contracts-service`, the page of one service: it wires the
- * `DraftController`, the timeline, the sections and the dialogs. It keeps
- * what is shown (view, selected contract, open dialog, message); loading,
- * validating and saving the draft are the controller's.
+ * `household-contracts-service`, the page of one service: future contracts,
+ * the "Current" block with "Als Nächstes", the expected balance, "Verlauf"
+ * and "Erweitert". It wires the `ServiceController`, the sections and the
+ * dialogs, and keeps what is shown (open dialog, message, focus). There is
+ * no draft: each form builds a candidate of the whole service and saves it
+ * at once (CFG-12).
  *
- * Spec: CFG-10, CFG-12, U-01.
+ * Spec: CFG-10, CFG-12, CFG-35, CFG-36, U-01, U-20.
  */
 
 import { html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
@@ -12,60 +14,69 @@ import { html, LitElement, nothing, type PropertyValues, type TemplateResult } f
 import type { Translate } from "../../core/i18n.ts";
 import { define } from "../../core/define.ts";
 import { describeError, type Ws } from "../../core/api.ts";
-import type { BalanceView } from "../../core/balance.ts";
-import { defaultContract } from "../../draft/contract-rules.ts";
-import {
-  applyCopyPeriod,
-  applyFollowUp,
-  COLLECTION,
-  followUpNeedsEnd,
-  getItem,
-  type Item,
-  type ItemRef,
-  putItem,
-  removeItem,
-} from "../../draft/draft.ts";
-import { emptyItem } from "../../forms/field-specs.ts";
 import { decimalSign, formatDate } from "../../core/format.ts";
-import type { FormContext } from "../../forms/item-form.ts";
-import type { GroupId } from "../../forms/group-summary.ts";
-import { locate, type PlacedFindings, placeFindings } from "../../draft/findings.ts";
-import { baseStyles } from "../../ui/styles/base.ts";
-import { layoutStyles } from "../../ui/styles/layout.ts";
-import { tableStyles } from "../../ui/styles/table.ts";
-import { NarrowController } from "../../ui/viewport.ts";
-import { buildTimeline } from "./timeline.ts";
+import { localPath } from "../../core/read.ts";
 import type {
   Advance,
   Bill,
   Bonus,
   Contract,
   ConversionPeriod,
+  Finding,
   Notice,
   PricePeriod,
   ServiceData,
-  ServiceResult,
   TaxPeriod,
-  ValidateResult,
 } from "../../core/types.ts";
-import { localPath } from "../../core/read.ts";
-import { DraftController } from "../../draft/draft-controller.ts";
-import {
-  canCompareBill,
-  compareOnRequest,
-  takeNewAdvance,
-} from "../billing/bill-dialogs.ts";
-import { renderContract } from "./contract-section.ts";
+import { anchorOf, resolve } from "../../draft/anchor.ts";
+import { contractInForce } from "../../draft/contract-rules.ts";
+import { getItem, type Item, type ItemRef, putItem, refKey, removeItem } from "../../draft/draft.ts";
+import { findingsByField, placeFindings } from "../../draft/findings.ts";
+import { ServiceController } from "../../draft/service-controller.ts";
+import { emptyItem } from "../../forms/field-specs.ts";
+import type { GroupId } from "../../forms/group-summary.ts";
+import type { FormContext } from "../../forms/item-form.ts";
+import { baseStyles } from "../../ui/styles/base.ts";
+import { layoutStyles } from "../../ui/styles/layout.ts";
+import { tableStyles } from "../../ui/styles/table.ts";
+import { NarrowController } from "../../ui/viewport.ts";
+import { canCompareBill, compareOnRequest, takeNewAdvance } from "../billing/bill-dialogs.ts";
+import { renderBalance } from "../billing/billing-section.ts";
+import { contractOfDeadline } from "../billing/billing.ts";
+import { renderCurrent, renderEmpty } from "./current-block.ts";
+import { type FormStatus, formNotes, savedMessage } from "./form-status.ts";
 import { renderServiceDialog } from "./service-dialogs.ts";
+import { renderAdvanced, renderFuture, renderHistory } from "./service-sections.ts";
 import { servicePageStyles } from "./service-styles.ts";
-import { contractName, type DialogState, type SectionContext } from "./section-context.ts";
-import { renderConversionPeriods, renderDeadlines, renderTaxPeriods } from "./service-sections.ts";
-import "./timeline-view.ts";
-
-const EMPTY_PLACED: PlacedFindings = { byItem: new Map(), general: [] };
+import { contractName, type DialogState, type SectionContext, type TaskKind, type TaskOrigin } from "./section-context.ts";
 
 /** A service that does not exist has the page's own text. */
 const LOAD_ERRORS = { codes: { not_found: "service.not_found", unknown_service: "service.not_found" } };
+
+/** The header the panel shows for this page: "← <name>" and its ⋮ (CFG-10). */
+export interface PageHead {
+  title: string;
+  actions: { label: string; href: string }[];
+}
+
+/** The lists and states a contract's form does not edit. */
+const CONTRACT_LISTS = ["price_periods", "notices", "bonuses", "advances", "bills", "deadline_states"] as const;
+
+/** `edited` with the lists of `stored`, the contract as it is now. */
+function withListsOf(stored: Contract, edited: Contract): Contract {
+  const merged: Record<string, unknown> = { ...edited };
+  for (const key of CONTRACT_LISTS) {
+    if (key in stored) merged[key] = stored[key];
+  }
+  return merged as unknown as Contract;
+}
+
+/** The element that has the focus, inside shadow roots. */
+function deepActive(): HTMLElement | null {
+  let element: Element | null = document.activeElement;
+  while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
+  return element as HTMLElement | null;
+}
 
 export class HcService extends LitElement {
   static override properties = {
@@ -75,10 +86,12 @@ export class HcService extends LitElement {
     t: { attribute: false },
     locale: { attribute: false },
     narrow: { attribute: false },
-    selected: { state: true },
     dialog: { state: true },
     message: { state: true },
     formDirty: { state: true },
+    formStale: { state: true },
+    saveError: { state: true },
+    advancedOpen: { state: true },
   };
 
   declare ws: Ws;
@@ -88,63 +101,55 @@ export class HcService extends LitElement {
   declare t: Translate;
   declare locale: string;
   declare narrow: boolean;
-  declare selected: number | null;
   declare dialog: DialogState | null;
+  /** "Gespeichert" and the deadline effect, announced (CFG-12). */
   declare message: string | null;
   /** The open form's input differs from what it was opened with (CFG-32). */
   declare formDirty: boolean;
+  /** The service was read again while the form was open (D-162). */
+  declare formStale: boolean;
+  declare saveError: unknown;
+  declare advancedOpen: boolean;
 
-  /** The loaded service, its draft, validation and saving (U-01). */
-  private readonly data = new DraftController(this);
+  /** The loaded service, its check and saving (U-01). */
+  private readonly data = new ServiceController(this);
   /** The viewport is narrower than PAR-27: lists are cards (CFG-30). */
   private readonly viewport = new NarrowController(this);
   /** The unsaved state of the last `hc-dirty` event. */
   private reported: boolean | null = null;
+  /** The head of the last `hc-page-head` event. */
+  private reportedHead = "";
+  /** The open form's latest entry; null until the user types. */
+  private input: Item | null = null;
+  /** The button that opened the dialog; the focus returns there (CFG-12). */
+  private opener: HTMLElement | null = null;
 
   constructor() {
     super();
     this.t = (key) => key;
     this.locale = "en";
     this.narrow = false;
-    this.selected = null;
     this.dialog = null;
     this.message = null;
     this.formDirty = false;
+    this.formStale = false;
+    this.saveError = null;
+    this.advancedOpen = false;
   }
 
-  static override styles = [
-    baseStyles,
-    tableStyles,
-    layoutStyles,
-    servicePageStyles,
-  ];
+  static override styles = [baseStyles, tableStyles, layoutStyles, servicePageStyles];
 
-  // The controller's state, read by the render code.
-  private get result(): ServiceResult | null {
-    return this.data.result;
-  }
-  private get draft(): ServiceData | null {
-    return this.data.draft;
-  }
-  private get validation(): ValidateResult | null {
-    return this.data.validation;
-  }
-  private get balance(): BalanceView | null {
-    return this.data.balance;
+  private get stored(): ServiceData | null {
+    return this.data.data;
   }
 
   private today(): string {
     return this.data.today();
   }
 
-  /** Whether the draft has unsaved changes. */
-  get dirty(): boolean {
-    return this.data.dirty;
-  }
-
-  /** Whether anything would be lost by leaving: a changed draft or a changed open form (CFG-12, CFG-32). */
+  /** Whether anything would be lost by leaving: a changed open form (CFG-12, CFG-32). */
   get unsaved(): boolean {
-    return this.data.dirty || this.formDirty;
+    return this.formDirty;
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -161,292 +166,260 @@ export class HcService extends LitElement {
       this.reported = unsaved;
       this.dispatchEvent(new CustomEvent("hc-dirty", { detail: { dirty: unsaved }, bubbles: true, composed: true }));
     }
+    this.reportHead();
+  }
+
+  /** Tell the panel the page's title and the ⋮ links to the integration page (CFG-10). */
+  private reportHead(): void {
+    const result = this.data.result;
+    if (!result) return;
+    const t = this.t;
+    const link = localPath(result.link?.url);
+    const head: PageHead = {
+      title: result.name ?? this.serviceId,
+      actions: link
+        ? ["rename", "meter", "delete"].map((action) => ({ label: t(`service.head.${action}`), href: link }))
+        : [],
+    };
+    const key = JSON.stringify(head);
+    if (key === this.reportedHead) return;
+    this.reportedHead = key;
+    this.dispatchEvent(new CustomEvent("hc-page-head", { detail: head, bubbles: true, composed: true }));
   }
 
   /**
    * Forget the shown service before another one loads (U-20): the panel
-   * reuses this element when the route goes to another service, and its
-   * selection, dialog, revision and draft belong to the old one.
+   * reuses this element when the route goes to another service.
    */
   private reset(): void {
     this.data.reset();
-    this.selected = null;
     this.dialog = null;
+    this.input = null;
     this.formDirty = false;
+    this.formStale = false;
+    this.saveError = null;
     this.message = null;
+    this.advancedOpen = false;
+    this.reportedHead = "";
   }
 
-  /** Load the service and start a new draft; drops the old draft. */
   async load(): Promise<void> {
+    await this.data.load();
+  }
+
+  // --- Dialogs ----------------------------------------------------------------------
+
+  private openDialog(dialog: DialogState): void {
+    this.opener = deepActive();
     this.message = null;
-    if (!(await this.data.load()) || !this.draft) return;
+    this.input = null;
+    this.formStale = false;
+    this.saveError = null;
+    this.data.clearCheck();
+    this.dialog = dialog;
+  }
+
+  private closeDialog(): void {
     this.dialog = null;
-    if (this.selected === null || !this.draft.contracts[this.selected]) {
-      this.selected = defaultContract(this.draft, this.today());
-    }
+    this.input = null;
+    this.formDirty = false;
+    this.formStale = false;
+    this.saveError = null;
+    this.data.clearCheck();
+    this.restoreFocus();
   }
 
-  // --- Draft changes ---------------------------------------------------------------
-
-  private setDraft(draft: ServiceData): void {
-    this.message = null;
-    this.data.setDraft(draft);
-  }
-
-  private placed(): PlacedFindings {
-    return this.validation ? placeFindings(this.validation.findings ?? []) : EMPTY_PLACED;
+  /** The focus goes back to the button that opened the dialog (CFG-12, design review point 14). */
+  private restoreFocus(): void {
+    const opener = this.opener;
+    this.opener = null;
+    void this.updateComplete.then(() => {
+      if (opener?.isConnected) opener.focus();
+    });
   }
 
   private openItem(ref: ItemRef, isNew = false, item?: Item, groups: GroupId[] = []): void {
-    if (!this.draft) return;
-    const today = this.today();
-    let value = item ?? getItem(this.draft, ref);
-    let target = ref;
+    const data = this.stored;
+    if (!data) return;
+    let value = item ?? getItem(data, ref);
     if (isNew) {
-      const contract = ref.contract !== undefined ? this.draft.contracts[ref.contract] : undefined;
-      value = item ?? emptyItem(ref.kind, { day: ref.kind === "contract" ? today : contract?.start ?? today });
-      const list =
-        ref.contract !== undefined
-          ? (this.draft.contracts[ref.contract][COLLECTION[ref.kind]] as unknown[])
-          : (this.draft[COLLECTION[ref.kind]] as unknown[]);
-      // The index after the last is where `putItem` appends the entry, so the
-      // validation while typing places its findings on this dialog's entry.
-      target = { ...ref, index: list.length };
+      const contract = ref.contract !== undefined ? data.contracts[ref.contract] : undefined;
+      value = item ?? emptyItem(ref.kind, { day: ref.kind === "contract" ? this.today() : contract?.start ?? this.today() });
     }
     if (!value) return;
-    this.dialog = { type: "item", ref: target, item: value, isNew, groups };
+    const anchor = anchorOf(data, isNew ? { ...ref, index: -1 } : ref);
+    this.openDialog({ type: "item", anchor, item: value, isNew, groups });
+  }
+
+  private askDelete(ref: ItemRef): void {
+    const data = this.stored;
+    if (!data || !getItem(data, ref)) return;
+    this.openDialog({ type: "delete", anchor: anchorOf(data, ref) });
+    // The effect of the delete shows before it is confirmed (CFG-12).
+    this.data.check(this.candidate());
+  }
+
+  /**
+   * A task form (CFG-37). Until each task has its own form, a task opens the
+   * entry form it fills.
+   */
+  private startTask(task: TaskKind, origin: TaskOrigin = {}): void {
+    const data = this.stored;
+    if (!data) return;
+    const today = this.today();
+    const c = origin.contract ?? (origin.deadline ? contractOfDeadline(data, origin.deadline) : null) ?? contractInForce(data, today);
+    switch (task) {
+      case "new_contract":
+        this.openItem({ kind: "contract", index: -1 }, true);
+        return;
+      case "price_change":
+        if (c !== null) this.openItem({ kind: "price_period", contract: c, index: -1 }, true);
+        return;
+      case "advance":
+        if (c !== null) this.openItem({ kind: "advance", contract: c, index: -1 }, true);
+        return;
+      case "bill":
+        if (c !== null) this.openItem({ kind: "bill", contract: c, index: -1 }, true, { period_end: "", total: "" } as Bill);
+        return;
+      case "cancelled":
+        if (c !== null) this.openItem({ kind: "contract", index: c }, false, undefined, ["term", "outcome"]);
+        return;
+      case "bonus_received": {
+        if (c === null) return;
+        const index = data.contracts[c].bonuses.findIndex((b) => !b.received);
+        if (index >= 0) this.openItem({ kind: "bonus", contract: c, index });
+        return;
+      }
+    }
+  }
+
+  /** The whole service as it would be saved from the open dialog; null when its entry is gone. */
+  private candidate(): ServiceData | null {
+    const data = this.stored;
+    const dialog = this.dialog;
+    if (!data || !dialog) return null;
+    if (dialog.type === "item") {
+      const ref = resolve(data, dialog.anchor);
+      if (!ref) return null;
+      let item = this.input ?? dialog.item;
+      // A contract's form edits its own fields; its lists are those of the data read last (D-162).
+      if (ref.kind === "contract" && !dialog.anchor.isNew) item = withListsOf(data.contracts[ref.index], item as Contract);
+      return putItem(data, ref, item).data;
+    }
+    if (dialog.type === "delete") {
+      const ref = resolve(data, dialog.anchor);
+      return ref ? removeItem(data, ref) : null;
+    }
+    return null;
+  }
+
+  private anchoredRef(): ItemRef | null {
+    const data = this.stored;
+    const dialog = this.dialog;
+    if (!data || !dialog || (dialog.type !== "item" && dialog.type !== "delete")) return null;
+    return resolve(data, dialog.anchor);
   }
 
   private onFormInput(event: CustomEvent<{ item: Item; problems: unknown[] }>): void {
-    const dialog = this.dialog;
-    if (!this.draft || dialog?.type !== "item") return;
-    if (event.detail.problems.length > 0) return;
-    // Validate the draft with this entry while typing (CFG-12, PAR-15).
-    this.data.check(putItem(this.draft, dialog.ref, event.detail.item).data);
+    if (this.dialog?.type !== "item") return;
+    this.input = event.detail.item;
+    this.saveError = null;
+    // A form with problems of its own has no candidate to check (CFG-12).
+    this.data.check(event.detail.problems.length > 0 ? null : this.candidate());
   }
 
   private onFormSubmit(event: CustomEvent<{ item: Item }>): void {
-    const dialog = this.dialog;
-    if (!this.draft || dialog?.type !== "item") return;
-    const { data, ref } = putItem(this.draft, dialog.ref, event.detail.item);
-    this.dialog = null;
-    this.formDirty = false;
-    if (ref.kind === "contract") this.selected = ref.index;
-    this.setDraft(data);
+    if (this.dialog?.type !== "item") return;
+    this.input = event.detail.item;
+    void this.commit();
   }
 
   private onFormDirty(event: CustomEvent<{ dirty: boolean }>): void {
     this.formDirty = event.detail.dirty;
   }
 
-  private closeDialog(): void {
-    this.dialog = null;
-    this.formDirty = false;
-    this.data.dropCandidate();
-  }
-
-  private confirmDelete(ref: ItemRef): void {
-    if (!this.draft) return;
-    const next = removeItem(this.draft, ref);
-    this.dialog = null;
-    if (ref.kind === "contract") {
-      this.selected = next.contracts.length ? defaultContract(next, this.today()) : null;
+  /** Save the open dialog's candidate (CFG-12). */
+  private async commit(): Promise<void> {
+    const candidate = this.candidate();
+    if (!candidate) {
+      this.gone();
+      return;
     }
-    this.setDraft(next);
-  }
-
-  private followUp(contract: number, end?: string): void {
-    if (!this.draft) return;
-    const { data, ref } = applyFollowUp(this.draft, contract, end);
-    this.selected = ref.index;
-    this.setDraft(data);
-    // The new contract opens in its form, so its term can be checked.
-    this.openItem(ref);
-  }
-
-  private startFollowUp(contract: number): void {
-    if (!this.draft) return;
-    if (followUpNeedsEnd(this.draft.contracts[contract])) {
-      this.dialog = { type: "follow_up", contract };
-    } else {
-      this.followUp(contract);
-    }
-  }
-
-  private copyPeriod(ref: ItemRef, validFrom: string): void {
-    if (!this.draft || ref.contract === undefined) return;
-    const { data, ref: copied } = applyCopyPeriod(this.draft, ref.contract, ref.index, validFrom);
-    this.setDraft(data);
-    this.openItem(copied);
-  }
-
-  // --- Save, discard, reload --------------------------------------------------------
-
-  private async preview(): Promise<void> {
-    if (!this.draft) return;
-    this.dialog = { type: "preview", result: null };
-    const outcome = await this.data.preview();
-    // A newer preview, or a closed dialog, keeps what it shows (U-22).
-    if (outcome && this.dialog?.type === "preview") this.dialog = { type: "preview", ...outcome };
-  }
-
-  private async save(): Promise<void> {
-    const outcome = await this.data.save();
+    this.saveError = null;
+    const outcome = await this.data.save(candidate);
     switch (outcome.kind) {
-      case "invalid":
-        this.dialog = { type: "preview", result: outcome.result };
-        return;
       case "saved":
-        this.dialog = null;
-        // Reload: the saved data has the IDs and keys the server gave.
-        await this.load();
-        if (outcome.stale) this.data.markStale();
-        this.message = this.t("service.saved");
+        this.closeDialog();
+        this.message = savedMessage(outcome.effects, this.t, this.locale, this.shownCurrency());
+        return;
+      case "unchanged":
+        this.closeDialog();
+        return;
+      case "invalid":
+        // The form stays open; the check shows the findings.
         return;
       case "stale":
-        this.dialog = null;
+        // `serviceChanged` marked the form and checks its input on the new data (D-162).
+        this.formStale = true;
         return;
       case "failed":
-        this.dialog = { type: "preview", result: null, error: outcome.error };
+        this.saveError = outcome.error;
+        return;
+      case "skipped":
         return;
     }
   }
 
-  private discard(): void {
-    this.dialog = null;
-    this.data.discard();
+  /** The open entry is gone from the new data: the dialog closes and says so. */
+  private gone(): void {
+    this.closeDialog();
+    this.message = this.t("form.gone");
   }
 
-  // --- Rendering -------------------------------------------------------------------
-
-  protected override render() {
-    const t = this.t;
-    if (this.data.loadError) {
-      return html`<div class="page"><div class="banner error" role="alert">${describeError(this.data.loadError, t, LOAD_ERRORS)}</div></div>`;
+  /** The controller read the service again after a change elsewhere (IFC-18, D-162). */
+  serviceChanged(): void {
+    const dialog = this.dialog;
+    if (!dialog || dialog.type === "compare") return;
+    const candidate = this.candidate();
+    if (!candidate) {
+      this.gone();
+      return;
     }
-    if (!this.result || !this.draft) {
-      return html`<div class="page"><p class="muted" role="status">${t("common.loading")}</p></div>`;
+    this.formStale = true;
+    if (this.input || dialog.type === "delete") this.data.check(candidate);
+  }
+
+  // --- Bills ------------------------------------------------------------------------
+
+  /** "Take new advance" (CFG-22): the entry opens in its form, to be saved there. */
+  private takeNewAdvance(c: number, b: number): void {
+    const taken = this.stored ? takeNewAdvance(this.stored, c, b) : null;
+    if (!taken) return;
+    this.openItem({ kind: "advance", contract: taken.contract, index: -1 }, true, taken.advance);
+  }
+
+  /** The comparison of a stored bill on request (CFG-21). */
+  private async compare(c: number, b: number): Promise<void> {
+    const data = this.stored;
+    if (!data || !canCompareBill(data, c, b)) return;
+    this.openDialog({ type: "compare", contract: c, index: b, result: null });
+    const state = await compareOnRequest(this.ws, this.serviceId, data, c, b);
+    // A closed dialog, or another bill's comparison, keeps what it shows.
+    if (this.dialog?.type === "compare" && this.dialog.contract === c && this.dialog.index === b) {
+      this.dialog = { type: "compare", contract: c, index: b, ...state };
     }
-    const placed = this.placed();
-    const draft = this.draft;
-    const result = this.result;
-    const contract = this.selected !== null ? draft.contracts[this.selected] : undefined;
-    const ctx = this.sectionContext(draft);
-    return html`<div class="page" @hc-form-dirty=${this.onFormDirty}>
-      ${this.renderHead(result)} ${this.renderBanners()} ${this.renderFindings()}
-      <section class="card section" aria-labelledby="timeline-h">
-        <div class="section-head">
-          <h2 id="timeline-h">${t("timeline.title")}</h2>
-          <button @click=${() => this.openItem({ kind: "contract", index: -1 }, true)}>${t("action.add_contract")}</button>
-        </div>
-        <household-contracts-timeline
-          .timeline=${buildTimeline(draft, this.result.deadlines ?? [], this.today())}
-          .selected=${this.selected}
-          .t=${t}
-          .locale=${this.locale}
-          @hc-select=${(e: CustomEvent<{ index: number }>) => (this.selected = e.detail.index)}
-        ></household-contracts-timeline>
-      </section>
-      ${contract && this.selected !== null ? renderContract(ctx, contract, this.selected, placed) : nothing}
-      ${renderTaxPeriods(ctx, placed)} ${renderConversionPeriods(ctx, placed)} ${renderDeadlines(ctx)}
-      ${this.renderDialog(placed, ctx)} ${this.renderDraftBar()}
-    </div>`;
   }
 
-  /** Name, category and the link to the integration page (CFG-31). */
-  private renderHead(result: ServiceResult): TemplateResult {
-    const t = this.t;
-    const link = localPath(result.link?.url);
-    const name = result.name ?? this.serviceId;
-    return html`<div class="head">
-      <div class="title">
-        <h1>${name}</h1>
-        <div class="actions">
-          <span class="badge">${t(`category.${result.category ?? draftCategory(this.draft)}`)}</span>
-          ${link ? html`<a href=${link}>${t("service.manage_link")}</a>` : nothing}
-        </div>
-      </div>
-      <div class="actions">
-        <span class="status muted" role="status" aria-live="polite">${this.dirty || this.data.saving ? "" : (this.message ?? "")}</span>
-      </div>
-    </div>`;
-  }
+  // --- Rendering --------------------------------------------------------------------
 
-  /** The draft's state as the bar shows it: unsaved, checking, n findings or ready (CFG-31). */
-  private draftState(): TemplateResult | string {
-    const t = this.t;
-    const findings = this.validation?.findings?.length ?? 0;
-    if (this.data.saving) return t("status.saving");
-    if (this.data.validating) return t("status.checking");
-    if (findings > 0) return html`<span class="error-text">${t("status.findings", { count: findings })}</span>`;
-    if (this.validation && !this.data.validateError) return t("status.ready");
-    return t("status.unsaved");
-  }
-
-  /**
-   * The bar at the bottom of the page while the draft differs from the stored
-   * service: its state, Discard and Save. It is the page's last child and
-   * sticks to the bottom of the view, so at the end of the page it sits below
-   * the last section instead of covering it (CFG-31, F-83).
-   */
-  private renderDraftBar(): TemplateResult | typeof nothing {
-    if (!this.dirty && !this.data.saving) return nothing;
-    const t = this.t;
-    return html`<div class="draft-bar" role="region" aria-label=${t("draft_bar.label")}>
-      <span class="draft-state" role="status" aria-live="polite">${this.draftState()}</span>
-      <div class="actions">
-        <button ?disabled=${this.data.saving} @click=${() => (this.dialog = { type: "discard" })}>${t("action.discard")}</button>
-        <button class="primary" ?disabled=${this.data.saving || this.data.stale} @click=${this.preview}>${t("action.save")}</button>
-      </div>
-    </div>`;
-  }
-
-  private renderBanners(): TemplateResult | typeof nothing {
-    const t = this.t;
-    const parts: TemplateResult[] = [];
-    if (this.data.stale) {
-      parts.push(html`<div class="banner" role="alert">
-        <span>${this.dirty ? t("stale.with_draft") : t("stale.without_draft")}</span>
-        <button class="primary" @click=${() => (this.dirty ? (this.dialog = { type: "reload" }) : this.load())}>${t("action.reload")}</button>
-      </div>`);
-    }
-    if (this.data.validateError) {
-      parts.push(html`<div class="banner error" role="alert">${t("status.validate_failed")}: ${describeError(this.data.validateError, t)}</div>`);
-    }
-    return parts.length ? html`${parts}` : nothing;
-  }
-
-  private renderFindings(): TemplateResult | typeof nothing {
-    const t = this.t;
-    const findings = this.dirty ? this.validation?.findings ?? [] : [];
-    if (findings.length === 0) return nothing;
-    return html`<section class="card findings" aria-labelledby="findings-h" role="region">
-      <h2 id="findings-h" class="error-text">${t("findings.title", { count: findings.length })}</h2>
-      <ul>
-        ${findings.map((finding) => {
-          const { ref } = locate(finding.path ?? "");
-          const where = ref ? this.describeRef(ref) : t("findings.service");
-          return html`<li>
-            <span>${where}: ${finding.message || finding.code}</span>
-            ${ref && this.draft && getItem(this.draft, ref)
-              ? html` <button class="small" @click=${() => this.showRef(ref)}>${t("action.show")}</button>`
-              : nothing}
-          </li>`;
-        })}
-      </ul>
-    </section>`;
-  }
-
-  private showRef(ref: ItemRef): void {
-    if (ref.contract !== undefined) this.selected = ref.contract;
-    if (ref.kind === "contract") this.selected = ref.index;
-    this.openItem(ref);
+  private shownCurrency(): string | undefined {
+    return this.data.result?.currency ?? this.currency;
   }
 
   private describeRef(ref: ItemRef): string {
     const t = this.t;
     const kind = t(`kind.${ref.kind}`);
-    const item = this.draft ? getItem(this.draft, ref) : undefined;
+    const item = this.stored ? getItem(this.stored, ref) : undefined;
     if (!item) return kind;
     // `ref.kind` says which entry type `item` is.
     switch (ref.kind) {
@@ -466,98 +439,108 @@ export class HcService extends LitElement {
     }
   }
 
-  /** The sections' view of the page, built once per render. */
-  private sectionContext(draft: ServiceData): SectionContext {
+  private sectionContext(data: ServiceData): SectionContext {
     return {
       t: this.t,
       locale: this.locale,
       today: this.today(),
       currency: this.shownCurrency(),
-      draft,
-      result: this.result,
-      balance: this.balance,
-      dirty: this.dirty,
+      data,
+      result: this.data.result,
+      overview: this.data.overview,
+      balance: this.data.balance,
       narrow: this.viewport.narrow,
       open: (ref, isNew, item, groups) => this.openItem(ref, isNew, item, groups),
-      ask: (dialog) => (this.dialog = dialog),
-      select: (contract) => (this.selected = contract),
+      remove: (ref) => this.askDelete(ref),
+      task: (task, origin) => this.startTask(task, origin),
       describe: (ref) => this.describeRef(ref),
-      followUp: (contract) => this.startFollowUp(contract),
       compare: (contract, bill) => void this.compare(contract, bill),
       takeAdvance: (contract, bill) => this.takeNewAdvance(contract, bill),
     };
   }
 
-  /** "Take new advance" (CFG-22): the entry goes into the draft and opens in its form. */
-  private takeNewAdvance(c: number, b: number): void {
-    const taken = this.draft ? takeNewAdvance(this.draft, c, b) : null;
-    if (!taken) return;
-    this.selected = taken.contract;
-    this.setDraft(taken.data);
-    this.openItem(taken.ref);
+  private showAdvanced(): void {
+    this.advancedOpen = true;
+    void this.updateComplete.then(() => {
+      const advanced = this.renderRoot.querySelector<HTMLElement>("#advanced summary");
+      advanced?.scrollIntoView?.({ block: "start" });
+      advanced?.focus();
+    });
   }
 
-  /** The comparison of a bill on request (CFG-21), as it is in the draft. */
-  private async compare(c: number, b: number): Promise<void> {
-    if (!this.draft || !canCompareBill(this.draft, c, b)) return;
-    this.dialog = { type: "compare", contract: c, index: b, result: null };
-    const state = await compareOnRequest(this.ws, this.serviceId, this.draft, c, b);
-    // A closed dialog, or another bill's comparison, keeps what it shows.
-    if (this.dialog?.type === "compare" && this.dialog.contract === c && this.dialog.index === b) {
-      this.dialog = { type: "compare", contract: c, index: b, ...state };
+  protected override render() {
+    const t = this.t;
+    if (this.data.loadError) {
+      return html`<div class="page"><div class="banner error" role="alert">${describeError(this.data.loadError, t, LOAD_ERRORS)}</div></div>`;
     }
+    const data = this.stored;
+    if (!this.data.result || !data) {
+      return html`<div class="page"><p class="muted" role="status">${t("common.loading")}</p></div>`;
+    }
+    const ctx = this.sectionContext(data);
+    const current = contractInForce(data, ctx.today);
+    return html`<div class="page" @hc-form-dirty=${this.onFormDirty}>
+      <p class="saved-message" role="status" aria-live="polite">${this.message ?? ""}</p>
+      ${renderFuture(ctx)}
+      ${current !== null ? renderCurrent(ctx, data.contracts[current], current) : renderEmpty(ctx, () => this.showAdvanced())}
+      ${current !== null && ctx.balance ? renderBalance(ctx, ctx.balance) : nothing}
+      ${renderHistory(ctx)} ${renderAdvanced(ctx, this.advancedOpen, (open) => (this.advancedOpen = open))}
+      ${this.renderDialog(ctx)}
+    </div>`;
   }
 
-  private shownCurrency(): string | undefined {
-    return this.result?.currency ?? this.currency;
+  /** The open dialog's own findings and those elsewhere in the service (CFG-12). */
+  private splitFindings(ref: ItemRef | null): { own: Map<string | null, Finding[]>; general: Finding[] } {
+    const findings = this.data.validation?.findings ?? [];
+    const placed = placeFindings(findings);
+    const key = ref ? refKey(ref) : null;
+    const own = key !== null && this.dialog?.type === "item" ? placed.byItem.get(key) ?? [] : [];
+    const general = findings.filter((finding) => !own.includes(finding));
+    return { own: findingsByField(own), general };
   }
 
-  private formContext(draft: ServiceData, ref: ItemRef): FormContext {
-    const sign = decimalSign(this.locale);
+  private formContext(data: ServiceData, ref: ItemRef): FormContext {
     return {
-      category: draft.category,
-      taxPeriods: draft.tax_periods,
-      periods: ref.contract !== undefined ? draft.contracts[ref.contract]?.price_periods : undefined,
+      category: data.category,
+      taxPeriods: data.tax_periods,
+      periods: ref.contract !== undefined ? data.contracts[ref.contract]?.price_periods : undefined,
       locale: this.locale,
-      decimalSign: sign,
+      decimalSign: decimalSign(this.locale),
       currency: this.shownCurrency(),
     };
   }
 
-  /** The open dialog; the switch is `service-dialogs.ts`, the actions are the page's. */
-  private renderDialog(placed: PlacedFindings, ctx: SectionContext): TemplateResult | typeof nothing {
-    if (!this.dialog || !this.draft) return nothing;
-    const draft = this.draft;
-    return renderServiceDialog(this.dialog, placed, ctx, {
+  private renderDialog(ctx: SectionContext): TemplateResult | typeof nothing {
+    const data = this.stored;
+    if (!this.dialog || !data) return nothing;
+    const ref = this.anchoredRef();
+    const { own, general } = this.splitFindings(ref);
+    const status: FormStatus = {
+      validation: this.data.validation,
+      validating: this.data.validating,
+      validateError: this.data.validateError,
+      stale: this.formStale,
+      saveError: this.saveError,
+      general,
+    };
+    return renderServiceDialog(this.dialog, ctx, {
       t: this.t,
-      locale: this.locale,
       ws: this.ws,
       serviceId: this.serviceId,
-      gasUnit: this.result?.gas_unit ?? null,
-      draft,
+      gasUnit: this.data.result?.gas_unit ?? null,
+      data,
+      ref,
+      findings: own,
+      notes: formNotes(status, this.t, this.locale, this.shownCurrency()),
       saving: this.data.saving,
-      stale: this.data.stale,
-      formContext: (ref) => this.formContext(draft, ref),
-      describe: (ref) => this.describeRef(ref),
+      formContext: (target) => this.formContext(data, target),
+      describe: (target) => this.describeRef(target),
       close: () => this.closeDialog(),
       formInput: (event) => this.onFormInput(event),
       formSubmit: (event) => this.onFormSubmit(event),
-      dateDone: () => {
-        this.formDirty = false;
-        this.dialog = null;
-      },
-      confirmDelete: (ref) => this.confirmDelete(ref),
-      followUp: (contract, end) => this.followUp(contract, end),
-      copyPeriod: (ref, validFrom) => this.copyPeriod(ref, validFrom),
-      save: () => void this.save(),
-      discard: () => this.discard(),
-      reload: () => void this.load(),
+      confirmDelete: () => void this.commit(),
     });
   }
-}
-
-function draftCategory(draft: ServiceData | null): string {
-  return draft?.category ?? "other";
 }
 
 define("household-contracts-service", HcService);

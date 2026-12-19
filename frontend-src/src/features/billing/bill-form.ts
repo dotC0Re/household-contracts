@@ -117,6 +117,8 @@ export class HcBillForm extends LitElement {
     today: { attribute: false },
     submitLabel: { attribute: false },
     heading: { attribute: false },
+    notes: { attribute: false },
+    busy: { attribute: false },
     form: { state: true },
     asking: { state: true },
     touched: { state: true },
@@ -143,6 +145,10 @@ export class HcBillForm extends LitElement {
   declare unit: string | null;
   declare today: string | undefined;
   declare submitLabel: string;
+  /** The lines above the footer: deadline effect, findings elsewhere, stale notice (CFG-12). */
+  declare notes: TemplateResult | typeof nothing;
+  /** A save is running: the submit button waits (CFG-12). */
+  declare busy: boolean;
   /** The dialog's title. */
   declare heading: string;
   /** Whether "Discard changes?" is asked (CFG-32). */
@@ -175,6 +181,8 @@ export class HcBillForm extends LitElement {
     this.decimalSign = ".";
     this.unit = null;
     this.submitLabel = "";
+    this.notes = nothing;
+    this.busy = false;
     this.heading = "";
     this.asking = false;
     this.form = billForm({ period_end: "", total: "" });
@@ -276,6 +284,7 @@ export class HcBillForm extends LitElement {
 
   private submit(event: Event): void {
     event.preventDefault();
+    if (this.busy) return;
     this.submitted = true;
     const { bill, problems } = this.build();
     if (problems.length > 0) {
@@ -371,7 +380,6 @@ export class HcBillForm extends LitElement {
     return html`<household-contracts-dialog open wide .heading=${this.heading} .t=${t} @hc-dialog-cancel=${this.requestCancel}>
       <form id=${formId} @submit=${this.submit} novalidate>
         ${general.length ? html`<ul class="messages" role="alert">${general.map((f) => html`<li>${f.message || f.code}</li>`)}</ul>` : nothing}
-        <p class="hint flush">${t("billing.form.intro")}</p>
         <div class="grid">
           ${this.input("period_end", "date", local, server, { required: true, max: yesterday })}
           ${this.input("total", "decimal", local, server, { required: true, label: t(feedIn ? "billing.field.total_feed_in" : "billing.field.total") })}
@@ -422,9 +430,11 @@ export class HcBillForm extends LitElement {
         })}
         ${this.renderComparison()}
       </form>
-      <p class="muted dialog-hint">${t("dialog.draft_hint")}</p>
+      ${this.notes}
       <button slot="footer" type="button" @click=${this.requestCancel}>${t("action.cancel")}</button>
-      <button slot="footer" type="submit" form=${formId} class="primary">${this.submitLabel || t("action.apply")}</button>
+      <button slot="footer" type="submit" form=${formId} class="primary" ?disabled=${this.busy}>
+        ${this.busy ? t("status.saving") : this.submitLabel || t("action.save")}
+      </button>
     </household-contracts-dialog>
     ${this.asking ? discardFormDialog(t, () => (this.asking = false), () => this.cancel()) : nothing}`;
   }

@@ -97,6 +97,17 @@ export function infoButton(state: Pick<FieldState, "id" | "help" | "helpVisible"
   >${icon(INFO_ICON)}</button>`;
 }
 
+/**
+ * An info button and the sentence it shows, outside a field, for a sentence
+ * that used to be a paragraph on the page (CFG-28, CFG-40).
+ */
+export function infoNote(id: string, text: string, label: string): { button: TemplateResult | typeof nothing; text: TemplateResult } {
+  return {
+    button: infoButton({ id, help: text, helpLabel: label }),
+    text: html`<p class="hint flush" id="${id}-help" hidden>${text}</p>`,
+  };
+}
+
 function label(state: FieldState): TemplateResult {
   return html`<div class="label-row">
     <label for=${state.id}>${state.label}${state.required ? " *" : ""}</label>${infoButton(state)}
