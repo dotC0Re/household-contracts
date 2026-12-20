@@ -108,6 +108,24 @@ test("below PAR-27 each service is a card and the total the last one (T-CFG-18)"
   viewport(1280);
 });
 
+test("a narrow Next cell wraps a deadline between date and kind, each part with an ellipsis (T-CFG-25)", async () => {
+  const element = await overview(600);
+  const root = shadow(element);
+  const solar = [...root.querySelectorAll("a.row")][1];
+  const parts = [...solar.querySelectorAll(".next .next-text.deadline > .next-part")].map((part) => text(part));
+  assert.deepEqual(parts, ["Jan 31, 2027", "Bill due"]);
+  // A problem stays one text that may shrink to an ellipsis.
+  assert.ok(root.querySelector("a.row .next .next-text:not(.deadline)"));
+  const styles = (element.constructor as unknown as { elementStyles: { cssText: string }[] }).elementStyles.map((s) => s.cssText).join("");
+  // happy-dom lays nothing out: the rules that make the ellipsis and the wrap work.
+  assert.match(styles, /\.next\s*\{[^}]*min-width:\s*0/);
+  assert.match(styles, /\.next-text\s*\{[^}]*min-width:\s*0/);
+  assert.match(styles, /\.next-text\.deadline\s*\{[^}]*flex-wrap:\s*wrap/);
+  assert.match(styles, /\.next-part\s*\{[^}]*text-overflow:\s*ellipsis/);
+  element.remove();
+  viewport(1280);
+});
+
 test("fixed costs only shows for a category with unit prices", async () => {
   viewport(1280);
   const only = { ...services()[0], balance: null, monthly_cost: cost(14, { basis: "fixed_only" }) };

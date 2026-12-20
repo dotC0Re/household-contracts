@@ -52,11 +52,24 @@ export const formStyles = css`
     margin: 0;
     min-width: 0;
   }
-  /* Two controls side by side, such as a number and its unit. */
+  /* Two controls side by side, such as a number and its unit: the unit
+     select as wide as its longest option ("Wochen", "months"), the number
+     taking the rest; where both do not fit, the select moves below the
+     number instead of being cut (T-CFG-25). */
   .pair {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: flex;
+    flex-wrap: wrap;
     gap: 8px;
+  }
+  .pair > input {
+    flex: 1 1 4.5em;
+    width: auto;
+    min-width: 0;
+  }
+  .pair > select {
+    flex: 0 0 auto;
+    width: auto;
+    max-width: 100%;
   }
   /* Fields side by side where there is room, one column on a phone. */
   .grid {

@@ -120,7 +120,8 @@ export class HcOverview extends LitElement {
         font-size: var(--ha-font-size-s, 13px);
       }
       .name > *,
-      .next {
+      .next-text,
+      .next-part {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -136,6 +137,23 @@ export class HcOverview extends LitElement {
         display: flex;
         gap: 6px;
         align-items: center;
+        min-width: 0;
+      }
+      /* A flex item keeps its text's width unless allowed to shrink; only
+         then does the ellipsis show instead of a cut (T-CFG-25). */
+      .next-text {
+        min-width: 0;
+      }
+      /* A deadline wraps between date and kind when the cell is narrow, so
+         the kind stays readable; each part ends in an ellipsis if needed. */
+      .next-text.deadline {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 0.3em;
+        white-space: normal;
+      }
+      .next-part {
+        max-width: 100%;
       }
       .next.problem {
         color: var(--warning-color);
@@ -302,6 +320,15 @@ export class HcOverview extends LitElement {
     }
   }
 
+  /** The "Next" text; a deadline as date and kind, which may wrap apart. */
+  private renderNext(entry: NextEntry, next: string): TemplateResult {
+    if (entry.kind !== "deadline") return html`<span class="next-text">${next}</span>`;
+    return html`<span class="next-text deadline"
+      ><span class="next-part">${formatDate(entry.deadline.date, this.locale)}</span>
+      <span class="next-part">${this.t(`deadline_kind.${entry.deadline.kind}`)}</span></span
+    >`;
+  }
+
   private renderRow(service: OverviewService): TemplateResult {
     const t = this.t;
     const contract = service.contract;
@@ -323,7 +350,7 @@ export class HcOverview extends LitElement {
       </span>
       <span class="cost">${cost.main} ${cost.note ? html`<span class="secondary">${cost.note}</span>` : nothing}</span>
       <span class="next ${problem ? "problem" : entry.kind === "none" ? "none" : ""} ${entry.kind === "unreadable" ? "unreadable" : ""}"
-        >${problem ? icon(WARNING_ICON) : nothing}<span>${next}</span></span
+        >${problem ? icon(WARNING_ICON) : nothing}${this.renderNext(entry, next)}</span
       >
       <span class="chevron">${icon(CHEVRON_RIGHT_ICON)}</span>
     </a>`;

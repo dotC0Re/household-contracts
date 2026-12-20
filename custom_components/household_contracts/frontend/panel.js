@@ -1123,7 +1123,8 @@ var Vt=globalThis,Wt=Vt.ShadowRoot&&(Vt.ShadyCSS===void 0||Vt.ShadyCSS.nativeSha
         font-size: var(--ha-font-size-s, 13px);
       }
       .name > *,
-      .next {
+      .next-text,
+      .next-part {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -1139,6 +1140,23 @@ var Vt=globalThis,Wt=Vt.ShadowRoot&&(Vt.ShadyCSS===void 0||Vt.ShadyCSS.nativeSha
         display: flex;
         gap: 6px;
         align-items: center;
+        min-width: 0;
+      }
+      /* A flex item keeps its text's width unless allowed to shrink; only
+         then does the ellipsis show instead of a cut (T-CFG-25). */
+      .next-text {
+        min-width: 0;
+      }
+      /* A deadline wraps between date and kind when the cell is narrow, so
+         the kind stays readable; each part ends in an ellipsis if needed. */
+      .next-text.deadline {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 0.3em;
+        white-space: normal;
+      }
+      .next-part {
+        max-width: 100%;
       }
       .next.problem {
         color: var(--warning-color);
@@ -1222,7 +1240,10 @@ var Vt=globalThis,Wt=Vt.ShadowRoot&&(Vt.ShadyCSS===void 0||Vt.ShadyCSS.nativeSha
             </ul>
             ${i?this.renderTotal(i.amount,i.without):m}
           </div>`}
-    </div>`}costText(e){let r=this.t,i=Dt(e.monthly_cost);if(!i)return{main:"–",note:null};let o=this.perMonth(i.amount);return{main:r(i.income?"overview.cost_income":"overview.cost",{amount:o}),note:yn(i,e.category)?r("overview.fixed_only"):null}}nextText(e){let r=this.t;switch(e.kind){case"unreadable":return r("overview.unreadable");case"no_contract":return r("overview.no_contract");case"gaps":return r("overview.gaps",{count:e.count});case"issues":return r("overview.issues",{count:e.count});case"warning":return r(`overview.warning.${e.direction}`,{amount:_(e.amount,this.shownCurrency,this.locale,0)});case"deadline":return`${y(e.deadline.date,this.locale)} ${r(`deadline_kind.${e.deadline.kind}`)}`;case"none":return"–"}}renderRow(e){let r=this.t,i=e.contract,o=this.costText(e),s=$o(e),a=this.nextText(s),l=xo(s),u=o.note?`${o.main}, ${o.note}`:o.main;return c`<a
+    </div>`}costText(e){let r=this.t,i=Dt(e.monthly_cost);if(!i)return{main:"–",note:null};let o=this.perMonth(i.amount);return{main:r(i.income?"overview.cost_income":"overview.cost",{amount:o}),note:yn(i,e.category)?r("overview.fixed_only"):null}}nextText(e){let r=this.t;switch(e.kind){case"unreadable":return r("overview.unreadable");case"no_contract":return r("overview.no_contract");case"gaps":return r("overview.gaps",{count:e.count});case"issues":return r("overview.issues",{count:e.count});case"warning":return r(`overview.warning.${e.direction}`,{amount:_(e.amount,this.shownCurrency,this.locale,0)});case"deadline":return`${y(e.deadline.date,this.locale)} ${r(`deadline_kind.${e.deadline.kind}`)}`;case"none":return"–"}}renderNext(e,r){return e.kind!=="deadline"?c`<span class="next-text">${r}</span>`:c`<span class="next-text deadline"
+      ><span class="next-part">${y(e.deadline.date,this.locale)}</span>
+      <span class="next-part">${this.t(`deadline_kind.${e.deadline.kind}`)}</span></span
+    >`}renderRow(e){let r=this.t,i=e.contract,o=this.costText(e),s=$o(e),a=this.nextText(s),l=xo(s),u=o.note?`${o.main}, ${o.note}`:o.main;return c`<a
       class="row"
       href="${this.basePath}/${encodeURIComponent(e.service_id)}"
       aria-label=${r("overview.row_label",{name:e.name,cost:u,next:a})}
@@ -1235,7 +1256,7 @@ var Vt=globalThis,Wt=Vt.ShadowRoot&&(Vt.ShadyCSS===void 0||Vt.ShadyCSS.nativeSha
       </span>
       <span class="cost">${o.main} ${o.note?c`<span class="secondary">${o.note}</span>`:m}</span>
       <span class="next ${l?"problem":s.kind==="none"?"none":""} ${s.kind==="unreadable"?"unreadable":""}"
-        >${l?D(ot):m}<span>${a}</span></span
+        >${l?D(ot):m}${this.renderNext(s,a)}</span
       >
       <span class="chevron">${D(bo)}</span>
     </a>`}renderTotal(e,r){let i=this.t;return c`<div class="total" role="status">
@@ -1608,11 +1629,24 @@ var Vt=globalThis,Wt=Vt.ShadowRoot&&(Vt.ShadyCSS===void 0||Vt.ShadyCSS.nativeSha
     margin: 0;
     min-width: 0;
   }
-  /* Two controls side by side, such as a number and its unit. */
+  /* Two controls side by side, such as a number and its unit: the unit
+     select as wide as its longest option ("Wochen", "months"), the number
+     taking the rest; where both do not fit, the select moves below the
+     number instead of being cut (T-CFG-25). */
   .pair {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: flex;
+    flex-wrap: wrap;
     gap: 8px;
+  }
+  .pair > input {
+    flex: 1 1 4.5em;
+    width: auto;
+    min-width: 0;
+  }
+  .pair > select {
+    flex: 0 0 auto;
+    width: auto;
+    max-width: 100%;
   }
   /* Fields side by side where there is room, one column on a phone. */
   .grid {

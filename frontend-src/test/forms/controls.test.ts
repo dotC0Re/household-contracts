@@ -8,7 +8,8 @@ import { test } from "node:test";
 
 import { html, render } from "lit";
 
-import { fieldGroup, GroupState, inputField, segmentedField } from "../../src/forms/controls.ts";
+import { durationField, fieldGroup, GroupState, inputField, segmentedField } from "../../src/forms/controls.ts";
+import { formStyles } from "../../src/ui/styles/form.ts";
 import { settle, text } from "../helpers/dom.ts";
 
 function host(): HTMLElement {
@@ -116,4 +117,21 @@ test("a group shows its summary while closed and opens by itself on a new proble
   assert.equal(details.open, true, "a new problem opens it again");
   assert.equal(new GroupState(["billing"]).isOpen("billing"), true, "a group can start open");
   root.remove();
+});
+
+test("the unit select of a duration keeps the width of its longest option and wraps below the number (T-CFG-25)", () => {
+  const root = host();
+  const units: [string, string][] = [["days", "Tage"], ["weeks", "Wochen"], ["months", "Monate"]];
+  render(
+    durationField({ ...plain, id: "x-notice", label: "Kündigungsfrist", number: "3", unit: "weeks", units, numberLabel: "Zahl", unitLabel: "Einheit", onChange: () => {} }),
+    root,
+  );
+  const pair = root.querySelector(".pair") as HTMLElement;
+  assert.deepEqual([...pair.children].map((child) => child.tagName), ["INPUT", "SELECT"]);
+  // happy-dom lays nothing out: the rules that keep the select uncut.
+  const css = formStyles.cssText;
+  assert.match(css, /\.pair\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap/);
+  assert.match(css, /\.pair > select\s*\{[^}]*flex:\s*0 0 auto;[^}]*width:\s*auto/);
+  assert.match(css, /\.pair > input\s*\{[^}]*min-width:\s*0/);
+  assert.doesNotMatch(css, /\.pair\s*\{[^}]*grid-template-columns:\s*1fr 1fr/);
 });
