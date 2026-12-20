@@ -15,6 +15,7 @@ import { type ItemRef } from "../../draft/draft.ts";
 import { formatDate, formatMoney, formatPercent } from "../../core/format.ts";
 import type { Bill, Contract } from "../../core/types.ts";
 import { infoNote } from "../../forms/controls.ts";
+import { chevron, syncExpanded } from "../../ui/disclosure.ts";
 import { icon, WARNING_ICON } from "../../ui/icons.ts";
 import type { MenuItem } from "../../ui/menu.ts";
 import { actionsLabel, entryActions, listView, type ListEntry } from "../service/list-view.ts";
@@ -48,20 +49,20 @@ export function renderBalance(ctx: SectionContext, view: BalanceView): TemplateR
   ].filter((fact): fact is string => fact !== null);
   const note = infoNote("balance-note", t("billing.balance.note"), t("action.help"));
   return html`<section class="card balance" aria-label=${t("billing.balance.title")}>
-    <details>
-      <summary>
-        ${view.warning ? html`<span class="warning-text">${icon(WARNING_ICON)}</span>` : nothing}
-        <span class="balance-line">${line}</span>
+    <details @toggle=${syncExpanded}>
+      <summary aria-expanded="false">
+        <span class="summary-text">
+          ${view.warning ? html`<span class="warning-text">${icon(WARNING_ICON)}</span>` : nothing}
+          <span class="balance-line">${line}</span>
+        </span>
+        ${chevron()}
       </summary>
       <p class="flush">${range}</p>
       ${view.warning ? nothing : html`<p class="muted flush">${period}</p>`}
       ${facts.length ? html`<p class="muted flush">${facts.join(" · ")}</p>` : nothing}
     </details>
-    <div class="actions">
-      ${view.warning ? html`<button class="small" @click=${() => ctx.task("advance")}>${t("task.advance")}</button>` : nothing}
-      ${note.button}
-    </div>
-    ${note.text}
+    ${view.warning ? html`<button class="small balance-task" @click=${() => ctx.task("advance")}>${t("task.advance")}</button>` : nothing}
+    ${note.button} ${note.text}
   </section>`;
 }
 

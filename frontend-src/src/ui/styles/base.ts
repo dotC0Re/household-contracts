@@ -55,6 +55,26 @@ export const baseStyles = css`
   .muted {
     color: var(--secondary-text-color);
   }
+  /* A collapsible: no native marker, a chevron at the end that turns while open (CFG-27). */
+  details > summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  details > summary::-webkit-details-marker {
+    display: none;
+  }
+  .chevron {
+    color: var(--secondary-text-color);
+    transition: transform 0.15s;
+  }
+  details[open] > summary > .chevron {
+    transform: rotate(180deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chevron {
+      transition: none;
+    }
+  }
   .error-text {
     color: var(--error-color);
   }

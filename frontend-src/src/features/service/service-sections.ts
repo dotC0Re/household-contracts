@@ -15,6 +15,7 @@ import { formatDate, formatDecimal } from "../../core/format.ts";
 import type { Contract, ConversionPeriod, TaxPeriod } from "../../core/types.ts";
 import { inForce, lastDay, rateOn } from "../../draft/contract-rules.ts";
 import type { ItemRef } from "../../draft/draft.ts";
+import { chevron, expanded, syncExpanded } from "../../ui/disclosure.ts";
 import { renderEntryLists } from "./entry-lists.ts";
 import { actionsLabel, entryActions, listView, menu, type ListEntry } from "./list-view.ts";
 import { contractName, type SectionContext, sortedIndexes } from "./section-context.ts";
@@ -58,10 +59,10 @@ function counts(ctx: SectionContext, contract: Contract): string {
 /** One contract row that expands in place (D-167). */
 function contractRow(ctx: SectionContext, c: number, title: string): TemplateResult {
   const contract = ctx.data.contracts[c];
-  return html`<details class="contract-row">
-    <summary>
-      <span class="row-title">${title}</span>
-      <span class="muted">${counts(ctx, contract)}</span>
+  return html`<details class="contract-row" @toggle=${syncExpanded}>
+    <summary aria-expanded="false">
+      <span class="summary-text"><span class="row-title">${title}</span> <span class="muted">${counts(ctx, contract)}</span></span>
+      ${chevron()}
     </summary>
     <div class="row-body">
       <div class="row-head">${contractMenu(ctx, contract, c)}</div>
@@ -94,10 +95,11 @@ export function renderHistory(ctx: SectionContext): TemplateResult | typeof noth
   const t = ctx.t;
   const loc = ctx.locale;
   return html`<section class="card history" aria-labelledby="history-h">
-    <details>
-      <summary>
+    <details @toggle=${syncExpanded}>
+      <summary aria-expanded="false">
         <h2 id="history-h">${t("history.title")}</h2>
         <span class="muted">${past.length === 1 ? t("history.summary_one") : t("history.summary", { count: past.length })}</span>
+        ${chevron()}
       </summary>
       ${repeat(
         past,
@@ -189,10 +191,18 @@ export function renderAdvanced(ctx: SectionContext, open: boolean, onToggle: (op
   const t = ctx.t;
   const rate = rateOn(ctx.data.tax_periods, ctx.today);
   return html`<section class="card advanced" aria-labelledby="advanced-h">
-    <details id="advanced" .open=${open} @toggle=${(e: Event) => onToggle((e.target as HTMLDetailsElement).open)}>
-      <summary>
+    <details
+      id="advanced"
+      .open=${open}
+      @toggle=${(e: Event) => {
+        syncExpanded(e);
+        onToggle((e.target as HTMLDetailsElement).open);
+      }}
+    >
+      <summary aria-expanded=${expanded(open)}>
         <h2 id="advanced-h">${t("advanced.title")}</h2>
         <span class="muted">${rate === null ? t("advanced.no_rate") : t("advanced.rate", { rate: formatDecimal(rate, ctx.locale) })}</span>
+        ${chevron()}
       </summary>
       ${taxList(ctx)} ${conversionList(ctx)}
     </details>

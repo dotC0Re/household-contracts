@@ -7,7 +7,7 @@
  * Spec: CFG-34, CAL-01, PAR-10, D-166.
  */
 
-import { DECIMALS_MAX, formatDec, parseDec } from "./decimal.ts";
+import { DECIMALS_MAX, fixedDec, formatDec, MONEY_DECIMALS, parseDec } from "./decimal.ts";
 import { formatMoney } from "./format.ts";
 
 /** Categories whose unit prices are per kWh and shown in ct (D-166: water stays in €/m³). */
@@ -25,6 +25,16 @@ export function priceUnit(category: string): string | null {
 /** Whether a component of `kind` is shown and typed in ct (CFG-34). */
 export function inCents(category: string, kind: string): boolean {
   return kind === "unit_price" && CENT_CATEGORIES.has(category);
+}
+
+/** Whether a component of `kind` is a fixed euro amount on a basis (€/day, €/month, €/year). */
+export function isFixedKind(kind: string): boolean {
+  return kind !== "unit_price";
+}
+
+/** A fixed component's euro amount as shown and prefilled: "120.1186" → "120.12" (CFG-34). */
+export function moneyText(euros: string): string {
+  return fixedDec(euros, MONEY_DECIMALS);
 }
 
 /** A euro amount as cents, exactly: "0.3569" → "35.69". */

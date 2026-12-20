@@ -12,7 +12,7 @@
 
 import { basesFor, componentKindsFor } from "../core/domain.ts";
 import { decimalPlaces, displayDec, parseAmount } from "../core/decimal.ts";
-import { centsOf, CENT_DECIMALS_MAX, eurosOf, inCents } from "../core/price-units.ts";
+import { centsOf, CENT_DECIMALS_MAX, eurosOf, inCents, isFixedKind, moneyText } from "../core/price-units.ts";
 import { componentAmounts } from "../draft/contract-rules.ts";
 import { componentFromEntry, type EntryMode, entryText } from "../draft/draft.ts";
 import type { Component } from "../core/types.ts";
@@ -56,7 +56,6 @@ export function newRow(kind: string, basis = basesFor(kind)[0], category = ""): 
 export function rowOf(component: Component, rate: string | null, decimalSign: string, category = ""): ComponentRow {
   const mode: EntryMode = rate === null && component.taxed !== false && !component.includes_tax ? "net" : "gross";
   const cents = inCents(category, component.kind);
-  const text = entryText(component, mode, rate);
   return {
     cents,
     original: component,
@@ -65,9 +64,28 @@ export function rowOf(component: Component, rate: string | null, decimalSign: st
     taxed: component.taxed !== false,
     label: component.label ?? "",
     mode,
-    text: ((cents ? centsOf(text) : text) ?? text).replace(".", decimalSign),
+    text: storedText(component, mode, rate, cents).replace(".", decimalSign),
     edited: false,
   };
+}
+
+/**
+ * A stored component's amount in `mode` as a row shows it, with ".": a kWh
+ * price in ct, a fixed euro amount with 2 places (CFG-34); "" when unknown.
+ */
+function storedText(component: Component, mode: EntryMode, rate: string | null, cents = false): string {
+  const text = entryText(component, mode, rate);
+  if (text === "") return text;
+  if (cents) return centsOf(text) ?? text;
+  return isFixedKind(component.kind) ? moneyText(text) : text;
+}
+
+/** Whether the row's text is its stored amount as shown, though rounded for display (CFG-04). */
+function untouched(row: ComponentRow, rate: string | null): boolean {
+  if (row.edited === false) return true;
+  if (!row.original || row.kind !== row.original.kind) return false;
+  const stored = storedText(row.original, row.mode, rate, row.cents);
+  return stored !== "" && parseAmount(row.text) === parseAmount(stored);
 }
 
 /** The row's component without its amount: what the selects and the checkbox say. */
@@ -84,7 +102,7 @@ export function rowBase(row: ComponentRow): Component {
 /** The component the row stands for, or null when its typed amount is no number. */
 export function rowComponent(row: ComponentRow, rate: string | null): Component | null {
   const base = rowBase(row);
-  if (row.edited === false) return base;
+  if (untouched(row, rate)) return base;
   if (!row.cents) return componentFromEntry(base, row.mode, row.text, rate);
   const cents = parseAmount(row.text);
   const euros = cents === null ? null : eurosOf(cents);
@@ -108,8 +126,12 @@ export function otherAmount(row: ComponentRow, rate: string | null): string | nu
 export function switchMode(row: ComponentRow, mode: EntryMode, rate: string | null, decimalSign: string): ComponentRow {
   if (row.mode === mode) return row;
   const other = otherAmount(row, rate);
-  const places = row.cents ? CENT_DECIMALS_MAX : undefined;
-  return { ...row, mode, text: other === null ? row.text : displayDec(other, places).replace(".", decimalSign) };
+  if (other === null) return { ...row, mode };
+  // An untouched fixed amount keeps its stored value, so it shows with 2 places (CFG-34).
+  const text = !row.cents && isFixedKind(row.kind) && untouched(row, rate)
+    ? moneyText(other)
+    : displayDec(other, row.cents ? CENT_DECIMALS_MAX : undefined);
+  return { ...row, mode, text: text.replace(".", decimalSign) };
 }
 
 /** The problem of a typed amount: required, unreadable or too many places. */

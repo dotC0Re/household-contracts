@@ -1116,6 +1116,7 @@
       "until": "until {date}",
       "open_ended": "open-ended",
       "fixed": "Fixed costs {amount}/month",
+      "credits": "Credits {amount}/month",
       "advance": "Advance {amount}/month",
       "advance_every": "Advance {amount} every {count} months",
       "ends": "Ends on {date}",

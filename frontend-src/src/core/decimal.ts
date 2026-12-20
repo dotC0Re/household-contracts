@@ -144,3 +144,22 @@ export function displayDec(value: string, places = DECIMALS_MAX): string {
   const parsed = parseDec(value);
   return parsed === null ? value : formatDec(roundDec(parsed, places));
 }
+
+/** Decimal places of a euro amount on a basis or an advance as shown and prefilled (CFG-34). */
+export const MONEY_DECIMALS = 2;
+
+/**
+ * A decimal string rounded half-even to exactly `places` decimal places,
+ * trailing zeros kept: "120.1186" → "120.12", "12" → "12.00" (CFG-34).
+ */
+export function fixedDec(value: string, places = MONEY_DECIMALS): string {
+  const parsed = parseDec(value);
+  if (parsed === null) return value;
+  const rounded = parsed.scale >= places ? roundDec(parsed, places) : { coef: parsed.coef * pow10(places - parsed.scale), scale: places };
+  const negative = rounded.coef < 0n;
+  const digits = (negative ? -rounded.coef : rounded.coef).toString().padStart(places + 1, "0");
+  const whole = digits.slice(0, digits.length - places);
+  const fraction = digits.slice(digits.length - places);
+  const sign = negative ? "-" : "";
+  return sign + (places > 0 ? `${whole}.${fraction}` : whole);
+}

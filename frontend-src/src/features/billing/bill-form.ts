@@ -27,7 +27,7 @@ import {
   billCompareStatus,
 } from "./billing.ts";
 import { checkField, type FieldState, fieldGroup, fieldMessages, GroupState, infoButton, inputField, segmentedField } from "../../forms/controls.ts";
-import { CHEVRON_ICON, icon } from "../../ui/icons.ts";
+import { chevron, expanded, syncExpanded } from "../../ui/disclosure.ts";
 import { DATE_MAX, DATE_MIN, hasUnitPrices } from "../../core/domain.ts";
 import { addDays, localToday } from "../../core/dates.ts";
 import { define } from "../../core/define.ts";
@@ -74,12 +74,17 @@ const billFormStyles = css`
     gap: 8px;
     min-height: var(--hc-touch-min, 40px);
   }
-  div.compare-line,
-  .compare-line > summary {
-    flex-wrap: wrap;
-  }
   div.compare-line {
+    flex-wrap: wrap;
     display: flex;
+    gap: 4px 8px;
+    align-items: baseline;
+  }
+  .compare-label {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
     gap: 4px 8px;
     align-items: baseline;
   }
@@ -546,8 +551,11 @@ export class HcBillForm extends LitElement {
         ${label} ${this.error ? html`<span class="error-text" role="alert">${this.error}</span>` : nothing}
       </div>`;
     }
-    return html`<details class="compare-line ${outdated ? "outdated" : ""}">
-      <summary role="status" aria-live="polite">${label}${icon(CHEVRON_ICON)}</summary>
+    // The live region inside the summary, so the summary keeps its expanded state (CFG-27).
+    return html`<details class="compare-line ${outdated ? "outdated" : ""}" @toggle=${syncExpanded}>
+      <summary aria-expanded=${expanded(false)}>
+        <span class="compare-label" role="status" aria-live="polite">${label}</span>${chevron()}
+      </summary>
       ${this.error ? html`<p class="error-text flush" role="alert">${this.error}</p>` : nothing}
       <household-contracts-bill-comparison
         class=${outdated ? "outdated" : ""}

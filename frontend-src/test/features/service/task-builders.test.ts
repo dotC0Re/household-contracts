@@ -14,6 +14,7 @@ import {
   buildNewContract,
   buildPriceChange,
   defaultRows,
+  letterText,
   newContractInput,
   nextDueDay,
   preselectKind,
@@ -85,6 +86,36 @@ test("the kind follows the direction of the amounts (D-161)", () => {
   assert.equal(preselectKind(typed("28", "11.9"), "electricity", "19"), "decrease");
   assert.equal(preselectKind(typed("31", "10"), "electricity", "19"), "", "mixed: the user chooses");
   assert.equal(preselectKind(typed("29.75", "11.9"), "electricity", "19"), "", "unchanged");
+});
+
+test("prefilled fixed amounts have 2 places, unit prices their stored places; untouched they are no change (CFG-34, D-161)", () => {
+  assert.equal(letterText("100.4003", "electricity", "metering", ","), "100,40");
+  assert.equal(letterText("12", "gas", "base_fee", ","), "12,00");
+  assert.equal(letterText("-25", "electricity", "grid_reduction", "."), "-25.00");
+  assert.equal(letterText("0.35699", "electricity", "unit_price", ","), "35,699");
+  assert.equal(letterText("4.1234", "water", "unit_price", ","), "4,1234");
+  const data = electricity();
+  data.contracts[1].price_periods[0].components.push({ kind: "metering", net: "84.37", basis: "per_year", taxed: true, label: null });
+  const rows = priceChangeRows(data, 1, TODAY, ",");
+  assert.deepEqual(
+    rows.map((row) => [row.text, row.oldText]),
+    [
+      ["35,7", "35,7"],
+      ["100,40", "100,40"],
+    ],
+  );
+  assert.equal(preselectKind(rows, data.category, "19"), "", "the rounded 100.40 is no increase over 100.4003");
+  const up = [{ ...rows[0], text: "36,1" }, rows[1]];
+  assert.equal(preselectKind(up, data.category, "19"), "increase");
+  const input = { received: TODAY, effective: "2027-02-01", kind: "increase", special: "", net: false, rows: up, reshaped: false };
+  const next = buildPriceChange(data, 1, input, "p-new");
+  assert.deepEqual(next?.contracts[1].price_periods[1].components[1], {
+    kind: "metering",
+    net: "84.37",
+    basis: "per_year",
+    taxed: true,
+    label: null,
+  });
 });
 
 test("kWh prices are typed in ct, water in currency per m³ (CFG-34)", () => {

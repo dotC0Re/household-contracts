@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   compareDec,
   decimalPlaces,
+  fixedDec,
   formatDec,
   grossOf,
   netOf,
@@ -75,4 +76,16 @@ test("display rounds to PAR-10 decimal places", async () => {
   assert.equal(displayDec("0.3361344538"), "0.336134");
   assert.equal(displayDec("0.25"), "0.25");
   assert.equal(displayDec("x"), "x");
+});
+
+test("a euro amount with exactly 2 places, rounded half-even (CFG-34)", () => {
+  assert.equal(fixedDec("100.4003"), "100.40");
+  assert.equal(fixedDec("12"), "12.00");
+  assert.equal(fixedDec("12.5"), "12.50");
+  assert.equal(fixedDec("-3.57"), "-3.57");
+  assert.equal(fixedDec("0.125"), "0.12");
+  assert.equal(fixedDec("0.135"), "0.14");
+  assert.equal(fixedDec("-0.001"), "0.00");
+  assert.equal(fixedDec("1.23456", 4), "1.2346");
+  assert.equal(fixedDec("x"), "x");
 });

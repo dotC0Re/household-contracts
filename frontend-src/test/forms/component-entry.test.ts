@@ -41,3 +41,26 @@ test("a row's amount problems and the options keep unknown kinds (U-08)", () => 
   assert.deepEqual(basisOptions("base_fee", "per_week"), ["per_day", "per_month", "per_year", "per_week"]);
   assert.deepEqual(newRow("base_fee", "per_month").basis, "per_month");
 });
+
+test("a stored fixed amount shows with 2 places and keeps its stored net until a new amount is typed (CFG-04, CFG-34)", () => {
+  const stored = { kind: "metering", basis: "per_year", taxed: true, net: "84.37" };
+  const row = rowOf(stored, "19", ",", "electricity");
+  assert.equal(row.text, "100,40", "gross 100.4003 shown with 2 places");
+  assert.deepEqual(rowComponent(row, "19"), { ...stored, label: null });
+  const retyped = { ...row, text: "100,4", edited: true };
+  assert.deepEqual(rowComponent(retyped, "19"), { ...stored, label: null }, "typed back to the shown amount: unchanged");
+  const changed = { ...row, text: "100,41", edited: true };
+  assert.deepEqual(rowComponent(changed, "19"), {
+    kind: "metering",
+    basis: "per_year",
+    taxed: true,
+    label: null,
+    gross: "100.41",
+    includes_tax: true,
+  });
+  const net = switchMode(row, "net", "19", ",");
+  assert.equal(net.text, "84,37");
+  assert.equal(rowComponent(net, "19")?.net, "84.37");
+  const typed = switchMode({ ...newRow("base_fee"), text: "12,00" }, "net", "19", ",");
+  assert.equal(typed.text, "10,084034", "a typed amount keeps PAR-10 places on a switch");
+});

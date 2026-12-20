@@ -1116,6 +1116,7 @@
       "until": "bis {date}",
       "open_ended": "unbefristet",
       "fixed": "Grundkosten {amount}/Monat",
+      "credits": "Gutschriften {amount}/Monat",
       "advance": "Abschlag {amount}/Monat",
       "advance_every": "Abschlag {amount} alle {count} Monate",
       "ends": "Endet am {date}",

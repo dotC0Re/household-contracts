@@ -91,16 +91,26 @@ export const servicePageStyles = css`
     gap: 8px;
     margin-top: 4px;
   }
+  /* A summary: its text wraps, the chevron stays at the end of the first line (CFG-27). */
   details > summary {
-    cursor: pointer;
     min-height: var(--hc-touch-min);
+    display: flex;
+    gap: 4px 12px;
+    align-items: center;
+  }
+  details > summary > .muted,
+  details > summary > .summary-text {
+    flex: 1;
+    min-width: 0;
+  }
+  .summary-text {
     display: flex;
     flex-wrap: wrap;
     gap: 4px 12px;
     align-items: center;
   }
-  details > summary h2 {
-    display: inline;
+  details > summary > h2 {
+    flex: none;
   }
   .entries,
   .price-detail {
@@ -156,35 +166,44 @@ export const servicePageStyles = css`
     vertical-align: text-bottom;
     fill: currentColor;
   }
+  /* Kind · relative time as one line of text that wraps like text (CFG-35). */
   .next-list .what {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 8px;
+    overflow-wrap: anywhere;
   }
   .next-list .row-actions {
     display: flex;
     gap: 4px;
     align-items: center;
   }
+  /* The balance line, its task button and the info button on the first line; the info button never wraps (CFG-20). */
   .balance {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: flex-start;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 4px 8px;
+    align-items: start;
   }
-  .balance details {
-    flex: 1 1 320px;
+  .balance > details {
+    grid-column: 1;
     display: grid;
     gap: 4px;
+    min-width: 0;
   }
-  .balance .actions {
-    display: flex;
-    gap: 4px;
-    align-items: center;
+  .balance > .balance-task {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+  .balance > button.info {
+    grid-column: 3;
+    grid-row: 1;
   }
   .balance > .hint {
-    flex-basis: 100%;
+    grid-column: 1 / -1;
+  }
+  :host([narrow]) .balance > .balance-task {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: start;
   }
   .warning-text {
     color: var(--warning-color);

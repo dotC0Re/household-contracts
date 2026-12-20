@@ -152,13 +152,6 @@ export const formStyles = css`
   details.group.has-problem {
     border-color: var(--error-color);
   }
-  details > summary {
-    list-style: none;
-    cursor: pointer;
-  }
-  details > summary::-webkit-details-marker {
-    display: none;
-  }
   details.group > summary {
     display: flex;
     align-items: center;
@@ -183,13 +176,6 @@ export const formStyles = css`
   }
   details[open] > summary .group-summary {
     display: none;
-  }
-  details > summary > .svg-icon {
-    color: var(--secondary-text-color);
-    transition: transform 0.15s;
-  }
-  details[open] > summary > .svg-icon {
-    transform: rotate(180deg);
   }
   .group-body {
     display: grid;

@@ -20,9 +20,9 @@ import { displayDec } from "../core/decimal.ts";
 import { componentAmounts } from "../draft/contract-rules.ts";
 import type { EntryMode } from "../draft/draft.ts";
 import { formatDecimal, formatMoney } from "../core/format.ts";
-import { centsOf, CENT_DECIMALS_MAX, inCents, priceUnit } from "../core/price-units.ts";
+import { centsOf, CENT_DECIMALS_MAX, inCents, isFixedKind, moneyText, priceUnit } from "../core/price-units.ts";
 import type { Finding } from "../core/types.ts";
-import { CHEVRON_ICON, icon } from "../ui/icons.ts";
+import { chevron, expanded, syncExpanded } from "../ui/disclosure.ts";
 import { basisOptions, type ComponentRow, kindOptions, otherAmount, rowComponent } from "./component-entry.ts";
 import { fieldMessages, segmentedField } from "./controls.ts";
 
@@ -60,10 +60,17 @@ export function componentLine(row: ComponentRow, rate: string | null, t: Transla
     const value = row.mode === "net" || !row.taxed ? amounts.net : amounts.gross;
     const cents = row.cents && value !== null ? centsOf(value) : null;
     if (cents !== null) amount = `${formatDecimal(displayDec(cents, CENT_DECIMALS_MAX), locale)} ct`;
+    else if (value !== null && isFixedKind(row.kind)) amount = formatMoney(moneyText(value), currency, locale, 2);
     else if (value !== null) amount = formatMoney(displayDec(value), currency, locale, 6);
   }
   const tax = row.taxed ? t(row.mode === "gross" ? "price.gross" : "price.net") : t("price.untaxed");
   return [kind, t(`option.basis.${row.basis}`), `${amount} ${tax}`].join(" · ");
+}
+
+/** The amount on the other side of the tax as shown: a fixed euro amount with 2 places (CFG-34). */
+function otherText(row: ComponentRow, other: string): string {
+  if (row.cents) return displayDec(other, CENT_DECIMALS_MAX);
+  return isFixedKind(row.kind) ? moneyText(other) : displayDec(other);
 }
 
 /** One expandable group per row; the messages of a row follow its editor. */
@@ -81,12 +88,13 @@ export function componentRows(editor: ComponentsEditor): TemplateResult {
         class="component ${problem ? "has-problem" : ""}"
         ?open=${open}
         @toggle=${(e: Event) => {
+          syncExpanded(e);
           const now = (e.currentTarget as HTMLDetailsElement).open;
           if (now !== open) set({ open: now });
         }}
       >
-        <summary>
-          <span class="component-line">${componentLine(row, editor.rate, t, editor.locale, editor.currency)}</span>${icon(CHEVRON_ICON)}
+        <summary aria-expanded=${expanded(open)}>
+          <span class="component-line">${componentLine(row, editor.rate, t, editor.locale, editor.currency)}</span>${chevron()}
         </summary>
         <div class="component-body" role="group" aria-label=${t("price.component_n", { n: index + 1 })}>
           <div class="component-grid">
@@ -131,11 +139,11 @@ export function componentRows(editor: ComponentsEditor): TemplateResult {
           <span class="hint" id="${id}-amount-other" aria-live="polite"
             >${row.taxed
               ? html`${row.mode === "gross" ? t("price.net") : t("price.gross")}:
-                ${other === null ? "–" : formatDecimal(displayDec(other, row.cents ? CENT_DECIMALS_MAX : undefined), editor.locale)}`
+                ${other === null ? "–" : formatDecimal(otherText(row, other), editor.locale)}`
               : t("price.untaxed")}</span
           >
-          <details class="more" ?open=${row.kind === "other_fixed"}>
-            <summary>${t("group.more")}${icon(CHEVRON_ICON)}</summary>
+          <details class="more" ?open=${row.kind === "other_fixed"} @toggle=${syncExpanded}>
+            <summary aria-expanded=${expanded(row.kind === "other_fixed")}>${t("group.more")}${chevron()}</summary>
             <div>
               ${segmentedField({
                 id: `${id}-mode`,

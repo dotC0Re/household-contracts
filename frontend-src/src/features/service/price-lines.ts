@@ -1,7 +1,8 @@
 /**
  * Prices of a contract as the service page shows them, gross only (D-170):
  * a component as on the letter (CFG-34), the fixed components summed per
- * month ("Grundkosten", CFG-35), the price period in force on a day.
+ * month ("Grundkosten", with credits apart, CFG-35, F-103), the price period
+ * in force on a day.
  *
  * Spec: CFG-34, CFG-35, D-170.
  */
@@ -55,20 +56,32 @@ export function unitPriceOf(period: PricePeriod, rate: string | null): string | 
   return component ? componentAmounts(component, rate).gross : null;
 }
 
+/** The fixed components of a period per month, gross: "Grundkosten" and "Gutschriften" (CFG-35, F-103). */
+export interface FixedPerMonth {
+  /** The sum of the positive (and zero) fixed components; null without any. */
+  costs: number | null;
+  /** The absolute sum of the negative ones, such as a grid-fee reduction; null without any. */
+  credits: number | null;
+}
+
 /**
- * The fixed components of a period per month, gross, summed; a negative one
- * such as a grid-fee reduction counts too. Null without fixed components or
- * when a gross amount is unknown.
+ * The fixed components of a period per month, gross: the positive ones
+ * summed as costs, the negative ones (a grid-fee reduction, a refund) summed
+ * apart as credits without their sign (F-103). Null without fixed components
+ * or when a gross amount is unknown.
  */
-export function fixedPerMonth(period: PricePeriod, rate: string | null): number | null {
+export function fixedPerMonth(period: PricePeriod, rate: string | null): FixedPerMonth | null {
   const fixed = period.components.filter((c) => c.kind !== "unit_price");
   if (fixed.length === 0) return null;
-  let sum = 0;
+  let costs: number | null = null;
+  let credits: number | null = null;
   for (const component of fixed) {
     const gross = componentAmounts(component, rate).gross;
     const factor = PER_MONTH[component.basis ?? ""];
     if (gross === null || factor === undefined) return null;
-    sum += Number(gross) * factor;
+    const monthly = Number(gross) * factor;
+    if (monthly < 0) credits = (credits ?? 0) - monthly;
+    else costs = (costs ?? 0) + monthly;
   }
-  return sum;
+  return { costs, credits };
 }

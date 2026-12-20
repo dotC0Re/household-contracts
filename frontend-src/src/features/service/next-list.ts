@@ -1,9 +1,9 @@
 /**
  * "Als Nächstes": the open deadlines of the service, split into "now" (the
  * reminder day is reached, or overdue) and "later". Each row shows the date,
- * the short kind name, the relative time and one task button that settles
- * the deadline by entering data. Completed and skipped deadlines are not
- * shown; the task system completes them.
+ * the short kind name and the relative time apart by " · ", and one task
+ * button that settles the deadline by entering data. Completed and skipped
+ * deadlines are not shown; the task system completes them.
  *
  * Spec: CFG-35, CFG-37, CFG-40, D-163.
  */
@@ -74,10 +74,10 @@ function row(ctx: SectionContext, deadline: Deadline, now: boolean): TemplateRes
         : nothing}
       <span class="date">${formatDate(date, ctx.locale)}</span>
     </span>
-    <span class="what">
-      <span class="kind">${kind}</span>
-      <span class="relative muted">${relativeDay(date, ctx.today, t, ctx.locale)}</span>
-    </span>
+    <span class="what"
+      ><span class="kind">${kind}</span><span class="sep muted" aria-hidden="true"> · </span
+      ><span class="relative muted">${relativeDay(date, ctx.today, t, ctx.locale)}</span></span
+    >
     <span class="row-actions">
       ${task ? html`<button class="small" @click=${() => ctx.task(task, origin)}>${t(task === "bill" ? "task.bill_record" : `task.${task}`)}</button>` : nothing}
       ${extra}

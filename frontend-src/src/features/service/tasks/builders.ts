@@ -9,7 +9,7 @@
 import { basesFor } from "../../../core/domain.ts";
 import { addDays, addMonths } from "../../../core/dates.ts";
 import { compareDec, displayDec } from "../../../core/decimal.ts";
-import { centsOf, CENT_DECIMALS_MAX, eurosOf, inCents } from "../../../core/price-units.ts";
+import { centsOf, CENT_DECIMALS_MAX, eurosOf, inCents, isFixedKind, moneyText } from "../../../core/price-units.ts";
 import type { Advance, Bill, Component, Contract, Duration, Notice, PricePeriod, ServiceData } from "../../../core/types.ts";
 import { componentAmounts, contractInForce, lastDay, rateOn } from "../../../draft/contract-rules.ts";
 import { clone, putItem } from "../../../draft/draft.ts";
@@ -57,9 +57,13 @@ export function newRow(kind: string): AmountRow {
   return { kind, basis: basesFor(kind)[0], taxed: true, label: null, text: "" };
 }
 
-/** A gross euro amount as typed on the letter: ct for kWh prices (CFG-34). */
+/**
+ * A gross euro amount as typed on the letter (CFG-34): ct for kWh prices
+ * with their stored places, a fixed component with 2 places.
+ */
 export function letterText(euros: string | null, category: string, kind: string, decimalSign: string): string {
   if (euros === null) return "";
+  if (isFixedKind(kind)) return moneyText(euros).replace(".", decimalSign);
   const shown = inCents(category, kind) ? centsOf(euros) : euros;
   return shown === null ? "" : displayDec(shown).replace(".", decimalSign);
 }
@@ -135,7 +139,8 @@ export function preselectKind(rows: AmountRow[], category: string, rate: string 
   let up = false;
   let down = false;
   for (const row of rows) {
-    if (!row.old) continue;
+    // An untouched prefilled amount is no change, though rounded for display (CFG-34).
+    if (!row.old || row.text === row.oldText) continue;
     const before = componentAmounts(row.old, rate).gross;
     const { euros } = rowEuros(row, category);
     if (before === null || euros === null) continue;

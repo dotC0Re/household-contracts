@@ -14,7 +14,8 @@
 import { html, nothing, type TemplateResult } from "lit";
 
 import type { Finding } from "../core/types.ts";
-import { CHEVRON_ICON, icon, INFO_ICON } from "../ui/icons.ts";
+import { chevron, expanded, syncExpanded } from "../ui/disclosure.ts";
+import { icon, INFO_ICON } from "../ui/icons.ts";
 
 type Content = string | TemplateResult;
 
@@ -299,14 +300,15 @@ export function fieldGroup(group: FieldGroup): TemplateResult {
     data-group=${group.id}
     ?open=${group.open}
     @toggle=${(e: Event) => {
+      syncExpanded(e);
       const open = (e.currentTarget as HTMLDetailsElement).open;
       if (open !== group.open) group.onToggle(open);
     }}
   >
-    <summary>
+    <summary aria-expanded=${expanded(group.open)}>
       <span class="group-text"
         ><span class="group-title">${group.title}</span><span class="group-summary">${group.summary}</span></span
-      >${icon(CHEVRON_ICON)}
+      >${chevron()}
     </summary>
     <div class="group-body">${group.content}</div>
   </details>`;

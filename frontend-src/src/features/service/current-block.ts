@@ -20,6 +20,7 @@ import { unitPriceText } from "../../core/price-units.ts";
 import { renderEntryLists } from "./entry-lists.ts";
 import type { MenuItem } from "../../ui/menu.ts";
 import "../../ui/menu.ts";
+import { chevron, syncExpanded } from "../../ui/disclosure.ts";
 import { menu } from "./list-view.ts";
 import { renderNext } from "./next-list.ts";
 import { componentLabel, componentValue, fixedPerMonth, periodOn, unitPriceOf } from "./price-lines.ts";
@@ -43,7 +44,7 @@ function line1(ctx: SectionContext, contract: Contract): TemplateResult {
     <span>${t("current.since", { date: formatDate(contract.start, ctx.locale) })}, ${term}</span></p>`;
 }
 
-/** Line 2: the unit price, "Grundkosten", the advance and the monthly cost (CFG-35). */
+/** Line 2: the unit price, "Grundkosten" and "Gutschriften", the advance and the monthly cost (CFG-35, F-103). */
 function line2(ctx: SectionContext, contract: Contract): string[] {
   const t = ctx.t;
   const loc = ctx.locale;
@@ -53,8 +54,10 @@ function line2(ctx: SectionContext, contract: Contract): string[] {
     const rate = rateOn(ctx.data.tax_periods, period.valid_from);
     const unit = unitPriceOf(period, rate);
     if (unit !== null) parts.push(unitPriceText(unit, ctx.data.category, ctx.currency, loc));
+    // Credits such as a grid-fee reduction apart, both without a sign (F-103).
     const fixed = fixedPerMonth(period, rate);
-    if (fixed !== null) parts.push(t("current.fixed", { amount: formatMoney(fixed, ctx.currency, loc, 2) }));
+    if (fixed && fixed.costs !== null) parts.push(t("current.fixed", { amount: formatMoney(fixed.costs, ctx.currency, loc, 2) }));
+    if (fixed && fixed.credits !== null) parts.push(t("current.credits", { amount: formatMoney(fixed.credits, ctx.currency, loc, 2) }));
   }
   const advance = advanceInForce(contract, ctx.today);
   if (advance) {
@@ -102,8 +105,8 @@ function priceDetail(ctx: SectionContext, contract: Contract): TemplateResult | 
   if (!period || period.components.length === 0) return nothing;
   const t = ctx.t;
   const rate = rateOn(ctx.data.tax_periods, period.valid_from);
-  return html`<details class="price-detail">
-    <summary>${t("current.price_detail")}</summary>
+  return html`<details class="price-detail" @toggle=${syncExpanded}>
+    <summary aria-expanded="false"><span class="summary-text">${t("current.price_detail")}</span>${chevron()}</summary>
     <ul class="components">
       ${period.components.map(
         (component) => html`<li>
@@ -168,8 +171,8 @@ export function renderCurrent(ctx: SectionContext, contract: Contract, c: number
     ${priceDetail(ctx, contract)}
     ${runs ? html`<p class="line3">${runs}</p>` : nothing}
     ${taskButtons(ctx, c)} ${renderNext(ctx)}
-    <details class="entries">
-      <summary>${t("current.entries")}</summary>
+    <details class="entries" @toggle=${syncExpanded}>
+      <summary aria-expanded="false"><span class="summary-text">${t("current.entries")}</span>${chevron()}</summary>
       ${renderEntryLists(ctx, contract, c)}
     </details>
   </section>`;
