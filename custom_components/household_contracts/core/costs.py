@@ -113,6 +113,7 @@ class _Totals:
     consumption: Fraction = Fraction(0)
     consumption_net: Fraction = Fraction(0)
     consumption_gross: Fraction = Fraction(0)
+    credits: Fraction = Fraction(0)
     fixed: dict[str, list[Fraction]] = field(default_factory=dict)
     tax: dict[Decimal, list[Fraction]] = field(default_factory=dict)
 
@@ -137,6 +138,7 @@ class _Day:
     consumption: Fraction
     consumption_net: Fraction
     consumption_gross: Fraction
+    credits: Fraction
     fixed: tuple[tuple[str, Fraction, Fraction], ...]
     taxes: tuple[tuple[Decimal, Fraction, Fraction], ...]
 
@@ -148,6 +150,7 @@ class _Day:
         totals.consumption += self.consumption
         totals.consumption_net += self.consumption_net
         totals.consumption_gross += self.consumption_gross
+        totals.credits += self.credits
         for kind, net, gross_amount in self.fixed:
             totals.add_fixed(kind, net, gross_amount)
         for rate, net, tax in self.taxes:
@@ -185,7 +188,7 @@ def _day(
         else [c for c in period.components if c.kind == KIND_UNIT_PRICE]
     )
     priced = bool(units) if service.has_unit_prices else period is not None
-    net_total = gross_total = Fraction(0)
+    net_total = gross_total = credits = Fraction(0)
     if units:
         found = gas_factor(service, day)
         factor = Fraction(1) if found is None else found
@@ -202,6 +205,8 @@ def _day(
             net = component_day_net(component, day)
             amount = taxed(net, component.taxed, rate)
             fixed.append((component.kind, net, amount))
+            if amount < 0:
+                credits -= amount
             taxes.append((_group(component.taxed, rate), net, amount - net))
     return contract, _Day(
         contracted=contract is not None,
@@ -210,6 +215,7 @@ def _day(
         consumption=consumption,
         consumption_net=net_total,
         consumption_gross=gross_total,
+        credits=credits,
         fixed=tuple(fixed),
         taxes=tuple(taxes),
     )
@@ -327,8 +333,10 @@ class RangeCosts:
     The figures `compute_costs` reports for the range: `fixed` is the sum of
     its `fixed_costs`, `consumption_costs` its gross consumption costs (zero
     without a meter). `days_without_meter` counts only while a meter is bound.
+    `fixed_credits` is the part of `fixed` from negative components (a
+    grid-fee reduction, a refund), without its sign.
 
-    Spec: CAL-11, CAL-15.
+    Spec: CAL-11, CAL-15, F-104.
     """
 
     days: int
@@ -338,6 +346,7 @@ class RangeCosts:
     consumption: Fraction
     consumption_costs: Fraction
     fixed: Fraction
+    fixed_credits: Fraction = Fraction(0)
 
     @property
     def total(self) -> Fraction:
@@ -368,6 +377,7 @@ def range_costs(
         consumption=totals.consumption,
         consumption_costs=totals.consumption_gross,
         fixed=sum((v[1] for v in totals.fixed.values()), Fraction(0)),
+        fixed_credits=totals.credits,
     )
 
 

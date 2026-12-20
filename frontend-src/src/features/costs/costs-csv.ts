@@ -23,6 +23,7 @@ export const CSV_COLUMNS = [
   "days_without_price",
   "days_without_meter",
   "fixed",
+  "credits",
   "consumption_costs",
   "consumption",
   "unit",
@@ -30,6 +31,7 @@ export const CSV_COLUMNS = [
   "total",
   "total_after_bonuses",
   "projected_fixed",
+  "projected_credits",
   "projected_consumption_costs",
   "projected_consumption",
   "projection",
@@ -49,7 +51,9 @@ export function csvFileName(year: number): string {
  * The year's table as CSV (CFG-15): one row per service and month, with the
  * coverage and kind columns. The amount columns hold the actual days, as
  * `compute_costs` gives them; the projected part and the expected totals
- * follow in their own columns. Numbers without grouping; with a decimal
+ * follow in their own columns. `fixed` holds the positive fixed components
+ * and `credits` the negative ones without their sign, so `total` =
+ * `fixed` − `credits` + `consumption_costs`, as in the table (F-104). Numbers without grouping; with a decimal
  * comma the fields are separated by semicolons, as spreadsheets in such
  * locales expect. Lines end with CRLF (RFC 4180).
  */
@@ -88,6 +92,7 @@ export function costsCsv(result: CostsResult, locale: string): string {
         days_without_price: num(month.days_without_price),
         days_without_meter: num(month.days_without_meter),
         fixed: view.actual.fixed,
+        credits: view.actual.credits,
         consumption_costs: view.actual.consumptionCosts,
         consumption: view.actual.consumption,
         unit: service.unit ?? null,
@@ -95,6 +100,7 @@ export function costsCsv(result: CostsResult, locale: string): string {
         total: view.actual.total,
         total_after_bonuses: view.actual.totalAfterBonuses,
         projected_fixed: num(projected?.fixed),
+        projected_credits: num(projected?.credits),
         projected_consumption_costs: num(projected?.consumption_costs),
         projected_consumption: num(projected?.consumption),
         projection: projected?.projection ?? null,

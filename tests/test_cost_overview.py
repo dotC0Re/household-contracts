@@ -610,6 +610,93 @@ async def test_current_year_on_other_days(
         assert power_item["months"][0]["complete"] is True
 
 
+def credited() -> dict[str, Any]:
+    """Electricity without a meter: 12.00 a month, a grid-fee reduction of
+    −5.00 a month (taxed) and an untaxed refund of −1.20 a month from 2026."""
+    refund = {
+        "kind": "other_fixed",
+        "net": "-1.20",
+        "basis": "per_month",
+        "label": "Synthetic refund",
+        "taxed": False,
+    }
+    return record(
+        contract(
+            8,
+            "electricity_9",
+            "2026-01-01",
+            period(
+                9,
+                "2026-01-01",
+                unit_price("0.3000"),
+                fee("12.00"),
+                {"kind": "grid_reduction", "net": "-5.00", "basis": "per_month"},
+                refund,
+            ),
+        )
+    )
+
+
+async def test_negative_fixed_components_are_credits(
+    hass: HomeAssistant, hass_storage: dict[str, Any], client: Client
+) -> None:
+    """`fixed` holds the positive fixed components, `credits` the negative
+    ones without their sign; the totals still net them (F-104)."""
+    await setup_household(
+        hass, hass_storage, (subentry(8, "Synthetic credited"), credited())
+    )
+    sid = service_id(8)
+    result = await client.result("costs", year=2027)
+    item = by_id(result)[sid]
+    fixed = gross("12", "1.19")
+    credits = gross("5", "1.19") + Fraction("1.20")
+    january = item["months"][0]
+    assert january["kind"] == "actual"
+    assert january["fixed"] == float(fixed)
+    assert january["credits"] == float(credits)
+    assert january["total"] == float(fixed - credits)
+    assert january["previous"]["fixed"] == float(fixed)
+    assert january["previous"]["credits"] == float(credits)
+    # The projected part carries its credits apart, too.
+    july = item["months"][6]
+    assert july["kind"] == "projected"
+    assert july["projected"]["fixed"] == pytest.approx(float(fixed))
+    assert july["projected"]["credits"] == pytest.approx(float(credits))
+    assert july["projected"]["total"] == pytest.approx(float(fixed - credits))
+    total = item["total"]
+    projected = total["projected"]
+    assert total["total"] == pytest.approx(total["fixed"] - total["credits"])
+    assert total["expected_total"] == pytest.approx(
+        total["fixed"] + projected["fixed"] - total["credits"] - projected["credits"]
+    )
+    # The year at 12 months: (12.00 − 5.00) × 1.19 − 1.20 a month.
+    assert total["expected_total"] == pytest.approx(float((fixed - credits) * 12))
+    assert total["credits"] + projected["credits"] == pytest.approx(float(credits * 12))
+    # A past year agrees with `compute_costs`, whose fixed costs net them.
+    past = by_id(await client.result("costs", year=2026))[sid]["total"]
+    year = await compute(hass, sid, "2026-01-01", "2026-12-31")
+    net = sum(v["gross"] for v in year["fixed_costs"].values())
+    assert past["fixed"] - past["credits"] == pytest.approx(net, abs=1e-9)
+    assert past["total"] == year["total"]["gross"]
+    # The household's aggregate carries them as well.
+    household = result["household"]["costs"]["total"]
+    assert household["credits"] == total["credits"]
+    assert household["fixed"] == total["fixed"]
+
+
+async def test_services_without_credits_send_zero(
+    hass: HomeAssistant, hass_storage: dict[str, Any], client: Client
+) -> None:
+    """Without negative components `credits` is zero and `fixed` unchanged."""
+    await setup(hass, hass_storage)
+    result = await client.result("costs", year=2027)
+    for item in result["services"]:
+        assert item["total"]["credits"] == 0.0
+        assert all(m["credits"] == 0.0 for m in item["months"])
+        projected = item["total"]["projected"]
+        assert projected is None or projected["credits"] == 0.0
+
+
 # --- T-IFC-15: the command (IFC-19, SEC-09) -------------------------------------------
 
 

@@ -996,6 +996,7 @@
       "expected_amount": "erwartet {amount}",
       "expected_bonuses": "{amount} später erwartet",
       "whole_year": "ganzes Jahr {amount}",
+      "credits": "davon Gutschriften",
       "group": {
         "energy_water": "Energie und Wasser",
         "telecommunication": "Telekommunikation",

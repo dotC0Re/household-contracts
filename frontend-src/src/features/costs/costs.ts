@@ -30,9 +30,14 @@ export type TotalsBasis = "before" | "after";
 
 // ---------------------------------------------------------------- response
 
-/** Amounts as the command sends them (IFC-19). */
+/**
+ * Amounts as the command sends them (IFC-19): `fixed` holds the positive
+ * fixed components, `credits` the negative ones without their sign, so
+ * `total` = `fixed` − `credits` + `consumption_costs` (F-104).
+ */
 export interface AmountsJson {
   fixed?: number | null;
+  credits?: number | null;
   consumption_costs?: number | null;
   consumption?: number | null;
   bonuses?: number | null;
@@ -45,6 +50,7 @@ export interface AmountsJson {
 export interface ProjectedJson {
   days?: number | null;
   fixed?: number | null;
+  credits?: number | null;
   consumption_costs?: number | null;
   consumption?: number | null;
   total?: number | null;
@@ -121,7 +127,10 @@ export interface Missing {
 }
 
 export interface Figures {
+  /** The positive fixed components ("Fixed costs", F-104). */
   fixed: number | null;
+  /** The negative fixed components without their sign ("of which credits", F-104). */
+  credits: number | null;
   consumptionCosts: number | null;
   bonuses: number | null;
   /** Fixed + consumption costs (before bonuses). */
@@ -233,12 +242,14 @@ function hasMissing(missing: Missing): boolean {
 function figures(json: AmountsJson | null | undefined, income: boolean, missing: Missing = NO_MISSING): Figures | null {
   if (!json) return null;
   const fixed = num(json.fixed);
+  const credits = num(json.credits);
   const consumptionCosts = num(json.consumption_costs);
   const bonuses = num(json.bonuses);
-  const total = num(json.total) ?? addNullable(fixed, consumptionCosts);
+  const total = num(json.total) ?? addNullable(addNullable(fixed, credits, -1), consumptionCosts);
   const after = num(json.total_after_bonuses) ?? (total === null ? null : total + (income ? 1 : -1) * (bonuses ?? 0));
   return {
     fixed,
+    credits,
     consumptionCosts,
     bonuses,
     total,
@@ -261,6 +272,7 @@ function expectedOf(
   const delta = total === null || actual.total === null ? 0 : total - actual.total;
   return {
     fixed: addNullable(actual.fixed, num(projected?.fixed)),
+    credits: addNullable(actual.credits, num(projected?.credits)),
     consumptionCosts: addNullable(actual.consumptionCosts, num(projected?.consumption_costs)),
     bonuses: actual.bonuses,
     total,
@@ -273,6 +285,7 @@ function expectedOf(
 
 const EMPTY: Figures = {
   fixed: null,
+  credits: null,
   consumptionCosts: null,
   bonuses: null,
   total: null,
@@ -291,6 +304,7 @@ export function sumFigures(list: (Figures | null)[], sign: number[] = []): Figur
     const s = sign[index] ?? 1;
     result = {
       fixed: addNullable(result.fixed, part.fixed, s),
+      credits: addNullable(result.credits, part.credits, s),
       consumptionCosts: addNullable(result.consumptionCosts, part.consumptionCosts, s),
       // Bonuses lower costs and raise income: both lower the net (CAL-18).
       bonuses: addNullable(result.bonuses, part.bonuses),
@@ -466,6 +480,7 @@ export function missingText(t: Translate, value: Figures | null, incompleteMonth
 
 export interface ChartMonth {
   month: number;
+  /** Fixed costs net of credits (F-104). */
   fixed: number;
   consumption: number;
   /** Income, a positive number drawn below the axis (CAL-18). */
@@ -478,9 +493,9 @@ export interface ChartMonth {
 
 /**
  * The months of the chart (CFG-15) for the household (`serviceId` null) or
- * one service: stacked fixed and consumption costs before bonuses, income
- * below the axis and the previous year's costs as the line (for an income
- * service, its previous income below the axis).
+ * one service: stacked fixed (net of credits, F-104) and consumption costs
+ * before bonuses, income below the axis and the previous year's costs as the
+ * line (for an income service, its previous income below the axis).
  */
 export function chartMonths(view: CostsView, serviceId: string | null): ChartMonth[] {
   const services = serviceId ? view.services.filter((s) => s.id === serviceId) : view.services;
@@ -500,7 +515,7 @@ export function chartMonths(view: CostsView, serviceId: string | null): ChartMon
       complete &&= row.figures.complete;
       if (service.income) income += row.figures.total ?? 0;
       else {
-        fixed += row.figures.fixed ?? 0;
+        fixed += (row.figures.fixed ?? 0) - (row.figures.credits ?? 0);
         consumption += row.figures.consumptionCosts ?? 0;
       }
       const before = row.previous?.total;

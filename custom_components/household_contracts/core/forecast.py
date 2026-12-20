@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Final
 
 from .constants import KIND_UNIT_PRICE
 from .dates import ONE_DAY, add_months
-from .pricing import fixed_cost_on, unit_price_or_none
+from .pricing import fixed_cost_on, fixed_credits_on, unit_price_or_none
 from .terms import period_spans
 
 if TYPE_CHECKING:
@@ -61,6 +61,8 @@ class ProjectedDay:
     `consumption` is None where it is not projected (`fixed_only`,
     `unavailable`); `source` is then None, too. `price` is the gross unit
     price used, `assumed_price` whether it was taken from an earlier day.
+    `credits` is the part of `fixed` from negative components, without its
+    sign (F-104).
     """
 
     day: date
@@ -69,6 +71,7 @@ class ProjectedDay:
     source: str | None
     price: Fraction | None
     assumed_price: bool
+    credits: Fraction = Fraction(0)
 
     @property
     def consumption_cost(self) -> Fraction:
@@ -110,6 +113,11 @@ class Projection:
     def fixed_costs(self) -> Fraction:
         """Gross fixed costs of all days."""
         return sum((d.fixed for d in self.days), Fraction(0))
+
+    @property
+    def fixed_credits(self) -> Fraction:
+        """The negative fixed components of all days, without their sign (F-104)."""
+        return sum((d.credits for d in self.days), Fraction(0))
 
     @property
     def consumption(self) -> Fraction | None:
@@ -296,6 +304,7 @@ def project(
                 source=source,
                 price=price,
                 assumed_price=is_assumed,
+                credits=fixed_credits_on(service, day),
             )
         )
         day += ONE_DAY
@@ -311,7 +320,9 @@ def project(
     if kind == PROJECTION_UNAVAILABLE:
         # The balance is reported without the consumption part (CAL-13).
         days = [
-            ProjectedDay(d.day, d.fixed, None, None, d.price, d.assumed_price)
+            ProjectedDay(
+                d.day, d.fixed, None, None, d.price, d.assumed_price, d.credits
+            )
             for d in days
         ]
         basis = {source: 0 for source in SOURCES}

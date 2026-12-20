@@ -149,6 +149,24 @@ def period_daily_fixed(
     )
 
 
+def period_daily_credits(
+    period: PricePeriod, day: date, rate: Decimal | None
+) -> Fraction:
+    """The negative gross fixed components of a period on `day`, without their
+    sign: a grid-fee reduction or a refund ("credits", F-104).
+
+    Part of `period_daily_fixed`, which nets them with the positive ones.
+    """
+    credits = Fraction(0)
+    for component in period.components:
+        if component.kind == KIND_UNIT_PRICE:
+            continue
+        amount = taxed(component_day_net(component, day), component.taxed, rate)
+        if amount < 0:
+            credits -= amount
+    return credits
+
+
 # --- Unit price in force (CAL-04, CAL-05) ---------------------------------------------
 
 
@@ -230,6 +248,18 @@ def fixed_cost_on(service: Service, day: date) -> Fraction:
     if period is None:
         return Fraction(0)
     return period_daily_fixed(period, day, tax_rate_on(service, day))
+
+
+def fixed_credits_on(service: Service, day: date) -> Fraction:
+    """The negative fixed components active on `day`, gross and without their
+    sign; part of `fixed_cost_on`. Spec: F-104."""
+    contract = contract_on(service, day)
+    if contract is None:
+        return Fraction(0)
+    period = active_period(contract, day)
+    if period is None:
+        return Fraction(0)
+    return period_daily_credits(period, day, tax_rate_on(service, day))
 
 
 def first_contract_start(service: Service) -> date | None:

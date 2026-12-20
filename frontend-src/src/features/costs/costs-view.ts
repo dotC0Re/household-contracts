@@ -49,6 +49,16 @@ const COLUMNS: Column[] = ["fixed", "consumption_costs", "bonuses", "total"];
 /** Codes of services left out of the overview (IFC-19 `errors`). */
 export const ERROR_CODES = new Set(["unreadable", "meter_unreadable", "calculation_failed"]);
 
+/** Whether a row has credits, so far or expected (F-104). */
+function hasCredits(figures: YearFigures): boolean {
+  return [figures.year, figures.soFar].some((value) => Math.abs(value?.credits ?? 0) > MONEY_TOLERANCE);
+}
+
+/** The credits of figures as the negative amount the sub-line shows (F-104). */
+function creditAmount(value: Figures | null): number | null {
+  return value?.credits === null || value?.credits === undefined ? null : -value.credits;
+}
+
 function columnValue(value: Figures | null, column: Column, basis: TotalsBasis): number | null {
   if (!value) return null;
   if (column === "fixed") return value.fixed;
@@ -174,6 +184,20 @@ export class HcCosts extends LitElement {
       tr.selected td,
       tr.selected th {
         background: var(--secondary-background-color);
+      }
+      /* The credits sub-line belongs to the row above it (F-104). */
+      tr.with-credits > * {
+        border-bottom: 0;
+      }
+      tr.credits td,
+      tr.credits th {
+        padding-top: 0;
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--secondary-text-color);
+      }
+      tr.credits th.name {
+        padding-inline-start: 16px;
       }
       button.link {
         border: 0;
@@ -474,12 +498,35 @@ export class HcCosts extends LitElement {
     </tbody>`;
   }
 
+  /**
+   * The credits of a row as its own line below it, under "Fixed costs": the
+   * negative fixed components, which the column leaves out (F-104).
+   */
+  private renderCreditsRow(view: CostsView, figures: YearFigures, cls: string): TemplateResult | typeof nothing {
+    if (!hasCredits(figures)) return nothing;
+    const t = this.t;
+    const amount = view.current
+      ? html`<span class="line">${this.money(creditAmount(figures.soFar))}</span>
+          <span class="line expected">${t("costs.expected_amount", { amount: this.approx(creditAmount(figures.year)) })}</span>`
+      : this.money(creditAmount(figures.year));
+    return html`<tr class="credits ${cls}">
+      <th class="name" scope="row">${t("costs.credits")}</th>
+      <td class="num">${amount}</td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
+    </tr>`;
+  }
+
   private renderServiceRow(view: CostsView, row: ServiceRow): TemplateResult {
     const t = this.t;
     const selected = this.selected === row.id;
     const consumption = view.current ? (row.soFar?.consumption ?? null) : row.consumption;
     const unitPrice = row.averageUnitPrice;
-    return html`<tr class=${selected ? "selected" : ""}>
+    const credits = hasCredits(row);
+    return html`<tr class="${selected ? "selected" : ""} ${credits ? "with-credits" : ""}">
       <th class="name" scope="row">
         <button class="link" aria-expanded=${selected ? "true" : "false"} aria-controls="months" @click=${() => this.toggle(row)}>
           ${row.name}
@@ -498,14 +545,17 @@ export class HcCosts extends LitElement {
         ${row.incompleteMonths ? html`<span class="sub">${counted(t, "costs.months.incomplete", row.incompleteMonths)}</span>` : nothing}
       </th>
       ${this.renderFigures(view, row, row.incompleteMonths, row.income)}
-    </tr>`;
+    </tr>
+    ${credits ? this.renderCreditsRow(view, row, selected ? "selected" : "") : nothing}`;
   }
 
   private renderTotalRow(view: CostsView, label: string, figures: YearFigures, cls: string, income = false): TemplateResult {
-    return html`<tr class=${cls}>
-      <th class="name" scope="row">${label}</th>
-      ${this.renderFigures(view, figures, 0, income)}
-    </tr>`;
+    const credits = hasCredits(figures);
+    return html`<tr class="${cls} ${credits ? "with-credits" : ""}">
+        <th class="name" scope="row">${label}</th>
+        ${this.renderFigures(view, figures, 0, income)}
+      </tr>
+      ${credits ? this.renderCreditsRow(view, figures, cls) : nothing}`;
   }
 
   /** The amount, previous-year and difference cells of a row. */
@@ -660,6 +710,7 @@ export class HcCosts extends LitElement {
     const notes = [missingText(t, f, 0, noProjection), missingText(t, month.previous), !comparison.complete && comparison.delta !== null ? t("costs.comparison_incomplete") : ""].filter(Boolean);
     const parts = [
       `${t("costs.column.fixed")} ${this.money(f.fixed)}`,
+      ...(Math.abs(f.credits ?? 0) > MONEY_TOLERANCE ? [`${t("costs.credits")} ${this.money(creditAmount(f))}`] : []),
       `${t("costs.column.consumption_costs")} ${this.money(f.consumptionCosts)}`,
       ...(service.meter ? [`${t("costs.column.consumption")} ${formatQuantity(month.consumption, service.unit, this.locale)}`] : []),
       ...(f.bonuses ? [`${t("costs.column.bonuses")} ${this.money(f.bonuses)}`] : []),
@@ -720,7 +771,10 @@ export class HcCosts extends LitElement {
         ${name}
         ${projected ? html`<span class="sub expected">${t(`costs.kind.${month.kind}`)}</span>` : nothing}
       </th>
-      <td class=${cls}>${amount(f.fixed)}</td>
+      <td class=${cls}>
+        ${amount(f.fixed)}
+        ${Math.abs(f.credits ?? 0) > MONEY_TOLERANCE ? html`<span class="sub">${t("costs.credits")} ${amount(creditAmount(f))}</span>` : nothing}
+      </td>
       <td class=${cls}>${amount(f.consumptionCosts)}</td>
       ${service.meter ? html`<td class=${cls}>${projected ? "≈ " : ""}${formatQuantity(month.consumption, service.unit, this.locale)}</td>` : nothing}
       <td class=${cls}>${amount(f.bonuses)}</td>

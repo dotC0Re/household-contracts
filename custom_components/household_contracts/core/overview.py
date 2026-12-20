@@ -164,9 +164,12 @@ class Amounts:
     `consumption_costs` and `consumption` are None without a meter (for
     aggregates: `consumption` always, as units differ). `complete` says
     whether every day had a contract, a price and, with a meter, a reading.
+    `fixed` nets all fixed components; `credits` is its part from negative
+    ones, without the sign, which the response shows apart (F-104).
     """
 
     fixed: Fraction = Fraction(0)
+    credits: Fraction = Fraction(0)
     consumption_costs: Fraction | None = None
     consumption: Fraction | None = None
     bonuses: Fraction = Fraction(0)
@@ -191,6 +194,7 @@ def add_amounts(items: Sequence[Amounts], *, consumption: bool) -> Amounts:
     """The sum; `consumption` only within one service (one unit)."""
     return Amounts(
         fixed=sum((a.fixed for a in items), Fraction(0)),
+        credits=sum((a.credits for a in items), Fraction(0)),
         consumption_costs=_optional_sum(a.consumption_costs for a in items),
         consumption=_optional_sum(a.consumption for a in items)
         if consumption
@@ -228,6 +232,7 @@ def actual_amounts(
         )
     return Amounts(
         fixed=costs.fixed,
+        credits=costs.fixed_credits,
         consumption_costs=costs.consumption_costs if meter_bound else None,
         consumption=costs.consumption if meter_bound else None,
         bonuses=bonuses,
@@ -237,10 +242,17 @@ def actual_amounts(
 
 @dataclass(frozen=True, slots=True)
 class Projected:
-    """The projected part of a month or of the rest of the year. Spec: CAL-16."""
+    """The projected part of a month or of the rest of the year.
+
+    `fixed` nets all fixed components, `credits` is its part from negative
+    ones without the sign (F-104).
+
+    Spec: CAL-16.
+    """
 
     days: int
     fixed: Fraction
+    credits: Fraction
     consumption_costs: Fraction | None
     consumption: Fraction | None
     projection: str
@@ -264,6 +276,7 @@ class Projected:
         return cls(
             days=len(projection.days),
             fixed=projection.fixed_costs,
+            credits=projection.fixed_credits,
             consumption_costs=None
             if consumption is None
             else projection.consumption_costs,
@@ -297,6 +310,7 @@ def add_projected(
     return Projected(
         days=sum(p.days for p in present),
         fixed=sum((p.fixed for p in present), Fraction(0)),
+        credits=sum((p.credits for p in present), Fraction(0)),
         consumption_costs=_optional_sum(p.consumption_costs for p in present),
         consumption=_optional_sum(p.consumption for p in present)
         if consumption
@@ -611,12 +625,22 @@ def comparison(
     }
 
 
+def _fixed_record(fixed: Fraction, credits: Fraction) -> dict[str, float]:
+    """The positive fixed components and the credits apart (F-104)."""
+    return {"fixed": float(fixed + credits), "credits": float(credits)}
+
+
 def amounts_record(
     amounts: Amounts, income: bool, *, consumption: bool
 ) -> dict[str, Any]:
-    """The amounts of IFC-19; `consumption` for a service only."""
+    """The amounts of IFC-19; `consumption` for a service only.
+
+    `fixed` holds the positive fixed components and `credits` the negative
+    ones without their sign, so `total` = `fixed` − `credits` +
+    `consumption_costs` (F-104).
+    """
     record: dict[str, Any] = {
-        "fixed": float(amounts.fixed),
+        **_fixed_record(amounts.fixed, amounts.credits),
         "consumption_costs": _num(amounts.consumption_costs),
     }
     if consumption:
@@ -652,7 +676,7 @@ def projected_record(
         return None
     record: dict[str, Any] = {
         "days": projected.days,
-        "fixed": float(projected.fixed),
+        **_fixed_record(projected.fixed, projected.credits),
         "consumption_costs": _num(projected.consumption_costs),
     }
     if consumption:
