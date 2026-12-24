@@ -2,6 +2,9 @@
 # QAS-03); pytest-homeassistant pins pytest and its plugins.
 homeassistant==2026.12.2
 pytest-homeassistant==2026.12.2
+# As homeassistant 2026.12.2 pins it (package_constraints.txt): 10.x lacks
+# `recover_adapter`, which the test plugin patches. Moves with the lines above.
+habluetooth==7.2.1
 ruff==0.17.7
 # Type check of the integration (ARC-15); a development dependency only.
 mypy==2.4.1

@@ -1508,7 +1508,7 @@ One row for each hour with a meter row, from local midnight of the first contrac
 
 **QAS-02 Test strategy [F-10]:** No separate instance. Place P tests run against the real state machine, recorder (in-memory SQLite), registries, flow managers and the energy integration of the target version, with synthetic data. Calculation tests are table-driven, each expected value computed independently by hand. REF is observation only, after an approved installation.
 
-**QAS-03 New Home Assistant version:** Pin both packages to the new version and run the local script and CI. `hacs.json` moves only when support for an older minor version ends.
+**QAS-03 New Home Assistant version:** Pin both packages to the new version (and `habluetooth` in `requirements_test.txt` to the version that Core pins) and run the local script and CI. `hacs.json` moves only when support for an older minor version ends.
 
 **QAS-05 Deployment to REF:** The first installation follows only after all 0.1 tests of place P have passed; an installation of release 0.2, 0.3, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0 or 0.11.0 only after all tests of place P (from 0.4.0 also CI) of that release have passed. Every installation, update and restart requires the owner's approval each time. Real data is entered by the owner, or imported with the owner's approval, and never enters the repository. Rollback: reinstall the previous release; across a store major version, restore the backup taken before the update. Before installing release 0.10.0 (store 1.6, STO-09) or 0.11.0 (store 1.7, STO-10), every service is exported as a backup outside the repository.
 
