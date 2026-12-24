@@ -1,4 +1,4 @@
-"""The store `.storage/household_contracts` (STO-01, STO-02, STO-04 to STO-09).
+"""The store `.storage/household_contracts` (STO-01, STO-02, STO-04 to STO-10).
 
 The content is a plain mapping with the field names of chapter 3; the service
 records are keyed by `service_id`. It is changed in place and never rebuilt,
@@ -50,9 +50,10 @@ class HouseholdStore(Store[StoreData]):
         false and a missing `raised` is unset, so only the minor version is
         raised when the file is saved. 1.5 to 1.6 deletes the removed keys
         (`drop_removed_keys`); a 1.6 file saved as 1.5 by an older release
-        is migrated again.
+        is migrated again. 1.6 to 1.7 has no step: a completion without
+        `completed_end` is one an administrator reopens.
 
-        Spec: STO-05, STO-06, STO-07, STO-08, STO-09.
+        Spec: STO-05, STO-06, STO-07, STO-08, STO-09, STO-10.
         """
         if (
             old_major_version != STORAGE_VERSION

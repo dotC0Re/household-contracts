@@ -73,7 +73,7 @@
       "message": "The deadline \"{key}\" is not open, so it cannot be completed."
     },
     "decision_conflict": {
-      "message": "The deadline \"{key}\" was already completed with another decision. An administrator can reopen it."
+      "message": "The deadline \"{key}\" was already completed with another decision. Reopen it first; more than seven days after the completion, or once the contract was changed, only an administrator can."
     },
     "keep_not_allowed": {
       "message": "The contract ends with the deadline \"{key}\": choose \"switched\" or \"cancelled\"."
@@ -258,6 +258,13 @@
         "cancelled": "Cancelled"
       }
     },
+    "deadline_decision": {
+      "options": {
+        "bonus_check_keep": "Received",
+        "bill_check_keep": "Checked",
+        "advance_check_keep": "Reviewed"
+      }
+    },
     "balance_direction": {
       "options": {
         "shortfall": "Back-payment expected",
@@ -392,7 +399,7 @@
   "services": {
     "complete_deadline": {
       "name": "Complete deadline",
-      "description": "Marks an open deadline as done with the decision taken. For a switch or cancellation it sets the contract's last day; for a bonus check, \"keep\" means the bonus was received today, for a bill check that the bill was checked, for an advance check that the advance payment was checked. Every user may call it; a contract end it sets changes the contract's deadlines and cost statistics, and only an administrator can undo it with \"Reopen deadline\".",
+      "description": "Marks an open deadline as done with the decision taken. For a switch or cancellation it sets the contract's last day; for a bonus check, \"keep\" means the bonus was received today, for a bill check that the bill was checked, for an advance check that the advance payment was checked. Every user may call it; a contract end it sets changes the contract's deadlines and cost statistics. \"Reopen deadline\" undoes it.",
       "fields": {
         "key": {
           "name": "Key",
@@ -410,7 +417,7 @@
     },
     "reopen_deadline": {
       "name": "Reopen deadline",
-      "description": "Undoes the completion of a deadline and restores the contract end or the bonus receipt it changed. Administrators only.",
+      "description": "Undoes the completion of a deadline and restores the contract end or the bonus receipt it changed. Every user may do this for seven days, as long as nobody has changed what the completion set; after that administrators only.",
       "fields": {
         "key": {
           "name": "Key",

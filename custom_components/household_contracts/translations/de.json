@@ -73,7 +73,7 @@
       "message": "Die Frist „{key}“ ist nicht offen und kann daher nicht erledigt werden."
     },
     "decision_conflict": {
-      "message": "Die Frist „{key}“ wurde bereits mit einer anderen Entscheidung erledigt. Ein Administrator kann sie wieder öffnen."
+      "message": "Die Frist „{key}“ wurde bereits mit einer anderen Entscheidung erledigt. Öffne sie zuerst wieder; mehr als sieben Tage nach dem Erledigen oder nach einer Änderung am Vertrag kann das nur ein Administrator."
     },
     "keep_not_allowed": {
       "message": "Der Vertrag endet mit der Frist „{key}“: Wähle „gewechselt“ oder „gekündigt“."
@@ -258,6 +258,13 @@
         "cancelled": "Gekündigt"
       }
     },
+    "deadline_decision": {
+      "options": {
+        "bonus_check_keep": "Erhalten",
+        "bill_check_keep": "Geprüft",
+        "advance_check_keep": "Geprüft"
+      }
+    },
     "balance_direction": {
       "options": {
         "shortfall": "Nachzahlung erwartet",
@@ -392,7 +399,7 @@
   "services": {
     "complete_deadline": {
       "name": "Frist erledigen",
-      "description": "Markiert eine offene Frist mit der getroffenen Entscheidung als erledigt. Bei Wechsel oder Kündigung setzt sie den letzten Vertragstag; bei einer Bonusprüfung bedeutet „behalten“, dass der Bonus heute eingegangen ist, bei einer Rechnungsprüfung, dass die Rechnung geprüft ist, bei einer Abschlagsprüfung, dass der Abschlag geprüft ist. Jede Person kann sie aufrufen; ein damit gesetztes Vertragsende ändert die Fristen und Kostenstatistiken des Vertrags, und nur ein Administrator kann es mit „Frist wieder öffnen“ zurücknehmen.",
+      "description": "Markiert eine offene Frist mit der getroffenen Entscheidung als erledigt. Bei Wechsel oder Kündigung setzt sie den letzten Vertragstag; bei einer Bonusprüfung bedeutet „behalten“, dass der Bonus heute eingegangen ist, bei einer Rechnungsprüfung, dass die Rechnung geprüft ist, bei einer Abschlagsprüfung, dass der Abschlag geprüft ist. Jede Person kann sie aufrufen; ein damit gesetztes Vertragsende ändert die Fristen und Kostenstatistiken des Vertrags. „Frist wieder öffnen“ nimmt es zurück.",
       "fields": {
         "key": {
           "name": "Schlüssel",
@@ -410,7 +417,7 @@
     },
     "reopen_deadline": {
       "name": "Frist wieder öffnen",
-      "description": "Macht die Erledigung einer Frist rückgängig und stellt das dabei geänderte Vertragsende oder den Bonuseingang wieder her. Nur für Administratoren.",
+      "description": "Macht die Erledigung einer Frist rückgängig und stellt das dabei geänderte Vertragsende oder den Bonuseingang wieder her. Jede Person kann das sieben Tage lang tun, solange niemand geändert hat, was die Erledigung gesetzt hat; danach nur Administratoren.",
       "fields": {
         "key": {
           "name": "Schlüssel",

@@ -488,7 +488,10 @@ class DeadlineState:
     changed the contract; then `previous_end` and `previous_outcome` hold
     the values before it, restored by `reopen_deadline`. `set_received`
     says whether the completion of a `bonus_check` set the bonus's
-    `received`, which `reopen_deadline` clears again.
+    `received`, which `reopen_deadline` clears again. `completed_end` is the
+    contract's `end` after the completion, None while open-ended;
+    `has_completed_end` tells that from a completion stored before release
+    0.11.0, which has no such field.
     `raised` is the day an `advance_check` was raised and `balance_direction`
     its direction; both are set while it is listed, kept when it is
     completed and cleared when it is withdrawn.
@@ -506,6 +509,7 @@ class DeadlineState:
         "previous_end",
         "previous_outcome",
         "set_received",
+        "completed_end",
         "raised",
         "balance_direction",
     )
@@ -519,6 +523,8 @@ class DeadlineState:
     previous_end: date | None = None
     previous_outcome: str | None = None
     set_received: bool = False
+    completed_end: date | None = None
+    has_completed_end: bool = False
     raised: date | None = None
     balance_direction: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
@@ -542,6 +548,8 @@ class DeadlineState:
             previous_end=read_date(data, "previous_end", path),
             previous_outcome=read_str(data, "previous_outcome", path),
             set_received=bool(read_bool(data, "set_received", path)),
+            completed_end=read_date(data, "completed_end", path),
+            has_completed_end="completed_end" in data,
             raised=read_date(data, "raised", path),
             balance_direction=read_str(data, "balance_direction", path),
             extra=extra_keys(data, cls.KEYS),
@@ -561,6 +569,10 @@ class DeadlineState:
             "previous_outcome": self.previous_outcome,
             "set_received": self.set_received,
         }
+        # Written only by a completion from release 0.11.0 on, null for an
+        # open-ended contract (IFC-29).
+        if self.has_completed_end:
+            result["completed_end"] = iso(self.completed_end)
         # Written only while set, so a state without an advance check stays
         # as release 0.6.0 wrote it.
         if self.raised is not None:

@@ -1,6 +1,6 @@
 # Open to every user (D-09): the task system completes deadlines for the whole
 # household. A contract end set here changes the deadlines and statistics;
-# only an administrator can undo it with reopen_deadline.
+# reopen_deadline undoes it.
 complete_deadline:
   fields:
     key:
@@ -21,6 +21,8 @@ complete_deadline:
       selector:
         date:
 
+# Open to every user for seven days after the completion and while nobody has
+# changed what it set (IFC-29); after that administrators only.
 reopen_deadline:
   fields:
     key:

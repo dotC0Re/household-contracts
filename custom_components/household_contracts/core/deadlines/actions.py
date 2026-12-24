@@ -3,7 +3,7 @@
 Both work on a copy of the contract and validate the service with it, so a
 rejected change leaves nothing behind.
 
-Spec: IFC-04, IFC-08, D-24, B-16.
+Spec: IFC-04, IFC-08, IFC-29, D-24, B-16.
 """
 
 from __future__ import annotations
@@ -16,13 +16,10 @@ from typing import Any
 
 from ..constants import (
     DEADLINE_ADVANCE_CHECK,
-    DEADLINE_BILL_CHECK,
     DEADLINE_BONUS_CHECK,
-    DEADLINE_CANCEL_BY,
-    DEADLINE_SPECIAL_CANCEL_BY,
-    DEADLINE_TERM_END,
     DECISION_KEEP,
     DECISIONS,
+    REOPEN_DAYS,
 )
 from ..errors import (
     ERR_DECISION_CONFLICT,
@@ -37,19 +34,11 @@ from ..errors import (
     ERR_UNKNOWN_KEY,
     DeadlineError,
 )
-from ..model.entities import Contract, Service
+from ..model.entities import Bonus, Contract, DeadlineState, Service
 from ..model.validation import validate_service
-from .evaluation import (
-    Deadline,
-    evaluate_contract,
-    resolve_deadline,
-    special_cancel_end,
-)
-from .keys import parse_key
-
-# Kinds completed only with `keep`; `switched` and `cancelled` are rejected.
-_KEEP_ONLY_KINDS = (DEADLINE_BONUS_CHECK, DEADLINE_BILL_CHECK, DEADLINE_ADVANCE_CHECK)
-
+from .decisions import END_NONE, END_REQUIRED, decision_rule, default_end
+from .evaluation import Deadline, evaluate_contract, resolve_deadline
+from .keys import ParsedKey, parse_key
 
 # --- Completion and reopening (IFC-04, IFC-08) ----------------------------------------
 
@@ -147,6 +136,8 @@ def complete_deadline(
         state.previous_end = previous[0] if changed else None
         state.previous_outcome = previous[1] if changed else None
         state.set_received = bonus is not None
+        state.completed_end = work.end
+        state.has_completed_end = True
         return changed
 
     changed = _change_contract(service, contract, change)
@@ -164,33 +155,23 @@ def _decided_end(
 ) -> date | None:
     """The contract `end` after the decision, by the IFC-04 table."""
     key = deadline.key
-    if deadline.kind in _KEEP_ONLY_KINDS:
-        # `keep` means "received" or "bill checked"; there is nothing to
-        # switch or cancel.
-        if decision != DECISION_KEEP:
-            raise DeadlineError(ERR_DECISION_NOT_ALLOWED, key)
-        if end is not None:
-            raise DeadlineError(ERR_END_NOT_ALLOWED, key)
-        return None
-    if deadline.kind == DEADLINE_TERM_END:
-        if decision == DECISION_KEEP:
-            raise DeadlineError(ERR_KEEP_NOT_ALLOWED, key)
-        if end is not None:
-            raise DeadlineError(ERR_END_NOT_ALLOWED, key)
-        return contract.end if contract.end is not None else deadline.date
-    if decision == DECISION_KEEP:
-        if end is not None:
-            raise DeadlineError(ERR_END_NOT_ALLOWED, key)
-        return None
+    rule = decision_rule(deadline.kind, decision)
+    if rule is None:
+        raise DeadlineError(
+            ERR_KEEP_NOT_ALLOWED
+            if decision == DECISION_KEEP
+            else ERR_DECISION_NOT_ALLOWED,
+            key,
+        )
     if end is not None:
+        if rule.end == END_NONE:
+            raise DeadlineError(ERR_END_NOT_ALLOWED, key)
         return end
-    if deadline.kind == DEADLINE_CANCEL_BY:
-        return deadline.effective
-    if deadline.kind == DEADLINE_SPECIAL_CANCEL_BY:
-        notice = contract.notice(deadline.notice_id or "")
-        assert notice is not None
-        return special_cancel_end(notice, today)
-    raise DeadlineError(ERR_END_REQUIRED, key)
+    if rule.end == END_REQUIRED:
+        raise DeadlineError(ERR_END_REQUIRED, key)
+    if decision == DECISION_KEEP:
+        return None
+    return default_end(contract, deadline, today)
 
 
 @dataclass(frozen=True, slots=True)
@@ -202,6 +183,57 @@ class Reopening:
     restored_contract: bool
     end: date | None
     outcome: str | None
+
+
+def _completed_key(
+    service: Service, key: str
+) -> tuple[ParsedKey, Contract, DeadlineState]:
+    """The parsed key of a completed deadline, its contract and its state."""
+    parsed = parse_key(key)
+    contract = service.contract_by_key(parsed.contract_key)
+    if contract is None:
+        raise DeadlineError(ERR_UNKNOWN_KEY, key)
+    state = contract.state(key)
+    if state is None or not state.is_completed:
+        raise DeadlineError(ERR_NOT_COMPLETED, key)
+    return parsed, contract, state
+
+
+def _bonus_of(contract: Contract, parsed: ParsedKey) -> Bonus | None:
+    """The bonus a `bonus_check` key names, None once it is deleted."""
+    shorts = contract.bonus_short_ids()
+    return next(
+        (b for b in contract.bonuses if shorts[b.bonus_id] == parsed.suffix), None
+    )
+
+
+def reopening_is_open_to_all(service: Service, key: str, today: date) -> bool:
+    """Whether every user may reopen this completed key, not only an
+    administrator.
+
+    True for at most `REOPEN_DAYS` days after the completion and only while
+    every value the reopening would replace is still the one the completion
+    set, so nobody's later edit is lost. A completion stored without
+    `completed_end` (before release 0.11.0) is left to administrators.
+    Raises `DeadlineError` for a key that is not completed.
+
+    Spec: IFC-29, PAR-30.
+    """
+    parsed, contract, state = _completed_key(service, key)
+    assert state.completed is not None
+    if not 0 <= (today - state.completed).days <= REOPEN_DAYS:
+        return False
+    if not state.has_completed_end:
+        return False
+    if state.changed_contract and (contract.end, contract.outcome) != (
+        state.completed_end,
+        state.decision,
+    ):
+        return False
+    if parsed.kind == DEADLINE_BONUS_CHECK and state.set_received:
+        bonus = _bonus_of(contract, parsed)
+        return bonus is None or bonus.received in (None, state.completed)
+    return True
 
 
 def reopen_deadline(service: Service, key: str) -> Reopening:
@@ -216,13 +248,7 @@ def reopen_deadline(service: Service, key: str) -> Reopening:
 
     Spec: IFC-08, F-19, DLN-07.
     """
-    parsed = parse_key(key)
-    contract = service.contract_by_key(parsed.contract_key)
-    if contract is None:
-        raise DeadlineError(ERR_UNKNOWN_KEY, key)
-    state = contract.state(key)
-    if state is None or not state.is_completed:
-        raise DeadlineError(ERR_NOT_COMPLETED, key)
+    parsed, contract, state = _completed_key(service, key)
     reset_bonus = parsed.kind == DEADLINE_BONUS_CHECK and state.set_received
     restored = state.changed_contract
 
@@ -232,10 +258,7 @@ def reopen_deadline(service: Service, key: str) -> Reopening:
             work.end = stored.previous_end
             work.outcome = stored.previous_outcome
         if reset_bonus:
-            shorts = work.bonus_short_ids()
-            bonus = next(
-                (b for b in work.bonuses if shorts[b.bonus_id] == parsed.suffix), None
-            )
+            bonus = _bonus_of(work, parsed)
             if bonus is not None:
                 bonus.received = None
         stored.completed = None
@@ -244,6 +267,8 @@ def reopen_deadline(service: Service, key: str) -> Reopening:
         stored.previous_end = None
         stored.previous_outcome = None
         stored.set_received = False
+        stored.completed_end = None
+        stored.has_completed_end = False
 
     _change_contract(service, contract, change)
     return Reopening(

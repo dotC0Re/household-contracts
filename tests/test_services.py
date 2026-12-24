@@ -238,7 +238,6 @@ async def test_complete_allowed_for_non_admin(
 @pytest.mark.parametrize(
     ("action", "data"),
     [
-        ("reopen_deadline", {"key": CANCEL_1}),
         ("import_history", {"service": service_id(1), "data": {}}),
         ("export_history", {"service": service_id(1)}),
     ],
@@ -250,7 +249,8 @@ async def test_admin_only_actions(
     action: str,
     data: dict[str, Any],
 ) -> None:
-    """Writing actions other than completion need an admin (IFC-03, F-19)."""
+    """Writing actions other than completion and a recent reopening (T-IFC-24)
+    need an admin (IFC-03, IFC-29)."""
     await setup_fixed(hass, hass_storage)
     with pytest.raises(Unauthorized):
         await hass.services.async_call(

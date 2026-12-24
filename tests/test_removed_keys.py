@@ -171,8 +171,8 @@ async def test_version_1_5_file_is_migrated(
 
     await runtime.async_save_and_recompute()
     saved = hass_storage[STORAGE_KEY]
-    assert (saved["version"], saved["minor_version"]) == (STORAGE_VERSION, 6)
-    assert STORAGE_MINOR_VERSION == 6
+    assert (saved["version"], saved["minor_version"]) == (STORAGE_VERSION, 7)
+    assert STORAGE_MINOR_VERSION == 7
     assert not has_removed_key(saved["data"])
 
 

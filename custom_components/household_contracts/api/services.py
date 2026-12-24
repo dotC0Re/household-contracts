@@ -2,9 +2,10 @@
 
 Registered once in `async_setup`. Invalid input and an unloaded hub give a
 translated `ServiceValidationError`; Home Assistant itself rejects a non-admin
-user for the admin-only actions with `Unauthorized`.
+user for the admin-only actions with `Unauthorized`; `reopen_deadline` does so
+itself where IFC-29 leaves the reopening to administrators.
 
-Spec: IFC-03, IFC-04, IFC-06, IFC-08, IFC-10, IFC-13.
+Spec: IFC-03, IFC-04, IFC-06, IFC-08, IFC-10, IFC-13, IFC-29.
 """
 
 from __future__ import annotations
@@ -20,7 +21,11 @@ from homeassistant.core import (
     SupportsResponse,
     callback,
 )
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import (
+    ServiceValidationError,
+    Unauthorized,
+    UnknownUser,
+)
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.service import async_register_admin_service
@@ -51,6 +56,7 @@ from ..core.deadlines.actions import (
     Reopening,
     complete_deadline,
     reopen_deadline,
+    reopening_is_open_to_all,
 )
 from ..core.deadlines.keys import parse_key
 from ..core.deadlines.records import deadline_record
@@ -132,7 +138,7 @@ FORECAST_SCHEMA = probatio.Schema(
 def async_setup_services(hass: HomeAssistant) -> None:
     """Register the actions of IFC-03."""
     # Every household member may tick a task, also one that sets a contract
-    # end; only an administrator can undo it with reopen_deadline (D-09).
+    # end (D-09).
     hass.services.async_register(
         DOMAIN,
         SERVICE_COMPLETE_DEADLINE,
@@ -140,8 +146,9 @@ def async_setup_services(hass: HomeAssistant) -> None:
         schema=COMPLETE_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
     )
-    async_register_admin_service(
-        hass,
+    # Every household member may undo a recent tick; the handler leaves the
+    # rest to administrators (IFC-29).
+    hass.services.async_register(
         DOMAIN,
         SERVICE_REOPEN_DEADLINE,
         _async_reopen_deadline,
@@ -295,12 +302,21 @@ async def _async_complete_deadline(call: ServiceCall) -> ServiceResponse:
 
 
 async def _async_reopen_deadline(call: ServiceCall) -> ServiceResponse:
-    """Clear the completion of a completed deadline. Spec: IFC-08."""
+    """Clear the completion of a completed deadline.
+
+    Without administrator rights only while nothing newer can be lost.
+
+    Spec: IFC-08, IFC-29.
+    """
+    is_admin = await _async_is_admin(call)
     runtime = _runtime(call.hass)
     key: str = call.data[ATTR_KEY]
     service_id = _service_of_key(runtime, key).service_id
 
     def reopen(current: Service, data: StoreData) -> tuple[Service, Reopening]:
+        # Decided on the record as stored now, inside the write.
+        if not is_admin and not reopening_is_open_to_all(current, key, runtime.today()):
+            raise Unauthorized(context=call.context)
         return current, reopen_deadline(current, key)
 
     try:
@@ -319,6 +335,18 @@ async def _async_reopen_deadline(call: ServiceCall) -> ServiceResponse:
             "interface_version": INTERFACE_VERSION,
         },
     )
+
+
+async def _async_is_admin(call: ServiceCall) -> bool:
+    """Whether the call has administrator rights, as
+    `async_register_admin_service` decides: a call without a user, such as an
+    automation's, has them."""
+    if not call.context.user_id:
+        return True
+    user = await call.hass.auth.async_get_user(call.context.user_id)
+    if user is None:
+        raise UnknownUser(context=call.context)
+    return user.is_admin
 
 
 # --- export_history and import_history (IFC-06) ---------------------------------------

@@ -95,7 +95,7 @@ class OpenDeadlinesSensor(HouseholdEntity):
 
     # The records have no history value and may exceed the recorder's
     # attribute limit (D-12).
-    _unrecorded_attributes = frozenset({"deadlines"})
+    _unrecorded_attributes = frozenset({"deadlines", "unevaluated_services"})
 
     def __init__(self, runtime: HouseholdRuntime) -> None:
         """Hub entity with the fixed entity ID in every language. Spec: D-16."""
@@ -116,9 +116,14 @@ class OpenDeadlinesSensor(HouseholdEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """The records sorted by `date`, then `key`, and the interface version."""
+        """The records sorted by `date`, then `key`, the services whose
+        deadlines are missing from them, and the interface version.
+
+        Spec: IFC-01, IFC-27, IFC-28.
+        """
         return {
             "deadlines": self.runtime.deadlines,
+            "unevaluated_services": self.runtime.unevaluated_services,
             "interface_version": INTERFACE_VERSION,
         }
 

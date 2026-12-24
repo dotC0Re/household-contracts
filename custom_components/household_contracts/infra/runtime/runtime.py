@@ -61,6 +61,7 @@ from ...core.deadlines.calendar_events import (
     DeadlineEvent,
     deadline_events,
 )
+from ...core.deadlines.decisions import offered_decisions
 from ...core.deadlines.evaluation import (
     Deadline,
     apply_skips,
@@ -220,6 +221,9 @@ class HouseholdRuntime:
         # Services skipped by the last recomputation: stored data that cannot
         # be read or evaluated, with the error class (ARC-02, IFC-07).
         self.unreadable: dict[str, str] = {}
+        # Their IDs, set together with `deadlines`, which lacks their
+        # deadlines (IFC-28).
+        self.unevaluated_services: list[str] = []
 
     @property
     def lead_days(self) -> dict[str, int]:
@@ -346,12 +350,16 @@ class HouseholdRuntime:
                     today,
                     self.deadline_defaults,
                 )
+            decisions = await self.async_decision_labels()
             self.deadlines = sort_records(
                 [
-                    await self._async_shown_record(service, deadline, records[key])
+                    await self._async_shown_record(
+                        service, deadline, records[key], decisions, today
+                    )
                     for key, (service, deadline) in listed.items()
                 ]
             )
+            self.unevaluated_services = sorted(self.unreadable)
             self.calendar_events = deadline_events(
                 self.models.values(),
                 self.deadlines,
@@ -403,16 +411,28 @@ class HouseholdRuntime:
     # --- Annual cost change (CAL-10, DLN-08) ------------------------------------------
 
     async def _async_shown_record(
-        self, service: Service, deadline: Deadline, record: DeadlineRecord
+        self,
+        service: Service,
+        deadline: Deadline,
+        record: DeadlineRecord,
+        labels: Mapping[str, str],
+        today: date,
     ) -> DeadlineRecord:
-        """The record as the attribute shows it: with `annual_cost_change`.
+        """The record as the attribute shows it: with `decisions` and
+        `annual_cost_change`.
 
-        Events and the `updated` comparison use the record without it.
+        Events and the `updated` comparison use the record without them.
+
+        Spec: DLN-08, IFC-27.
         """
+        shown = dict(record)
+        contract = service.contract(deadline.contract_id)
+        if contract is not None:
+            shown["decisions"] = offered_decisions(contract, deadline, labels, today)
         change = await self.async_annual_cost_change(service, deadline)
-        if change is None:
-            return record
-        return {**record, "annual_cost_change": change}
+        if change is not None:
+            shown["annual_cost_change"] = change
+        return shown
 
     async def async_annual_cost_change(
         self, service: Service, deadline: Deadline
@@ -655,10 +675,22 @@ class HouseholdRuntime:
 
     async def async_kind_labels(self) -> dict[str, str]:
         """Deadline kind labels in the system language. Spec: DLN-02."""
+        return await self._async_option_labels("deadline_kind")
+
+    async def async_decision_labels(self) -> dict[str, str]:
+        """Decision labels in the system language, by "<decision>" or, where a
+        kind has its own word, "<kind>_<decision>". Spec: IFC-27."""
+        return {
+            **await self._async_option_labels("decision"),
+            **await self._async_option_labels("deadline_decision"),
+        }
+
+    async def _async_option_labels(self, selector: str) -> dict[str, str]:
+        """The option labels of a selector in the system language."""
         translations = await async_get_translations(
             self.hass, self.hass.config.language, "selector", {DOMAIN}
         )
-        prefix = f"component.{DOMAIN}.selector.deadline_kind.options."
+        prefix = f"component.{DOMAIN}.selector.{selector}.options."
         return {
             key.removeprefix(prefix): text
             for key, text in translations.items()

@@ -59,7 +59,9 @@ STORAGE_VERSION: Final = 1
 # 1.4 (release 0.3.1): advance payment entries gain `in_arrears` (STO-07).
 # 1.5 (release 0.7.0): contracts gain `bills`, deadline states `raised`
 # (STO-08).
-STORAGE_MINOR_VERSION: Final = 6
+# 1.6 (release 0.10.0): `source_ref` and `lead_days` deleted (STO-09).
+# 1.7 (release 0.11.0): deadline states gain `completed_end` (STO-10).
+STORAGE_MINOR_VERSION: Final = 7
 
 # Interface version of deadline records, event data and action fields (IFC-05).
 INTERFACE_VERSION: Final = 1

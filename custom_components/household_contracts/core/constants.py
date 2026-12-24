@@ -143,6 +143,8 @@ DECISION_SWITCHED: Final = "switched"
 DECISION_CANCELLED: Final = "cancelled"
 DECISIONS: Final = (DECISION_KEEP, DECISION_SWITCHED, DECISION_CANCELLED)
 OUTCOMES: Final = DECISIONS
+# PAR-30: days after a completion in which every user may reopen it (IFC-29).
+REOPEN_DAYS: Final = 7
 
 # Deadline kinds (DLN-01).
 DEADLINE_CANCEL_BY: Final = "cancel_by"
