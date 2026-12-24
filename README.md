@@ -9,7 +9,8 @@ cancel and the window for a special cancellation after a price change.
 **Status:** pilot. Releases up to 0.10.2 (the Contracts panel with its Costs
 tab, the deadline calendar, the advance check and recorded bills,
 restructured in 0.8.0, made usable on a phone in 0.9.0 and task-oriented in
-0.10.0) are published and run on the developer's own installation.
+0.10.0) are published and run on the developer's own installation; 0.11.0
+completes the interface for task systems.
 Not yet recommended for general use.
 
 - Specification: [docs/specification.md](docs/specification.md)
@@ -34,7 +35,7 @@ The "Household" entry has one device; every service (a subentry such as
 
 | Entity | Device | State and attributes |
 |---|---|---|
-| Open deadlines, `sensor.household_contracts_open_deadlines` in every language | Household | Number of open deadlines; `deadlines` (the records below, sorted by `date`, then `key`; not recorded in the history) and `interface_version` |
+| Open deadlines, `sensor.household_contracts_open_deadlines` in every language | Household | Number of open deadlines; `deadlines` (the records below, sorted by `date`, then `key`; not recorded in the history), `unevaluated_services` (see below; not recorded) and `interface_version` |
 | Deadlines, `calendar.household_contracts_deadlines` in every language | Household | Read-only calendar: one all-day event per open deadline and per completed one (its title followed by "done"), with the kind, dates, contract and decision in the description and no amounts; on during a deadline's day. The event texts are not recorded in the history |
 | Price | Electricity, feed-in, gas and water services | Gross unit price in force today, e.g. `EUR/kWh` or `EUR/m³`, `unknown` without one; `valid_from`, `contract_key`, `net`, `tax_rate`, `factor` (gas in m³). Select it in the Energy dashboard as the price of grid import, grid export, gas or water; it stays the same across supplier switches |
 | Contract | Every service | Supplier and tariff of the contract in force; `contract_key`, `start`, `end`, `next_possible_end`, `notice_period`, `guarantee_type`, `guarantee_until`, `outcome` |
@@ -220,8 +221,30 @@ ending yesterday. It is recomputed daily and is left out when it cannot be
 computed (no period before or after the change, or no meter covering the
 whole year). Events never contain it.
 
+From release 0.11.0 every record in the `deadlines` attribute, and only
+there, holds `decisions`: what `complete_deadline` accepts for it.
+
+```json
+"decisions": [
+  {"decision": "keep", "label": "Keep", "end": "none"},
+  {"decision": "switched", "label": "Switched", "end": "optional", "default_end": "2027-03-31"},
+  {"decision": "cancelled", "label": "Cancelled", "end": "optional", "default_end": "2027-03-31"}
+]
+```
+
+`label` is in the system language and fits the kind ("Received" for a bonus
+check). `end` tells whether the action takes the contract's last day:
+`none` (a given one is rejected), `optional` (`default_end` is the day set
+today without it) or `required`.
+
+`unevaluated_services` lists the `service_id` of every service whose stored
+data could not be evaluated, normally none. Its deadlines are missing from
+`deadlines` without being settled, so keep its tasks; keep all of them while
+the entity is `unavailable` or `unknown`.
+
 A task list can create one task per record with `key` as task key, `title`
-and `remind_on`, and call `complete_deadline` when the task is ticked.
+and `remind_on`, offer its `decisions`, and call `complete_deadline` when
+the task is ticked.
 
 ## Actions
 
@@ -230,7 +253,7 @@ and `remind_on`, and call `complete_deadline` when the task is ticked.
 | `household_contracts.complete_deadline` | Every user | `key`, `decision` (`keep`, `switched`, `cancelled`), `end` (optional: the contract's last day) | Optional: the completed record, `decision`, the contract's `end` and `outcome` |
 | `household_contracts.compute_costs` | Every user | `service`, `start`, `end` (inclusive, at most 3660 days), `consumption` (optional) | Always: the costs of the range (see below) |
 | `household_contracts.forecast_balance` | Every user | `service`, `date` (optional, today or earlier) | Always: the expected balance of the billing period containing `date` with its breakdown (see [Expected balance](#expected-balance)) |
-| `household_contracts.reopen_deadline` | Administrators | `key` | Optional: whether the contract's `end` and `outcome` were restored |
+| `household_contracts.reopen_deadline` | Every user for seven days, then administrators (see below) | `key` | Optional: whether the contract's `end` and `outcome` were restored |
 | `household_contracts.import_history` | Administrators | `service`, `data`, `dry_run` | Optional: the changes; for a dry run also all findings, gaps and the deadlines that would be listed or skipped |
 | `household_contracts.export_history` | Administrators | `service` | Always: the history in the import format |
 
@@ -244,8 +267,12 @@ only, meaning the advance was checked or adjusted. `reopen_deadline`
 undoes a completion, including the end or the receipt it set. Because
 every user may complete a deadline, any household member who completes a
 `cancel_by` deadline with `switched` or `cancelled` changes the contract's
-end, and with it its deadlines and statistics; only an administrator can
-undo that with `reopen_deadline`. `service` is the service's device (or
+end, and with it its deadlines and statistics. From release 0.11.0 every
+user can undo that with `reopen_deadline` for seven days after the
+completion, as long as the contract still holds the end and outcome (for a
+bonus, the received day) that the completion set; after that, and for
+completions made with an earlier release, only an administrator can.
+`service` is the service's device (or
 its `service_id`).
 
 `compute_costs` prices the range with the dated prices and the meter's
